@@ -162,7 +162,7 @@ AI_CONTROL_SCHEMA = {
         "operation": {
             "description": (
                 "One semantic structure operation. Supported names are wrap, "
-                "translate-all, center-selection-at-origin, compose-view, set-unit-cell, build-bulk, set-supercell, make-supercell, add-atom, "
+                "translate-all, center-selection-at-origin, compose-view, set-unit-cell, build-bulk, set-supercell, make-supercell, to-new-cell, add-atom, "
                 "scatter-atoms, scatter-molecules, update-add-atoms-region, "
                 "scale-add-atoms-regions, "
                 "relax-added-atoms, stop-added-atoms, "
@@ -208,7 +208,7 @@ AI_CONTROL_SCHEMA = {
                         "name": {
                             "enum": [
                                 "wrap", "translate-all", "center-selection-at-origin", "compose-view", "set-unit-cell", "build-bulk", "set-supercell",
-                                "make-supercell", "add-atom", "scatter-atoms",
+                                "make-supercell", "to-new-cell", "add-atom", "scatter-atoms",
                                 "scatter-molecules",
                                 "update-add-atoms-region", "scale-add-atoms-regions",
                                 "relax-added-atoms", "stop-added-atoms",
@@ -1593,6 +1593,16 @@ AI_OPERATION_PARAMETERS = {
         "optional": ["applyConstraints"],
         "notes": "matrix is a 3 x 3 integer transformation matrix.",
     },
+    "to-new-cell": {
+        "mode": "edit",
+        "required": [],
+        "optional": ["decimals", "applyConstraints"],
+        "notes": (
+            "Align each editable frame's cell and atoms so a points along +X and b lies in XY. "
+            "A left-handed cell is reflected to put c on the +Z side. One undo restores all frames. "
+            "decimals defaults to 13. Use null to keep full precision. Remove any loaded volumetric fields first."
+        ),
+    },
     "add-atom": {
         "mode": "edit",
         "required": ["position", "label-or-element"],
@@ -2022,10 +2032,12 @@ AI_OPERATION_PARAMETERS = {
     "combine-volumetric": {
         "mode": "view-or-edit",
         "required": ["datasetIds", "coefficients"],
-        "optional": ["resultName", "precision"],
+        "optional": ["resultName", "precision", "assumeCompatible"],
         "notes": (
             "All grids must have matching dimensions, cell, origin, PBC, and "
-            "units and endpoint conventions. resultName names the output; name "
+            "quantity, units, and endpoint conventions. For file-native units, "
+            "assumeCompatible must be true only after checking their compatibility. "
+            "resultName names the output; name "
             "is reserved for the operation. Accumulation uses float64 slabs; "
             "output precision defaults to the highest input precision."
         ),
@@ -2084,11 +2096,15 @@ AI_EXPORT_PARAMETERS = {
             "embedProject defaults to false for a lightweight view-only file. Set options.includeGraph to control "
             "inclusion of Energy and a floating Distribution. The offline Distribution follows source frames. Reset saved view "
             "restores the camera, plot bounds and legend. Editable HTML restores the captured Distribution when reopened. "
+            "Visible scalar-field surfaces and slices appear only in the saved poster. Embedded editable projects retain the fields. "
             "HTML dimensions are integers in 256..8192 and the background is opaque."
         ),
     },
     "project": {"optional": []},
-    "settings": {"optional": []},
+    "settings": {
+        "optional": [],
+        "notes": "Saves visual settings with their document and scientific identity. The same unchanged document restores its full visual state; other documents apply the portable preset.",
+    },
     "rdf-csv": {
         "optional": ["cutoff", "bins", "pairMode", "activePairs"],
         "notes": (
@@ -2227,7 +2243,7 @@ INDEX = {"type": "integer", "minimum": 0}
 VECTOR = {"type": "array", "items": NUMBER, "minItems": 3, "maxItems": 3}
 INTEGER_VECTOR = {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3}
 INDICES = {"type": "array", "items": INDEX, "uniqueItems": True}
-PIVOT = {"anyOf": [{"enum": ["com", "active", "origin", "cell"]}, VECTOR]}
+PIVOT = {"anyOf": [{"enum": ["com", "centroid", "active", "origin", "cell"]}, VECTOR]}
 PAIR_CUTOFFS = {"type": "object", "additionalProperties": {"type": "number", "minimum": 0}}
 RDF_PROPERTIES = {
     "cutoff": {"type": ["number", "null"], "exclusiveMinimum": 0},
@@ -2245,7 +2261,7 @@ def _complete_operation_contracts():
     operation = AI_CONTROL_SCHEMA["properties"]["operation"]["oneOf"][1]
 
     new = {
-        "load-settings": ({"path": STRING}, ["path"], "Load saved visual settings from a relative JSON path below the GUI launch directory. Restores appearance, camera and render profile without replacing atom coordinates."),
+        "load-settings": ({"path": STRING, "sameDocument": BOOLEAN}, ["path"], "Load visual settings from a relative JSON path below the GUI launch directory. A matching document snapshot restores full visual state. Other files apply as portable presets. For a legacy file without origin metadata, set sameDocument only after verifying its original document and atom order."),
         "load-structure": ({"path": STRING, "format": STRING, "index": STRING, "runtimeMode": {"enum": ["view", "edit"]}, "confirmReplace": BOOLEAN}, ["path"], "Open a structure, trajectory, volumetric file, .vase project, or project HTML using a relative path below the GUI launch directory. Use the files query to discover paths. Replaces this tab; a nonempty document requires confirmReplace=true and user intent. Project appearance is restored. ASE index defaults to ':'."),
         "append-structure": ({"path": STRING, "format": STRING, "index": STRING, "runtimeMode": {"enum": ["view", "edit"]}}, ["path"], "Append structures as trajectory frames or scalar grids as fields, using a relative path below the GUI launch directory. Project visual settings are ignored when appending."),
         "duplicate-selection": ({"indices": INDICES}, [], "Duplicate selected base atoms in Edit mode, preserving per-atom arrays, constraints, and appearance. Newly inserted atoms become selected."),
@@ -2275,6 +2291,7 @@ def _complete_operation_contracts():
         "delete-selection": {"frameScope": {"enum": ["current", "all"]}},
         "set-supercell": {"reps": {**INTEGER_VECTOR, "items": {"type": "integer", "minimum": 1, "maximum": 64}}},
         "make-supercell": {"matrix": {"type": "array", "items": INTEGER_VECTOR, "minItems": 3, "maxItems": 3}},
+        "to-new-cell": {"decimals": {"type": ["integer", "null"], "default": 13}},
         "add-atom": {"position": VECTOR, "label": {"type": "string", "minLength": 1}, "element": {"type": "string", "minLength": 1}},
         "set-identity": {"label": {"type": "string", "minLength": 1}, "element": STRING},
         "set-constraints": {"fixAtoms": BOOLEAN, "kind": {"enum": ["fixed_line", "fixed_plane", "none"]}, "vector": VECTOR, "clearDirectional": BOOLEAN},
@@ -2286,7 +2303,7 @@ def _complete_operation_contracts():
         "combine-volumetric": {
             "datasetIds": {"type": "array", "items": STRING, "minItems": 2},
             "coefficients": {"type": "array", "items": NUMBER, "minItems": 2},
-            "resultName": STRING, "precision": PRECISION,
+            "resultName": STRING, "precision": PRECISION, "assumeCompatible": BOOLEAN,
         },
         "remove-volumetric": {"datasetId": {"type": "string", "minLength": 1}},
         "calculate-rdf": {**RDF_PROPERTIES, "bins": {"type": "integer", "minimum": 8, "maximum": 5000}},

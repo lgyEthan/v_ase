@@ -19,6 +19,9 @@ python -m pip install v_ase-gui
 v_ase gui POSCAR
 ```
 
+To install from a downloaded wheel, pass the path to the `.whl` file to
+`python -m pip install`. See [Contributing](development.md) to run from source.
+
 `v_ase gui` without a filename opens an empty workspace. Keep the terminal open
 while using the browser editor. Required scientific packages, including ASE,
 are installed automatically. You do not need Node.js or an online account.
@@ -100,20 +103,6 @@ python -m pip uninstall v_ase-gui
 When using a remote host, update both installations to the same version.
 Desktop updates are described in [Update or uninstall](desktop.md#update-or-uninstall).
 
-## Source checkout
-
-For the published 0.5.1 runtime, use the Python installation above. To develop
-against current GitHub source in a fresh environment:
-
-```bash
-python -m pip install "v_ase-gui @ git+https://github.com/lgyEthan/v_ase.git@main"
-```
-
-The `mcp` extra adds the agent adapter; [agent setup](agent-setup.md) explains
-release-pinned and development Skill sources. For another snapshot with the
-same version string, use a fresh environment or add `--force-reinstall`.
-To change the code itself, see [Contributing](development.md).
-
 ## Next step
 
-Open a structure and follow [First steps](quickstart.md).
+Open a structure and follow [First steps](quickstart.md). For a source checkout and development dependencies, see [Contributing](development.md).

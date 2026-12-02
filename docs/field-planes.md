@@ -48,9 +48,11 @@ that unit normal, not from an atom, selection, or inferred cell center. If no
 offset is supplied, v_ase centers the plane in the displayed cell/supercell.
 
 The backend clips the section to the exact orthogonal or triclinic displayed
-cell and samples it with periodic trilinear interpolation. Only the compact 2D
-raster and clipping polygon reach the browser; displayed supercells do not
-materialize a repeated 3D grid.
+cell and uses trilinear interpolation. Sampling wraps along periodic axes and
+clamps finite axes at the last available sample. The browser receives the
+sampled raster in the dataset's selected FP32 or FP64 precision, along with
+the clipping polygon. Use FP64 at import to retain small variations around
+a large baseline when the source stores sufficient precision.
 
 ![Cell-clipped hkl scalar-field plane](assets/readme_volumetric_plane.png)
 

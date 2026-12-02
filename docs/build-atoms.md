@@ -1,19 +1,12 @@
 # Add, copy and delete atoms
 
-Placement uses one vertical panel scrollbar. After **Place atoms/molecules**, use
-**Relax placement** immediately below the placement settings, then **Finish** to
-keep the addition or **Cancel** to restore its starting host. Calculator and
-contact-distance settings expand inside the same section. The original host
-stays fixed according to the placement constraints. Clearing the optimization
-movie can restore the first frame without discarding placed atoms.
-
 Create atoms, build a bulk crystal, or edit an existing fragment. Use **Edit**
 for topology changes. Use [Distributions](atomic-distributions.md) for batches
 and [Molecule insertion](molecules.md) for complete molecules.
 
 ## Example: add oxygen to a Cu host
 
-Download {download}`Cu(111) host <assets/examples/cu111_oxygen_add_atoms.traj>`.
+Download {download}`Cu(111) host <assets/examples/cu111_oxygen_add_atoms.extxyz>`.
 
 1. Open in Edit and inspect the initial **210 Cu atoms**.
 2. Use **+ Add atoms > Batch > Atoms** to add **18 O** with LABEL `O_subsurface`.
@@ -93,12 +86,11 @@ duplicate near the selected center. A duplicate preserves:
 - ASE element and complete visual label;
 - position, tag, charge, magnetic moment, and portable per-atom arrays;
 - compatible per-atom constraints;
-- valid per-atom single-point results; and
 - applicable atom-index appearance.
 
-Whole-structure energy is not copied because it is invalid after the atom
-count changes. After duplicating or deleting atoms, re-read indices before
-performing another index-based operation.
+Duplication changes the atomic environment and clears the source calculator
+results. Recalculate energy, forces and stress before using the new structure
+in an analysis. Re-read atom indices after duplicating or deleting atoms.
 
 ## Labels, chemical types, and identity
 

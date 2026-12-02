@@ -118,7 +118,41 @@ function dot3(first, second) {
     return first[0] * second[0] + first[1] * second[1] + first[2] * second[2];
 }
 
-function periodicImageSearch(cell, pbc) {
+function cross3(a, b) {
+    return [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
+}
+
+function unit3(vector) {
+    const length = Math.hypot(...vector);
+    if (!length) throw new Error('Minimum-image geometry requires independent periodic vectors.');
+    return vector.map(value => value / length);
+}
+
+export function periodicCellBasis(cell, pbc) {
+    if (!pbc?.some(Boolean)) return null;
+    if (cell?.length !== 3 || !cell.every(row => row?.length === 3 && row.every(Number.isFinite))) {
+        throw new Error('Periodic geometry requires a finite cell.');
+    }
+    const basis = [...cell];
+    const periodic = [0, 1, 2].filter(axis => pbc[axis]);
+    const finite = [0, 1, 2].filter(axis => !pbc[axis]);
+    // The finite rows are grid coordinates only. Use orthogonal complements
+    // to keep their directions independent of cell padding and slab vacuum.
+    if (periodic.length === 1) {
+        const direction = unit3(basis[periodic[0]]);
+        const helper = Math.abs(direction[0]) < 0.75 ? [1, 0, 0] : [0, 1, 0];
+        basis[finite[0]] = unit3(cross3(direction, helper));
+        basis[finite[1]] = cross3(direction, basis[finite[0]]);
+    } else if (periodic.length === 2) {
+        basis[finite[0]] = unit3(cross3(basis[periodic[0]], basis[periodic[1]]));
+    }
+    const cofactors = [cross3(basis[1], basis[2]), cross3(basis[2], basis[0]), cross3(basis[0], basis[1])];
+    const determinant = dot3(basis[0], cofactors[0]);
+    if (!determinant) throw new Error('Minimum-image geometry requires independent periodic vectors.');
+    return { cell: basis, reciprocal: cofactors.map(row => row.map(value => value / determinant)), pbc };
+}
+
+export function periodicImageSearch(cell, pbc, { batchLimit = Infinity } = {}) {
     const axes = [0, 1, 2].filter(axis => pbc[axis]);
     const basis = axes.map(axis => cell[axis]);
     const dimension = axes.length;
@@ -138,7 +172,7 @@ function periodicImageSearch(cell, pbc) {
         }
         const length = Math.hypot(...vector);
         if (!Number.isFinite(length) || length <= 32 * Number.EPSILON * Math.hypot(...basis[column])) {
-            throw new Error('Trajectory MIC requires independent periodic vectors in the midpoint cell.');
+            throw new Error('Minimum-image geometry requires independent periodic vectors.');
         }
         r[column][column] = length;
         q.push(vector.map(value => value / length));
@@ -215,8 +249,8 @@ function periodicImageSearch(cell, pbc) {
                 if (offset > currentRadius + Math.abs(nearest - center) + slack) break;
                 for (const value of offset === 0 ? [nearest] : [nearest + offset, nearest - offset]) {
                     if (value < lower || value > upper) continue;
-                    if (++atomCandidates > MAX_MIC_ATOM_CANDIDATES || ++frameCandidates > MAX_MIC_FRAME_CANDIDATES) {
-                        throw new Error('Trajectory MIC search exceeded its safety limit (10000 candidates per atom or 2000000 per frame); reduce the cell basis or disable MIC.');
+                    if (++atomCandidates > MAX_MIC_ATOM_CANDIDATES || ++frameCandidates > batchLimit) {
+                        throw new Error(`Minimum-image search exceeded its safety limit (${MAX_MIC_ATOM_CANDIDATES} candidates per atom${Number.isFinite(batchLimit) ? ` or ${batchLimit} per frame` : ''}). Reduce the cell basis or disable MIC.`);
                     }
                     const error = residual - r[row][row] * value;
                     const squared = partialSquared + error * error;
@@ -271,7 +305,14 @@ export function interpolateTrajectoryFrames(
     // Endpoint fractional positions still use their own cells, preserving
     // affine cell interpolation. Singular endpoints retain Cartesian fallback.
     const referenceCell = micApplied ? interpolatedCell(firstCell, secondCell, 0.5) : null;
-    const closestImage = micApplied ? periodicImageSearch(referenceCell, pbc) : null;
+    let closestImage = null;
+    if (micApplied) {
+        try {
+            closestImage = periodicImageSearch(referenceCell, pbc, { batchLimit: MAX_MIC_FRAME_CANDIDATES });
+        } catch (error) {
+            throw new Error('Trajectory MIC requires independent periodic vectors in the midpoint cell.', { cause: error });
+        }
+    }
     const positions = new Float64Array(count * 3);
 
     for (let index = 0; index < count; index++) {

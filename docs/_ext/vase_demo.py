@@ -24,6 +24,8 @@ RUNTIME_FILES = (
     "polyhedra_bsp.js",
     "water_geometry.js",
     "water_layer.js", "render_quality.js", "surface_refinement.js",
+    "label_pairs.js",
+    "trajectory.js",
     "standalone.js",
     "standalone.css",
     "distribution_plot.js",

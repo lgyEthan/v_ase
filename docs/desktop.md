@@ -5,13 +5,14 @@ the scientific tools and uses your system's file dialogs and keyboard shortcuts.
 
 ## Choose a download
 
-| Your computer | Version | Installer | ZIP |
-| --- | --- | --- | --- |
-| Apple silicon Mac (M-series), macOS 15+ | 0.5.1 | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-mac-arm64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-mac-arm64.zip) |
-| Intel Mac, macOS 15+ | 0.5.1 | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-mac-x64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-mac-x64.zip) |
-| Windows 10/11, Intel or AMD 64-bit | 0.5.1 | [EXE](https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-win-x64.exe) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-win-x64.zip) |
+Choose the installer for your processor, or use the ZIP to run a copy from a
+folder you own. You can also browse the [desktop releases on GitHub](https://github.com/lgyEthan/v_ase/releases/latest).
 
-The [Python installation](installation.md#python-installation) provides **0.5.1**.
+| Your computer | Installer | ZIP |
+| --- | --- | --- |
+| Apple silicon Mac (M-series), macOS 15+ | [DMG][mac-arm64.dmg] | [ZIP][mac-arm64.zip] |
+| Intel Mac, macOS 15+ | [DMG][mac-x64.dmg] | [ZIP][mac-x64.zip] |
+| Windows 10/11, Intel or AMD 64-bit | [EXE][win-x64.exe] | [ZIP][win-x64.zip] |
 
 On a Mac, **Apple menu → About This Mac** shows your chip or processor.
 Windows users can check **Settings → System → About → System type**.
@@ -29,9 +30,7 @@ For a per-user installation, select the ZIP in the download table and move
 the extracted **v_ase.app** to `~/Applications`.
 [ZIP installation](#zip-downloads-and-checksums)
 
-The Mac app is signed and notarized. A first-launch confirmation that the app
-was downloaded from the internet is normal; choose **Open** if you downloaded
-it from the release linked above.
+For public releases, the release page lists the Mac signing and notarization status.
 
 ## Install on Windows
 
@@ -100,6 +99,9 @@ not recognised, choose **POSCAR / CONTCAR** in the import dialog.
 Keep ordinary HTML files associated with your browser; use v_ase's **File → Open**
 for an editable v_ase HTML project.
 
+On Windows, open **Edit → Preferences…** to change the theme or palette.
+**Help → About this runtime** shows the version of the running app.
+
 ## Work with documents
 
 Use the **+** button to create a tab. Drag a tab below the tab bar to move it to
@@ -129,17 +131,10 @@ to `~/Applications` or another folder you own and open it there. On Windows, run
 **v_ase.exe** from the extracted folder with its adjacent files.
 The Windows ZIP does not create Start-menu entries or file associations.
 
-Compare your file’s SHA-256 with the [0.5.1 desktop checksums](https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/desktop-SHA256SUMS.txt).
-
-```bash
-# macOS; use mac-x64 for an Intel download
-shasum -a 256 v_ase-0.5.1-mac-arm64.dmg
-```
-
-```powershell
-# Windows
-Get-FileHash .\v_ase-0.5.1-win-x64.exe -Algorithm SHA256
-```
+Compare the hash of your download with the [SHA-256 checksums][checksum].
+In the folder containing your download, run `shasum -a 256 FILENAME` on
+macOS, or `Get-FileHash FILENAME -Algorithm SHA256` in Windows PowerShell.
+Replace `FILENAME` with the installer or ZIP you downloaded.
 
 ## Python, Jupyter and agents
 
@@ -166,11 +161,10 @@ If a log is requested, `backend.log` is in:
 
 Check logs for private paths before sharing them.
 
-## Workspace appearance and navigation
-
-Documents use top tabs with the v_ase logo; Scene is a separate sidebar. The native
-menu bar supplies File/Edit/View and Preferences (⌘, on Mac), so the desktop has
-no duplicate in-app command menu. Find tools (⌘F/Ctrl+F) searches all workspaces.
-View only/Edit structure visibly select exclusive access modes. Graphite is the
-neutral default; Slate, Stone and Moss are optional palettes, independent of
-System/Light/Dark and the scientific canvas background.
+[mac-arm64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-mac-arm64.dmg
+[mac-arm64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-mac-arm64.zip
+[mac-x64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-mac-x64.dmg
+[mac-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-mac-x64.zip
+[win-x64.exe]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-win-x64.exe
+[win-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-win-x64.zip
+[checksum]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/desktop-SHA256SUMS.txt

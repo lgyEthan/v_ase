@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.2
+
+Released 2026-12-03.
+
+- Keep stored energies and forces associated with the geometry that produced them.
+- Correct periodic geometry, NEB fitting, and constraint handling in supercells
+  and rigid translation relaxation.
+- Keep exported distribution graphs, Blender bonds, and Blender cells in sync
+  with their trajectory frames.
+- Align the cell and atom coordinates from **Build → Cell matrix** or Python.
+  Find trajectory atom matching through the Edit menu, timeline, or Find tools.
+- Read the active frame’s cell lengths and angles from **Analyze → Measure**.
+- Add or subtract compatible scalar fields with a scale for each input.
+  Set separate colors for the positive and negative isosurfaces.
+- Keep each VASP charge-density grid and derived field with its source frame.
+  Combining fields bound to different frames now reports the incompatibility.
+- Use the closest periodic image for atom matching and bonded polyhedra in
+  oblique slabs. Displacements use the active coordinates and their source units.
+- Exporting posted coordinates leaves the live structure and trajectory intact.
+- Export and import visual presets or apply one directly to another open tab.
+  The destination retains its atom identities and can undo the change.
+- Open files from Finder or Explorer in the running workspace. Choose separate
+  tabs or combine the files into one trajectory.
+
 ## 0.5.1
 
 Released 2026-11-26.

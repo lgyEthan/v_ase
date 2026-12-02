@@ -3,10 +3,14 @@ import numpy as np
 import pytest
 from ase import Atoms
 from ase.build import molecule
-from ase.constraints import FixAtoms, FixedLine, FixedPlane, FixScaled, Hookean
+from ase.constraints import FixAtoms, FixBondLengths, FixedLine, FixedPlane, FixScaled, Hookean
+from fastapi import HTTPException
 from v_ase.export import export_blender_response
 from v_ase.serialization import atoms_to_json
-from v_ase.server import apply_positions, apply_supercell, update_constraints
+from v_ase.server import (
+    apply_positions, apply_supercell, apply_supercell_matrix, make_supercell_atoms,
+    repeat_atoms_as_supercell, update_constraints,
+)
 from v_ase.server import EditorSession
 
 def test_fix_atoms_enforcement():
@@ -223,6 +227,58 @@ def test_apply_supercell_sets_repeated_structure_as_editable_cell():
 
     assert data["metadata"]["natoms"] == len(atoms) * 2
     assert np.allclose(data["cell"][0], [10.0, 0.0, 0.0])
+
+
+@pytest.mark.parametrize("factory", [
+    lambda atoms: repeat_atoms_as_supercell(atoms, [2, 1, 1]),
+    lambda atoms: make_supercell_atoms(atoms, [[2, 1, 0], [0, 1, 0], [0, 0, 1]]),
+])
+def test_supercell_remaps_periodic_hookean_pair_and_anchor(factory):
+    atoms = Atoms("H2", positions=[[0.1, 0, 0], [1.9, 0, 0]], cell=[2, 2, 3], pbc=[True, True, False])
+    atoms.set_constraint([Hookean(0, 1, rt=0.5, k=1), Hookean(0, [1.9, 0, 0], rt=0.5, k=1)])
+
+    expanded = factory(atoms)
+    pairs = [tuple(constraint.indices) for constraint in expanded.constraints[:2]]
+    assert pairs == [(0, 3), (2, 1)]
+    assert all(c.adjust_potential_energy(expanded) == 0.0 for c in expanded.constraints)
+
+
+def test_supercell_preserves_ase_fixscaled_projection_under_basis_permutation():
+    atoms = Atoms("H", positions=[[0.1, 0.2, 0.3]], cell=[2, 2, 3], pbc=True)
+    atoms.set_constraint(FixScaled(0, mask=[False, True, True]))
+    matrix = [[0, 1, 0], [0, 0, 1], [1, 0, 0]]
+    expanded = make_supercell_atoms(atoms, matrix)
+    prior = expanded.get_positions()
+    expanded.set_positions(prior + [[1, 2, 3]])
+    np.testing.assert_allclose(expanded.positions - prior, [[1, 0, 0]], atol=1e-12)
+
+
+def test_sheared_supercell_rejects_fixscaled_without_modifying_session(monkeypatch):
+    from v_ase.session import sessions
+    atoms = Atoms("H", positions=[[0.1, 0.2, 0.3]], cell=[2, 2, 3], pbc=True)
+    second = atoms.copy()
+    second.set_constraint(FixScaled(0, mask=[False, True, True]))
+    session = EditorSession("shear-rejected", atoms.copy(), atoms.copy(),
+                            trajectory_frames=[atoms.copy(), second])
+    monkeypatch.setitem(sessions, session.session_id, session)
+    with pytest.raises(HTTPException, match="mixes fixed and free FixScaled"):
+        asyncio.run(apply_supercell_matrix(session.session_id, {
+            "matrix": [[1, 2, 0], [0, 1, 0], [0, 0, 1]],
+            "positions": [[1.1, 0.2, 0.3]],
+        }))
+    np.testing.assert_array_equal(session.working_atoms.positions, atoms.positions)
+    np.testing.assert_array_equal(session.trajectory_frames[0].positions, atoms.positions)
+    assert not session.history
+
+
+def test_supercells_reject_unsupported_constraints_without_losing_them():
+    atoms = Atoms("H2", positions=[[0, 0, 0], [0.7, 0, 0]], cell=[2, 2, 3], pbc=True)
+    atoms.set_constraint(FixBondLengths([(0, 1)]))
+    with pytest.raises(HTTPException, match="cannot preserve the FixBondLengths constraint"):
+        repeat_atoms_as_supercell(atoms, [2, 1, 1])
+    with pytest.raises(HTTPException, match="cannot preserve the FixBondLengths constraint"):
+        make_supercell_atoms(atoms, [[2, 1, 0], [0, 1, 0], [0, 0, 1]])
+    assert isinstance(atoms.constraints[0], FixBondLengths)
 
 
 def test_blender_export_includes_constraints_and_hookean_spring():

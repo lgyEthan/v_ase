@@ -1,9 +1,10 @@
-import { editorIcon } from './editor_interactions.js?v=0.5.1&ui=20261111.1';
+import { editorIcon } from './editor_interactions.js?v=0.5.2&ui=20261111.1';
 import { energyPalette, floatingPanelRect, installFloatingPanelHandle, normalizeGraphAxes, graphTypography,
-    lineStyles, markerShapes, seriesModes, seriesName } from './trajectory_energy.js?v=0.5.1';
-import { createAxisControls } from './graph_axes_ui.js?v=0.5.1';
-import { installGraphActivation } from './graph_settings_ui.js?v=0.5.1';
-import { rdfSeriesStyles } from './distribution_plot.js?v=0.5.1';
+    lineStyles, markerShapes, seriesModes, seriesName } from './trajectory_energy.js?v=0.5.2';
+import { createAxisControls } from './graph_axes_ui.js?v=0.5.2';
+import { installGraphActivation } from './graph_settings_ui.js?v=0.5.2';
+import { pairKey, pairKeyLabels } from './label_pairs.js';
+import { rdfSeriesStyles } from './distribution_plot.js?v=0.5.2';
 
 const ANALYSIS_PANEL_MINIMUM = { width: 272, height: 184 };
 const number = (value, fallback, least, most) => Number.isFinite(value)
@@ -26,7 +27,8 @@ function normalizePresentation(value) {
 function normalizeRdfSeries(value) {
     const series = [];
     for (const [key, raw] of Object.entries(value || {})) {
-        if (!/^(total|[^|]+\|[^|]+)$/.test(key) || !raw || typeof raw !== 'object') continue;
+        const labels = key !== 'total' && pairKeyLabels(key);
+        if ((key !== 'total' && !labels) || !raw || typeof raw !== 'object') continue;
         const style = {};
         if (seriesName(raw.name, '')) style.name = seriesName(raw.name, '');
         for (const field of ['line', 'marker']) if (color(raw[field], null)) style[field] = raw[field];
@@ -35,7 +37,7 @@ function normalizeRdfSeries(value) {
         }
         if (Number.isFinite(raw.stroke)) style.stroke = number(raw.stroke, 2, .25, 8);
         if (Number.isFinite(raw.markerSize)) style.markerSize = number(raw.markerSize, 5, 2, 16);
-        if (Object.keys(style).length) series.push([key, style]);
+        if (Object.keys(style).length) series.push([labels ? pairKey(...labels) : key, style]);
     }
     return Object.fromEntries(series);
 }
@@ -156,10 +158,15 @@ export function installAnalysisPlots(App) {
             const mime = format === 'png' ? 'image/png' : 'text/csv';
             await this.saveBlobFromAction(async () => {
                 if (format === 'csv') return this.api.exportRdfCsv(this.rdfOptions());
-                if (this.state.activeAnalysisPlot !== 'rdf') await this.plotRdf(this.state.rdfResult);
+                if (this.state.activeAnalysisPlot !== 'rdf') await this.calculateRdf({ quiet: true });
+                await this.waitForRdfExport({ floating: false });
+                const token = this.state.rdfRequestToken;
                 const plot = this.analysisPlotElement('rdf');
                 const data = await window.Plotly.toImage(plot, { format: 'png', scale: 2,
                     width: plot.clientWidth, height: plot.clientHeight });
+                if (token !== this.state.rdfRequestToken || !this.currentRdfPlot()) {
+                    throw new Error('The displayed distribution changed during capture. Retry on the current frame.');
+                }
                 return (await fetch(data)).blob();
             }, `v_ase_rdf.${format}`, mime, 'Preparing distribution graph…');
         },
@@ -258,7 +265,7 @@ export function installAnalysisPlots(App) {
             return true;
         },
 
-        restoreAnalysisPlot(previousPlots, usePbcChanged) {
+        restoreAnalysisPlot(previousPlots, rdfChanged) {
             const type = this.state.activeAnalysisPlot;
             if (!type) return;
             const previous = previousPlots[type];
@@ -271,13 +278,13 @@ export function installAnalysisPlots(App) {
             }
             const axisKey = this.analysisPlotAxisKey(type);
             const axesChanged = JSON.stringify(current[axisKey]) !== JSON.stringify(previous[axisKey]);
-            if (type !== 'rdf' || !this.state.rdfResult) {
-                if (axesChanged) this.refreshActiveAnalysisTheme();
-            } else if (usePbcChanged) {
+            if (type === 'rdf' && rdfChanged) {
                 this.calculateRdf({ quiet: true }).catch(error => {
                     this.setRdfStatus('warning', 'Distribution unavailable', error.message);
                     this.toast(error.message, 'error');
                 });
+            } else if (type !== 'rdf' || !this.state.rdfResult) {
+                if (axesChanged) this.refreshActiveAnalysisTheme();
             } else if (axesChanged || JSON.stringify(current.style) !== JSON.stringify(previous.style)) {
                 this.plotRdf(this.state.rdfResult).catch(error => this.toast(error.message, 'error'));
             }

@@ -1,12 +1,5 @@
 # Build atomic and molecular distributions
 
-Placement uses one vertical panel scrollbar. After **Place atoms/molecules**, use
-**Relax placement** immediately below the placement settings, then **Finish** to
-keep the addition or **Cancel** to restore its starting host. Calculator and
-contact-distance settings expand inside the same section. The original host
-stays fixed according to the placement constraints. Clearing the optimization
-movie can restore the first frame without discarding placed atoms.
-
 Use this workflow to prepare a mixed structure with reproducible positions and
 remove short contacts before a simulation. The output is a starting geometry;
 its density, chemistry, and thermodynamic state still need a suitable physical
@@ -103,7 +96,9 @@ periodic interactions; it does not restrict the sum to a single nearest image.
 At exactly coincident positions, the radial derivative has no unique direction;
 v_ase uses a deterministic separating direction. An explicit Python
 `max_force_norm` requests the legacy force limiter and therefore a force that is
-no longer the gradient of the reported energy. Its default is now `None`.
+no longer the gradient of the reported energy. Its default is `None`.
+For the Python calculator, reset its cache after label-only or tag-only
+changes when those values affect cutoffs or mobile atoms.
 
 Repulsion supplies no attraction or chemistry. A small `fmax` means the
 optimizer's force criterion is met; it does not prove all overlaps are gone,

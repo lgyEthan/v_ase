@@ -214,12 +214,14 @@ Reference result for the 0.0.92 working tree on the project development Mac:
 | Fully ready total | 0.604 s |
 | Displayed atoms | 15,000 |
 | Trajectory frames | 16 |
-| Browser trajectory cache | 2,880,000 bytes |
+| Historical float32 trajectory cache | 2,880,000 bytes |
 | 16-frame modeling update sweep | 19.8 ms |
 | Mean modeling position update | 1.24 ms/frame |
 | Mean Studio position update | 0.98 ms/frame |
 | Mean Sun + Soft Shadow update | 0.77 ms/frame |
 | Extra render frames during 0.9 s idle | 0 |
+
+For the same 15,000 × 16 positions, the current local float64 coordinate payload occupies 5,760,000 bytes before headers or other properties.
 
 A separate single-frame 15,000-atom material regression measured 0.392 s from
 navigation to all atom instances being available. Standard-to-Metal label
@@ -249,10 +251,10 @@ The regression verifies:
 - atom data is held in a small number of editable point groups;
 - total scene object count remains small;
 - Blender executes the generated script and saves a native `.blend`;
-- the runtime remains below a conservative machine-independent ceiling.
+- the recorded machine finishes within the test’s 20-second timeout.
 
 `tests/test_blender_runtime.py` separately renders a colored bonded scene and
-checks smooth atoms, split bond materials, camera, cell, trajectory animation,
+checks smooth atoms, split bond materials, camera, cell, animated atom positions,
 and exact directional Sun source/target/intensity.
 
 ## Remote Cluster Validation

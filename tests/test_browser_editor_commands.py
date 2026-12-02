@@ -381,6 +381,115 @@ def test_command_search_reveals_exact_control_and_empty_state():
         editor.close()
 
 
+def test_cell_alignment_is_searchable_and_undoes_all_editable_frames():
+    frames = [
+        Atoms('H', positions=[[0.123456789, 0.987654321, 1.3496735]],
+              cell=[[0, 2, 0], [-1, 0.75, 0], [-0.314159265, 0.5, 4]], pbc=True),
+        Atoms('H', positions=[[0.5, -0.25, 1.125]],
+              cell=[[0, 0, 3], [2, 0, 1], [0.371589265, -4, 0.456789123]], pbc=True),
+    ]
+    editor = view(frames, notebook=True, block=False, port=find_free_port(),
+                  open_browser=False, close_on_disconnect=False, viz_only=True)
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            page = windows_page(browser)
+            page.goto(editor.url)
+            page.wait_for_function("window.__ASE_APP__?.collaborationReady")
+            page.locator('#editor-search-toggle').click()
+            search = page.locator('#editor-command-search')
+            search.fill('to_new_cell')
+            search.press('Enter')
+            page.wait_for_function("document.activeElement?.id === 'btn-cell-transform-switch-edit'")
+            align = page.get_by_role('button', name='Align a to +X, ab to XY')
+            decimals = page.locator('[data-panel="cell-transform"]').get_by_label('Decimal places')
+            assert align.is_disabled()
+            assert decimals.is_disabled()
+            assert decimals.input_value() == '13'
+
+            page.locator('#btn-cell-transform-switch-edit').click()
+            page.wait_for_function("window.__ASE_APP__.state.vizOnly === false")
+            pending_positions = [[0.8, -0.25, 1.125]]
+            page.evaluate("""positions => {
+                const app = window.__ASE_APP__;
+                const frameGate = new Promise(resolve => { window.releaseAlignmentFrame = resolve; });
+                const editGate = new Promise(resolve => { window.releaseAlignmentEdit = resolve; });
+                const loadFrame = app.loadFrameData.bind(app);
+                app.loadFrameData = async index => {
+                    await frameGate;
+                    return await loadFrame(index);
+                };
+                const align = app.api.toNewCell.bind(app.api);
+                window.alignmentRequests = 0;
+                app.api.toNewCell = (...args) => {
+                    window.alignmentRequests += 1;
+                    return align(...args);
+                };
+                app.queueFrameLoad(1);
+                app.pendingApply = editGate.then(async () => {
+                    const data = await app.api.applyPositions(positions);
+                    app.setAtomsData(data);
+                });
+            }""", pending_positions)
+            decimals.fill('3')
+            with page.expect_response(lambda response: '/api/to-new-cell/' in response.url) as applied:
+                align.click()
+                page.evaluate("""async () => {
+                    await new Promise(requestAnimationFrame);
+                    assertNoAlignmentRequest();
+                    function assertNoAlignmentRequest() {
+                        if (window.alignmentRequests) throw new Error('Alignment overtook a pending mutation.');
+                    }
+                    window.releaseAlignmentFrame();
+                    await window.__ASE_APP__.frameCommitTask;
+                    assertNoAlignmentRequest();
+                    window.releaseAlignmentEdit();
+                }""")
+            response = applied.value
+            assert response.ok, response.text()
+            payload = response.request.post_data_json
+            assert payload['frame_index'] == 1 and payload['decimals'] == 3
+            np.testing.assert_allclose(payload['positions'], pending_positions)
+            np.testing.assert_allclose(editor.get_atoms().cell.array,
+                                       [[3, 0, 0], [1, 2, 0], [0.457, 0.372, 4]])
+            page.get_by_text('Cell alignment reflected frame 2.', exact=True).wait_for()
+            page.evaluate("window.__ASE_APP__.aiApply({frame: 0})")
+            np.testing.assert_allclose(editor.get_atoms().cell.array,
+                                       [[2, 0, 0], [0.75, 1, 0], [0.5, 0.314, 4]])
+
+            page.evaluate("window.__ASE_APP__.aiApply({operation: 'undo'})")
+            np.testing.assert_allclose(editor.get_atoms().cell.array, frames[1].cell.array)
+            page.evaluate("window.__ASE_APP__.aiApply({frame: 0})")
+            np.testing.assert_allclose(editor.get_atoms().cell.array, frames[0].cell.array)
+            page.evaluate("window.__ASE_APP__.aiApply({frame: 1})")
+            np.testing.assert_allclose(editor.get_atoms().cell.array, frames[1].cell.array)
+
+            decimals.fill('')
+            with page.expect_response(lambda response: '/api/to-new-cell/' in response.url) as applied:
+                align.click()
+            response = applied.value
+            assert response.ok, response.text()
+            assert response.request.post_data_json['decimals'] is None
+            np.testing.assert_allclose(editor.get_atoms().cell.array[-1], [0.456789123, 0.371589265, 4])
+
+            page.evaluate("window.__ASE_APP__.aiApply({operation: 'undo'})")
+            applied_semantically = page.evaluate("""async () => {
+                const api = window.v_aseAI;
+                const capabilities = await api.capabilities();
+                const current = await api.describe({profile:'structure'});
+                const result = await api.apply({
+                    expectedDocumentId: current.documentId, expectedRevision: current.revision,
+                    operation:{name:'to-new-cell', decimals:null}, responseProfile:'structure'
+                });
+                return {schema:capabilities.operationParameters['to-new-cell'], cell:result.cell};
+            }""")
+            assert applied_semantically["schema"]["mode"] == 'edit'
+            np.testing.assert_allclose(applied_semantically["cell"][-1], [0.456789123, 0.371589265, 4])
+            browser.close()
+    finally:
+        editor.close()
+
+
 def test_build_and_analyze_routes_expose_distinct_property_bodies():
     editor = view(Atoms('H2', positions=[[0, 0, 0], [1, 0, 0]]), notebook=True,
                   block=False, port=find_free_port(), close_on_disconnect=False,

@@ -8,7 +8,9 @@ import pytest
 
 
 @pytest.mark.parametrize("evidence", ["", "{", "{}", "wrong-version", "missing-pixels", "clipped-action",
-                                     "missing-axis", "clipped-axis", "changed-camera", "complete"])
+                                     "missing-axis", "clipped-axis", "changed-camera",
+                                     "missing-second-instance", "missing-open-isolation", "missing-tab-click",
+                                     "wrong-architecture", "wrong-platform", "complete"])
 def test_packaged_runner_requires_complete_evidence(tmp_path, monkeypatch, evidence):
     root = Path(__file__).resolve().parents[1] / "desktop"
     executable = tmp_path / "v_ase.exe"
@@ -16,13 +18,15 @@ def test_packaged_runner_requires_complete_evidence(tmp_path, monkeypatch, evide
     output = tmp_path / "evidence"
     report = {
         "version": json.loads((root / "package.json").read_text())["version"],
+        "platform": "win32", "architecture": "x64",
         "commands": 10, "geometryRoutes": 75, "oxygenPixels": 120,
         **dict.fromkeys(("nativeControlA", "verticalCutoffTab", "droppedFileGrant",
                         "detachedWindow", "detachedSave", "transferRollback",
                         "openNewWindow", "independentWindowClose", "nativeKeyInput",
                         "nativeSave", "scientificProject", "openNewTab",
                         "quitCancellation", "nodeIsolation", "lastDocumentClosesWindow",
-                        "emptyLastWindowRequestsQuit", "multiFileOpen", "osOpenBatch", "cellAxisShortcuts"), True),
+                        "emptyLastWindowRequestsQuit", "multiFileOpen", "osOpenBatch", "realSecondInstance",
+                        "unavailableFileIsolated", "cellAxisShortcuts", "nativeTabClicks", "documentNavigationShortcuts"), True),
     }
     report["visualParity"] = {
         "axisChecks": [{"mode": mode, "bluePixels": 10, "cameraPreserved": True}
@@ -45,8 +49,17 @@ def test_packaged_runner_requires_complete_evidence(tmp_path, monkeypatch, evide
         report["visualParity"]["axisChecks"][1]["bluePixels"] = 0
     if evidence == "changed-camera":
         report["visualParity"]["axisChecks"][0]["cameraPreserved"] = False
-    contents = json.dumps(report) if evidence in {"wrong-version", "missing-pixels", "clipped-action",
-                                                "missing-axis", "clipped-axis", "changed-camera", "complete"} else evidence
+    if evidence == "missing-second-instance":
+        report.pop("realSecondInstance")
+    if evidence == "missing-open-isolation":
+        report.pop("unavailableFileIsolated")
+    if evidence == "missing-tab-click":
+        report.pop("nativeTabClicks")
+    if evidence == "wrong-architecture":
+        report["architecture"] = "arm64"
+    if evidence == "wrong-platform":
+        report["platform"] = "darwin"
+    contents = evidence if evidence in {"", "{", "{}"} else json.dumps(report)
 
     def process_exit_zero(*_args, **_kwargs):
         # Model the exact observed failure: exit zero, but an empty result file.
@@ -56,6 +69,7 @@ def test_packaged_runner_requires_complete_evidence(tmp_path, monkeypatch, evide
     monkeypatch.setenv("V_ASE_SMOKE_DIR", str(output))
     monkeypatch.setattr("sys.argv", ["test_packaged.py", "--app", str(executable)])
     monkeypatch.setattr("platform.system", lambda: "Windows")
+    monkeypatch.setattr("platform.machine", lambda: "AMD64")
     monkeypatch.setattr("subprocess.run", process_exit_zero)
     if evidence == "complete":
         runpy.run_path(str(root / "scripts/test_packaged.py"), run_name="__main__")

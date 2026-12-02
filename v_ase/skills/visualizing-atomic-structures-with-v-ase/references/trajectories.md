@@ -55,8 +55,11 @@ the destination's settings. Expand a row to delete it. A label with usage
 in any frame requires a destination for its atoms. A globally empty label
 remains reusable until explicitly deleted.
 
-In **Edit structure**, the timeline's **Match** control assigns atoms by
-element against the first source frame. Every frame must have the same
+In **Edit structure**, click **Match atoms…** on the timeline, choose
+**Edit → Match trajectory atom indices…** in the document menu, or search
+for `permutation` or `atom order` in **Find tools**. Choose a method and confirm
+with **Match indices** to assign atoms
+by element against the first source frame. Every frame must have the same
 element multiplicities. **Minimum image** uses the reference cell and its
 PBC mask. **Cartesian distance** uses direct distances. **SOAP + translation**
 uses DScribe environments to propose translation candidates and ranks their
@@ -82,12 +85,12 @@ documents. **Export image** saves the styled graph as PNG and **Export CSV**
 saves the numerical values, including any enabled fitted or tangent series.
 
 The optional **NEB** inspector section fits the loaded band or its last
-selected number of images with ASE's `fit_images`. It uses stored energies
-and per-atom forces with common atom order. **Minimum image (PBC)** is enabled
-by default and requires consistent periodic axes and cell vectors. Set
-`energy_overlay.neb.mic` to `false` for a Cartesian path axis and tangent spans.
-ASE projects forces using stored Cartesian directions in both modes. Choose
-this option separately from atom-index matching. Enable
+selected number of images with ASE's `fit_raw`. It uses stored energies
+and per-atom forces with common atom order and applies no additional restraint
+energy or forces. **Minimum image (PBC)** is enabled by default, requires
+compatible periodic cells, and uses one continuous path for distances and
+tangents. Set `energy_overlay.neb.mic` to `false` to use the stored Cartesian
+image sequence. Choose this option separately from atom-index matching. Enable
 the fitted line and force tangents independently. Tangent length scales about
 the image and preserves the slope. The fit uses its own path in Å and keeps
 the source frame indices for scrubbing.

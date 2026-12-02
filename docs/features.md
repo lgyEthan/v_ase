@@ -137,7 +137,7 @@ View is the default. It supports:
 It does not attach the fallback calculator or invoke edit-only workflows.
 Positive supercell images are selectable and measurable using a base index and
 cell offset. Two-point measurements report the displayed direct distance, the
-periodic MIC distance, and, when a replica is involved, the distance after both
+fractionally wrapped distance (see [periodic measurements](selection.md#ordered-geometry-through-a-trajectory)), and, when a replica is involved, the distance after both
 atoms are mapped into the original unit cell. Angles and torsions use displayed
 coordinates only. Selecting one atom shows its current label, displayed
 Cartesian XYZ, custom stored per-atom properties, and already available
@@ -148,7 +148,7 @@ evaluates its calculator.
 Edit additionally enables:
 
 - modal `G` move and `R` rotate;
-- numeric input, axis locking, Selection COM, active-atom, origin, cell-center
+- numeric input, axis locking, Selection centroid, active-atom, origin, cell-center
   pivot, and increment controls;
 - add, delete, copy, paste, undo, and redo;
 - constraints editing and calculator-backed relaxation.
@@ -494,12 +494,12 @@ are recomputed from the newly displayed positions.
 
 An open distribution plot follows both source frames and operation-specific
 relaxation frames, in the drawer or over the viewport. Coordinate previews
-and committed `G`/`R`/`S` edits invalidate the affected cached curve and keep
-the previous curve visible during recalculation.
+and committed `G`/`R`/`S` edits invalidate the affected cached curve. The plot
+reappears once its updated curve is drawn. Export uses the current plot.
 
 Displacement arrows begin at the currently visible atom position, repeat over
-the displayed supercell, and retain the physical vector returned by the
-backend. A visual translation shifts both endpoints equally.
+the displayed supercell, and retain the physical vector returned by the backend. The compared frames need
+matching length units. A visual translation shifts both endpoints equally.
 
 Video export uses source frames directly at `1x`. An optional integer
 interpolation multiplier inserts linear subframes between adjacent snapshots;
@@ -544,14 +544,14 @@ The Analysis workspace compares the current trajectory frame with the previous
 frame or an explicitly selected reference frame. It returns one mapped vector
 per common particle and reports mean, RMS, and maximum magnitude.
 
-Mapping is physically conservative:
+Displacement mapping uses these rules:
 
-- a shared unique `lammps_id`, `atom_id`, `particle_id`, `ids`, or `id` array
+- a shared unique `lammps_id`, `atom_id`, `atom_ids`, `particle_id`, `ids`, or `id` array
   maps particles across reordered or unequal-size frames;
-- equal-size frames without IDs use stable atom indices;
+- equal-size frames without common IDs use row index, which assumes the particle order is stable;
 - unequal-size frames without a common unique ID array are rejected.
 
-Minimum-image correction is optional and uses ASE `find_mic()` with the
+Minimum-image correction is optional and uses a reduced-lattice search with the
 current frame's own cell and PBC. The renderer draws all arrows with one
 instanced shaft batch and one instanced head batch. 3D/flat style, scale,
 thickness, and color changes restyle the cached result without recalculation.
@@ -565,8 +565,8 @@ descriptors and extracted indexed isosurface meshes.
 
 Supported operations:
 
-- load one VASP, Cube, or XSF grid and immediately show a valid default
-  isosurface for the newest dataset;
+- load VASP, Cube or XSF grids and choose the dataset to display;
+- follow the source frame of a multi-configuration VASP CHG file;
 - form an arbitrary finite linear combination of compatible grids;
 - extract one positive surface or paired positive/negative surfaces;
 - optionally Gaussian-smear only the displayed field with periodic wrapping
@@ -628,13 +628,13 @@ volumetric imports publish analysis-only collaboration changes.
 
 Bulk radial distribution functions use a matscipy periodic directed-neighbor
 search and exact spherical shell-volume normalization. The default radius is
-the unique-MIC reference, but an explicit larger cutoff is retained: every
-periodic cell shift contributing a pair inside the requested sphere is
-enumerated, including shifts beyond a fixed `2 x 2 x 2` repetition. Partial
-or finite PBC is rejected rather than shown with an invalid bulk normalization.
-The total curve is always returned. Optional visual-label pair curves use the
-concentration-weighted relation `g = sum(c_a c_b g_ab)`, with a factor of two
-for mixed pairs. Pair selection
+half the smallest periodic cell height. At larger cutoffs the neighbor
+search includes all periodic images within the sphere, including distinct
+images of one basis atom. For one or two periodic axes, the plot reports
+neighbors per atom per Å. With PBC off, it reports the probability density
+of unordered pair distances in Å⁻¹. Bulk label-pair RDFs reproduce the total
+when weighted by the products of the label concentrations and summed over
+ordered label pairs. [Distribution definitions and normalization](rdf.md) Pair selection
 can follow enabled bond labels, include all label pairs, or be disabled.
 
 The shared pair-search adapter is numerically checked against ASE for
@@ -642,8 +642,8 @@ cell-free and finite systems, rank-one wires, rank-two slabs, full-rank
 partial PBC, and orthogonal or triclinic 3D PBC. Partial-periodic searches keep
 the original periodic lattice rows and require zero image shift on every
 finite axis, including when coordinates lie outside that finite cell extent.
-Exported periodic bonds use ASE `find_mic` for the final vector rather than
-component-wise fractional wrapping.
+Geometry exports and the interactive view resolve periodic bond vectors
+using the closest periodic image, including in skewed cells. [Bond display](bonds.md#topology-modes)
 
 The Analysis drawer uses the locally installed Plotly bundle and remains
 resizable below the viewport. RDF computation stays in the backend; the
@@ -691,9 +691,9 @@ perspective and a dark background are optional. Atomic scale is a live
 pixels-per-Angstrom contract and updates with wheel zoom.
 
 Sequential one-to-four atom selections produce ordered point, distance, angle,
-and signed torsion measurements. Direct-coordinate and
-minimum-image-convention (MIC) values are shown together; displayed supercell
-replicas retain their on-screen coordinate measurement contract. Selection
+and signed torsion measurements. The two-site readout includes a direct
+and a fractionally wrapped distance. Angles and torsions use the displayed
+coordinates, including the chosen replica offsets. Selection
 measurements and pointer hover metadata use separate persistent HUDs. One-atom
 property detail is scroll-bounded in the Inspector while the viewport HUD keeps
 only position and property count. Five or more selected atoms show the total

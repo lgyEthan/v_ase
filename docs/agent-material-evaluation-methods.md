@@ -177,9 +177,11 @@ can reproduce a known visual state while preserving the live scientific record.
 
 The MCP median reduction was 90.9% for total tokens and 82.9% for time. MCP
 used fewer tokens and less time in every paired block. All 20 records had
-complete provider accounting; every accepted PNG was byte-identical to the
-target; model, reasoning effort, freshness, scientific invariants and token
-arithmetic passed the strict audit. Each MCP run delivered exactly one final
+complete provider accounting. The historical evaluator recorded identical PNG
+bytes for all 20 accepted submissions and verified model identity, reasoning
+effort, freshness, scientific invariants and token arithmetic. The two public
+representative PNGs can be independently hashed against the target. The public
+archive contains run summaries for the other 18 submissions. Each MCP run delivered exactly one final
 tool-result image. GUI runs delivered 3–18 images.
 
 ### Frozen audit and exclusion

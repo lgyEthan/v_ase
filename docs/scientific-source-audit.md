@@ -1,4 +1,4 @@
-# Numerical audit of the current source
+# Historical numerical audit for 0.3.4
 
 These are **0.3.4 source changes after 0.3.3**. The audit checks the
 implemented geometry and numerical methods; it does not validate an interatomic
@@ -137,21 +137,21 @@ support independent periodic rows when the full 3D cell is singular.
 ## Performance measurements
 
 The [timing record](benchmark-results/scientific-source-audit.json) contains all
-samples, versions and workload sizes. It compares the current source with the
-local `v0.3.3` tag in one environment, without a checkout. These are kernel and
-warm-file measurements, not whole-application speedups. An expanded lattice
+samples, source-file hashes, versions and workload sizes. The September 2026
+run compared the 0.3.4 working source with the local `v0.3.3` tag in one
+environment. These timings describe individual kernels and warm-file reads. An expanded lattice
 search and more accurate interpolation do different work from the baseline.
 
 Median milliseconds, seven repetitions on the recorded development machine:
 
-| Workload | 0.3.3 / ms | Source / ms |
+| Workload | 0.3.3 / ms | 0.3.4 working source / ms |
 | --- | ---: | ---: |
 | MIC, 1,024 × 24 vectors | 128.82 | 24.10 |
 | Total RDF, 2,000 atoms / distinct labels | 93.65 | 1.43 |
 | Lattice search, area ceiling 64 | 566.59 | 470.41 |
 | Display read, 10,000 atoms | 4.44 | 4.50 |
 | Scientific read, 10,000 atoms | 4.52 | 4.65 |
-| Orthogonal interpolation, 10,000 atoms | 1.89 | 2.75 |
+| Orthogonal interpolation, 10,000 atoms | 1.89 | 2.74 |
 | Skew interpolation, 10,000 atoms | 1.82 | 4.95 |
 
 Cached MIC is 5.34× faster for this case; total RDF is 65.44× faster with an
@@ -167,7 +167,7 @@ image convention. The additional roughly 3 ms is an accuracy cost, not a speedup
 rendering and encoding are outside this kernel measurement.
 
 ```bash
-python scripts/benchmark_scientific_audit.py --baseline v0.3.3 --repeats 7 --output docs/benchmark-results/scientific-source-audit.json
+python scripts/benchmark_scientific_audit.py --baseline v0.3.3 --repeats 7 --output scientific-audit-local.json
 ```
 
 ## Reproduce

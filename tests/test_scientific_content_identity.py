@@ -103,8 +103,10 @@ def test_virtual_trajectory_offscreen_identity_survives_frame_navigation():
 
 def test_real_volumetric_endpoints_change_identity_without_manual_invalidation(tmp_path):
     atoms = Atoms('H', positions=[[0, 0, 0]], cell=[4, 4, 4], pbc=True)
-    first = VolumetricData('first', np.ones((3, 3, 3)), atoms.cell.array)
-    second = VolumetricData('second', np.full((3, 3, 3), 0.25), atoms.cell.array)
+    first = VolumetricData('first', np.ones((3, 3, 3)), atoms.cell.array,
+                           quantity='charge_density', units='1/angstrom^3')
+    second = VolumetricData('second', np.full((3, 3, 3), 0.25), atoms.cell.array,
+                            quantity='charge_density', units='1/angstrom^3')
     session = EditorSession('content-volume-endpoints', atoms.copy(), atoms.copy(),
                             volumetric_datasets=[first, second])
     sessions[session.session_id] = session
@@ -127,6 +129,10 @@ def test_real_volumetric_endpoints_change_identity_without_manual_invalidation(t
         write_project_archive(archive, session, {'display': {}})
         reopened = read_project_archive(archive)
         assert {dataset.name for dataset in reopened.volumetric_datasets} == {'first', 'difference'}
+        difference = next(dataset for dataset in reopened.volumetric_datasets if dataset.name == 'difference')
+        assert difference.quantity == 'charge_density_difference'
+        assert difference.units == '1/angstrom^3'
+        np.testing.assert_array_equal(difference.values, 0.75)
     finally:
         sessions.pop(session.session_id, None)
 

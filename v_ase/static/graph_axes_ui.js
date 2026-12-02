@@ -1,4 +1,4 @@
-import { graphAxisFields } from './trajectory_energy.js?v=0.5.1';
+import { graphAxisFields } from './trajectory_energy.js?v=0.5.2';
 
 export function createAxisControls(container, axes, onChange) {
     let applied = axes;

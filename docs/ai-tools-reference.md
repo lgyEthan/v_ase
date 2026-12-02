@@ -1,6 +1,6 @@
 # Tools by feature
 
-This reference describes the v_ase 0.5.1 tool catalog.
+This reference describes the v_ase 0.5.2 tool catalog.
 See [scene workflows](ai-scene.md) for compact inspection and visual edits.
 
 The catalog below is generated from the same schemas used by MCP and native
@@ -124,6 +124,8 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
   - reps contains three integers from 1 through 64.
 * - `vase_make_supercell`
   - matrix is a 3 x 3 integer transformation matrix.
+* - `vase_to_new_cell`
+  - Align each editable frame's cell and atoms so a points along +X and b lies in XY. A left-handed cell is reflected to put c on the +Z side. One undo restores all frames. decimals defaults to 13. Use null to keep full precision. Remove…
 * - `vase_add_atom`
   - Prerequisites: label-or-element.
 * - `vase_delete_selection`
@@ -145,7 +147,7 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
 * - `vase_reset_coordinates`
   - Restores all frames from the document's stored reset baseline as one undoable physical edit.
 * - `vase_load_settings`
-  - Load saved visual settings from a relative JSON path below the GUI launch directory. Restores appearance, camera and render profile without replacing atom coordinates.
+  - Load visual settings from a relative JSON path below the GUI launch directory. A matching document snapshot restores full visual state. Other files apply as portable presets. For a legacy file without origin metadata, set sameDocument…
 * - `vase_duplicate_selection`
   - Duplicate selected base atoms in Edit mode, preserving per-atom arrays, constraints, and appearance. Newly inserted atoms become selected.
 * - `vase_set_atom_radius_mapping`
@@ -357,7 +359,7 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
 * - `vase_remove_volumetric_planes`
   - Removes all requested planar sections as one visual edit.
 * - `vase_combine_volumetric`
-  - All grids must have matching dimensions, cell, origin, PBC, and units and endpoint conventions. resultName names the output; name is reserved for the operation. Accumulation uses float64 slabs; output precision defaults to the highest…
+  - All grids must have matching dimensions, cell, origin, PBC, and quantity, units, and endpoint conventions. For file-native units, assumeCompatible must be true only after checking their compatibility. resultName names the output; name…
 * - `vase_remove_volumetric`
   - Deletes the specified scalar dataset from the document and clears the active surface when it used that dataset. Source files are unchanged.
 ```
@@ -391,7 +393,7 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
 * - `vase_export_project`
   - Export project from the shared GUI to a unique local artifact.
 * - `vase_export_settings`
-  - Export settings from the shared GUI to a unique local artifact.
+  - Export settings from the shared GUI to a unique local artifact. Saves visual settings with their document and scientific identity. The same unchanged document restores its full visual state; other documents apply the portable preset.
 * - `vase_export_rdf_csv`
   - Export rdf-csv from the shared GUI to a unique local artifact. Exports the total RDF and currently requested partial curves. pairMode accepts active, selected, all, or none; selected requires the browser-derived selected active label…
 * - `vase_export_commensurate_csv`

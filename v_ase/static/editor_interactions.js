@@ -1,4 +1,4 @@
-import { installInterfaceControls } from './interface.js?v=0.5.1&ui=20261111.1';
+import { installInterfaceControls } from './interface.js?v=0.5.2&ui=20261111.1';
 // Shared editor chrome. Scientific state and mutations remain in ASEApp.
 const paths = {
     grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',
@@ -19,6 +19,7 @@ const paths = {
     transform: '<path d="M3 3h7v7H3zm11 11h7v7h-7zM14 3h7v7m0-7-7 7M3 14v7h7"/>',
     constraints: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v3"/>',
     export: '<path d="M4 4h16v12H4zm4 16h8m-4-4v4"/><circle cx="12" cy="10" r="3"/>',
+    settings: '<path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 3v6m8 0v6m-7 0v6"/>',
     'render-image': '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1"/><path d="m3 17 5-5 4 4 4-6 5 7"/>',
     'render-video': '<rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-4v12l-6-4z"/>',
     'render-html': '<path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/>',

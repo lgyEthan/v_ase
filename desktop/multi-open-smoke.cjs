@@ -1,5 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { capturePage, ensureFocus } = require('./smoke-support.cjs');
@@ -10,29 +12,39 @@ module.exports = async ({ app, win, js, active, appRef, wait, key, output, openQ
     const originalIds = await js(`[...${ws}.tabs.keys()]`);
     const count = originalIds.length, windows = BrowserWindow.getAllWindows().length;
     const files = [];
+    const fixtures = path.join(output, 'Explorer inputs α');
+    await fs.mkdir(fixtures, { recursive: true });
     for (const n of [10,2,1]) {
-        const filename = path.join(output, `step-${n}.vasp`);
+        const filename = path.join(fixtures, `step-${n}.vasp`);
         await fs.writeFile(filename, `batch ${n}\n1\n4 1 0\n1 5 1\n1 2 6\nH\n1\nCartesian\n${n/10} 0 0\n`);
         files.push(filename);
     }
-    async function choose() {
-        let invoked = false;
-        const previous = dialog.showOpenDialog;
+    async function choose(includeUnavailable = false) {
+        let invoked = false, unavailableReported = false;
+        const previous = dialog.showOpenDialog, previousMessage = dialog.showMessageBox;
+        const missing = path.join(fixtures, 'unavailable.vasp');
         dialog.showOpenDialog = async (_target, options) => {
             invoked = true;
             assert.ok(options.properties.includes('multiSelections'));
-            return { canceled: false, filePaths: files };
+            return { canceled: false, filePaths: includeUnavailable ? [missing, ...files] : files };
         };
+        if (includeUnavailable) {
+            dialog.showMessageBox = async (_target, options) => {
+                unavailableReported = options.type === 'error' && options.detail.includes(path.basename(missing));
+                return { response: 0, checkboxChecked: false };
+            };
+        }
         try {
             await key('O');
             const deadline = Date.now()+10000;
             while (!invoked && Date.now()<deadline) await new Promise(r=>setTimeout(r,20));
             assert.ok(invoked, 'Native Open shortcut must invoke the multi-file picker');
             await wait(`${active}.document.querySelector('#open-batch-confirm') && !${active}.document.querySelector('#modal-container').classList.contains('hidden')`);
+            assert.equal(unavailableReported, includeUnavailable);
         }
-        finally { dialog.showOpenDialog = previous; }
+        finally { dialog.showOpenDialog = previous; dialog.showMessageBox = previousMessage; }
     }
-    await choose();
+    await choose(true);
     assert.deepEqual(await js(`[...${active}.document.querySelectorAll('#open-batch-files li > span')].map(n=>n.textContent)`), ['step-1.vasp','step-2.vasp','step-10.vasp']);
     await fs.writeFile(path.join(output, 'multi-file-choice.png'), (await capturePage(win.webContents)).toPNG());
     await js(`${active}.document.querySelector('#open-batch-cancel').click()`);
@@ -59,8 +71,14 @@ module.exports = async ({ app, win, js, active, appRef, wait, key, output, openQ
     for (const filename of files.slice(0,2)) app.emit('open-file', {preventDefault(){}}, filename);
     await openQueue.flush();
     await wait(`${active}.document.querySelector('#open-batch-confirm')`);
-    app.emit('second-instance', {}, [process.execPath, ...(!app.isPackaged ? ['.'] : []), files[2]], process.cwd());
-    await openQueue.flush();
+    // Use real process launch and lock forwarding, including Windows quoting
+    // and a relative Unicode path from a different working directory.
+    const args = [...(!app.isPackaged ? [__dirname] : []), '--smoke-test', '--',
+        path.relative(output, files[2])];
+    const profileEnv = { ...process.env, V_ASE_SMOKE_DIR: path.resolve(output) };
+    await promisify(execFile)(process.execPath, args, {
+        cwd: path.resolve(output), env: profileEnv, timeout: 30000, windowsHide: true
+    });
     await wait(`${active}.document.querySelectorAll('#open-batch-files li').length === 3`);
     await js(`${active}.document.querySelector('#open-batch-confirm').click()`);
     await wait(`${ws}.tabs.size === ${count+4}`);
@@ -112,6 +130,7 @@ module.exports = async ({ app, win, js, active, appRef, wait, key, output, openQ
     }
     await js(`${ws}.activateDocument('${originalId}')`);
     await wait(`${appRef}?.workspaceRecoveryAcknowledged`);
-    return { multiFileOpen:true, osOpenBatch:true, cellAxisShortcuts:true,
+    return { multiFileOpen:true, osOpenBatch:true, realSecondInstance:true,
+        unavailableFileIsolated:true, cellAxisShortcuts:true,
         nativeTabClicks:true, documentNavigationShortcuts:true };
 };

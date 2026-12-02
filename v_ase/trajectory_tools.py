@@ -4,15 +4,15 @@ from collections import Counter, deque
 import re
 
 import numpy as np
-from ase.calculators.calculator import PropertyNotImplementedError
 from ase.calculators.singlepoint import SinglePointCalculator
-from ase.geometry import find_mic, get_distances
-from ase.utils.forcecurve import fit_images
+from ase.utils.forcecurve import fit_raw
 from scipy.optimize import linear_sum_assignment
 from scipy.spatial.distance import cdist
 
 from .atom_scalars import atom_force_vectors
+from .neighbors import find_mic
 from .repulsion import is_vase_repulsion_calculator
+from .results import cached_calculator_results, reindex_stored_results, stored_result_array, stored_result_info
 
 MATCH_MODES = ("mic", "cartesian", "soap-translation")
 PER_ATOM_RESULTS = {"forces", "charges", "magmoms", "energies", "stresses", "born_effective_charges"}
@@ -23,6 +23,20 @@ def trajectory_match_compatible(frames):
         return False
     composition = Counter(frames[0].numbers)
     return all(Counter(frame.numbers) == composition for frame in frames[1:])
+
+
+def displacement_length_unit(current, reference):
+    """Return the coordinate unit shared by a pair of displacement frames."""
+    units = []
+    for frame in (current, reference):
+        unit = frame.info.get("v_ase_position_unit") or "A"
+        units.append("A" if unit in ("A", "angstrom", "Å") else unit)
+    if units[0] != units[1]:
+        raise ValueError(
+            f"Displacement requires matching coordinate units. "
+            f"The current frame uses {units[0]} and the reference uses {units[1]}."
+        )
+    return units[0]
 
 
 def _species_assignment(groups, costs, size):
@@ -96,7 +110,15 @@ def match_trajectory_indices(frames, mode="mic"):
                 a = reference.positions[indices]
                 b = frame.positions[candidates] + shift
                 if periodic.any():
-                    distances = get_distances(a, b, cell=reference.cell, pbc=periodic)[1]
+                    # Keep the assignment matrix, but bound the temporary xyz
+                    # vectors when a frame contains many atoms of one species.
+                    distances = np.empty((len(a), len(b)), dtype=float)
+                    rows_per_batch = max(1, 8192 // len(b))
+                    for start in range(0, len(a), rows_per_batch):
+                        stop = min(start + rows_per_batch, len(a))
+                        vectors = b[None, :, :] - a[start:stop, None, :]
+                        _, lengths = find_mic(vectors.reshape(-1, 3), reference.cell, periodic)
+                        distances[start:stop] = lengths.reshape(stop - start, len(b))
                 else:
                     distances = cdist(a, b)
                 return distances ** 2 if mode == "soap-translation" else distances
@@ -137,14 +159,16 @@ def _reorder_atoms(atoms, order):
     reordered = atoms[order]
     if len(reordered.constraints) != len(atoms.constraints):
         raise ValueError("An atom constraint does not support index remapping. The trajectory was preserved.")
+    reindex_stored_results(atoms, reordered, order)
     calculator = atoms.calc
     if isinstance(calculator, SinglePointCalculator):
         # Stale single-point values must stay stale after index matching.
-        if calculator.check_state(atoms):
+        saved = cached_calculator_results(atoms)
+        if not saved:
             return reordered
         results = {
             key: np.asarray(value)[order] if key in PER_ATOM_RESULTS else value
-            for key, value in calculator.results.items()
+            for key, value in saved.items()
         }
         calculator = SinglePointCalculator(reordered, **results)
     reordered.calc = calculator
@@ -161,26 +185,23 @@ def _finite(value):
 
 def stored_frame_energy(atoms):
     """Read a stored value without evaluating a scientific calculator."""
-    if isinstance(atoms.calc, SinglePointCalculator) and atoms.calc.check_state(atoms):
+    if isinstance(atoms.calc, SinglePointCalculator) and not cached_calculator_results(atoms):
         return None
-    if (atoms.calc is not None and not is_vase_repulsion_calculator(atoms.calc)
-            and "energy" in getattr(atoms.calc, "results", {})):
-        try:
-            return _finite(atoms.calc.get_property("energy", atoms, allow_calculation=False))
-        except PropertyNotImplementedError:
-            return None
+    if not is_vase_repulsion_calculator(atoms.calc):
+        value = _finite(cached_calculator_results(atoms).get("energy"))
+        if value is not None:
+            return value
     for key in ("energy", "potential_energy", "energy_eV", "potential_energy_eV"):
-        if key in atoms.info:
-            value = _finite(atoms.info[key])
-            if value is not None:
-                return value
+        value = _finite(stored_result_info(atoms, key))
+        if value is not None:
+            return value
     return None
 
 
 def stored_relative_frame_energy(atoms):
-    if isinstance(atoms.calc, SinglePointCalculator) and atoms.calc.check_state(atoms):
+    if isinstance(atoms.calc, SinglePointCalculator) and not cached_calculator_results(atoms):
         return None
-    return _finite(atoms.info.get("delta_energy_eV"))
+    return _finite(stored_result_info(atoms, "delta_energy_eV"))
 
 
 def trajectory_overlay_availability(frames):
@@ -199,50 +220,57 @@ def trajectory_overlay_availability(frames):
     return {"energy": energy, "forces": forces}
 
 
-def _fit_neb_band(frames, values, relative, start, *, mic):
+def _fit_neb_band(frames, energies, relative_only, start, *, mic):
     """Fit a single saved band with ASE, using only cached energy and forces."""
     if len(frames) < 2:
         raise ValueError("An NEB band needs at least two images.")
-    if all(value is not None for value in values):
-        energies, relative_only = values, False
-    elif all(value is not None for value in relative):
-        energies, relative_only = relative, True
-    else:
-        missing = next(index for index, value in enumerate(values) if value is None)
+    missing = next((index for index, value in enumerate(energies) if value is None), None)
+    if missing is not None:
         raise ValueError(f"Frame {start + missing + 1} has no saved energy for the NEB fit.")
 
     reference = frames[0]
     periodic = np.asarray(reference.pbc)
-    images = []
-    for index, (frame, energy) in enumerate(zip(frames, energies), start + 1):
+    positions, saved_forces = [], []
+    previous = None
+    for index, frame in enumerate(frames, start + 1):
         if not np.array_equal(frame.numbers, reference.numbers):
             raise ValueError(f"Frame {index} has a different atom count or element order.")
         if mic and (not np.array_equal(frame.pbc, periodic) or not np.allclose(
             frame.cell.array[periodic], reference.cell.array[periodic], rtol=0, atol=1e-8
         )):
             raise ValueError(f"Frame {index} has different periodic cell vectors.")
-        calc = frame.calc
+        if frame.info.get("v_ase_position_unit") not in (None, "A") or (
+            frame.info.get("v_ase_array_units", {}).get("forces") not in (None, "eV/A")
+        ):
+            raise ValueError(f"Frame {index} needs positions in Å and saved forces in eV/Å for the NEB fit.")
         forces = None
-        if calc and not is_vase_repulsion_calculator(calc) and not calc.check_state(frame):
-            forces = getattr(calc, "results", {}).get("forces")
-        stale = isinstance(calc, SinglePointCalculator) and calc.check_state(frame)
-        if forces is None and not stale:
-            forces = frame.arrays.get("forces")
+        if not is_vase_repulsion_calculator(frame.calc):
+            forces = cached_calculator_results(frame).get("forces")
+        if forces is None:
+            forces = stored_result_array(frame, "forces")
         try:
             forces = np.asarray(forces, dtype=float)
         except (TypeError, ValueError):
             forces = np.empty(0)
         if forces.shape != frame.positions.shape or not np.isfinite(forces).all():
             raise ValueError(f"Frame {index} has no valid saved per-atom forces for the NEB fit.")
-        image = frame.copy()
-        if not mic:
-            image.pbc = False
-        image.calc = SinglePointCalculator(image, energy=energy, forces=np.asarray(forces))
-        images.append(image)
+        # ASE's path lengths can use MIC while its force tangents still use
+        # stored Cartesian coordinates. Give both the same continuous band.
+        # fit_raw consumes the saved results without applying constraints again.
+        current = frame.positions
+        if previous is None:
+            positions.append(np.zeros_like(current))
+        else:
+            segment = current - previous
+            if mic and periodic.any():
+                segment = find_mic(segment, reference.cell, periodic)[0]
+            positions.append(positions[-1] + segment)
+        previous = current
+        saved_forces.append(forces)
 
     try:
         with np.errstate(divide="raise", invalid="raise", over="raise"):
-            fit = fit_images(images)
+            fit = fit_raw(energies, saved_forces, positions)
     except (FloatingPointError, np.linalg.LinAlgError) as exc:
         raise ValueError("ASE could not fit this band. Check for overlapping or repeated images.") from exc
     if not np.isfinite(fit.fit_energies).all() or not np.isfinite(fit.fit_path).all():
@@ -258,7 +286,7 @@ def _fit_neb_band(frames, values, relative, start, *, mic):
         "path": list(map(float, fit.path)),
         "fitPath": fit.fit_path.tolist(),
         "fitEnergies": fit.fit_energies.tolist(),
-        "values": (np.asarray(fit.energies) + images[0].get_potential_energy()).tolist(),
+        "values": energies,
         "relativeOnly": relative_only,
         "tangents": tangents,
     }
@@ -270,7 +298,7 @@ def trajectory_energy_series(frames, *, neb_images=None, neb_mic=True):
     values, path, relative = [], [], []
     for frame in frames:
         values.append(stored_frame_energy(frame))
-        path.append(_finite(frame.info.get("path_length_A")))
+        path.append(_finite(stored_result_info(frame, "path_length_A")))
         relative.append(stored_relative_frame_energy(frame))
         if band is not None:
             band.append(frame)
@@ -279,8 +307,9 @@ def trajectory_energy_series(frames, *, neb_images=None, neb_mic=True):
         and path[-1] > path[0] and all(a <= b for a, b in zip(path, path[1:]))
     )
     relative_only = not any(value is not None for value in values)
+    samples = relative if relative_only else values
     result = {
-        "values": relative if relative_only else values,
+        "values": samples,
         "path": path if has_path else None,
         "relativeOnly": relative_only,
     }
@@ -289,7 +318,7 @@ def trajectory_energy_series(frames, *, neb_images=None, neb_mic=True):
             if neb_images and neb_images > len(values):
                 raise ValueError(f"Only {len(values)} frames are loaded for this NEB band.")
             start = len(values) - len(band)
-            result["neb"] = _fit_neb_band(band, values[start:], relative[start:], start, mic=neb_mic)
+            result["neb"] = _fit_neb_band(band, samples[start:], relative_only, start, mic=neb_mic)
         except ValueError as exc:
             result["nebError"] = str(exc)
     return result

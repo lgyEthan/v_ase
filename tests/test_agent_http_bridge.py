@@ -98,7 +98,7 @@ def test_cli_combines_fields_with_a_result_name_and_preserves_source_values():
             ids = [grid["id"] for grid in state["analysis"]["volumetricDatasets"]]
             result = _run_cli_command(url, "apply", {
                 "expectedRevision": state["collaboration"]["revision"],
-                "operation": {"name": "combine-volumetric", "datasetIds": ids,
+                "operation": {"name": "combine-volumetric", "datasetIds": ids, "assumeCompatible": True,
                               "coefficients": [1, 1, -1], "resultName": "Cancellation audit"},
             })
             grids = result["analysis"]["volumetricDatasets"]

@@ -7,10 +7,10 @@ so a given color keeps the same numerical meaning.
 
 ## Example: compare stored Cu forces across frames
 
-Download {download}`stored-forces.traj <assets/examples/stored-forces.traj>`. Open it with **File > Open**, or run this in the folder containing the download:
+Download {download}`stored-forces.extxyz <assets/examples/stored-forces.extxyz>`. Open it with **File > Open**, or run this in the folder containing the download:
 
 ```bash
-v_ase gui stored-forces.traj
+v_ase gui stored-forces.extxyz
 ```
 
 1. Choose force magnitude as the scalar and scope **All atoms**.
@@ -41,9 +41,20 @@ The field catalog is preloaded; scalar arrays and optional colormaps load only w
 - stored per-atom calculator results; and
 - finite numeric LAMMPS atom columns such as custom `c_*` or `f_*` fields.
 
-Multidimensional arrays expose norms and suitable individual components.
+Multidimensional arrays expose the Euclidean norm of the flattened stored
+components and individual components for widths up to nine. For a tensor in
+Voigt form, apply the appropriate shear weights yourself if you need a tensor
+invariant. Check custom field units against the producing code. The `momenta`
+field converts native ASE momenta to u·Å/fs using `ase.units.fs`. Apply that
+conversion yourself when interpreting momentum values exported by v0.5.1.
+[ASE units](https://docs.ase-lib.org/ase/units.html).
 Do not guess model-specific names: use the field list generated for the live
 trajectory.
+
+Force magnitude uses the stored Cartesian force vector. ASE can apply
+constraints when a frame is serialized for the viewer. For a fixed site this
+can produce a zero serialized force alongside a nonzero stored magnitude.
+Specify which quantity you report for constrained systems.
 
 ### Scope
 

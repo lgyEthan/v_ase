@@ -139,3 +139,124 @@ def test_triclinic_dump_cell_boundary_flags_and_cartesian_origin(tmp_path, coord
         np.testing.assert_allclose(atoms.positions, expected, atol=1e-12)
         np.testing.assert_allclose(atoms.get_celldisp(), origin, atol=1e-12)
     np.testing.assert_allclose(fast.trajectory.read_positions(0), expected, atol=5e-7)
+
+
+@pytest.mark.parametrize("reader", [read_fast_lammps_dump, read_custom_lammps_dump])
+def test_dump_explicit_element_units_and_custom_array_are_preserved(tmp_path, reader):
+    from v_ase.atom_scalars import atom_scalar_catalog
+
+    path = tmp_path / "real.lammpstrj"
+    path.write_text(
+        "ITEM: UNITS\nreal\n"
+        "ITEM: TIME\n0\nITEM: TIMESTEP\n0\nITEM: NUMBER OF ATOMS\n2\n"
+        "ITEM: BOX BOUNDS pp pp pp\n0 10\n0 10\n0 10\n"
+        "ITEM: ATOMS id type element mass x y z fx fy fz c_custom\n"
+        "2 1 Cu 1.008 0 0 0 1 0 0 23.0123456789\n"
+        "1 29 H 63.546 1 0 0 0 2 0 35\n"
+        "ITEM: TIME\n1\nITEM: TIMESTEP\n1\nITEM: NUMBER OF ATOMS\n2\n"
+        "ITEM: BOX BOUNDS pp pp pp\n0 10\n0 10\n0 10\n"
+        "ITEM: ATOMS id type element mass x y z fx fy fz c_custom\n"
+        "1 29 H 63.546 1 0 0 0 3 0 35\n"
+        "2 1 Cu 1.008 0 0 0 1 0 0 23.0123456789\n"
+    )
+    result = reader(path)
+    frame = result.trajectory.read_atoms(1) if hasattr(result, "trajectory") else result[1]
+    assert frame.get_chemical_symbols() == ["H", "Cu"]
+    np.testing.assert_array_equal(frame.arrays["lammps_type"], [29, 1])
+    np.testing.assert_array_equal(frame.arrays["lammps_element_source"], ["element", "element"])
+    np.testing.assert_allclose(frame.arrays["forces"], [[0, 3 * 0.0433641, 0], [0.0433641, 0, 0]], rtol=1e-5)
+    np.testing.assert_array_equal(frame.arrays["c_custom"], [35., 23.0123456789])
+    assert next(item["unit"] for item in atom_scalar_catalog(frame) if item["id"] == "force:norm") == "eV/A"
+    if hasattr(result, "trajectory"):
+        np.testing.assert_array_equal(result.trajectory.read_force_vectors(1), frame.arrays["forces"])
+
+
+def test_dump_unknown_units_and_ambiguous_mass_are_explicit(tmp_path):
+    from v_ase.atom_scalars import atom_scalar_catalog
+
+    path = tmp_path / "unspecified.lammpstrj"
+    path.write_text(
+        "ITEM: TIMESTEP\n0\nITEM: NUMBER OF ATOMS\n1\n"
+        "ITEM: BOX BOUNDS pp pp pp\n0 10\n0 10\n0 10\n"
+        "ITEM: ATOMS id type mass x y z fx fy fz\n1 1 40.0 0 0 0 2 0 0\n"
+    )
+    atoms = read_custom_lammps_dump(path)[0]
+    assert atoms.get_chemical_symbols() == ["X"]
+    assert atoms.arrays["lammps_element_source"].tolist() == ["ambiguous_mass"]
+    assert atoms.arrays["forces"][0, 0] == 2.
+    assert next(item["unit"] for item in atom_scalar_catalog(atoms) if item["id"] == "force:norm") == "file-native"
+    declared = read_fast_lammps_dump(path, units="real").atoms
+    assert declared.arrays["forces"][0, 0] == pytest.approx(2 * 0.0433641, rel=1e-5)
+
+
+def test_custom_species_extxyz_keeps_ase_lattice_vector_order(tmp_path):
+    from ase import Atoms
+    from ase.io import write
+    from v_ase.io import atom_labels, read_structure_frames
+
+    path = tmp_path / "skew.extxyz"
+    expected = np.array([[3., 0, 0], [1, 4, 0], [2, .3, 5]])
+    write(path, Atoms("C", positions=[[.25, .5, 2.]], cell=expected, pbc=True))
+    path.write_text(path.read_text().replace("\nC ", "\nC_sub "))
+    frame = read_structure_frames(path)[0]
+    np.testing.assert_array_equal(frame.cell.array, expected)
+    assert atom_labels(frame) == ["C_sub"]
+
+
+def test_lj_dump_cannot_produce_angstrom_rdf_or_si_force_tangents(tmp_path, monkeypatch):
+    import asyncio
+
+    from v_ase.analysis import calculate_rdf
+    from v_ase.serialization import atoms_to_json
+    from v_ase.server import get_trajectory_energy
+    from v_ase.session import EditorSession, sessions
+
+    path = tmp_path / "lj.lammpstrj"
+    write_frames(path, [["1 1 0 1 0 0 1 0 0 0"], ["1 1 0 2 0 0 1 0 0 0"]])
+    frames = read_custom_lammps_dump(path, units="lj")
+    for index, frame in enumerate(frames):
+        frame.info["energy_eV"] = float(index)
+    payload = atoms_to_json(frames[0])
+    assert payload["metadata"]["units"] == "dimensionless (lj)"
+    assert payload["metadata"]["force_units"] == "dimensionless (lj)"
+    with pytest.raises(ValueError, match="require coordinates in Å"):
+        calculate_rdf(frames[0])
+    session = EditorSession("lj-native-test", frames[0], frames[0].copy(), trajectory_frames=frames)
+    monkeypatch.setitem(sessions, session.session_id, session)
+    series = asyncio.run(get_trajectory_energy(session.session_id, neb_images=2))
+    assert "needs positions in Å and saved forces in eV/Å" in series["nebError"]
+
+
+@pytest.mark.parametrize("mode", ["view", "edit"])
+def test_desktop_reader_choice_round_trips_through_mode_changes_and_project(tmp_path, monkeypatch, mode):
+    import asyncio
+
+    from ase import Atoms
+    from v_ase.atom_scalars import atom_force_vectors
+    from v_ase.project import read_project_archive, write_project_archive
+    from v_ase.server import load_structure_path, update_session_mode
+    from v_ase.session import EditorSession, sessions
+
+    path = tmp_path / "undeclared.lammpstrj"
+    write_frames(path, [
+        ["1 1 0 1.000000000001 0 0 1 0 0 0"],
+        ["1 1 0 2.000000000001 0 0 2 0 0 0"],
+    ])
+    empty = Atoms()
+    session = EditorSession("reader-choice", empty, empty.copy(),
+                            config={"launch_directory": str(tmp_path)})
+    monkeypatch.setitem(sessions, session.session_id, session)
+    data = asyncio.run(load_structure_path(session.session_id, {
+        "path": path.name, "input_format": "lammpstrj:real", "runtime_mode": mode,
+    }))
+    assert data["metadata"]["lammps_units"] == "real"
+    assert data["metadata"]["force_units"] == "eV/A"
+    assert data["metadata"]["virtual_trajectory"] is (mode == "view")
+    asyncio.run(update_session_mode(session.session_id, {"viz_only": False, "frame_index": 1}))
+    assert session.working_atoms.positions[0, 0] == 2.000000000001
+    assert atom_force_vectors(session.working_atoms)[0, 0] == pytest.approx(2 * 0.0433641, rel=1e-5)
+    archive = write_project_archive(tmp_path / "converted.vase", session, {})
+    reopened = read_project_archive(archive)
+    assert reopened.current_frame == 1
+    assert [frame.info["lammps_units"] for frame in reopened.frames] == ["real", "real"]
+    assert atom_force_vectors(reopened.frames[1])[0, 0] == pytest.approx(2 * 0.0433641, rel=1e-5)

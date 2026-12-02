@@ -1,6 +1,10 @@
 # GUI or SKILL+MCP? A visual comparison
 
-**Primary study: 3 materials · 60 runs. Separate Cu₈O₄ extension: 20 runs. Luna / max · 15-minute limit.**
+The primary study used a September 2026 development snapshot before v0.3.3
+and covered 60 attempts across three prepared materials. A separate 20-attempt
+Cu₈O₄ study used v0.3.8. Both used Luna at maximum reasoning effort and a
+15-minute limit. These historical results do not measure agent performance
+on v0.5.1.
 
 [Targets & tokens](#targets-and-token-use) · [Success criteria](#what-counts-as-success) ·
 [Cu₈O₄ extension](#cu8-extension) · [Timing](#time-and-image-use) ·

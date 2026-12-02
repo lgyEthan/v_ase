@@ -124,11 +124,13 @@ adjustments each have normal undo/redo. Entering an existing label asks whether
 to merge; **Yes, merge** inherits its color, radius, opacity, material, visibility
 and bond settings. Chemical elements and coordinates stay unchanged. A later
 selected-only change separates that subset again, preserving unselected atoms.
-Edit-mode label changes follow base indices across source frames, skipping absent
-indices; changing mode alone preserves the other frames' elements and labels.
-View-mode label edits on incompatible trajectories remain local to that frame.
+For a trajectory, **Apply to → All frames** changes the same selected indices
+in each frame when their elements, effective labels and recognized IDs agree.
+If the frames are incompatible, use **Current frame only** and confirm the
+change. Use a per-label rename to change a name wherever it occurs across the
+trajectory. [Frame identity and selection](trajectories.md#frame-identity-and-selection)
 
-**Selected appearance affects bonds** links selected atoms' material/opacity
+**Match bond material & opacity** links selected atoms' material and opacity
 to connected bond segments. It is enabled by default. The semantic API also
 continues to accept explicit per-index overrides for automated workflows and
 older projects; these are distinct from the GUI's new label-based workflow.
@@ -143,7 +145,8 @@ Standard, Metal and Rubber change appearance, not atomic coordinates.
 
 **3D** draws spheres, bond geometry, lighting, materials, and depth. **2D flat**
 turns atoms, bonds, vectors, cell edges, and constraint guides into a
-diagram-like view with adaptive outlines. Lighting and 3D material effects are
+diagram. Under **Render → Renderer**, use **Outline width** to adjust the flat
+outlines and **Atom & bond segments** to adjust contour detail. Lighting and 3D material effects are
 disabled, including their controls, in flat mode so the result is determined by colors, opacity, width,
 and depth ordering.
 
@@ -156,11 +159,19 @@ structure remain the same.
 
 ## Reusing a style
 
-- **Export Preset** saves portable, structure-independent visual settings.
-- **Import Preset** applies compatible settings to another document.
+Open **Style → Visual presets** or search Find tools for **Visual presets**.
+
+- **Export Preset** saves portable visual settings as JSON.
+- **Import Preset** applies compatible settings to the current tab.
+- **Apply to Open Tab…** applies the current style to a tab you choose in the
+  same window. Undo in the destination tab restores its previous style.
 - **Set Current as Default** stores an OS-user default for new structures/tabs.
 - **Restore App Defaults** requires confirmation and removes that personal
   visual default.
+
+Portable presets transfer shared appearance, lighting and framing. Each
+tab keeps its coordinates, index-specific appearance, manual bonds and
+field layers.
 
 Personal defaults exclude coordinates, cell contents, trajectory data,
 absolute camera placement, and per-atom index overrides. Use a `.vase` project
@@ -210,10 +221,6 @@ constraint. Targets do not follow later GUI selections or changing element names
 Shorter trajectory frames skip absent indices without deleting them, including
 when saved and reopened on a shorter frame. Offline HTML uses these saved targets,
 not the atoms currently highlighted in the editor.
-
-The property catalog loads in advance. Stored scalar values and optional color
-palettes are fetched only when needed; unchanged catalogs preserve the dropdown's
-options rather than rebuilding them during interaction.
 
 Select one atom to see its current label, Cartesian XYZ, and stored properties
 in the bottom status strip. Custom arrays, including `existence`, and stored

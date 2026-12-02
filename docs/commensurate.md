@@ -21,16 +21,15 @@ Download {download}`graphene_host.extxyz <assets/examples/graphene_host.extxyz>`
    to 3 Å; this is guest minimum z minus host maximum z.
 3. Set guest angle to 0°, maximum strain to 3%, maximum area ratio to 16, and
    strain target to Guest. Search and inspect the candidate table.
-4. In the audited source, a primitive match has host/guest area ratios **7/2**,
-   edges **6.50855 Å**, and an internal angle of **60°**. The earlier 0.3.3 search
-   returned a doubled rectangular 14/4 cell at the same strain.
+4. Look for the common cell with host/guest area ratios **7/2**, edges
+   **6.50855 Å**, and an internal angle of **60°**.
 5. Select a row, inspect its strain and atom preview, then use **Set Suggested Cell as Structure** if you want a physical common cell. Check the resulting atom count,
    PBC and cell before export.
 
 ```{figure} assets/readme_commensurate_host_guest_match.png
-:alt: Primitive graphene/MoS2 common-cell result in the audited source.
+:alt: Graphene/MoS2 common cell with host/guest area ratios 7/2.
 
-Primitive graphene/MoS2 common-cell result in the audited source.
+Graphene/MoS2 common cell with host/guest area ratios 7/2.
 ```
 
 ```{vase-animation} assets/readme_commensurate_host_guest.gif
@@ -40,7 +39,8 @@ Primitive graphene/MoS2 common-cell result in the audited source.
 
 ```
 
-The match controls residual deformation, not energy or experimental stability.
+Use the measured strain to compare geometric matches. Interface energy and
+stability require a separate physical calculation.
 For search limits and independent checks, read [Commensurate validation](commensurate_validation.md)
 and the [source audit](scientific-source-audit.md#commensurate-cells).
 

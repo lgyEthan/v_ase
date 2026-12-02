@@ -1,17 +1,170 @@
 """Notebook/direct editors adopt tabs without reloading the first document."""
-from tests.ui_navigation import open_document_menu
+from tests.ui_navigation import open_document_menu, open_editor_route
 
 import os
 import base64
+import json
 import pytest
 from ase import Atoms
 from playwright._impl._errors import Error as PlaywrightError
 from playwright.sync_api import sync_playwright
 
 from v_ase.viewer import find_free_port, view
-from v_ase.session import EditorSession
+from v_ase.session import EditorSession, create_workspace, sessions
 from v_ase.project import write_project_archive
 from v_ase.export import export_html_response
+
+
+@pytest.mark.parametrize("shell", ["direct", "workspace"])
+def test_visual_preset_exports_imports_and_applies_only_to_chosen_tab(tmp_path, shell):
+    atoms = Atoms("OH", positions=[[0, 0, 0], [0.8, 0.2, 0.6]])
+    destination_atoms = Atoms("He2O", positions=[[1, 0, 0], [0, 2, 0], [0, 0, 3]])
+    project = tmp_path / "Destination.vase"
+    write_project_archive(project, EditorSession("destination", destination_atoms.copy(), destination_atoms), {})
+    encoded = base64.b64encode(project.read_bytes()).decode("ascii")
+    editor = view(atoms, notebook=True, block=False, port=find_free_port(), document_name="Source",
+                  open_browser=False, close_on_disconnect=False, viz_only=False)
+    workspace = create_workspace(sessions[editor.session_id]) if shell == "workspace" else None
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1280, "height": 850}, accept_downloads=True)
+            if workspace:
+                page.goto(f"http://127.0.0.1:{editor.port}/workspace?workspace_id={workspace.workspace_id}")
+                source = page.frame_locator(".document-pane").first
+                pane_selector = ".document-pane"
+            else:
+                page.goto(editor.url)
+                source = page
+                pane_selector = ".direct-document-pane"
+            source.locator('#app-viewport canvas').wait_for()
+            page.wait_for_function("""() => {
+                const app = window.__ASE_APP__ || document.querySelector('.document-pane')?.contentWindow?.__ASE_APP__;
+                return app?.collaborationReady && app.visualHistoryReady
+                    && (!app.workspaceChild || app.workspaceBaselineSettled);
+            }""")
+            page.evaluate("""async encoded => {
+                const app = window.__ASE_APP__ || document.querySelector('.document-pane').contentWindow.__ASE_APP__;
+                const settings = app.designSettingsSnapshot();
+                Object.assign(settings.display, {
+                    viewportBackground:'dark', labelColors:{O:'#114477'},
+                    bondMode:'manual', manualBondPairs:[[0,1]], atomColors:{0:'#112233'},
+                    hiddenAtomReferences:['atom:0'], atomColorScaleScope:'selected', atomColorScaleIndices:[0],
+                });
+                settings.applyConstraints = false;
+                app.applyDesignSettings(settings);
+                app.flushVisualHistoryCommit();
+                const sourcePositions = app.state.atoms.positions;
+                const file = new File([Uint8Array.from(atob(encoded), char => char.charCodeAt(0))],
+                    'Destination.vase', {type:'application/vnd.v-ase.project+zip'});
+                await app.openStructureFileInNewTab(file, '', ':', 'edit');
+                window.presetSource = app;
+                window.presetSourcePositions = JSON.stringify(sourcePositions);
+            }""", encoded)
+            page.wait_for_function("""selector => {
+                const app = document.querySelector(selector + ':not([hidden])')?.contentWindow?.__ASE_APP__;
+                return app?.sessionId !== window.presetSource.sessionId && app?.workspaceBaselineSettled
+                    && app.workspaceRecoveryAcknowledged && app.state.atoms.positions.length === 3;
+            }""", arg=pane_selector)
+            target_id = page.evaluate("""selector => {
+                const app = document.querySelector(selector + ':not([hidden])').contentWindow.__ASE_APP__;
+                window.presetTarget = app;
+                const settings = app.designSettingsSnapshot();
+                Object.assign(settings.display, {
+                    viewportBackground:'white', bondMode:'manual', manualBondPairs:[[0,2]],
+                    atomColors:{0:'#ddcc11'}, hiddenAtomReferences:['atom:1']
+                });
+                app.applyDesignSettings(settings);
+                app.flushVisualHistoryCommit();
+                window.presetTargetUndo = app.undoTimeline.length;
+                return app.sessionId;
+            }""", pane_selector)
+            page.get_by_role('tab', name='Source', exact=False).click()
+            source.get_by_role('tab', name='Style', exact=True).click()
+            source.locator('#inspector-tool-trigger').click()
+            source.get_by_role('menuitemradio', name='Visual presets').click()
+
+            with page.expect_download() as download:
+                source.get_by_role('button', name='Export Preset').click()
+            path = tmp_path / "visual-preset.json"
+            download.value.save_as(path)
+            downloaded = json.loads(path.read_text())["settings"]
+            assert downloaded["display"]["labelColors"]["O"] == "#114477"
+            assert downloaded["display"]["viewportBackground"] == "dark"
+            assert {"positions", "cell", "frames", "applyConstraints"}.isdisjoint(downloaded)
+            assert {
+                "manualBondPairs", "bondMode", "atomColors", "hiddenAtomReferences",
+                "atomColorScaleIndices", "volumetricPlanes",
+            }.isdisjoint(downloaded["display"])
+
+            source.get_by_role('button', name='Apply to Open Tab…').click()
+            destination = source.get_by_label('Destination tab')
+            assert destination.locator('option').count() == 2
+            assert source.get_by_role('button', name='Apply Preset', exact=True).is_disabled()
+            assert destination.locator('option').nth(1).inner_text() == "Destination.vase"
+            destination.select_option(target_id)
+            source.get_by_role('button', name='Apply Preset', exact=True).click()
+            source.get_by_text('Visual preset applied to Destination.vase.', exact=True).wait_for()
+            applied = page.evaluate("""() => {
+                const source = window.presetSource, target = window.presetTarget;
+                const d = target.state.display;
+                return {active: window.__V_ASE_WORKSPACE__.activeSessionId === source.sessionId,
+                    sourceSame: JSON.stringify(source.state.atoms.positions) === window.presetSourcePositions,
+                    sourceColor: source.state.display.atomColors['0'],
+                    positions:target.state.atoms.positions, background:d.viewportBackground,
+                    label:d.labelColors.O, color:d.atomColors['0'], hidden:d.hiddenAtomReferences,
+                    bonds:d.manualBondPairs, bondMode:d.bondMode, applyConstraints:target.state.applyConstraints,
+                    undo:target.undoTimeline.length - window.presetTargetUndo};
+            }""")
+            assert applied == {
+                "active": True, "sourceSame": True, "sourceColor": "#112233",
+                "positions": [[1, 0, 0], [0, 2, 0], [0, 0, 3]], "background": "dark",
+                "label": "#114477", "color": "#ddcc11", "hidden": ["atom:1"],
+                "bonds": [[0, 2]], "bondMode": "manual", "applyConstraints": True, "undo": 1,
+            }
+
+            page.get_by_role('tab', name='Destination.vase', exact=False).click()
+            target = page.frame_locator(f"{pane_selector}:not([hidden])")
+            open_editor_route(target, "settings")
+            assert target.locator('#btn-undo').is_enabled()
+            target.locator('#btn-undo').click()
+            page.wait_for_function("window.presetTarget.state.display.viewportBackground === 'white'")
+            with page.expect_file_chooser() as file_picker:
+                target.get_by_role('button', name='Import Preset').click()
+            file_picker.value.set_files(path)
+            target.get_by_text('Visual settings applied to matching labels; new labels use defaults.', exact=True).wait_for()
+            assert page.evaluate("""() => {
+                const d = window.presetTarget.state.display;
+                return d.viewportBackground === 'dark' && d.labelColors.O === '#114477'
+                    && d.atomColors['0'] === '#ddcc11' && d.bondMode === 'manual';
+            }""")
+            if workspace:
+                unopened = page.evaluate("window.__V_ASE_WORKSPACE__.createDocument({activate:false})")
+                unopened_pane = page.locator(f'.document-pane[data-session-id="{unopened["session_id"]}"]')
+                assert unopened_pane.get_attribute('data-loaded') == 'false'
+                target.get_by_role('button', name='Apply to Open Tab…').click()
+                target.get_by_label('Destination tab').select_option(unopened['session_id'])
+                target.get_by_role('button', name='Apply Preset', exact=True).click()
+                target.get_by_text('Visual preset applied to Untitled.', exact=True).wait_for()
+                assert unopened_pane.is_hidden()
+                assert unopened_pane.evaluate("""pane =>
+                    pane.contentWindow.__ASE_APP__.state.display.viewportBackground === 'dark'""")
+            page.get_by_role('tab', name='Source', exact=False).click()
+            page.evaluate("""id => {
+                window.__V_ASE_WORKSPACE__.tabs.get(id).pane.contentWindow.location.reload();
+            }""", target_id)
+            page.wait_for_function("""id => {
+                const workspace = window.__V_ASE_WORKSPACE__;
+                const entry = workspace.tabs.get(id);
+                const app = entry.appInstance;
+                return entry.pane.hidden && app !== window.presetTarget && app?.workspaceRecoveryAcknowledged
+                    && app.projectFile.filename === 'Destination.vase'
+                    && app.state.display.viewportBackground === 'dark'
+                    && app.state.display.atomColors['0'] === '#ddcc11';
+            }""", arg=target_id)
+            browser.close()
+    finally:
+        editor.close()
 
 
 def test_direct_editor_adopts_tabs_in_place_and_preserves_host_file_handle():

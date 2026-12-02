@@ -61,16 +61,16 @@
     } catch {}
 })();
     </script>
-    <link id="app-style" rel="stylesheet" href="static/style.css?v=0.5.1&ui=20261111.2">
-    <link id="editor-style" rel="stylesheet" href="static/editor.css?v=0.5.1">
-    <link id="direct-workspace-style" rel="stylesheet" href="static/direct_workspace.css?v=0.5.1">
-    <link id="interface-style" rel="stylesheet" href="static/interface.css?v=0.5.1&ui=20261111.1">
-    <link id="workspace-layout-style" rel="stylesheet" href="static/workspace_layout.css?v=0.5.1&ui=20261111.1">
+    <link id="app-style" rel="stylesheet" href="static/style.css?v=0.5.2&ui=20261111.2">
+    <link id="editor-style" rel="stylesheet" href="static/editor.css?v=0.5.2">
+    <link id="direct-workspace-style" rel="stylesheet" href="static/direct_workspace.css?v=0.5.2">
+    <link id="interface-style" rel="stylesheet" href="static/interface.css?v=0.5.2&ui=20261111.1">
+    <link id="workspace-layout-style" rel="stylesheet" href="static/workspace_layout.css?v=0.5.2&ui=20261111.1">
     <script>
         window.__V_ASE_MOCK__ = new URLSearchParams(window.location.search).has('v_ase_mock');
         const threeModulePath = window.location.protocol === 'file:'
             ? './vendor/three.module.js'
-            : '/static/vendor/three.module.js?v=0.5.1';
+            : '/static/vendor/three.module.js?v=0.5.2';
         const importMap = document.createElement('script');
         importMap.type = 'importmap';
         importMap.textContent = JSON.stringify({
@@ -88,8 +88,8 @@
             document.getElementById('ui-palettes-style').href = './ui_palettes.css';
         }
     </script>
-    <link id="ui-palettes-style" rel="stylesheet" href="/static/ui_palettes.css?v=0.5.1&ui=20261111.1">
-    <link rel="stylesheet" href="/static/trajectory_energy.css?v=0.5.1">
+    <link id="ui-palettes-style" rel="stylesheet" href="/static/ui_palettes.css?v=0.5.2&ui=20261111.1">
+    <link rel="stylesheet" href="/static/trajectory_energy.css?v=0.5.2">
 </head>
 <body class="editor-shell" data-viewport-background="white">
     <header id="editor-document-strip" class="document-strip" aria-label="Documents">
@@ -228,6 +228,7 @@
                 <button type="button" data-editor-menu-action="save">Save <kbd data-editor-command="save"></kbd></button>
                 <button type="button" data-editor-menu-action="save-as">Save As… <kbd data-editor-command="save-as"></kbd></button>
                 <button type="button" data-editor-menu-route="project">Project save settings</button>
+                <button type="button" data-editor-menu-route="settings">Visual presets…</button>
                 <button type="button" data-editor-menu-action="export-poscar">Export POSCAR…</button>
                 <button type="button" data-editor-menu-action="export-pickle">Export ASE Pickle…</button>
                 <button type="button" data-editor-menu-action="close">Close tab <kbd data-editor-command="close"></kbd></button>
@@ -235,6 +236,7 @@
             <details><summary>Edit</summary><div class="editor-menu-popover">
                 <button type="button" data-editor-menu-action="undo">Undo</button>
                 <button type="button" data-editor-menu-action="redo">Redo</button>
+                <button type="button" data-editor-menu-action="match-trajectory">Match trajectory atom indices…</button>
                 <button type="button" data-editor-menu-action="reset-coordinates">Reset coordinates</button>
                 <button type="button" data-editor-menu-action="reset-all">Full reset</button>
             </div></details>
@@ -911,6 +913,18 @@
 
         <details class="panel-section" open data-panel="selection" data-panel-group="inspect">
             <summary class="section-header">Selection</summary>
+            <section id="lattice-parameters" class="lattice-parameters" tabindex="-1" aria-labelledby="lattice-parameters-title">
+                <div class="panel-subhead" id="lattice-parameters-title">Lattice parameters</div>
+                <p class="panel-note compact-note" id="lattice-length-units">Lengths in Å</p>
+                <dl class="lattice-parameter-grid">
+                    <div><dt>a</dt><dd id="lattice-parameter-a">—</dd></div>
+                    <div><dt>b</dt><dd id="lattice-parameter-b">—</dd></div>
+                    <div><dt>c</dt><dd id="lattice-parameter-c">—</dd></div>
+                    <div><dt title="Angle between b and c">α</dt><dd id="lattice-parameter-alpha">—</dd></div>
+                    <div><dt title="Angle between c and a">β</dt><dd id="lattice-parameter-beta">—</dd></div>
+                    <div><dt title="Angle between a and b">γ</dt><dd id="lattice-parameter-gamma">—</dd></div>
+                </dl>
+            </section>
             <div class="prop-grid">
                 <span class="p-label">Indices</span>
                 <span class="selection-copy-row">
@@ -1104,12 +1118,13 @@
                     Smearing filters only the displayed field. Mesh smoothing refines the extracted surface.
                     Set either value to 0 to preserve that stage exactly.
                 </p>
-                <div class="prop-row color-pair-row">
-                    <label>Surface colors</label>
-                    <span>
-                        <input id="volume-positive-color" type="color" value="#2f8fdb" aria-label="Positive isosurface color">
-                        <input id="volume-negative-color" type="color" value="#e05b78" aria-label="Negative isosurface color">
-                    </span>
+                <div class="prop-row" id="volume-positive-color-row">
+                    <label for="volume-positive-color">Positive (+) color</label>
+                    <input id="volume-positive-color" type="color" value="#2f8fdb" aria-label="Positive isosurface color">
+                </div>
+                <div class="prop-row" id="volume-negative-color-row">
+                    <label for="volume-negative-color">Negative (−) color</label>
+                    <input id="volume-negative-color" type="color" value="#e05b78" aria-label="Negative isosurface color">
                 </div>
                 <div class="range-row">
                     <div class="range-head">
@@ -1216,9 +1231,12 @@
                         <strong>Field Arithmetic</strong>
                         <span>Linear combinations</span>
                     </div>
-                    <p class="panel-note">Select compatible grids and assign coefficients such as +1, -1, -1.</p>
+                    <p class="panel-note">Add or subtract each compatible grid. Scale multiplies that term.</p>
+                    <div class="volume-difference-term volume-difference-labels" aria-hidden="true"><span>Dataset</span><span>Operation</span><span>Scale</span></div>
                     <div id="volume-difference-terms" class="volume-difference-terms"></div>
-                    <button id="btn-volume-difference" class="btn-block" type="button">Create Linear Combination</button>
+                    <output id="volume-combination-expression" class="panel-note" aria-label="Field expression"></output>
+                    <label id="volume-assume-compatible-row" class="check-row hidden"><input id="volume-assume-compatible" type="checkbox"> <span>I verified matching quantities and units for fields with unspecified units</span></label>
+                    <button id="btn-volume-difference" class="btn-block" type="button">Combine Fields</button>
                 </section>
             </div>
             <div id="volume-status" class="analysis-status" data-state="idle">
@@ -1727,6 +1745,15 @@
                 <input type="number" id="matrix-22" value="1" step="1">
             </div>
             <button id="btn-apply-supercell-matrix" class="btn-block">Apply make_supercell Matrix</button>
+            <div class="panel-subhead">Cell orientation</div>
+            <div class="prop-row">
+                <label for="to-new-cell-decimals">Decimal places</label>
+                <input type="number" id="to-new-cell-decimals" value="13" step="1"
+                    placeholder="Full precision" aria-describedby="to-new-cell-precision-note">
+            </div>
+            <p id="to-new-cell-precision-note" class="panel-note compact-note">Leave blank for full precision.</p>
+            <button id="btn-to-new-cell" class="btn-block" type="button"
+                title="Align the cell and atom coordinates in each editable frame">Align a to +X, ab to XY</button>
         </details>
 
         <section class="panel-section" data-panel="scene-fields" data-panel-group="analysis">
@@ -1736,7 +1763,8 @@
             <div id="scene-field-surface-properties"></div>
             <div id="scene-field-plane-properties"></div>
             <button type="button" id="scene-field-import" class="btn-block">Import field…</button>
-            <button type="button" data-editor-route="volumetric" class="btn-block">Field import, statistics &amp; combinations…</button>
+            <button type="button" id="scene-field-combine" class="btn-block">Combine fields…</button>
+            <button type="button" data-editor-route="volumetric" class="btn-block">Field statistics…</button>
         </section>
 
         <section class="panel-section" data-panel="scene-vectors" data-panel-group="analysis">
@@ -1758,7 +1786,8 @@
             <div class="prop-row transform-selection-control" data-edit-only>
                 <label for="rotate-pivot">Rotate pivot</label>
                 <select id="rotate-pivot">
-                    <option value="selection">Selection COM</option>
+                    <option value="selection">Selection centroid</option>
+                    <option value="com">Center of mass</option>
                     <option value="active">Active atom (last selected)</option>
                     <option value="origin">Global origin</option>
                     <option value="cell">Unit-cell center</option>
@@ -2487,8 +2516,14 @@
         </section>
 
         <section class="panel-section utility-section" data-panel="settings" data-panel-group="export">
-            <div class="section-header static-header">Visual Settings</div>
-            <p class="panel-note">Appearance, bonds, lighting, viewport, display replication, visual translation, and render quality only. Atom coordinates and cell contents are not included.</p>
+            <div class="section-header static-header">Visual presets</div>
+            <div class="btn-stack-row two">
+                <button id="btn-save-settings" type="button">Export Preset</button>
+                <button id="btn-load-settings" type="button">Import Preset</button>
+            </div>
+            <button id="btn-apply-preset-tab" class="btn-block" type="button">Apply to Open Tab…</button>
+            <p class="panel-note">Share appearance, lighting and framing. Each tab keeps its coordinates, atom-specific styles and field layers.</p>
+            <input type="file" id="settings-file" class="hidden" accept=".json,.pkl,.pickle,.html,.htm,application/json,text/html">
             <div class="personal-defaults-row">
                 <div>
                     <strong>Personal default</strong>
@@ -2500,12 +2535,6 @@
                 <button id="btn-set-visual-default">Set Current as Default</button>
                 <button id="btn-restore-visual-default" class="danger-outline">Restore App Defaults</button>
             </div>
-            <div class="settings-subheading">Portable preset</div>
-            <div class="btn-stack-row two">
-                <button id="btn-save-settings">Export Preset</button>
-                <button id="btn-load-settings">Import Preset</button>
-            </div>
-            <input type="file" id="settings-file" class="hidden" accept=".json,.pkl,.pickle,.html,.htm,application/json,text/html">
             <div class="btn-stack-row">
                 <button id="btn-undo">↺</button>
                 <button id="btn-redo">↻</button>
@@ -2597,7 +2626,7 @@
                 <button id="btn-play" title="Play/Pause">▶</button>
                 <button id="btn-frame-next" title="Next frame (Alt/Option+→)">›</button>
                 <span id="frame-label">1 / 1</span>
-                <button id="btn-match-trajectory" type="button" aria-label="Match trajectory atom indices" hidden>Match</button>
+                <button id="btn-match-trajectory" type="button" aria-label="Match trajectory atom indices" hidden>Match atoms…</button>
             </div>
             <input type="range" id="frame-slider" min="0" max="0" value="0">
             <div class="timeline-fps">
@@ -2709,7 +2738,7 @@
         }
         const modulePath = (window.location.protocol === 'file:' || window.location.pathname.endsWith('/static/index.html'))
             ? './main.js'
-            : './static/main.js?v=0.5.1&ui=20261111.2';
+            : './static/main.js?v=0.5.2&ui=20261111.2';
         import(modulePath).catch(error => {
             console.error('v_ase failed to initialize:', error?.stack || error);
         });

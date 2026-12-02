@@ -11,7 +11,7 @@ from tests.test_browser_desktop_design import desktop_design_page
 from tests.ui_navigation import open_editor_route
 
 GROUPS={
- 'Style':['appearance','bonding','cell-replication','polyhedra','water','isosurfaces','forces','view'],
+ 'Style':['appearance','bonding','cell-replication','polyhedra','water','isosurfaces','forces','view','settings'],
  'Build':['add-atoms','transform','cell-transform','constraints','build-match','scientific-tools','build-rigid'],
  'Analyze':['selection','rdf','displacement','volumetric','registry-map'],
  'Render':['export','render-image','render-video','render-html','render-geometry']}

@@ -22,6 +22,7 @@ extensions = [
     "myst_parser",
     "sphinx_rtd_theme",
     "vase_demo",
+    "desktop_downloads",
 ]
 
 source_suffix = {
@@ -32,6 +33,7 @@ root_doc = "index"
 exclude_patterns = [
     "_build",
     "_interactive",
+    "current_progress.md",
     "design",
     "Thumbs.db",
     ".DS_Store",
@@ -53,7 +55,6 @@ html_title = f"v_ase {release} documentation"
 html_logo = "assets/v_ase-logo.png"
 html_favicon = "assets/v_ase-logo.png"
 html_static_path = ["_static"]
-templates_path = ["_templates"]
 html_css_files = ["custom.css"]
 html_js_files = ["copy-code.js"]
 html_theme_options = {
@@ -64,7 +65,6 @@ html_theme_options = {
     "titles_only": True,
 }
 html_context = {
-    "vase_unreleased_source": True,
     "display_github": True,
     "github_user": "lgyEthan",
     "github_repo": "v_ase",
@@ -79,6 +79,8 @@ latex_documents = [
     ("index", "v_ase.tex", r"v\_ase Documentation", r"v\_ase contributors", "manual"),
 ]
 latex_engine = "xelatex"
+# FreeSerif Bold lacks the macOS Command symbol used throughout the shortcuts.
+latex_elements = {"preamble": r"\usepackage{newunicodechar}\newunicodechar{⌘}{Cmd+}"}
 epub_title = "v_ase Documentation"
 epub_author = author
 epub_exclude_files = ["search.html"]

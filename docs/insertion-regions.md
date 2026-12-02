@@ -4,7 +4,7 @@ Place atoms only inside chosen volumes. Allow boxes define the permitted
 union; Reject boxes subtract excluded volumes. Use **+ Add atoms > Batch** in Edit.
 This page uses the Cu(111) interior-insertion example.
 
-Download {download}`Cu(111) host <assets/examples/cu111_oxygen_add_atoms.traj>` for the example below.
+Download {download}`Cu(111) host <assets/examples/cu111_oxygen_add_atoms.extxyz>` for the example below.
 
 ## Batch insertion workspace
 
@@ -115,7 +115,7 @@ and optimizer contract.
 ## Insert oxygen into a Cu(111) slab
 
 ```bash
-v_ase gui cu111_oxygen_add_atoms.traj --interactive
+v_ase gui cu111_oxygen_add_atoms.extxyz --interactive
 ```
 
 The fixture is a five-layer, 210-atom Cu(111) slab. Use these Allow bounds in Å:

@@ -384,6 +384,65 @@ def test_pickle_export_drops_stale_single_point_results_after_coordinate_edit():
 
     assert loaded.calc is None
     np.testing.assert_allclose(loaded.positions, moved)
+    assert session.working_atoms.get_potential_energy() == -0.5
+    assert not np.array_equal(session.working_atoms.positions, loaded.positions)
+
+
+def test_cad_and_blender_exports_stage_coordinates_without_overwriting_working_trajectory(monkeypatch):
+    import v_ase.export as export
+
+    first = Atoms("H", positions=[[1., 0., 0.]])
+    second = Atoms("H", positions=[[2., 0., 0.]])
+    session = EditorSession(
+        "export-snapshot", first.copy(), second.copy(),
+        trajectory_frames=[first.copy(), second.copy()], current_frame=1,
+    )
+    output_positions = [[4., 0., 0.]]
+    payload = {"positions": output_positions}
+    scene = export._cad_scene_data(session, payload)
+    np.testing.assert_allclose(scene["atoms"][0]["position"], output_positions[0])
+
+    blender_data = {}
+
+    def record_script(data):
+        blender_data.update(data)
+        return ""
+
+    monkeypatch.setattr(export, "_blender_script", record_script)
+    response = export.export_blender_response(session, payload)
+    Path(response.path).unlink()
+    assert blender_data["positions"] == output_positions
+    assert blender_data["frames"][0]["positions"] == first.positions.tolist()
+    assert blender_data["frames"][1]["positions"] == output_positions
+    np.testing.assert_array_equal(session.working_atoms.positions, second.positions)
+    np.testing.assert_array_equal(session.trajectory_frames[1].positions, second.positions)
+
+
+def test_failed_poscar_export_does_not_apply_posted_coordinates():
+    cell = [[10, 0, 0], [1, 9, 0], [.5, .8, 8]]
+    atoms = Atoms("H", positions=[[1, 2, 3]], cell=cell, pbc=True)
+    atoms.set_constraint(FixedPlane([0], [0, 0, 1]))
+    session = EditorSession("failed-poscar", atoms.copy(), atoms.copy())
+    with pytest.raises(ValueError, match="No constraints were discarded"):
+        export_poscar_response(session, {"positions": [[2., 3., 4.]]})
+    np.testing.assert_array_equal(session.working_atoms.positions, atoms.positions)
+
+
+def test_repulsion_pair_cutoffs_distinguish_colliding_labels():
+    atoms = Atoms("H4", positions=[[0, 0, 0], [0, 0, 1.], [4, 4, 0], [4, 4, 1.5]])
+    set_atom_labels(atoms, ["A", "B|C", "A|B", "C"])
+    atoms.calc = RepulsionCalculator(
+        cutoff_mode="absolute", backend="numpy", k_repulsion=2.,
+        work_on_relax_atoms_too=True,
+        pair_cutoffs={'["A","B|C"]': 1.5, '["A|B","C"]': 1.75},
+    )
+    assert atoms.get_potential_energy() == pytest.approx(.5 ** 2 + .25 ** 2)
+    np.testing.assert_allclose(
+        atoms.get_forces(),
+        [[0, 0, -1.], [0, 0, 1.], [0, 0, -.5], [0, 0, .5]],
+    )
+    atoms.calc.configure(pair_cutoffs={"A|B|C": 1.75})
+    assert atoms.get_potential_energy() == 0.
 
 
 def test_browser_file_load_replaces_empty_workspace_with_all_trajectory_frames(tmp_path):
@@ -489,6 +548,11 @@ def test_launch_directory_browser_loads_and_appends_without_path_escape(tmp_path
             "water_2.extxyz",
         ]
 
+        with pytest.raises(HTTPException) as absolute:
+            asyncio.run(load_structure_path(session.session_id, {"path": str(source)}))
+        assert absolute.value.status_code == 403
+        assert "path relative to the terminal launch directory" in absolute.value.detail
+
         loaded = asyncio.run(load_structure_path(
             session.session_id,
             {"path": "structures/water.extxyz", "input_format": "extxyz", "index": ":"},
@@ -536,15 +600,32 @@ def test_launch_directory_browser_loads_and_appends_without_path_escape(tmp_path
 
 def test_default_repulsion_calculator_is_attached_when_missing():
     atoms = molecule("H2O")
+    atoms.positions *= 0.5
     session = make_session(atoms)
+    working = session.working_atoms
+    calculator = working.calc
+    assert is_vase_repulsion_calculator(calculator)
+    assert calculator.atoms is None and calculator.results == {}
 
     data = asyncio.run(get_atoms(session.session_id))
 
-    assert is_vase_repulsion_calculator(session.working_atoms.calc)
     assert data["metadata"]["calculator"] == "Repulsion"
     assert data["metadata"]["has_calculator"] is True
     assert data["metadata"]["calculator_details"]["is_default_repulsion"] is True
-    assert np.asarray(data["forces"]).shape == (len(atoms), 3)
+    assert data["forces"] == [None] * len(atoms)
+    assert "energy" not in data["metadata"]
+    assert calculator.atoms is None and calculator.results == {}
+
+    expected_forces = working.get_forces(apply_constraint=False)
+    expected_energy = working.get_potential_energy()
+    assert expected_forces.shape == (len(atoms), 3)
+    assert np.any(expected_forces)
+    assert expected_energy > 0
+
+    data = asyncio.run(get_atoms(session.session_id))
+    np.testing.assert_allclose(data["forces"], expected_forces)
+    assert data["metadata"]["energy"] == pytest.approx(expected_energy)
+    assert data["metadata"]["force_convention"] == "raw"
 
 
 def test_repulsion_calculator_public_api_imports():

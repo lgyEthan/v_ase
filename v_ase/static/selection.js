@@ -89,12 +89,14 @@ export class ASESelection {
         let best = null;
         const tolerance = 24;
         const pos = new THREE.Vector3();
+        atomGroup.updateWorldMatrix(true, false);
         this.renderer.forEachAtomProxy((mesh, index) => {
             if (
                 mesh.visible === false
                 || !this.renderer.atomGlyphVisible(index)
             ) return;
-            pos.copy(mesh.position);
+            // The instanced proxies also store coordinates in atomGroup space.
+            pos.copy(mesh.position).applyMatrix4(atomGroup.matrixWorld);
             const screenPos = this.renderer.projectWorldToClient(pos, context);
             if (screenPos.z > 1 || screenPos.z < -1) return;
             const dist = Math.hypot(e.clientX - screenPos.x, e.clientY - screenPos.y);
@@ -114,13 +116,13 @@ export class ASESelection {
             (rect.left + rect.right) * 0.5,
             (rect.top + rect.bottom) * 0.5
         );
-        
+        atomGroup.updateWorldMatrix(true, false);
         this.renderer.forEachAtomProxy((mesh, index) => {
             if (
                 mesh.visible === false
                 || !this.renderer.atomGlyphVisible(index)
             ) return;
-            pos.copy(mesh.position);
+            pos.copy(mesh.position).applyMatrix4(atomGroup.matrixWorld);
             const screenPos = this.renderer.projectWorldToClient(pos, context);
             if (screenPos.z > 1 || screenPos.z < -1) return;
 

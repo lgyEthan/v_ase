@@ -22,9 +22,9 @@ Under **Style > Cell**, edit the complete 3×3 cell and the
 three PBC flags. Setting a cell does not scale Cartesian atom coordinates. Wrap
 maps atoms into periodic directions of their own current frame.
 
-For a trajectory-wide physical operation, every frame is validated and uses
-its own cell and PBC. The active frame's lattice is never copied onto the other
-frames as a shortcut.
+Wrap, repetition and fractional translation use each affected frame’s own cell.
+**Set Unit Cell** assigns the entered cell and PBC to every editable frame.
+Use a single-frame document if other frames should retain different cells.
 
 ## Displayed and physical supercells
 
@@ -142,9 +142,13 @@ metrics include current short-contact and bond-strain screens. The result keeps
 the exact plane basis and Cartesian translations so a point can be reproduced
 or exported to CSV.
 
-These maps are geometric screens, not potential-energy surfaces. Their meaning
-depends on the selected component, plane, pair cutoffs, reference bonds, and
-grid resolution.
+At each grid point, the short-contact score sums `exp(−(d/r₀)⁶)` over
+selected–host index pairs and divides by the selected atom count. Here `d`
+is the minimum-image distance and `r₀` is the ASE covalent-radius sum
+with a 0.2 Å floor. Bond strain uses only pairs within their enabled cutoffs
+at the starting registry. It reports `sqrt(mean((d/r₀ − 1)²))` for those
+same indices at each translation. Its value at zero translation can already
+be nonzero. Both scores are dimensionless.
 
 ## Rigid registry relaxation
 
@@ -155,9 +159,15 @@ translation in either:
 - bounded Cartesian x/y/z translation.
 
 All selected atoms preserve internal geometry. The optimization timeline can
-be scrubbed before Finish or Cancel. Plane and Cartesian modes have explicit
-bounds; invariant-geometry and finite-difference checks protect the rigid
-contract.
+be scrubbed before Finish or Cancel. The optimizer limits each plane coefficient to ±0.5, or each Cartesian
+component to the chosen displacement bound. It reports the norm of the selected
+group’s net force in its allowed translation space.
+
+Use a moving group whose positional constraints allow the requested rigid
+translation. The optimizer checks compatibility and includes supported
+Hookean energy and forces. When a positional constraint conflicts with the
+requested motion, change the translation direction or use ordinary constrained
+relaxation.
 
 Use **Finish** to commit the selected result. **Cancel** restores the exact
 pre-workflow structure. Stopping leaves the workspace and current result open

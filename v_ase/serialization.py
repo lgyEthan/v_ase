@@ -4,7 +4,9 @@ import numpy as np
 from ase.data import chemical_symbols as ase_chemical_symbols, covalent_radii, vdw_radii
 from ase.data.colors import jmol_colors
 from ase.constraints import FixAtoms, FixCartesian, FixedLine, FixedPlane, FixScaled, Hookean
+from v_ase.atom_scalars import atom_force_unit, atom_force_vectors
 from v_ase.io import atom_labels
+from v_ase.results import cached_calculator_results, stored_result_info
 
 try:
     from ase.gui.defaults import defaults as ase_gui_defaults
@@ -172,12 +174,14 @@ def atoms_to_json(atoms):
         },
         "metadata": {
             "natoms": len(atoms),
-            "units": "angstrom",
+            "units": atoms.info.get("v_ase_position_unit", "angstrom"),
             "has_calculator": atoms.calc is not None,
             "calculator": atoms.calc.__class__.__name__ if atoms.calc else None,
         }
     }
 
+    if "lammps_units" in atoms.info:
+        data["metadata"]["lammps_units"] = atoms.info["lammps_units"]
     data.update(molecule_id_payload(atoms))
     appearance = atoms.arrays.get(LABEL_APPEARANCE_ARRAY)
     if appearance is not None and appearance.shape == (len(atoms),):
@@ -227,17 +231,15 @@ def atoms_to_json(atoms):
 
     data["constraints"]["fixed_indices"] = list(set(data["constraints"]["fixed_indices"]))
     
-    # Calculator results if converged/available
-    if atoms.calc is not None:
-        try:
-            data["metadata"]["energy"] = float(atoms.get_potential_energy())
-        except:
-            pass
-        try:
-            data["forces"] = atoms.get_forces().tolist()
-        except:
-            pass
-    elif "forces" in atoms.arrays:
-        data["forces"] = np.asarray(atoms.arrays["forces"], dtype=float).tolist()
+    results = cached_calculator_results(atoms)
+    energy = results.get("energy", stored_result_info(atoms, "energy"))
+    if np.isscalar(energy) and isinstance(energy, (int, float, np.number)) and np.isrealobj(energy):
+        if np.isfinite(energy):
+            data["metadata"]["energy"] = float(energy)
+    forces = atom_force_vectors(atoms)
+    if forces is not None:
+        data["metadata"]["force_units"] = atom_force_unit(atoms)
+        data["metadata"]["force_convention"] = "raw"
+        data["forces"] = np.where(np.isfinite(forces), forces, None).tolist()
 
     return data

@@ -91,7 +91,21 @@ VASP charge grids are divided by cell volume on import; their integral equals
 the average raw grid value (the electron count for an ordinary total-charge
 grid). LOCPOT values retain eV and are not divided by volume. Cube and XSF
 retain their reported/native scalar units; do not infer an electron count from
-an unlabeled field.
+an unlabeled field. For a density in electrons/bohr³, convert the samples to
+electrons/Å³ before multiplying by the Å³ volume. Check VASP total charge
+against the calculation's `NELECT`. [VASP CHGCAR definition](https://vasp.at/wiki/CHGCAR).
+
+For noncollinear VASP calculations, the three magnetization grids follow the
+spinor basis set by `SAXIS`. v_ase labels them in file order. Convert them
+before reporting Cartesian components if a rotated spin axis was used.
+[VASP spin-coordinate convention](https://vasp.at/wiki/SAXIS).
+
+Ordinary standalone Cube files default to finite axes and record that
+assumption. CASTEP Cube exports retain their recognized periodic convention.
+Choose a **Cube scalar grid** reader with known axes in **File → Open**, or
+pass `pbc=[...]` to `read_volumetric_file` in Python. XSF retains each named
+`DATAGRID_3D` in file order and uses structural PBC when available. An
+unmarked grid attached to a compatible structure inherits its PBC.
 
 Endpoint-exclusive grids use equal voxel weights. For endpoint-inclusive grids,
 periodic closing planes are excluded once, while finite axes use trapezoidal
@@ -209,9 +223,11 @@ that unit normal, not from an atom, selection, or inferred cell center. If no
 offset is supplied, v_ase centers the plane in the displayed cell/supercell.
 
 The backend clips the section to the exact orthogonal or triclinic displayed
-cell and samples it with periodic trilinear interpolation. Only the compact 2D
-raster and clipping polygon reach the browser; displayed supercells do not
-materialize a repeated 3D grid.
+cell and uses trilinear interpolation. Sampling wraps along periodic axes and
+clamps finite axes at the last available sample. The browser receives the
+sampled raster in the dataset's selected FP32 or FP64 precision, along with
+the clipping polygon. Use FP64 at import to retain small variations around
+a large baseline when the source stores sufficient precision.
 
 ![Cell-clipped hkl scalar-field plane](assets/readme_volumetric_plane.png)
 
@@ -255,15 +271,18 @@ A common charge-density-difference form is:
 Δρ = ρ_combined - ρ_fragment_A - ρ_fragment_B
 ```
 
-The source datasets must match exactly in:
+Grid dimensions, PBC flags, endpoint convention and unit strings must match.
+For cell components the comparison allows an absolute tolerance of 10⁻⁶ Å and
+a relative tolerance of 10⁻⁶. Origins have an absolute tolerance of 10⁻⁶ Å.
+The values at matching indices are combined directly without resampling.
 
-- grid dimensions;
-- cell and origin;
-- PBC and endpoint convention; and
-- physical units.
-
-v_ase refuses mismatched grids instead of silently interpolating or
-resampling. When output precision is omitted, a combination promotes to FP64
+Cube and XSF use `file_native` for unspecified units. Combining such fields
+requires explicit confirmation that their physical quantities and units
+match. Use the matching-units checkbox in the inspector,
+`assume_compatible=True` in Python, or `assume_compatible: true` in REST.
+The quantity is reported as a charge-density difference only for a
+verified charge-density subtraction.
+With no requested precision, a combination promotes to FP64
 if any input is FP64; otherwise it remains FP32. The new dataset receives its
 own stable ID, descriptor, and histogram.
 
@@ -293,9 +312,10 @@ save contains the complete validated `.vase` plus a browser-ready view.
 Lightweight HTML contains the rendered/view-only scene but is not a lossless
 editable scalar-grid interchange.
 
-Images and HTML use the persistent Render Area. Before export, verify surface
-or plane visibility, opacity, crop, camera, axes, cell, background, and exact
-render dimensions. Use `.vase` as the editable source of truth.
+For a figure with isosurfaces or sampled planes, export a PNG or lossless
+WebP from the Render Area. A project HTML poster can show the field, and its
+embedded project restores it in v_ase. The standalone interactive HTML scene
+does not reconstruct field meshes or plane rasters after the poster disappears.
 
 ## Semantic workflow
 

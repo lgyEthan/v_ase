@@ -3,6 +3,8 @@ import { PolyhedraBSP } from './polyhedra_bsp.js';
 import { createViewportGrid } from './viewport_grid.js?ui=20261111.1';
 import { installWaterRenderer } from './water_layer.js';
 import { installRenderQuality, normalizeSegments } from './render_quality.js';
+import { bondPairValue, pairKey } from './label_pairs.js';
+import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.5.2';
 
 export function atomAppearanceOverride(atoms, overrides, index) {
     return atoms?.label_appearance?.[index] ? undefined : overrides?.[index];
@@ -2678,7 +2680,7 @@ export class ASERenderer {
         halfHeight = Math.max(halfHeight, 0.5);
 
         const aspect = this.viewportAspect();
-        const verticalFov = THREE.MathUtils.degToRad(this.perspectiveCamera?.fov || 50);
+        const verticalFov = THREE.MathUtils.degToRad(this.perspectiveCamera?.getEffectiveFOV() ?? 50);
         const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * Math.max(aspect, 1e-6));
         const requestedMargin = Number(margin);
         const fitMargin = Number.isFinite(requestedMargin)
@@ -4531,6 +4533,8 @@ export class ASERenderer {
     }
 
     inferBondPairs(usePeriodicImages = this.displayOptions.showPeriodicBonds) {
+        const unit = this.atomsData?.metadata?.units || 'angstrom';
+        if (!['A', 'angstrom', 'Å'].includes(unit)) return [];
         if (!this.atomsData || !this.atomsData.positions) return [];
         // Interactive transforms re-run inference on every visual update. Use
         // the spatial index early enough to keep medium-sized edits responsive.
@@ -4579,7 +4583,7 @@ export class ASERenderer {
     }
 
     labelPairKey(a, b) {
-        return [a, b].sort().join('-');
+        return pairKey(a, b, '-');
     }
 
     pairwiseBondCutoff(a, b) {
@@ -4587,16 +4591,16 @@ export class ASERenderer {
     }
 
     pairwiseBondRange(a, b) {
-        const key = this.labelPairKey(a, b);
         const ranges = this.displayOptions.pairwiseBondRanges || {};
         const cutoffs = this.displayOptions.pairwiseBondCutoffs || {};
-        const hasLegacyMaximum = Object.prototype.hasOwnProperty.call(cutoffs, key);
+        const cutoff = bondPairValue(cutoffs, a, b, this.atomsData?.symbols);
+        const hasLegacyMaximum = cutoff !== undefined;
         const hasAnyLegacyCutoff = recordHasEntries(cutoffs);
-        const parsedLegacyMaximum = Number(cutoffs[key]);
+        const parsedLegacyMaximum = Number(cutoff);
         const legacyMaximum = Number.isFinite(parsedLegacyMaximum)
             ? Math.max(0, parsedLegacyMaximum)
             : null;
-        const source = ranges[key];
+        const source = bondPairValue(ranges, a, b, this.atomsData?.symbols);
         if (source && typeof source === 'object') {
             if (hasAnyLegacyCutoff && !hasLegacyMaximum) return null;
             const maximum = Number(source.max);
@@ -4829,7 +4833,7 @@ export class ASERenderer {
         usePeriodicImages,
         skin
     ) {
-        const referencePositions = new Float32Array(search.count * 3);
+        const referencePositions = new Float64Array(search.count * 3);
         for (let index = 0; index < search.count; index++) {
             const position = this.atomMeshByIndex.get(index)?.position;
             if (!position) continue;
@@ -4902,41 +4906,31 @@ export class ASERenderer {
         const neighborRadius = maxCutoff + skin;
         const candidatePairs = [];
         const hookeanExcluded = this.hookeanBondExclusions();
-        const pbc = this.atomsData?.pbc || [false, false, false];
-        const cellCache = this.hasValidCell() ? this.ensureCellCache() : null;
-        const basis = cellCache?.valid ? cellCache.basis : null;
-        const reciprocal = cellCache?.valid ? cellCache.reciprocal : null;
-        const useFractionalGrid = Boolean(
-            usePeriodicImages && basis && reciprocal && pbc.some(Boolean)
-        );
+        const cellCache = usePeriodicImages ? this.ensureCellCache() : null;
+        const periodicGrid = this.periodicGeometry(cellCache)?.grid;
         const positions = new Array(count);
         const sortable = [];
 
-        if (useFractionalGrid) {
+        if (periodicGrid) {
+            const { pbc, reciprocal } = periodicGrid;
             // |b_i| converts a Cartesian cutoff to its maximum fractional
             // extent along cell coordinate i. This remains valid for skewed
             // and monoclinic cells, unlike direct lattice-vector lengths.
-            const bins = reciprocal.map(vector => {
+            const bins = reciprocal.map((vector, axis) => {
                 const fractionalExtent = Math.max(
                     1e-12,
-                    neighborRadius * vector.length()
+                    neighborRadius * Math.hypot(...vector)
                 );
-                return Math.max(1, Math.floor(1 / fractionalExtent));
+                return pbc[axis] ? Math.max(1, Math.floor(1 / fractionalExtent)) : 1 / fractionalExtent;
             });
             for (let i = 0; i < count; i++) {
                 if (!search.visible[i]) continue;
                 const pos = this.atomMeshByIndex.get(i)?.position || this.getAtomPosition(i);
                 positions[i] = pos;
-                const frac = this.cartToFrac(pos, basis, reciprocal);
-                for (let axis = 0; axis < 3; axis++) {
-                    if (pbc[axis]) {
-                        const value = frac.getComponent(axis);
-                        frac.setComponent(axis, value - Math.floor(value));
-                    }
-                }
-                const ix = Math.floor(frac.x * bins[0]);
-                const iy = Math.floor(frac.y * bins[1]);
-                const iz = Math.floor(frac.z * bins[2]);
+                const [ix, iy, iz] = reciprocal.map(([x, y, z], axis) => {
+                    const value = pos.x * x + pos.y * y + pos.z * z;
+                    return Math.floor((pbc[axis] ? value - Math.floor(value) : value) * bins[axis]);
+                });
                 sortable.push({ index: i, ix, iy, iz });
             }
             this.collectBondPairsFromCells(
@@ -5028,7 +5022,12 @@ export class ASERenderer {
         candidateRadiusSquared = null
     ) {
         const cells = new Map();
-        const keyOf = (ix, iy, iz) => ix + bins[0] * (iy + bins[1] * iz);
+        // Fractional bins on finite axes are unbounded. Their indices may be
+        // negative or lie beyond one cell, so a packed key would alias bins.
+        const unbounded = usePeriodicImages && periodicAxes.some(Boolean) && !periodicAxes.every(Boolean);
+        const keyOf = unbounded
+            ? (ix, iy, iz) => `${ix},${iy},${iz}`
+            : (ix, iy, iz) => ix + bins[0] * (iy + bins[1] * iz);
         const wrap = (value, size, axis) => {
             if (!periodicAxes[axis]) return value;
             return ((value % size) + size) % size;
@@ -5047,13 +5046,13 @@ export class ASERenderer {
             const visitedCells = new Set();
             for (let dx = -1; dx <= 1; dx++) {
                 const ix = wrap(item.ix + dx, bins[0], 0);
-                if (!periodicAxes[0] && (ix < 0 || ix >= bins[0])) continue;
+                if (!unbounded && !periodicAxes[0] && (ix < 0 || ix >= bins[0])) continue;
                 for (let dy = -1; dy <= 1; dy++) {
                     const iy = wrap(item.iy + dy, bins[1], 1);
-                    if (!periodicAxes[1] && (iy < 0 || iy >= bins[1])) continue;
+                    if (!unbounded && !periodicAxes[1] && (iy < 0 || iy >= bins[1])) continue;
                     for (let dz = -1; dz <= 1; dz++) {
                         const iz = wrap(item.iz + dz, bins[2], 2);
-                        if (!periodicAxes[2] && (iz < 0 || iz >= bins[2])) continue;
+                        if (!unbounded && !periodicAxes[2] && (iz < 0 || iz >= bins[2])) continue;
                         const cellKey = keyOf(ix, iy, iz);
                         if (visitedCells.has(cellKey)) continue;
                         visitedCells.add(cellKey);
@@ -7055,23 +7054,36 @@ export class ASERenderer {
         return this.minimumImageBondData(i, j, startOverride).delta;
     }
 
-    minimumImageBondData(i, j, startOverride = null) {
-        const start = startOverride || this.getAtomPosition(i);
-        const end = this.getAtomPosition(j);
-        const delta = new THREE.Vector3().subVectors(end, start);
+    periodicGeometry(cache = this.ensureCellCache()) {
+        if (!cache) return null;
         const pbc = this.atomsData?.pbc || [false, false, false];
-        const imageOffset = [0, 0, 0];
-        if (!this.hasValidCell() || !pbc.some(Boolean)) return { delta, imageOffset };
-        const cache = this.ensureCellCache();
-        const basis = cache?.basis;
-        const frac = this.cartToFrac(delta, basis, cache?.reciprocal);
-        for (let axis = 0; axis < 3; axis++) {
-            if (!pbc[axis]) continue;
-            const nearestImage = Math.round(frac.getComponent(axis));
-            imageOffset[axis] = -nearestImage;
-            frac.setComponent(axis, frac.getComponent(axis) - nearestImage);
+        const signature = (pbc[0] ? 1 : 0) + (pbc[1] ? 2 : 0) + (pbc[2] ? 4 : 0);
+        if (cache.periodicSignature !== signature) {
+            const effective = pbc.map((periodic, axis) => Boolean(periodic) && cache.basis[axis].lengthSq() > 0);
+            const grid = periodicCellBasis(cache.source, effective);
+            cache.periodicGeometry = grid ? { grid, closest: periodicImageSearch(cache.source, effective) } : null;
+            cache.periodicSignature = signature;
         }
-        return { delta: this.fracToCart(frac, basis), imageOffset };
+        return cache.periodicGeometry;
+    }
+
+    minimumImageVector(delta, cache = this.ensureCellCache()) {
+        const closest = this.periodicGeometry(cache)?.closest;
+        if (closest) {
+            const shift = closest(delta.toArray());
+            for (let axis = 0; axis < 3; axis++) delta.addScaledVector(cache.basis[axis], -shift[axis]);
+        }
+        return delta;
+    }
+
+    minimumImageBondData(i, j, startOverride = null) {
+        const delta = this.directAtomDelta(i, j, startOverride);
+        const cache = this.ensureCellCache();
+        const closest = this.periodicGeometry(cache)?.closest;
+        if (!closest) return { delta, imageOffset: [0, 0, 0] };
+        const imageOffset = closest(delta.toArray()).map(value => -value || 0);
+        for (let axis = 0; axis < 3; axis++) delta.addScaledVector(cache.basis[axis], imageOffset[axis]);
+        return { delta, imageOffset };
     }
 
     directAtomDelta(i, j, startOverride = null) {
@@ -7091,31 +7103,21 @@ export class ASERenderer {
         const end = this.atomMeshByIndex.get(j)?.position;
         const fallbackStart = this.atomsData?.positions?.[i];
         const fallbackEnd = this.atomsData?.positions?.[j];
-        let dx = (end?.x ?? fallbackEnd?.[0] ?? 0) - (start?.x ?? fallbackStart?.[0] ?? 0);
-        let dy = (end?.y ?? fallbackEnd?.[1] ?? 0) - (start?.y ?? fallbackStart?.[1] ?? 0);
-        let dz = (end?.z ?? fallbackEnd?.[2] ?? 0) - (start?.z ?? fallbackStart?.[2] ?? 0);
+        const dx = (end?.x ?? fallbackEnd?.[0] ?? 0) - (start?.x ?? fallbackStart?.[0] ?? 0);
+        const dy = (end?.y ?? fallbackEnd?.[1] ?? 0) - (start?.y ?? fallbackStart?.[1] ?? 0);
+        const dz = (end?.z ?? fallbackEnd?.[2] ?? 0) - (start?.z ?? fallbackStart?.[2] ?? 0);
 
-        const pbc = this.atomsData?.pbc || [false, false, false];
-        const cache = cellCache || (usePeriodicImages ? this.ensureCellCache() : null);
-        if (usePeriodicImages && cache?.valid && pbc.some(Boolean)) {
-            const reciprocal = cache.reciprocal;
-            let fx = dx * reciprocal[0].x + dy * reciprocal[0].y + dz * reciprocal[0].z;
-            let fy = dx * reciprocal[1].x + dy * reciprocal[1].y + dz * reciprocal[1].z;
-            let fz = dx * reciprocal[2].x + dy * reciprocal[2].y + dz * reciprocal[2].z;
-            if (pbc[0]) fx -= Math.round(fx);
-            if (pbc[1]) fy -= Math.round(fy);
-            if (pbc[2]) fz -= Math.round(fz);
-            const basis = cache.basis;
-            dx = fx * basis[0].x + fy * basis[1].x + fz * basis[2].x;
-            dy = fx * basis[0].y + fy * basis[1].y + fz * basis[2].y;
-            dz = fx * basis[0].z + fy * basis[1].z + fz * basis[2].z;
+        if (usePeriodicImages) {
+            this.bondDistanceScratch ||= new THREE.Vector3();
+            return this.minimumImageVector(this.bondDistanceScratch.set(dx, dy, dz),
+                cellCache || this.ensureCellCache()).lengthSq();
         }
         return dx * dx + dy * dy + dz * dz;
     }
 
     bondDeltaForImageOffset(i, j, imageOffset = [0, 0, 0], startOverride = null) {
         const delta = this.directAtomDelta(i, j, startOverride);
-        const basis = this.cellBasis();
+        const basis = this.ensureCellCache()?.basis;
         if (!basis) return delta;
         return delta
             .addScaledVector(basis[0], Number(imageOffset[0]) || 0)
@@ -7154,7 +7156,7 @@ export class ASERenderer {
     bondAppearance(i, j, endpointIndex = null) {
         const left = this.atomsData?.symbols?.[i] || '';
         const right = this.atomsData?.symbols?.[j] || '';
-        const override = this.displayOptions.pairwiseBondStyles?.[this.labelPairKey(left, right)];
+        const override = bondPairValue(this.displayOptions.pairwiseBondStyles, left, right, this.atomsData?.symbols);
         const source = override && typeof override === 'object' ? override : {};
         const endpoint = endpointIndex === null ? null : this.bondEndpointOverride(endpointIndex);
         const endpointSource = endpoint && typeof endpoint === 'object' ? endpoint : {};
@@ -7455,42 +7457,22 @@ export class ASERenderer {
         const end = this.atomMeshByIndex.get(j)?.position;
         const fallbackStart = this.atomsData?.positions?.[i];
         const fallbackEnd = this.atomsData?.positions?.[j];
-        let dx = (end?.x ?? fallbackEnd?.[0] ?? 0) - (start?.x ?? fallbackStart?.[0] ?? 0);
-        let dy = (end?.y ?? fallbackEnd?.[1] ?? 0) - (start?.y ?? fallbackStart?.[1] ?? 0);
-        let dz = (end?.z ?? fallbackEnd?.[2] ?? 0) - (start?.z ?? fallbackStart?.[2] ?? 0);
-        const needsCell = Boolean(imageOffset || this.displayOptions.showPeriodicBonds);
-        const cache = needsCell ? this.ensureCellCache() : null;
-
-        if (imageOffset && cache?.valid) {
-            const basis = cache.basis;
-            dx += basis[0].x * (Number(imageOffset[0]) || 0)
-                + basis[1].x * (Number(imageOffset[1]) || 0)
-                + basis[2].x * (Number(imageOffset[2]) || 0);
-            dy += basis[0].y * (Number(imageOffset[0]) || 0)
-                + basis[1].y * (Number(imageOffset[1]) || 0)
-                + basis[2].y * (Number(imageOffset[2]) || 0);
-            dz += basis[0].z * (Number(imageOffset[0]) || 0)
-                + basis[1].z * (Number(imageOffset[1]) || 0)
-                + basis[2].z * (Number(imageOffset[2]) || 0);
-        } else if (
-            this.displayOptions.showPeriodicBonds
-            && cache?.valid
-            && (this.atomsData?.pbc || []).some(Boolean)
-        ) {
-            const reciprocal = cache.reciprocal;
-            const pbc = this.atomsData.pbc;
-            let fx = dx * reciprocal[0].x + dy * reciprocal[0].y + dz * reciprocal[0].z;
-            let fy = dx * reciprocal[1].x + dy * reciprocal[1].y + dz * reciprocal[1].z;
-            let fz = dx * reciprocal[2].x + dy * reciprocal[2].y + dz * reciprocal[2].z;
-            if (pbc[0]) fx -= Math.round(fx);
-            if (pbc[1]) fy -= Math.round(fy);
-            if (pbc[2]) fz -= Math.round(fz);
-            const basis = cache.basis;
-            dx = fx * basis[0].x + fy * basis[1].x + fz * basis[2].x;
-            dy = fx * basis[0].y + fy * basis[1].y + fz * basis[2].y;
-            dz = fx * basis[0].z + fy * basis[1].z + fz * basis[2].z;
+        target.set(
+            (end?.x ?? fallbackEnd?.[0] ?? 0) - (start?.x ?? fallbackStart?.[0] ?? 0),
+            (end?.y ?? fallbackEnd?.[1] ?? 0) - (start?.y ?? fallbackStart?.[1] ?? 0),
+            (end?.z ?? fallbackEnd?.[2] ?? 0) - (start?.z ?? fallbackStart?.[2] ?? 0)
+        );
+        if (imageOffset) {
+            const basis = this.ensureCellCache()?.basis;
+            if (basis) {
+                for (let axis = 0; axis < 3; axis++) {
+                    target.addScaledVector(basis[axis], Number(imageOffset[axis]) || 0);
+                }
+            }
+        } else if (this.displayOptions.showPeriodicBonds) {
+            this.minimumImageVector(target);
         }
-        return target.set(dx, dy, dz);
+        return target;
     }
 
     hideBondInstance(mesh, instanceId) {
@@ -8820,7 +8802,7 @@ export class ASERenderer {
             const start = atom.position.clone();
             const end = spec.kind === 'two_atoms'
                 ? (this.atomMeshByIndex.has(spec.j) ? start.clone().add(this.minimumImageDelta(spec.i, spec.j, start)) : null)
-                : spec.point?.clone();
+                : (spec.point ? this.minimumImageVector(spec.point.clone().sub(start)).add(start) : null);
             if (!end) return;
             const delta = new THREE.Vector3().subVectors(end, start);
             const length = delta.length();

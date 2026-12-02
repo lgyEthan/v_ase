@@ -10,8 +10,7 @@ CLI and native function adapters share the same scientific backend.
 Install the complete Skill in the client's documented local directory; keep
 personal client configuration outside shared projects and release artifacts.
 The optional `npx skills` installer is documented in
-`references/agent-setup.md`. Match the Skill's Git ref to its runtime; this guide describes v_ase 0.5.1.
-Use the matching `v0.5.1` tag for a released runtime. Installing a Skill does not register MCP.
+`references/agent-setup.md`. This Skill describes v_ase 0.5.2. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
 The optional macOS/Windows desktop host uses the same GUI and API. To attach
 to an existing desktop document, use Help → Copy agent connection URL and the
 normal CLI/HTTP contract. Keep the app open; do not start another viewer or
@@ -21,7 +20,9 @@ Desktop installation and OS file-association guidance is in
 claim that installing the app forcibly takes over `.vase` or `.vasp` files.
 Check the release's current platform-specific signing status in that guide;
 Apple notarization does not establish Windows publisher signing.
-Lengths are Angstrom, angles degrees, atom/frame indices zero-based.
+Angles are in degrees. Atom and frame indices are zero-based in the API.
+Check structure length units before interpreting coordinates and displacements,
+particularly for LAMMPS data in file-native or reduced units.
 Colorscale `scope:"selected"` captures saved index targets, even when `indices` is
 omitted; it never follows later GUI selection changes. Targets survive shorter
 frames and element changes by index, resuming when absent indices return. The GUI
@@ -105,8 +106,13 @@ The **Selected atoms** inspector scopes label and appearance changes to
 compatible indices across all frames or to the current frame, with a
 confirmation for the current-frame change. Use **Per-label appearance** for
 renaming a label across the whole trajectory by name.
-For rotation/scaling, the GUI label “Selection COM” currently denotes an
-unweighted coordinate centroid; use an explicit pivot for a mass-weighted center.
+To align a physical cell and its atoms with the Cartesian axes, use
+`to-new-cell` in Edit or **Build → Cell matrix**. The operation affects every
+editable frame and can reflect a left-handed cell. Use the structure guide
+for precision and geometry details.
+For rotation/scaling, choose **Selection centroid** for the coordinate average or
+**Center of mass** for the mass-weighted pivot. The semantic names are
+`centroid` and `com`.
 Atom rotation in the left toolbar requires **Edit structure** and selected
 atoms. Its disabled hint explains the next step. To change the viewpoint, use
 **Orbit camera** in either mode or the semantic `compose-view` operation.
@@ -238,6 +244,9 @@ and project/default settings. View only (lock) and Edit
 structure (pencil) are exclusive access modes, separate from Camera navigation
 and Display & guides. The desktop uses native menus without a duplicate in-app
 ellipsis menu; browser/notebook hosts have one bounded opaque command menu.
+**Style → Visual presets** groups JSON export/import and **Apply to Open
+Tab…**. The tab picker applies portable appearance to the chosen document.
+Undo that change in the destination tab.
 Documents and scene rows are presentation controls; native semantic tools remain
 the primary agent interface. The direct/notebook workspace retains its original
 app and file handles when additional documents are opened.
@@ -427,9 +436,9 @@ Parameter definitions belong in tools, not copied JSON manuals.
 | scene | Scene patches, projection, selection, rollback | [Scene workflow](references/scene-workflow.md) |
 | rendering | Reference figures, cameras and effective bonds | [Deterministic rendering](references/deterministic-rendering.md) |
 | polyhedra | 2D/3D faces, periodic ligand sites, connectors, color and opacity | [Polyhedra](references/polyhedra.md) |
-| structures | Load, build, edit, wrap, transform and replicate | [Structures](references/structures.md) |
-| trajectories | Frames, index matching, saved energy, ASE NEB fits and tangents, graph PNG/CSV, scalar colors, vectors | [Trajectories](references/trajectories.md) |
-| volumetric | DFT grids, signed surfaces, sections and combinations | [Volumetric data](references/volumetric.md) |
+| structures | Load, build, edit, measure lattice parameters, wrap, transform and replicate | [Structures](references/structures.md) |
+| trajectories | Frames, atom-index matching (permutation), saved energy, ASE NEB fits and tangents, graph PNG/CSV, scalar colors, vectors | [Trajectories](references/trajectories.md) |
+| volumetric | DFT grids, signed surface colors, sections and weighted field combinations | [Volumetric data](references/volumetric.md) |
 | rdf | Bulk, partial-PBC and finite distributions, floating plots and CSV | [RDF](references/rdf.md) |
 | interfaces | Commensurate cells, registry maps and rigid translations | [Interfaces](references/interfaces.md) |
 | insertion | Random/homogeneous atoms, molecules and repulsion | [Insertion](references/insertion.md) |

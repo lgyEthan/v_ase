@@ -517,12 +517,12 @@ export function paintEnergyPanel(context, rect, data, settings, frame, palette, 
 export function energyCsv(data, settings) {
     const plot = energyPlot(data, settings);
     if (!plot) return null;
-    const lines = ['series,frame,path_A,energy_eV,delta_energy_eV,slope_eV_per_A'];
+    const lines = ['series,frame,path_A,energy_eV,delta_energy_eV,slope_eV_per_A,energy_convention'];
     const row = (series, frame, x, value, slope = '') => {
         const available = Number.isFinite(value);
         const absolute = available && !plot.relativeOnly ? value : '';
         const relative = available ? value - plot.first : '';
-        lines.push([series, frame, plot.path ? x : '', absolute, relative, slope].join(','));
+        lines.push([series, frame, plot.path ? x : '', absolute, relative, slope, 'stored_no_constraint_adjustment'].join(','));
     };
     plot.values.forEach((value, index) => row('sample', index + plot.start + 1, plot.xAt(index), value));
     plot.fit.forEach(([x, y]) => row('ase_fit', '', x, y + plot.offset));

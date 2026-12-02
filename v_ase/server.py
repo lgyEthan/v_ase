@@ -12,6 +12,7 @@ import re
 import tempfile
 from collections import Counter
 from copy import deepcopy
+from dataclasses import replace as replace_dataclass
 from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 from typing import Dict, Any, List, Literal
@@ -43,6 +44,7 @@ from .io import (
     atom_labels,
     base_symbol_for_atom_type,
     infer_input_format,
+    lammps_units_from_format,
     normalize_atom_type_label,
     set_atom_labels,
 )
@@ -79,6 +81,7 @@ from .commensurate import (
 )
 from .analysis import calculate_rdf, rdf_csv
 from .atom_scalars import (
+    atom_force_unit,
     atom_force_vectors,
     atom_property_snapshot,
     atom_scalar_catalog,
@@ -126,9 +129,11 @@ from .preferences import (
     save_visual_defaults,
 )
 from .trajectory_tools import (
-    match_trajectory_indices, normalize_energy_style, trajectory_energy_series, trajectory_overlay_availability,
+    displacement_length_unit, match_trajectory_indices, normalize_energy_style, trajectory_energy_series,
+    trajectory_overlay_availability,
 )
 from ._version import __version__
+from .results import discard_stored_results
 from .volumetric import (
     GRID_GEOMETRY_ATOL,
     GRID_GEOMETRY_RTOL,
@@ -139,13 +144,16 @@ from .volumetric import (
     normalize_volumetric_precision,
     read_volumetric_file,
     resolve_volumetric_format,
-    volumetric_structure,
+    volumetric_frame_assignments,
+    volumetric_structure_frames,
 )
 import numpy as np
 from ase import Atom, Atoms
 from ase.build import make_supercell
 from ase.build.supercells import lattice_points_in_supercell
 from ase.calculators.singlepoint import SinglePointCalculator
+from ase.geometry import find_mic as ase_find_mic, wrap_positions
+
 from ase.constraints import FixAtoms, FixCartesian, FixedLine, FixedPlane, FixScaled, Hookean
 from ase.data import atomic_numbers
 from .neighbors import find_mic
@@ -405,7 +413,11 @@ def trajectory_layout_compatible(session: EditorSession) -> bool:
     base_cell = np.asarray(session.working_atoms.cell.array)
     base_pbc = np.asarray(session.working_atoms.pbc, dtype=bool)
     base_origin = np.asarray(session.working_atoms.get_celldisp()).reshape(3)
+    unit_metadata = ("v_ase_position_unit", "v_ase_array_units")
     for frame in session.trajectory_frames:
+        if any(frame.info.get(key) != session.working_atoms.info.get(key) for key in unit_metadata):
+            session._trajectory_layout_compatible = False
+            return False
         if len(frame) != natoms:
             session._trajectory_layout_compatible = False
             return False
@@ -604,6 +616,15 @@ def payload_apply_constraint(payload: Dict[str, Any] | None) -> bool:
     return bool(payload.get("apply_constraint", True))
 
 
+def _validated_frame_index(session: EditorSession, value: Any, *, field: str = "frame_index") -> int:
+    if not isinstance(value, (int, np.integer)) or isinstance(value, (bool, np.bool_)):
+        raise ValueError(f"{field} must be an integer.")
+    index = int(value)
+    if not 0 <= index < session.frame_count:
+        raise IndexError(f"Frame index {index} is out of range for {session.frame_count} frames.")
+    return index
+
+
 def sync_session_frame_from_payload(
     session: EditorSession,
     payload: Dict[str, Any] | None,
@@ -612,14 +633,9 @@ def sync_session_frame_from_payload(
     if not payload or payload.get("frame_index") is None:
         return int(session.current_frame)
     try:
-        frame_index = int(payload["frame_index"])
-    except (TypeError, ValueError) as exc:
-        raise HTTPException(status_code=400, detail="frame_index must be an integer.") from exc
-    if frame_index < 0 or frame_index >= session.frame_count:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Frame index {frame_index} is out of range for {session.frame_count} frames.",
-        )
+        frame_index = _validated_frame_index(session, payload["frame_index"])
+    except (IndexError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     if frame_index != session.current_frame:
         session.set_frame(frame_index)
     return frame_index
@@ -858,80 +874,122 @@ def validate_supercell_matrix_request(session: EditorSession, matrix):
     return validate_supercell_matrix_atoms(session.working_atoms, matrix)
 
 
-def supercell_matrix_offsets(atoms, matrix):
-    P = np.array(matrix, dtype=int)
-    supercell = np.dot(P, np.array(atoms.cell))
-    lattice_points_frac = lattice_points_in_supercell(P)
-    lattice_points = np.dot(lattice_points_frac, supercell)
-    natoms = len(atoms)
-    for image, shift in enumerate(lattice_points):
-        yield image * natoms, np.array(shift, dtype=float)
+def _supercell_image_lookup(matrix, images):
+    def cross(left, right):
+        return [
+            left[1] * right[2] - left[2] * right[1],
+            left[2] * right[0] - left[0] * right[2],
+            left[0] * right[1] - left[1] * right[0],
+        ]
+
+    # Quotient the integer images by the row lattice of the new cell.
+    first, second, third = matrix.tolist()
+    adjugate = np.array(
+        [cross(second, third), cross(third, first), cross(first, second)],
+        dtype=object,
+    ).T
+    determinant = len(images)
+
+    def key(image):
+        return tuple((image @ adjugate) % determinant)
+
+    index_by_key = {key(image): index for index, image in enumerate(images)}
+
+    def image_index(image):
+        return index_by_key[key(image)]
+
+    return image_index
+
+
+def _repeat_supercell_constraints(atoms, matrix, images, *, wrap):
+    """Lift ASE constraints to the cell-major atom ordering."""
+    if not atoms.constraints:
+        return []
+    cell = atoms.cell.array
+    new_cell = matrix @ cell
+    count = len(atoms)
+    offsets = np.arange(len(images)) * count
+    repeated = []
+    lookup = None
+    for constraint in atoms.constraints:
+        kind = type(constraint)
+        if kind in (FixAtoms, FixCartesian, FixedLine, FixedPlane, FixScaled):
+            indices = (offsets[:, None] + constraint.index).ravel()
+            if kind is FixAtoms:
+                repeated.append(FixAtoms(indices=indices))
+            elif kind is FixCartesian:
+                repeated.append(FixCartesian(indices, mask=constraint.mask))
+            elif kind is FixScaled:
+                fixed = np.any(matrix[:, constraint.mask], axis=1)
+                free = np.any(matrix[:, ~constraint.mask], axis=1)
+                if np.any(fixed & free):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="This supercell mixes fixed and free FixScaled directions. "
+                               "Use a transform that preserves the constrained directions "
+                               "or replace the constraint before transforming.",
+                    )
+                repeated.append(FixScaled(indices, mask=fixed))
+            else:
+                repeated.append(kind(indices, constraint.dir))
+            continue
+        if kind is not Hookean:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Supercell cannot preserve the {kind.__name__} constraint. "
+                       "Remove or replace that constraint before transforming.",
+            )
+        if constraint._type == "two atoms":
+            first, second = constraint.indices
+            delta = atoms.positions[second] - atoms.positions[first]
+            nearest, _ = ase_find_mic(delta, cell, pbc=atoms.pbc)
+            image_shift = np.zeros(3, dtype=int)
+            periodic = atoms.pbc
+            if periodic.any():
+                coefficients = np.linalg.lstsq(cell[periodic].T, nearest - delta, rcond=None)[0]
+                image_shift[periodic] = np.rint(coefficients).astype(int)
+            if np.any(image_shift):
+                if lookup is None:
+                    lookup = _supercell_image_lookup(matrix, images)
+                target_offsets = [count * lookup(image + image_shift) for image in images]
+            else:
+                target_offsets = offsets
+            for first_offset, second_offset in zip(offsets, target_offsets):
+                repeated.append(Hookean(
+                    int(first + first_offset), int(second + second_offset),
+                    rt=constraint.threshold, k=constraint.spring,
+                ))
+            continue
+        index = constraint.index
+        shifts = images @ cell
+        if constraint._type == "point":
+            delta = constraint.origin - atoms.positions[index]
+            nearest, _ = ase_find_mic(delta, cell, pbc=atoms.pbc)
+            anchor = atoms.positions[index] + nearest
+            for offset, shift in zip(offsets, shifts):
+                repeated.append(Hookean(
+                    int(index + offset), anchor + shift, rt=constraint.threshold, k=constraint.spring,
+                ))
+        elif constraint._type == "plane":
+            normal = np.asarray(constraint.plane[:3])
+            if wrap:
+                # The plane penalty uses the actual Cartesian representative.
+                positions = atoms.positions[index] + shifts
+                shifts = wrap_positions(positions, new_cell, pbc=atoms.pbc, eps=1e-5) - atoms.positions[index]
+            for offset, shift in zip(offsets, shifts):
+                plane = [*normal, constraint.plane[3] - float(normal @ shift)]
+                repeated.append(Hookean(
+                    int(index + offset), plane, rt=constraint.threshold, k=constraint.spring,
+                ))
+    return repeated
 
 
 def repeat_supported_constraints_for_matrix(atoms, matrix):
-    constraints = list(atoms.constraints or [])
-    if not constraints:
+    if not atoms.constraints:
         return []
-    natoms = len(atoms)
-    repeated = []
-    offsets = list(supercell_matrix_offsets(atoms, matrix))
-    for constraint in constraints:
-        if isinstance(constraint, FixAtoms):
-            indices = []
-            base_indices = [int(i) for i in constraint.index]
-            for offset, _ in offsets:
-                indices.extend([i + offset for i in base_indices])
-            repeated.append(FixAtoms(indices=indices))
-        elif isinstance(constraint, FixCartesian):
-            indices = []
-            base_indices = [int(i) for i in constraint.index]
-            for offset, _ in offsets:
-                indices.extend([i + offset for i in base_indices])
-            repeated.append(FixCartesian(indices, mask=constraint.mask.tolist()))
-        elif isinstance(constraint, FixedLine):
-            indices = []
-            base_indices = [int(i) for i in constraint.index]
-            for offset, _ in offsets:
-                indices.extend([i + offset for i in base_indices])
-            repeated.append(FixedLine(indices, constraint.dir.tolist()))
-        elif isinstance(constraint, FixedPlane):
-            indices = []
-            base_indices = [int(i) for i in constraint.index]
-            for offset, _ in offsets:
-                indices.extend([i + offset for i in base_indices])
-            repeated.append(FixedPlane(indices, constraint.dir.tolist()))
-        elif isinstance(constraint, FixScaled):
-            indices = []
-            base_indices = [int(i) for i in constraint.index]
-            for offset, _ in offsets:
-                indices.extend([i + offset for i in base_indices])
-            repeated.append(FixScaled(indices, mask=constraint.mask.tolist()))
-        elif isinstance(constraint, Hookean):
-            for offset, shift in offsets:
-                if constraint._type == "two atoms":
-                    repeated.append(Hookean(
-                        constraint.indices[0] + offset,
-                        constraint.indices[1] + offset,
-                        rt=constraint.threshold,
-                        k=constraint.spring,
-                    ))
-                elif constraint._type == "point":
-                    repeated.append(Hookean(
-                        constraint.index + offset,
-                        np.array(constraint.origin) + shift,
-                        rt=constraint.threshold,
-                        k=constraint.spring,
-                    ))
-                elif constraint._type == "plane":
-                    A, B, C, D = constraint.plane
-                    shifted_plane = [A, B, C, D - float(np.dot([A, B, C], shift))]
-                    repeated.append(Hookean(
-                        constraint.index + offset,
-                        shifted_plane,
-                        rt=constraint.threshold,
-                        k=constraint.spring,
-                    ))
-    return repeated
+    matrix = np.asarray(matrix, dtype=int)
+    images = np.rint(lattice_points_in_supercell(matrix) @ matrix).astype(int)
+    return _repeat_supercell_constraints(atoms, matrix, images, wrap=True)
 
 
 def make_supercell_atoms(atoms, matrix):
@@ -1537,83 +1595,11 @@ def apply_all_frames(session: EditorSession, transform):
     refresh_working_frame(session)
 
 
-def supercell_image_offsets(natoms: int, reps: List[int]):
-    image = 0
-    cell = None
-    # The shift vector is computed by the caller because it depends on the
-    # original cell.  Keep the index order identical to ASE Atoms.repeat().
-    for ix in range(reps[0]):
-        for iy in range(reps[1]):
-            for iz in range(reps[2]):
-                yield image * natoms, (ix, iy, iz)
-                image += 1
-
-
 def repeat_supported_constraints(atoms, reps: List[int]):
-    constraints = list(atoms.constraints or [])
-    if not constraints:
+    if not atoms.constraints:
         return []
-    natoms = len(atoms)
-    cell = np.array(atoms.cell)
-    repeated = []
-    for constraint in constraints:
-        if isinstance(constraint, FixAtoms):
-            indices = []
-            base_indices = [int(i) for i in constraint.index]
-            for offset, _ in supercell_image_offsets(natoms, reps):
-                indices.extend([i + offset for i in base_indices])
-            repeated.append(FixAtoms(indices=indices))
-        elif isinstance(constraint, FixCartesian):
-            indices = []
-            base_indices = [int(i) for i in constraint.index]
-            for offset, _ in supercell_image_offsets(natoms, reps):
-                indices.extend([i + offset for i in base_indices])
-            repeated.append(FixCartesian(indices, mask=constraint.mask.tolist()))
-        elif isinstance(constraint, FixedLine):
-            indices = []
-            base_indices = [int(i) for i in constraint.index]
-            for offset, _ in supercell_image_offsets(natoms, reps):
-                indices.extend([i + offset for i in base_indices])
-            repeated.append(FixedLine(indices, constraint.dir.tolist()))
-        elif isinstance(constraint, FixedPlane):
-            indices = []
-            base_indices = [int(i) for i in constraint.index]
-            for offset, _ in supercell_image_offsets(natoms, reps):
-                indices.extend([i + offset for i in base_indices])
-            repeated.append(FixedPlane(indices, constraint.dir.tolist()))
-        elif isinstance(constraint, FixScaled):
-            indices = []
-            base_indices = [int(i) for i in constraint.index]
-            for offset, _ in supercell_image_offsets(natoms, reps):
-                indices.extend([i + offset for i in base_indices])
-            repeated.append(FixScaled(indices, mask=constraint.mask.tolist()))
-        elif isinstance(constraint, Hookean):
-            for offset, image in supercell_image_offsets(natoms, reps):
-                shift = np.dot(image, cell)
-                if constraint._type == "two atoms":
-                    repeated.append(Hookean(
-                        constraint.indices[0] + offset,
-                        constraint.indices[1] + offset,
-                        rt=constraint.threshold,
-                        k=constraint.spring,
-                    ))
-                elif constraint._type == "point":
-                    repeated.append(Hookean(
-                        constraint.index + offset,
-                        np.array(constraint.origin) + shift,
-                        rt=constraint.threshold,
-                        k=constraint.spring,
-                    ))
-                elif constraint._type == "plane":
-                    A, B, C, D = constraint.plane
-                    shifted_plane = [A, B, C, D - float(np.dot([A, B, C], shift))]
-                    repeated.append(Hookean(
-                        constraint.index + offset,
-                        shifted_plane,
-                        rt=constraint.threshold,
-                        k=constraint.spring,
-                    ))
-    return repeated
+    images = np.asarray(list(np.ndindex(*reps)), dtype=int)
+    return _repeat_supercell_constraints(atoms, np.diag(reps), images, wrap=False)
 
 
 def _constraint_indices(constraint, natoms: int):
@@ -1766,17 +1752,8 @@ def duplicate_indices_in_atoms(atoms: Atoms, source_indices: List[int]) -> tuple
     result.set_constraint()
     result.extend(duplicate)
     result.set_constraint([*original_constraints, *duplicated_constraints])
-    if isinstance(atoms.calc, SinglePointCalculator):
-        copied_results = {}
-        for name, value in atoms.calc.results.items():
-            if isinstance(value, np.ndarray):
-                copied = np.asarray(value).copy()
-                if copied.ndim >= 1 and copied.shape[0] == len(atoms):
-                    copied = np.concatenate([copied, copied[indices]], axis=0)
-                    copied_results[name] = copied
-        if copied_results:
-            result.calc = SinglePointCalculator(result, **copied_results)
-    elif atoms.calc:
+    discard_stored_results(result)
+    if atoms.calc and not isinstance(atoms.calc, SinglePointCalculator):
         result.calc = copy_calculator(atoms.calc)
     return result, list(range(len(atoms), len(result)))
 
@@ -2816,12 +2793,7 @@ async def duplicate_trajectory_frame(session_id: str, payload: Dict[str, Any]):
             raise HTTPException(status_code=400, detail="The displayed frame does not match the loaded atoms.") from exc
         if not np.array_equal(displayed_positions, copy.positions):
             copy.set_positions(displayed_positions, apply_constraint=False)
-            # A derived snapshot does not inherit results for the source geometry.
-            for key in ("energy", "potential_energy", "energy_eV", "potential_energy_eV",
-                        "delta_energy_eV", "path_length_A", "forces", "stress"):
-                copy.info.pop(key, None)
-            for key in ("forces", "stress", "stresses", "energies"):
-                copy.arrays.pop(key, None)
+            discard_stored_results(copy)
             if isinstance(copy.calc, SinglePointCalculator):
                 copy.calc = None
     if session.relaxation_mode_active:
@@ -2999,6 +2971,7 @@ async def get_frame_positions(session_id: str, frame_index: int, precision: str 
             "X-V-Ase-Cell": json.dumps(cell.tolist(), separators=(",", ":")),
             "X-V-Ase-Cell-Origin": json.dumps(np.asarray(frame_atoms.get_celldisp()).reshape(3).tolist()),
             "X-V-Ase-Pbc": json.dumps(pbc.tolist(), separators=(",", ":")),
+            "X-V-Ase-Length-Unit": json.dumps(frame_atoms.info.get("v_ase_position_unit", "angstrom")),
         },
     )
 
@@ -3064,7 +3037,7 @@ def _resolve_launch_path(
     if candidate_path.is_absolute() or "\x00" in raw_path:
         raise HTTPException(
             status_code=403,
-            detail="Only paths inside the terminal launch directory are allowed.",
+            detail="Choose a file or folder from the listing and use its path relative to the terminal launch directory.",
         )
     try:
         candidate = (root / candidate_path).resolve(strict=True)
@@ -3246,6 +3219,8 @@ async def _replace_session_from_file(
         resolved_format == "lammps-dump-text"
         or (format_hint is None and suffix.lower() in {".lammpstrj", ".dump"})
     )
+    units = lammps_units_from_format(format_hint)
+    dump_options = {"units": units} if units is not None else {}
     project = None
     keep_source = False
 
@@ -3267,15 +3242,16 @@ async def _replace_session_from_file(
         datasets = await asyncio.to_thread(
             read_volumetric_file,
             source_path,
-            volumetric_format,
+            format_hint or volumetric_format,
             normalize_volumetric_precision(volumetric_precision),
+            source_name=display_name,
         )
-        structure = volumetric_structure(datasets)
-        install_frames([structure], volumetric_datasets=datasets)
+        frames = volumetric_structure_frames(datasets)
+        install_frames(frames, volumetric_datasets=datasets)
         loaded_kind = "structure" if structure_only else "volumetric"
     elif view_import and is_lammps_dump:
         try:
-            fast = await asyncio.to_thread(read_fast_lammps_dump, source_path, index)
+            fast = await asyncio.to_thread(read_fast_lammps_dump, source_path, index, **dump_options)
             install_frames(
                 [fast.atoms],
                 trajectory_source=fast.trajectory,
@@ -3403,6 +3379,9 @@ async def _append_session_from_file(
         or (format_hint is None and suffix.lower() in {".lammpstrj", ".dump"})
     )
 
+    units = lammps_units_from_format(format_hint)
+    dump_options = {"units": units} if units is not None else {}
+
     if is_project:
         project_reader = read_project_html if is_html_project else read_project_archive
         project = await asyncio.to_thread(project_reader, source_path)
@@ -3413,45 +3392,59 @@ async def _append_session_from_file(
         datasets = await asyncio.to_thread(
             read_volumetric_file,
             source_path,
-            volumetric_format,
+            format_hint or volumetric_format,
             normalize_volumetric_precision(volumetric_precision),
+            source_name=display_name,
         )
         with session.mode_transition_lock:
             if was_empty:
+                frames = volumetric_structure_frames(datasets)
                 replace_session_frames(
                     session,
-                    [volumetric_structure(datasets)],
+                    frames,
                     volumetric_datasets=datasets,
                 )
                 session.config["document_name"] = display_name
                 session.config["empty_workspace"] = False
             else:
-                reference_cell = np.asarray(session.working_atoms.cell.array, dtype=float)
-                reference_pbc = np.asarray(session.working_atoms.pbc, dtype=bool)
-                if (
-                    abs(float(np.linalg.det(reference_cell))) <= 1e-12
-                    or any(
-                        not np.allclose(
-                            dataset.cell,
-                            reference_cell,
-                            rtol=GRID_GEOMETRY_RTOL,
-                            atol=GRID_GEOMETRY_ATOL,
-                        )
-                        or not np.array_equal(dataset.pbc, reference_pbc)
-                        for dataset in datasets
-                    )
-                ):
+                offsets = volumetric_frame_assignments([dataset.metadata for dataset in datasets])
+                target_frames = [session.current_frame + (offset or 0) for offset in offsets]
+                if max(target_frames) >= session.frame_count:
                     raise ValueError(
-                        "Added volumetric data must use the current structure's "
-                        "unit cell and periodic boundary conditions."
+                        "The fields require more trajectory frames than remain in this document. "
+                        "Open the field file separately or select an earlier starting frame."
                     )
-                if session.frame_count > 1:
-                    for dataset in datasets:
-                        local_frame = int(dataset.metadata.get("source_frame", 0))
-                        dataset.metadata["trajectory_frame"] = min(
-                            session.frame_count - 1,
-                            session.current_frame + max(0, local_frame),
+                reference_frames = {
+                    index: _stored_atom_property_frame_atoms(session, index)
+                    for index in set(target_frames)
+                }
+                for i, (dataset, target_frame) in enumerate(zip(datasets, target_frames)):
+                    reference = reference_frames[target_frame]
+                    reference_cell = np.asarray(reference.cell.array, dtype=float)
+                    reference_pbc = np.asarray(reference.pbc, dtype=bool)
+                    if dataset.metadata.get("pbc_source") == "assumed_nonperiodic":
+                        atoms = dataset.atoms.copy() if dataset.atoms is not None else None
+                        if atoms is not None:
+                            atoms.set_pbc(reference_pbc)
+                        dataset = replace_dataclass(
+                            dataset,
+                            pbc=reference_pbc,
+                            atoms=atoms,
+                            metadata={**dataset.metadata, "pbc_source": "attached_structure"},
                         )
+                    if (
+                        abs(float(np.linalg.det(reference_cell))) <= 1e-12
+                        or not np.allclose(dataset.cell, reference_cell,
+                                           rtol=GRID_GEOMETRY_RTOL, atol=GRID_GEOMETRY_ATOL)
+                        or not np.array_equal(dataset.pbc, reference_pbc)
+                    ):
+                        raise ValueError(
+                            f"Added volumetric data must use the unit cell and periodic "
+                            f"boundary conditions of trajectory frame {target_frame + 1}."
+                        )
+                    if session.frame_count > 1:
+                        dataset.metadata["trajectory_frame"] = target_frame
+                    datasets[i] = dataset
                 session.volumetric_datasets.extend(datasets)
                 session.original_volumetric_datasets.extend(
                     dataset
@@ -3472,7 +3465,7 @@ async def _append_session_from_file(
         return data
     elif is_lammps_dump:
         try:
-            fast = await asyncio.to_thread(read_fast_lammps_dump, source_path, index)
+            fast = await asyncio.to_thread(read_fast_lammps_dump, source_path, index, **dump_options)
             selected_indices = _selected_frame_indices(index, fast.trajectory.frame_count)
             frames = await asyncio.to_thread(
                 lambda: [
@@ -3683,16 +3676,24 @@ async def create_volumetric_difference(session_id: str, payload: Dict[str, Any])
                 dataset_by_id(session.volumetric_datasets, str(dataset_id))
                 for dataset_id in dataset_ids
             ]
+            assignments = dict(zip(
+                (dataset.dataset_id for dataset in session.volumetric_datasets),
+                volumetric_frame_assignments([dataset.metadata for dataset in session.volumetric_datasets]),
+            ))
             combined = combine_volumetric_datasets(
                 datasets,
                 coefficients,
-                name=str(payload.get("name") or "Charge density difference"),
+                name=str(payload["name"]) if payload.get("name") else None,
+                assume_compatible=payload.get("assume_compatible") is True,
+                frame_assignments=[assignments[dataset.dataset_id] for dataset in datasets],
                 precision=(
                     normalize_volumetric_precision(payload["precision"])
                     if payload.get("precision")
                     else None
                 ),
             )
+            if combined.metadata.get("trajectory_frame", -1) >= session.frame_count:
+                raise ValueError("The reference frame for the selected fields is unavailable in this document.")
             session.volumetric_datasets.append(combined)
             if _volumetric_matches_original_structure(session, combined):
                 session.original_volumetric_datasets.append(combined)
@@ -4912,8 +4913,8 @@ async def set_frame(session_id: str, payload: Dict[str, Any]):
     session = get_session(session_id)
     require_no_atom_addition(session, "changing trajectory frames")
     require_no_registry_relaxation(session, "changing trajectory frames")
-    frame_index = int(payload.get("index", 0))
     try:
+        frame_index = _validated_frame_index(session, payload.get("index", 0))
         session.set_frame(frame_index)
     except (IndexError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -4929,27 +4930,12 @@ async def set_frame(session_id: str, payload: Dict[str, Any]):
                 "frame_count": session.frame_count,
                 "current_frame": session.current_frame,
                 "virtual_trajectory": True,
+                "units": session.working_atoms.info.get("v_ase_position_unit", "angstrom"),
             },
         }
     return session_atoms_to_json(session, include_inline_trajectory=False)
 
 
-_PARTICLE_ID_ARRAY_NAMES = ("lammps_id", "atom_id", "particle_id", "ids", "id")
-
-
-def _analysis_frame_atoms(session: EditorSession, frame_index: int):
-    if frame_index < 0 or frame_index >= session.frame_count:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Frame index {frame_index} is out of range for {session.frame_count} frames.",
-        )
-    if session.trajectory_source is not None:
-        return session.trajectory_source.read_atoms(frame_index)
-    if session.trajectory_frames:
-        return session.trajectory_frames[frame_index].copy()
-    if frame_index == 0:
-        return session.working_atoms.copy()
-    raise HTTPException(status_code=400, detail="The requested trajectory frame is unavailable.")
 
 
 def _atom_scalar_frame_atoms(session: EditorSession, frame_index: int):
@@ -4987,31 +4973,17 @@ def _fast_trajectory_scalar_values(
     frame_index: int,
     field_id: str,
 ):
+    if frame_index == session.current_frame:
+        return None
     reader = getattr(session.trajectory_source, "read_scalar_values", None)
     if not callable(reader):
         return None
     return reader(frame_index, field_id)
 
 
-def _unique_particle_ids(atoms):
-    for name in _PARTICLE_ID_ARRAY_NAMES:
-        values = atoms.arrays.get(name)
-        if values is None or len(values) != len(atoms):
-            continue
-        normalized = []
-        for value in np.asarray(values).tolist():
-            if isinstance(value, list):
-                value = tuple(value)
-            normalized.append(value)
-        try:
-            if len(set(normalized)) == len(normalized):
-                return name, normalized
-        except TypeError:
-            continue
-    return None, None
-
-
 def calculate_displacements(session: EditorSession, payload: Dict[str, Any]):
+    from .trajectory_labels import common_particle_ids
+
     frame_count = session.frame_count
     if frame_count <= 1:
         return {
@@ -5020,7 +4992,7 @@ def calculate_displacements(session: EditorSession, payload: Dict[str, Any]):
             "frame_count": frame_count,
         }
 
-    current_index = int(payload.get("frame_index", session.current_frame))
+    current_index = _validated_frame_index(session, payload.get("frame_index", session.current_frame))
     reference_mode = str(payload.get("reference_mode", "previous")).strip().lower()
     if reference_mode == "previous":
         if current_index <= 0:
@@ -5032,31 +5004,30 @@ def calculate_displacements(session: EditorSession, payload: Dict[str, Any]):
             }
         reference_index = current_index - 1
     elif reference_mode == "frame":
-        reference_index = int(payload.get("reference_frame", 0))
+        reference_index = _validated_frame_index(
+            session, payload.get("reference_frame", 0), field="reference_frame",
+        )
     else:
         raise HTTPException(
             status_code=400,
             detail="reference_mode must be 'previous' or 'frame'.",
         )
 
-    current = _analysis_frame_atoms(session, current_index)
-    reference = _analysis_frame_atoms(session, reference_index)
+    current = _stored_atom_property_frame_atoms(session, current_index)
+    reference = _stored_atom_property_frame_atoms(session, reference_index)
+    units = displacement_length_unit(current, reference)
     current_positions = np.asarray(current.get_positions(), dtype=float)
     supplied_positions = payload.get("positions")
     if supplied_positions is not None:
         supplied = np.asarray(supplied_positions, dtype=float)
-        if supplied.shape == current_positions.shape and np.all(np.isfinite(supplied)):
-            current_positions = supplied
+        if supplied.shape != current_positions.shape or not np.all(np.isfinite(supplied)):
+            raise ValueError("Displayed positions must contain one finite xyz row per atom.")
+        current_positions = supplied
 
-    current_id_name, current_ids = _unique_particle_ids(current)
-    reference_id_name, reference_ids = _unique_particle_ids(reference)
+    current_id_name, current_ids, reference_ids = common_particle_ids(current, reference)
     mapping = "index"
     warnings = []
-    if (
-        current_ids is not None
-        and reference_ids is not None
-        and current_id_name == reference_id_name
-    ):
+    if current_id_name is not None:
         mapping = f"particle-id:{current_id_name}"
         reference_lookup = {
             particle_id: index
@@ -5079,6 +5050,7 @@ def calculate_displacements(session: EditorSession, payload: Dict[str, Any]):
                 f"{unmatched_current} current and {unmatched_reference} reference particles were unmatched."
             )
     elif len(current) == len(reference):
+
         current_indices = list(range(len(current)))
         reference_indices = list(range(len(reference)))
         unmatched_current = 0
@@ -5103,7 +5075,12 @@ def calculate_displacements(session: EditorSession, payload: Dict[str, Any]):
         np.asarray(reference_indices, dtype=int)
     ]
     vectors = current_mapped - reference_mapped
-    use_mic = bool(payload.get("mic", True))
+    if not np.all(np.isfinite(vectors)):
+        raise ValueError("Displacement requires finite positions in both frames.")
+    use_mic = payload.get("mic", True)
+    if not isinstance(use_mic, (bool, np.bool_)):
+        raise ValueError("MIC must be true or false.")
+    use_mic = bool(use_mic)
     mic_applied = False
     if use_mic and np.asarray(current.pbc, dtype=bool).any():
         try:
@@ -5124,7 +5101,12 @@ def calculate_displacements(session: EditorSession, payload: Dict[str, Any]):
         "current_frame": current_index,
         "reference_frame": reference_index,
         "reference_mode": reference_mode,
+        "units": units,
         "mapping": mapping,
+        "mapping_note": (
+            "Matched by row index because the frames have no common unique particle-ID array."
+            if mapping == "index" else None
+        ),
         "mic_requested": use_mic,
         "mic_applied": mic_applied,
         "indices": [int(index) for index in current_indices],
@@ -5151,7 +5133,10 @@ async def displacement_analysis(session_id: str, payload: Dict[str, Any]):
         with session.mode_transition_lock:
             return calculate_displacements(session, payload)
 
-    return await asyncio.to_thread(calculate)
+    try:
+        return await asyncio.to_thread(calculate)
+    except (IndexError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/api/analysis/atom-scalars/catalog/{session_id}")
@@ -5198,6 +5183,9 @@ async def stored_frame_properties(
                 "forces": 0 if forces is None else int(np.count_nonzero(np.all(np.isfinite(forces), axis=1))),
             }
             result = {"frame_index": index, "atom_count": len(atoms), "property_counts": counts}
+            if forces is not None:
+                result["force_units"] = atom_force_unit(atoms)
+                result["force_convention"] = "raw"
             if include_arrays:
                 arrays["forces"] = np.full((len(atoms), 3), np.nan) if forces is None else forces
                 result["arrays"] = {
@@ -5248,7 +5236,7 @@ def _session_atom_scalar_values(session: EditorSession, payload: Dict[str, Any])
     field_id = str(payload.get("field_id") or "").strip()
     if not field_id:
         raise ValueError("field_id is required.")
-    requested_frame = int(payload.get("frame_index", session.current_frame))
+    requested_frame = _validated_frame_index(session, payload.get("frame_index", session.current_frame))
     requested_all_frames = bool(payload.get("all_frames", False))
 
     with session.mode_transition_lock:
@@ -5318,7 +5306,7 @@ async def per_atom_scalar_values(session_id: str, payload: Dict[str, Any]):
 
 
 def _session_force_vector_values(session: EditorSession, payload: Dict[str, Any]):
-    requested_frame = int(payload.get("frame_index", session.current_frame))
+    requested_frame = _validated_frame_index(session, payload.get("frame_index", session.current_frame))
     requested_all_frames = bool(payload.get("all_frames", False))
 
     with session.mode_transition_lock:
@@ -5381,7 +5369,7 @@ def _session_atom_scalar_range(session: EditorSession, payload: Dict[str, Any]):
     field_id = str(payload.get("field_id") or "").strip()
     if not field_id:
         raise ValueError("field_id is required.")
-    requested_frame = int(payload.get("frame_index", session.current_frame))
+    requested_frame = _validated_frame_index(session, payload.get("frame_index", session.current_frame))
     requested_all_frames = bool(payload.get("all_frames", False))
     requested_indices = payload.get("indices")
 
@@ -5486,7 +5474,7 @@ async def sampled_colormap(session_id: str, payload: Dict[str, Any]):
 
 def _calculate_session_rdf(session: EditorSession, payload: Dict[str, Any]):
     with session.mode_transition_lock:
-        frame_index = int(payload.get("frame_index", session.current_frame))
+        frame_index = _validated_frame_index(session, payload.get("frame_index", session.current_frame))
         # Analysis requests must not move the live editor session. This also
         # permits trajectory RDF frames to be prefetched safely while the GUI
         # remains on the frame chosen by the user.
@@ -5513,7 +5501,7 @@ def _calculate_session_rdf(session: EditorSession, payload: Dict[str, Any]):
     return calculate_rdf(
         atoms,
         cutoff=cutoff,
-        bins=int(payload.get("bins", 200)),
+        bins=payload.get("bins", 200),
         pair_mode=str(payload.get("pair_mode") or "active"),
         active_pairs=payload.get("active_pairs") or [],
         frame_index=frame_index,
@@ -5526,7 +5514,7 @@ async def radial_distribution_analysis(session_id: str, payload: Dict[str, Any])
     session = get_session(session_id)
     try:
         result = await asyncio.to_thread(_calculate_session_rdf, session, payload)
-    except (TypeError, ValueError) as exc:
+    except (IndexError, TypeError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return result.payload()
 
@@ -5536,7 +5524,7 @@ async def radial_distribution_csv(session_id: str, payload: Dict[str, Any]):
     session = get_session(session_id)
     try:
         result = await asyncio.to_thread(_calculate_session_rdf, session, payload)
-    except (TypeError, ValueError) as exc:
+    except (IndexError, TypeError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return Response(
         content=rdf_csv(result),
@@ -5783,15 +5771,36 @@ async def apply_supercell(session_id: str, payload: Dict[str, Any]):
         dataset.replicated(reps)
         for dataset in session.volumetric_datasets
     ]
+    _commit_supercell_frames(session, payload, lambda atoms: repeat_atoms_as_supercell(atoms, reps))
+    session.volumetric_datasets = repeated_volumes
+    session.invalidate_trajectory_layout()
+    return session_update_to_json(session)
+
+
+def _commit_supercell_frames(session, payload, transform):
+    # A constraint can make one frame incompatible. Validate and stage the
+    # whole trajectory before updating the working coordinates or undo stack.
+    current = copy_atoms_with_calc(session.working_atoms, attach_default=False)
+    if payload.get("positions") is not None:
+        current.set_positions(
+            np.array(payload["positions"]),
+            apply_constraint=payload_apply_constraint(payload),
+        )
+    frames = [
+        transform(current if index == session.current_frame else frame)
+        for index, frame in enumerate(session.trajectory_frames)
+    ]
+    working = frames[session.current_frame] if frames else transform(current)
     session.push_history(
         include_trajectory=True,
         include_volumetric=bool(session.volumetric_datasets),
     )
-    set_current_payload_positions(session, payload)
-    apply_all_frames(session, lambda atoms: repeat_atoms_as_supercell(atoms, reps))
-    session.volumetric_datasets = repeated_volumes
-    session.invalidate_trajectory_layout()
-    return session_update_to_json(session)
+    if frames:
+        session.trajectory_frames = frames
+        refresh_working_frame(session)
+    else:
+        session.working_atoms = working
+        session.sync_current_frame()
 
 
 @app.get("/api/build/bulk/catalog/{session_id}")
@@ -5939,6 +5948,68 @@ async def set_unit_cell(session_id: str, payload: Dict[str, Any]):
     return session_update_to_json(session)
 
 
+@app.post("/api/to-new-cell/{session_id}")
+async def apply_to_new_cell(session_id: str, payload: Dict[str, Any]):
+    """Align every frame to its own conventional cell in a single edit."""
+    from .cell_transform import _align_cell
+
+    session = get_session(session_id)
+    with session.mode_transition_lock:
+        require_editable(session, "Aligning the unit cell")
+        if session.trajectory_source is not None:
+            raise HTTPException(status_code=409, detail="Materialize the trajectory in Edit mode before aligning its cell.")
+        if session.is_relaxing or session.relaxation_mode_active:
+            raise HTTPException(status_code=409, detail="Finish the relaxation before aligning the unit cell.")
+        if session.volumetric_datasets:
+            raise HTTPException(status_code=409, detail="Remove loaded volumetric data before aligning the unit cell.")
+
+        index = session.current_frame
+        if payload.get("frame_index") is not None:
+            try:
+                index = _validated_frame_index(session, payload["frame_index"])
+            except (IndexError, ValueError) as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        frames = list(session.trajectory_frames)
+        frames[session.current_frame] = session.working_atoms
+        if payload.get("positions") is not None:
+            try:
+                current = copy_atoms_with_calc(frames[index], attach_default=False)
+                coordinates = np.asarray(payload["positions"], dtype=float)
+                if coordinates.shape != current.positions.shape or not np.all(np.isfinite(coordinates)):
+                    raise ValueError("Displayed positions must be a finite N × 3 array for the active frame.")
+                current.set_positions(coordinates, apply_constraint=payload_apply_constraint(payload))
+                frames[index] = current
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        decimals = payload.get("decimals", 13)
+        aligned_frames = []
+        reflected_frames = []
+        for frame_index, frame in enumerate(frames):
+            try:
+                aligned, reflected = _align_cell(frame, decimals)
+                if aligned.calc is None and frame.calc is not None:
+                    if is_vase_repulsion_calculator(frame.calc):
+                        raise ValueError("An active Cartesian repulsion region cannot follow this cell alignment.")
+                    if not isinstance(frame.calc, SinglePointCalculator):
+                        aligned.calc = copy_calculator(frame.calc)
+            except (TypeError, ValueError, OverflowError, np.linalg.LinAlgError) as exc:
+                raise HTTPException(status_code=400, detail=f"Frame {frame_index + 1}: {exc}") from exc
+            aligned_frames.append(aligned)
+            if reflected:
+                reflected_frames.append(frame_index)
+
+        session.push_history(include_trajectory=True)
+        session.trajectory_frames = aligned_frames
+        session.set_frame(index)
+        session.invalidate_trajectory_layout()
+        session.commensurate_search_cache = None
+        data = session_update_to_json(session)
+        data["cell_alignment"] = {"reflected_frames": reflected_frames}
+        return data
+
+
 @app.post("/api/supercell/matrix/{session_id}")
 async def apply_supercell_matrix(session_id: str, payload: Dict[str, Any]):
     session = get_session(session_id)
@@ -5962,12 +6033,7 @@ async def apply_supercell_matrix(session_id: str, payload: Dict[str, Any]):
             dataset.replicated(np.diag(P).tolist())
             for dataset in session.volumetric_datasets
         ]
-    session.push_history(
-        include_trajectory=True,
-        include_volumetric=bool(session.volumetric_datasets),
-    )
-    set_current_payload_positions(session, payload)
-    apply_all_frames(session, lambda atoms: make_supercell_atoms(atoms, P))
+    _commit_supercell_frames(session, payload, lambda atoms: make_supercell_atoms(atoms, P))
     if repeated_volumes is not None:
         session.volumetric_datasets = repeated_volumes
     session.invalidate_trajectory_layout()

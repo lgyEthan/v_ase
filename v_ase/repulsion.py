@@ -13,6 +13,7 @@ from ase.calculators.calculator import Calculator, all_changes
 from ase.data import atomic_numbers, covalent_radii, vdw_radii
 
 from .io import atom_labels
+from .label_pairs import pair_key, pair_key_labels
 from .neighbors import find_mic, primitive_neighbour_list
 
 _EPS = 1e-12
@@ -398,20 +399,26 @@ class VAseRepulsionCalculator(Calculator):
         label_j: str,
         sym_i: str,
         sym_j: str,
+        label_set: set[str],
     ) -> float | None:
         if isinstance(min_bondinfo, dict):
-            keys = (
-                f"{label_i}-{label_j}",
-                f"{label_j}-{label_i}",
-                f"{label_i}|{label_j}",
-                f"{label_j}|{label_i}",
-                f"{sym_i}-{sym_j}",
-                f"{sym_j}-{sym_i}",
-            )
-            value = next(
-                (min_bondinfo[key] for key in keys if key in min_bondinfo),
-                None,
-            )
+            labels = tuple(sorted((label_i, label_j)))
+            value = None
+            for separator in ("-", "|"):
+                key = pair_key(label_i, label_j, separator)
+                if key in min_bondinfo:
+                    value = min_bondinfo[key]
+                    break
+                legacy_keys = (f"{label_i}{separator}{label_j}", f"{label_j}{separator}{label_i}")
+                value = next(
+                    (min_bondinfo[legacy] for legacy in legacy_keys
+                     if legacy in min_bondinfo and pair_key_labels(legacy, separator, label_set) == labels),
+                    None,
+                )
+                if value is not None:
+                    break
+            if value is None:
+                value = min_bondinfo.get(f"{sym_i}-{sym_j}", min_bondinfo.get(f"{sym_j}-{sym_i}"))
             if value is None:
                 return None
             # Pair dictionaries use zero to disable a pair in either mode.
@@ -430,6 +437,7 @@ class VAseRepulsionCalculator(Calculator):
 
         symbols = np.asarray(atoms.get_chemical_symbols(), dtype=str)
         labels = np.asarray(atom_labels(atoms), dtype=str)
+        label_set = set(labels)
         interaction_types = list(dict.fromkeys(zip(labels.tolist(), symbols.tolist())))
         type_ids_by_key = {
             key: index + 1
@@ -454,6 +462,7 @@ class VAseRepulsionCalculator(Calculator):
                     right_label,
                     left_symbol,
                     right_symbol,
+                    label_set,
                 )
                 if threshold is None or not np.isfinite(threshold) or threshold <= 0:
                     continue
@@ -550,6 +559,7 @@ class VAseRepulsionCalculator(Calculator):
                     labels[j],
                     symbols[i],
                     symbols[j],
+                    label_set,
                 )
                 if threshold is None or threshold <= 0:
                     continue
@@ -674,6 +684,17 @@ class VAseRepulsionCalculator(Calculator):
             ) / norms[active]
             limited[active] *= scales[:, None]
         return limited
+
+    def check_state(self, atoms, tol=1e-15):
+        changes = super().check_state(atoms, tol)
+        if self.atoms is not None:
+            if atom_labels(self.atoms) != atom_labels(atoms):
+                changes.append("atom_labels")
+            if not self.work_on_relax_atoms_too and not np.array_equal(
+                self.atoms.get_tags(), atoms.get_tags(),
+            ):
+                changes.append("tags")
+        return changes
 
     def calculate(self, atoms=None, properties=("energy", "forces"), system_changes=all_changes):
         Calculator.calculate(self, atoms, properties, system_changes)

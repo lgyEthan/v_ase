@@ -7,12 +7,71 @@ from ase import Atoms
 from PIL import Image
 import pytest
 
-from v_ase.export import _blender_script
+from v_ase.export import _blender_script, _display_bonds, export_blender_response
 from v_ase.serialization import atoms_to_json
+from v_ase.session import EditorSession
 
 
 MACOS_BLENDER = Path("/Applications/Blender.app/Contents/MacOS/Blender")
 BLENDER = shutil.which("blender") or (str(MACOS_BLENDER) if MACOS_BLENDER.exists() else None)
+
+
+def test_export_preserves_an_empty_manual_bond_list():
+    data = atoms_to_json(Atoms("CO", positions=[[0, 0, 0], [1.1, 0, 0]]))
+    assert len(_display_bonds(data, {"bondMode": "auto"})) == 1
+    assert _display_bonds(data, {"bondMode": "manual", "manualBondPairs": []}) == []
+    assert _display_bonds(data, {"bondMode": "auto"}, []) == []
+
+
+@pytest.mark.skipif(BLENDER is None, reason="Blender executable is not available")
+@pytest.mark.parametrize("mode", ["objects", "instanced"])
+def test_exported_blender_animation_tracks_bond_and_cell_geometry(tmp_path, mode):
+    frames = [
+        Atoms("CO", positions=[[0, 0, 0], [distance, 0, 0]], cell=[length, 5, 5], pbc=True)
+        for distance, length in ((1.1, 5), (1.4, 6), (3.4, 7))
+    ]
+    session = EditorSession("blender-geometry", frames[0].copy(), frames[0].copy(),
+                            trajectory_frames=frames)
+    response = export_blender_response(session, {
+        "display": {
+            "bondMode": "auto", "blenderExportMode": mode, "showBonds": True,
+            "bondColorMode": "custom", "bondStyle": "cylinder",
+        },
+    })
+    path = Path(response.path)
+    with path.open("a") as script:
+        script.write("""
+for frame, expected_center, expected_cell in ((1, 0.55, 5), (2, 0.7, 6), (3, None, 7), (1, 0.55, 5)):
+    bpy.context.scene.frame_set(frame)
+    bonds = [obj for obj in bpy.context.scene.objects if obj.name.startswith("bond_")]
+    if expected_center is None:
+        assert not bonds
+    else:
+        assert len(bonds) == 1
+        bond = bonds[0]
+        if bond.type == 'CURVE':
+            points = bond.data.splines[0].points
+            center = (points[0].co.x + points[1].co.x) / 2
+        else:
+            center = bond.location.x
+        assert abs(center - expected_center) < 1e-5, (center, expected_center)
+    cell = bpy.data.objects["unit_cell_edges"]
+    extent = max(point.co.x for edge in cell.data.splines for point in edge.points)
+    assert abs(extent - expected_cell) < 1e-5, (extent, expected_cell)
+other_scene = bpy.data.scenes.new("Unrelated")
+other_scene.frame_set(2)
+assert STANDARD_FRAME == 0
+assert bpy.data.objects["unit_cell_edges"] == cell
+assert not other_scene.objects
+""")
+    try:
+        result = subprocess.run(
+            [BLENDER, "--background", "--factory-startup", "--python-exit-code", "1",
+             "--python", str(path)], cwd=tmp_path, capture_output=True, text=True, timeout=120,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+    finally:
+        path.unlink()
 
 
 @pytest.mark.skipif(BLENDER is None, reason="Blender executable is not available")

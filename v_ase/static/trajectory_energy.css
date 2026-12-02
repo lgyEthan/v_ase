@@ -114,11 +114,20 @@
 #energy-neb-status[data-error="true"] { color: var(--ui-warning); }
 #energy-neb-images { min-width: 0; }
 .trajectory-strip .timeline-head:has(#btn-match-trajectory:not([hidden])) {
-    grid-template-columns: minmax(86px, 1fr) repeat(3, minmax(24px, 31px)) max-content max-content;
+    grid-template-columns: minmax(0, 1fr) repeat(3, minmax(24px, 31px)) max-content max-content;
 }
 .trajectory-strip button#btn-match-trajectory {
     width: auto;
     padding-inline: 7px;
     font: 500 12px var(--ui-font, system-ui);
     white-space: nowrap;
+}
+@media (max-width: 375px) {
+    .trajectory-strip .timeline-head:has(#btn-match-trajectory:not([hidden])) {
+        grid-template-columns: minmax(0, 1fr) repeat(3, minmax(24px, 31px)) max-content;
+    }
+    .trajectory-strip button#btn-match-trajectory {
+        grid-column: 1 / -1;
+        justify-self: end;
+    }
 }

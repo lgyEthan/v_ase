@@ -23,8 +23,12 @@ turn a host build into a new scientific release. Do not label a source test or
 an ad-hoc local app as a new published/notarized desktop installer.
 
 Local candidates use a wheel built from the checkout and bundle DScribe for
-SOAP trajectory matching. Set a private build label such as `0.0.1a` through
-`localBuildLabel` in the packaged host metadata. The current Python release is 0.5.1.
+SOAP trajectory matching. Run `python scripts/prepare_runtime.py --wheel PATH`
+with the freshly built local wheel. Set a private label such as `0.0.1i`
+through `localBuildLabel` in the packaged host metadata. A labeled candidate
+uses its own Electron profile and Python preferences, so a running public
+release cannot intercept the candidate launch. The profiles of public
+releases continue to carry user settings across normal updates.
 The desktop lockfile pins the compatible Numba and llvmlite wheels for each Mac
 architecture so SOAP matching is also available on Intel Mac.
 
@@ -57,7 +61,7 @@ substitutes a local scientific package or changes the published wheel.
 
 
 The helper verifies a pinned official python-build-standalone archive against
-its SHA-256, installs published `v_ase-gui[mcp,rhino]==0.5.1` and locked binary
+its SHA-256, installs the selected `v_ase-gui[mcp,rhino]` wheel and locked binary
 dependencies, runs `pip check`, and checks scientific imports. The full
 relocatable Python preserves dynamic ASE readers and package resources. It
 never installs into the user's Python environment.
@@ -68,9 +72,13 @@ signing, including its licenses and source provenance in Resources. The app
 does not depend on Homebrew or a system Vulkan installation. Software graphics
 is explicitly enabled only for the fixed CI smoke fixture; normal windows use
 the platform GPU. See the [upstream report](https://github.com/chromiumembedded/cef/issues/4230).
-The canonical agent Skill and its references are then synchronized into the
-bundle, including desktop connection guidance. Scientific Python/JavaScript
-and package metadata remain those of the published wheel.
+The helper compares the checkout with the selected wheel before staging,
+reinstalls that wheel even if the staged package has the same version, and
+compares the installed Python, GUI and Skill files byte-for-byte. The runtime
+manifest records the selected wheel's digest and source. The release workflow
+additionally compares the packaged data against PyPI. `pack` and `dist` require
+a complete staged runtime with a manifest for the desktop version. Re-run
+runtime preparation with a matching local wheel after editing scientific code.
 
 `npm start` runs the development host; `npm run pack` builds an unpacked app.
 Output goes to `dist/`; test reports, screenshots and PNGs go to `smoke-output/`.
@@ -132,9 +140,13 @@ closure through the real main-process handlers. Only one quit request may be
 issued, so a cancelled `will-quit` event cannot be bypassed by a duplicate.
 Packaged Mac checks inspect the actual application/document icon resources and
 Owner/Alternate file-type ranks: only `.vase` is owned; supported structure
-formats are offered in Open With without replacing their defaults. The disposable Windows CI runner also installs
-and uninstalls the NSIS package, checks every Open With registration, and asserts
-that all existing structure-file defaults are unchanged.
+formats are offered in Open With without replacing their defaults. The
+disposable Windows CI runner installs and uninstalls the NSIS package,
+checks every Open With registration, and verifies that structure-file
+defaults are unchanged. The native smoke starts a real secondary Electron
+process from another working directory and passes a relative path with
+spaces and Unicode. It also verifies that an unavailable file in a native
+Open selection does not prevent the remaining files from opening.
 Multi-window checks keep destination windows visible, as in normal use, and
 verify physical pixels per angstrom alongside camera pose and document state.
 The OS may fit a new window to its work area, so raw orthographic zoom/span are
@@ -256,7 +268,7 @@ Do not sign an installed/running app. Run the following from `desktop/` for
 ```sh
 VASE_APP=/absolute/staging/mac-arm64/v_ase.app
 VASE_ARCH=arm64
-VASE_TAG=v0.5.1
+VASE_TAG=v0.5.2
 VASE_VERSION=${VASE_TAG#v}
 VASE_OUTPUT=/absolute/staging/release
 VASE_IDENTITY='Developer ID Application: YOUR_NAME (YOUR_TEAM_ID)'

@@ -10,9 +10,25 @@ Under **Style > Cell**, edit the complete 3×3 cell and the
 three PBC flags. Setting a cell does not scale Cartesian atom coordinates. Wrap
 maps atoms into periodic directions of their own current frame.
 
-For a trajectory-wide physical operation, every frame is validated and uses
-its own cell and PBC. The active frame's lattice is never copied onto the other
-frames as a shortcut.
+Wrap, repetition and fractional translation use each affected frame’s own cell.
+**Set Unit Cell** assigns the entered cell and PBC to every editable frame.
+Use a single-frame document if other frames should retain different cells.
+
+## Align the cell with Cartesian axes
+
+In Edit, open **Build → Cell matrix** and choose **Align a to +X, ab to XY**.
+You can also search Find tools for `to_new_cell`.
+
+The operation places **a** along +X and **b** in the XY plane, with a positive
+Y component. A left-handed cell is reflected so **c** has a positive Z
+component. A slab with a zero, nonperiodic **c** retains that zero vector.
+The atoms follow the transformed cell and wrap along periodic directions.
+**Decimal places** rounds the cell entries to 13 places by default. Clear the
+field to keep full precision.
+
+Each editable frame uses its own cell, and one Undo restores the trajectory.
+An invalid cell, incompatible constraint, loaded volumetric grid or active
+relaxation can prevent alignment. {ref}`Python API <to-new-cell>`
 
 ## Displayed and physical supercells
 
@@ -32,7 +48,8 @@ Use the physical replication/commit action when the ASE object must contain the
 repeated atoms. Diagonal repetitions and general integer 3×3 supercell matrices
 are validated against cell rank, atom-count limits, arrays, labels, and
 supported constraints. This is a topology-changing Edit operation and is added
-to history.
+to history. Check directional and cross-boundary restraints after materializing
+the new cell. [Constraint behavior](constraints.md#constraint-safe-topology-operations).
 
 ## Visual and physical translation
 
@@ -57,6 +74,7 @@ the saved coordinates themselves must move.
 | Wrap into the cell | **Wrap Atoms Into Cell** / `wrap` | Yes for the affected frame(s) |
 | Make diagonal repeats the real cell | **Set Supercell as Cell** / `set-supercell` | Yes |
 | Apply a general integer cell transform | **Cell Transform** / `make-supercell` | Yes |
+| Align a with +X and ab with XY | **Build → Cell matrix** / `to-new-cell` | Yes across editable frames |
 | Replace the cell without moving atoms | **Set Unit Cell** / `set-unit-cell` | Cell/PBC only |
 
 In View, wrap affects the active displayed frame. In Edit, trajectory-wide

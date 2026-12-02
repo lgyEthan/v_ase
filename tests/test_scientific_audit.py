@@ -6,6 +6,7 @@ from ase import Atoms
 
 from v_ase.analysis import calculate_rdf
 from v_ase.commensurate import find_lattice_matches
+from v_ase.io import set_atom_labels
 from v_ase.repulsion import RepulsionCalculator
 from v_ase.volumetric import VolumetricData, combine_volumetric_datasets
 
@@ -16,6 +17,22 @@ def test_default_repulsion_is_the_gradient_of_its_reported_energy():
     # U = k/2 (rc-r)^2, so |F| = k(rc-r) even above the old force cap.
     assert atoms.get_potential_energy() == pytest.approx(22.5)
     np.testing.assert_allclose(atoms.get_forces(), [[-30, 0, 0], [30, 0, 0]])
+
+
+def test_repulsion_cache_refreshes_after_label_and_force_mask_edits():
+    atoms = Atoms("H2", positions=[[0, 0, 0], [1, 0, 0]], tags=[3, 0])
+    set_atom_labels(atoms, ["A", "B"])
+    atoms.calc = RepulsionCalculator(
+        pair_cutoffs={"A|B": 2.0, "A|C": 1.0}, work_on_relax_atoms_too=False, backend="numpy",
+    )
+    assert atoms.get_potential_energy() == pytest.approx(0.5)
+    np.testing.assert_array_equal(atoms.get_forces(), [[-1, 0, 0], [0, 0, 0]])
+    assert atoms.calc.check_state(atoms) == []
+    atoms.set_tags([0, 3])
+    np.testing.assert_array_equal(atoms.get_forces(), [[0, 0, 0], [1, 0, 0]])
+    set_atom_labels(atoms, ["A", "C"])
+    assert atoms.get_potential_energy() == pytest.approx(0)
+    np.testing.assert_array_equal(atoms.get_forces(), np.zeros((2, 3)))
 
 
 def test_repulsion_scalar_cutoff_and_reconfigured_radius_basis_are_authoritative():
@@ -81,9 +98,15 @@ def test_endpoint_grid_integrates_linear_nonperiodic_field(pbc):
 
 
 def test_float32_field_combination_accumulates_cancellation_in_float64_slabs():
-    datasets = [VolumetricData(str(v), np.full((3, 3, 3), v), np.eye(3)) for v in (1e8, 1, 1e8)]
+    datasets = [
+        VolumetricData(str(v), np.full((3, 3, 3), v), np.eye(3),
+                       quantity="electrostatic_potential", units="eV")
+        for v in (1e8, 1, 1e8)
+    ]
     result = combine_volumetric_datasets(datasets, [1, 1, -1])
     assert result.precision == "float32"
+    assert result.quantity == "electrostatic_potential"
+    assert result.units == "eV"
     np.testing.assert_array_equal(result.values, 1)
 
 

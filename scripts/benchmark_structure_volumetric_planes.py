@@ -91,8 +91,12 @@ def _representative_offset(atoms, dataset: VolumetricData, hkl: Sequence[int]) -
     )
     peak = int(np.argmax(counts))
     in_peak = (atom_projections >= edges[peak]) & (atom_projections <= edges[peak + 1])
+    half_bin = (edges[1] - edges[0]) * 0.5
     if np.any(in_peak):
-        return float(np.average(atom_projections[in_peak], weights=weights[in_peak]))
+        center = np.average(atom_projections[in_peak], weights=weights[in_peak])
+        # A plane on a corner or edge can have zero area. Keep the
+        # representative section at least half a bin inside the cell.
+        return float(np.clip(center, minimum + half_bin, maximum - half_bin))
     return float((edges[peak] + edges[peak + 1]) * 0.5)
 
 

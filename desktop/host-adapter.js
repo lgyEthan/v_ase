@@ -3,11 +3,11 @@
     if (window.__vaseDesktopHost || !window.vaseDesktop) return;
     const native = window.vaseDesktop;
     document.documentElement.dataset.nativeMenus='true';
-    const { EDITOR_COMMANDS, DOCUMENT_COMMANDS, commandIdForEvent, documentCommandIdForEvent } = await import('/static/editor_commands.js?v=0.5.1&ui=20261111.1');
+    const { EDITOR_COMMANDS, DOCUMENT_COMMANDS, commandIdForEvent, documentCommandIdForEvent } = await import('/static/editor_commands.js?v=0.5.2&ui=20261111.1');
     const installed = new WeakSet();
-    const { detachWorkspaceDocument, restoreWindowDocument } = await import('/static/workspace_windows.js?v=0.5.1');
-    const { navigateWorkspaceDocument } = await import('/static/workspace_navigation.js?v=0.5.1');
-    const { documentDropDestination } = await import('/static/document_drag.js?v=0.5.1&ui=20261111.1');
+    const { detachWorkspaceDocument, restoreWindowDocument } = await import('/static/workspace_windows.js?v=0.5.2');
+    const { navigateWorkspaceDocument } = await import('/static/workspace_navigation.js?v=0.5.2');
+    const { documentDropDestination } = await import('/static/document_drag.js?v=0.5.2&ui=20261111.1');
     let transfer = null;
     const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     const workspace = () => window.__V_ASE_WORKSPACE__;
@@ -47,7 +47,7 @@
     async function waitForApp() {
         for (let attempt = 0; attempt < 600; attempt++) {
             const app = activeApp();
-            if (app?.collaborationReady && (!app.workspaceChild || app.workspaceRecoveryAcknowledged)) { install(app); return app; }
+            if (!transfer && app?.collaborationReady && (!app.workspaceChild || app.workspaceRecoveryAcknowledged)) { install(app); return app; }
             await sleep(50);
         }
         throw new Error('The document is still loading. Try again when it is ready.');
@@ -55,7 +55,6 @@
 
     async function open(selected) {
         if (!selected) return;
-        if (transfer) throw new Error('Wait until the tab finishes moving before opening another file.');
         const app = await waitForApp();
         const entries = (Array.isArray(selected) ? selected : [selected]).map(description => ({
             name: description.name, size: description.size, handle: fileHandle(description),

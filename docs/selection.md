@@ -3,6 +3,19 @@
 Select a fragment for styling or editing, or select atoms in order to measure
 distance, angle and torsion. Selection works in **View and Edit**.
 
+## Read lattice parameters
+
+Open **Analyze → Measure** or click the ruler. The top of the panel shows the
+current physical cell even with no atoms selected. Find it from **Find tools**
+by searching for `lattice parameters` or `cell lengths`.
+
+Read **a**, **b**, and **c** in the source length units shown above the grid.
+The angles are in degrees, with **α** between b and c, **β** between c and a,
+and **γ** between a and b. A zero vector has length zero. A dash marks an
+undefined measurement, such as α or β for a slab whose c vector is zero.
+Changing frames or editing the cell updates the values. Visual replication
+does not change the physical cell being measured.
+
 ## Select atoms deliberately
 
 The retained selection controls transforms, measurements, constraint edits,
@@ -81,11 +94,15 @@ Select atoms in the intended order:
 
 - one atom leads with its chemical element and user label, then shows displayed
   Cartesian/fractional position and lazy per-atom properties (not a property count);
-- two show direct and minimum-image distances where applicable;
-- three show the `a1-a2-a3` angle at `a2`;
-- four show the signed `a1-a2-a3-a4` torsion; and
+- two show the direct distance and a periodic distance labelled **MIC**;
+- three show the direct `a1-a2-a3` angle at `a2`;
+- four show the signed torsion of the four displayed positions; and
 - bulk selections and deliberate sequences larger than four show total and
   per-label counts without geometric lines.
+
+The **MIC** readout searches for the nearest image in the periodic lattice,
+including skew cells and valid partial-PBC lattices. When you explicitly
+select a replica, the measurement uses the displayed image you selected.
 
 The retained Measure overlay follows the selected source or optimizer frame
 and committed `G`/`R`/`S` edits without relying on hover state.

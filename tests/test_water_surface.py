@@ -138,3 +138,23 @@ const a={symbols:['O','H','H'],positions:[[0,0,0],[.957,0,0],[-.24,.93,0]],
 assert.equal(detectWater(a).molecules.length,1);
 assert.equal(detectWater({...a,molecule_ids:[1,1,1]}).molecules.length,1);
 """)
+
+
+def test_rank_two_slab_periodic_water_matches_padded_cell_in_python_and_js():
+    from v_ase.water_export import detect_water, normalize_water
+
+    atoms = {
+        "symbols": ["O", "H", "H", "O", "H", "H"],
+        "positions": [[.1, .2, 0.], [9.15, .2, 0.], [.1, 1.15, 0.],
+                      [4.1, .2, 0.], [4.1, .2, 19.05], [4.1, 1.15, 0.]],
+        "pbc": [True, True, False],
+    }
+    for z in (0, 20):
+        data = {**atoms, "cell": [[10, 0, 0], [0, 10, 0], [0, 0, z]]}
+        for keys in ({}, {"molecule_ids": [1, 1, 1, 2, 2, 2]}):
+            specimen = {**data, **keys}
+            assert detect_water(specimen, normalize_water({})) == [(0, 1, 2)]
+            node_check(f"""
+const found = detectWater({json.dumps(specimen)});
+assert.deepEqual(found.molecules.map(item => [item.oxygen, ...item.hydrogens]), [[0, 1, 2]]);
+""")

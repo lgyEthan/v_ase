@@ -34,6 +34,15 @@ server path. External modifications to that source produce a conflict; use
 Reload or Save As. A browser download is a copy, never an overwrite guarantee.
 Save As adopts the new format and target only after a successful write.
 One-off exports do not change the document's project destination.
+The human **Style → Visual presets** panel groups portable JSON export/import
+and **Apply to Open Tab…**. Transfer only to the explicitly selected tab in
+the same window. Site indices, manual bond pairs, field layers and scientific
+edit controls remain local. Undo in the destination tab restores its prior
+visual settings.
+Semantic `vase_export_settings` additionally records the document and
+scientific identity. A matching snapshot can restore selection-bound visual
+settings on that document. Other documents apply those files as portable
+presets.
 An editable HTML project opened in another internal tab keeps its HTML output
 profile, including dimensions and physical px/Å framing. Renderer-page changes
 to shared lighting, quality and output scale update that profile; Cancel in a
@@ -86,7 +95,11 @@ from an ordinary local export request.
 
 ## Coordination polyhedra
 
-Polyhedra rules are retained in projects and presets. Exact image/video output
+Standard Blender animation follows each frame's bonds and cell edges in
+individual-object and instanced modes when atom labels and order match.
+An explicitly empty manual bond list creates no bond objects.
+
+Polyhedra rules are retained in projects and matching document snapshots. Exact image/video output
 waits for current hull geometry, including interpolated positions and cells.
 Offline HTML embeds per-frame hulls. OBJ and 3DM export real faces and edge
 geometry with color/opacity; Blender carries per-frame geometry with a frame

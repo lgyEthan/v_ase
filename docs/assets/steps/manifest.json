@@ -2,7 +2,7 @@
   {
     "file": "move-start.png",
     "source": "readme_fixedline.gif",
-    "source_sha256": "99867ae86dcd00537405ce67707b4b111d408a2422d2471b3cc31a00ff35c578",
+    "source_sha256": "b4d8310b77406cec8b987a01bd84e7465e129e6bedb1ed6168ca11fcd2eda3b4",
     "frame": 1,
     "time_ms": 510,
     "crop": [
@@ -15,7 +15,7 @@
   {
     "file": "move-positive.png",
     "source": "readme_fixedline.gif",
-    "source_sha256": "99867ae86dcd00537405ce67707b4b111d408a2422d2471b3cc31a00ff35c578",
+    "source_sha256": "b4d8310b77406cec8b987a01bd84e7465e129e6bedb1ed6168ca11fcd2eda3b4",
     "frame": 10,
     "time_ms": 1570,
     "crop": [
@@ -28,7 +28,7 @@
   {
     "file": "move-negative.png",
     "source": "readme_fixedline.gif",
-    "source_sha256": "99867ae86dcd00537405ce67707b4b111d408a2422d2471b3cc31a00ff35c578",
+    "source_sha256": "b4d8310b77406cec8b987a01bd84e7465e129e6bedb1ed6168ca11fcd2eda3b4",
     "frame": 25,
     "time_ms": 2860,
     "crop": [
@@ -41,7 +41,7 @@
   {
     "file": "rotate-start.png",
     "source": "readme_ferrocene_pivot.gif",
-    "source_sha256": "8df26c434df3fdd6ecc5c5b4737bd17e7e2027e75a157019f49c042934d8db84",
+    "source_sha256": "3f770ffc277cf80fd5e683d0b89e68009986ba85ab7df7d19b7a8079f5612369",
     "frame": 0,
     "time_ms": 0,
     "crop": [
@@ -54,7 +54,7 @@
   {
     "file": "rotate-z.png",
     "source": "readme_ferrocene_pivot.gif",
-    "source_sha256": "8df26c434df3fdd6ecc5c5b4737bd17e7e2027e75a157019f49c042934d8db84",
+    "source_sha256": "3f770ffc277cf80fd5e683d0b89e68009986ba85ab7df7d19b7a8079f5612369",
     "frame": 14,
     "time_ms": 1260,
     "crop": [
@@ -67,7 +67,7 @@
   {
     "file": "rotate-x.png",
     "source": "readme_ferrocene_pivot.gif",
-    "source_sha256": "8df26c434df3fdd6ecc5c5b4737bd17e7e2027e75a157019f49c042934d8db84",
+    "source_sha256": "3f770ffc277cf80fd5e683d0b89e68009986ba85ab7df7d19b7a8079f5612369",
     "frame": 43,
     "time_ms": 3960,
     "crop": [
@@ -80,7 +80,7 @@
   {
     "file": "plane-start.png",
     "source": "readme_fixedplane.gif",
-    "source_sha256": "a7e578602132ab21630515e4e80894db58c333acc257450c8ae33ea2b46f548c",
+    "source_sha256": "924b9b89808241a2d2a33d8b5db32e7835ceb05de315ad95987619b87c365870",
     "frame": 0,
     "time_ms": 0,
     "crop": [
@@ -93,7 +93,7 @@
   {
     "file": "plane-move.png",
     "source": "readme_fixedplane.gif",
-    "source_sha256": "a7e578602132ab21630515e4e80894db58c333acc257450c8ae33ea2b46f548c",
+    "source_sha256": "924b9b89808241a2d2a33d8b5db32e7835ceb05de315ad95987619b87c365870",
     "frame": 19,
     "time_ms": 1520,
     "crop": [
@@ -106,7 +106,7 @@
   {
     "file": "twist-select.png",
     "source": "readme_phosphorene_twist.gif",
-    "source_sha256": "5696d2ab995212f7dc8e577f7cf4535df4c49d5426b2afe57f1708267c08b323",
+    "source_sha256": "8040558321cc980977403296f439082997df10a53dc4e8847067ebabb3e777a6",
     "frame": 20,
     "time_ms": 3730,
     "crop": [
@@ -119,7 +119,7 @@
   {
     "file": "twist-rotate.png",
     "source": "readme_phosphorene_twist.gif",
-    "source_sha256": "5696d2ab995212f7dc8e577f7cf4535df4c49d5426b2afe57f1708267c08b323",
+    "source_sha256": "8040558321cc980977403296f439082997df10a53dc4e8847067ebabb3e777a6",
     "frame": 41,
     "time_ms": 6640,
     "crop": [
@@ -132,7 +132,7 @@
   {
     "file": "twist-result.png",
     "source": "readme_phosphorene_twist.gif",
-    "source_sha256": "5696d2ab995212f7dc8e577f7cf4535df4c49d5426b2afe57f1708267c08b323",
+    "source_sha256": "8040558321cc980977403296f439082997df10a53dc4e8847067ebabb3e777a6",
     "frame": 82,
     "time_ms": 11860,
     "crop": [

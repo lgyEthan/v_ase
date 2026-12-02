@@ -1,47 +1,49 @@
 import * as THREE from 'three';
-import { ASEApi } from './api.js?v=0.5.1';
-import { ASERenderer, atomAppearanceOverride } from './renderer.js?v=0.5.1&ui=20261111.1';
-import { ASESelection } from './selection.js?v=0.5.1';
-import { ASETransform } from './transform.js?v=0.5.1';
-import { SelectedAppearanceEditor } from './selected_appearance.js?v=0.5.1';
-import { installActivityIndicators } from './ui_activity.js?v=0.5.1';
+import { ASEApi } from './api.js?v=0.5.2';
+import { ASERenderer, atomAppearanceOverride } from './renderer.js?v=0.5.2&ui=20261111.1';
+import { ASESelection } from './selection.js?v=0.5.2';
+import { ASETransform } from './transform.js?v=0.5.2';
+import { SelectedAppearanceEditor } from './selected_appearance.js?v=0.5.2';
+import { installActivityIndicators } from './ui_activity.js?v=0.5.2';
 
-import { installPolyhedra } from './polyhedra.js?v=0.5.1&ui=20261111.1';
+import { installPolyhedra } from './polyhedra.js?v=0.5.2&ui=20261111.1';
 import { installWaterUI } from './water_ui.js';
-import { normalizeEnergyOverlay } from './trajectory_energy.js?v=0.5.1';
-import { plotlyAxisBounds } from './graph_axes_ui.js?v=0.5.1';
-import { captureFloatingRdf, composeFloatingRdf, floatingRdfGraphPresent, savedRdfGraph } from './graph_export.js?v=0.5.1';
-import { rdfPlotlyTrace } from './distribution_plot.js?v=0.5.1';
-import { installTrajectoryTools } from './trajectory_tools_ui.js?v=0.5.1';
-import { installAnalysisPlots, normalizeAnalysisPlots } from './analysis_plots.js?v=0.5.1';
-import { installViewportContextMenu } from './viewport_context.js?v=0.5.1';
-import { installAIScene } from './ai_scene.js?v=0.5.1';
-import { AtomScalarStore } from './atom_properties.js?v=0.5.1';
-import { DirectWorkspace } from './direct_workspace.js?v=0.5.1&ui=20261111.1';
-import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.5.1';
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.5.1';
-import { installShortcutCapture } from './shortcut_capture.js?v=0.5.1';
-import { openFileInWindow } from './workspace_windows.js?v=0.5.1';
-import { installEditorInteractions } from './editor_interactions.js?v=0.5.1&ui=20261111.1';
-import { WORKBENCH_ROUTES, WORKBENCH_LABELS, mountWorkbenchTools, syncWorkbenchRoute } from './editor_ui.js?v=0.5.1&ui=20261111.1';
-import { renderSceneNavigator } from './scene_navigator.js?v=0.5.1&ui=20261111.1';
-import { installResizeHandle, refreshRangeFills, updateRangeFill, syncModalIsolation, syncBusyIsolation, hideInterfaceTooltip, syncPanelToggle } from './interface.js?v=0.5.1&ui=20261111.1';
+import { normalizeEnergyOverlay } from './trajectory_energy.js?v=0.5.2';
+import { plotlyAxisBounds } from './graph_axes_ui.js?v=0.5.2';
+import { captureFloatingRdf, composeFloatingRdf, floatingRdfGraphPresent, savedRdfGraph } from './graph_export.js?v=0.5.2';
+import { bondPairValue, legacyPairCandidates, pairKey, pairKeyLabels } from './label_pairs.js';
+import { rdfPlotlyTrace } from './distribution_plot.js?v=0.5.2';
+import { installTrajectoryTools } from './trajectory_tools_ui.js?v=0.5.2';
+import { installAnalysisPlots, normalizeAnalysisPlots } from './analysis_plots.js?v=0.5.2';
+import { installViewportContextMenu } from './viewport_context.js?v=0.5.2';
+import { installAIScene } from './ai_scene.js?v=0.5.2';
+import { AtomScalarStore } from './atom_properties.js?v=0.5.2';
+import { DirectWorkspace } from './direct_workspace.js?v=0.5.2&ui=20261111.1';
+import { documentTitle } from './workspace_ai.js?v=0.5.2';
+import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.5.2';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.5.2';
+import { installShortcutCapture } from './shortcut_capture.js?v=0.5.2';
+import { openFileInWindow } from './workspace_windows.js?v=0.5.2';
+import { installEditorInteractions } from './editor_interactions.js?v=0.5.2&ui=20261111.1';
+import { WORKBENCH_ROUTES, WORKBENCH_LABELS, mountWorkbenchTools, syncWorkbenchRoute } from './editor_ui.js?v=0.5.2&ui=20261111.1';
+import { renderSceneNavigator } from './scene_navigator.js?v=0.5.2&ui=20261111.1';
+import { installResizeHandle, refreshRangeFills, updateRangeFill, syncModalIsolation, syncBusyIsolation, hideInterfaceTooltip, syncPanelToggle } from './interface.js?v=0.5.2&ui=20261111.1';
 import {
     EDITOR_COMMANDS, commandIdForEvent, resolveShortcutPlatform,
     editorShortcutLabel, editorAriaShortcut, editorShortcutSearchTerms,
     viewportNavigationForEvent, DOCUMENT_COMMANDS, documentCommandIdForEvent, documentShortcutLabel
-} from './editor_commands.js?v=0.5.1&ui=20261111.1';
+} from './editor_commands.js?v=0.5.2&ui=20261111.1';
 import {
     DEFAULT_ATOM_RADIUS_MAPPING,
     atomRadiusFactors,
     normalizeAtomRadiusMapping,
     radiusMappingPreset
-} from './radius_mapping.js?v=0.5.1';
+} from './radius_mapping.js?v=0.5.2';
 import {
     interpolateTrajectoryFrames,
     interpolatedFrameCount,
     normalizeInterpolationMultiplier
-} from './trajectory.js?v=0.5.1';
+} from './trajectory.js?v=0.5.2';
 
 const EDITOR_ROUTES = Object.freeze({
     'structure-info': { group: 'inspect', category: 'scene', title: 'Scene overview' },
@@ -74,23 +76,28 @@ const EDITOR_ROUTES = Object.freeze({
     'render-html': { group: 'export', category: 'render', title: 'Interactive HTML', panel: 'export', target: '#btn-export-html' },
     'render-geometry': { group: 'export', category: 'render', title: 'Geometry export', panel: 'export', target: '#btn-export-blender' },
     project: { group: 'export', category: 'render', title: 'Project save' },
-    settings: { group: 'export', category: 'render', title: 'Visual defaults' },
+    settings: { group: 'export', category: 'style', title: 'Visual presets' },
     'save-guide': { group: 'export', category: 'render', title: 'Format guide' }
 });
 const EDITOR_SEARCH = Object.freeze({
+    selection: [['lattice parameters cell lengths unit cell edges angles alpha beta gamma', '#lattice-parameters']],
     view: [['theme appearance palette graphite slate stone moss interface', '#ui-palette']],
     appearance: [['atom radius size scale', '#atom-radius-scale-number'],
         ['radius mapping property scalar color mapping', '#atom-radius-mapping-field'],
         ['material opacity', '#atom-radius-scale-number']],
     bonding: [['periodic bridges manual pairwise cutoff topology', '#bond-mode']],
     'cell-replication': [['supercell repeat replication lattice abc', '#super-x']],
-    'cell-transform': [['matrix determinant make supercell physical cell', '#matrix-00']],
+    'cell-transform': [
+        ['matrix determinant make supercell physical cell', '#matrix-00'],
+        ['to_new_cell to-new-cell orient rotate align cell +x xy plane decimals precision', '#to-new-cell-decimals']
+    ],
     transform: [['pivot rotate snap move selection', '#rotate-pivot']],
     'build-match': [['commensurate guest strain periodic matching', '#chk-commensurate-guide']],
     'build-rigid': [['rigid translation fractional cartesian coordinates move atoms', '#rigid-translation-controls'], ['optimize plane relaxation', '#rigid-translation-optional']],
     'registry-map': [['translation map metric grid', '#registry-metric']],
     isosurfaces: [['isosurface isovalue threshold surface color opacity', '#volume-level'], ['plane section', '#volume-tool-tab-planes']],
-    volumetric: [['field import precision fp32 fp64', '#volume-import-precision'],
+    volumetric: [['add subtract subtraction addition combine field grid linear combination difference arithmetic', '#volume-tool-tab-difference'],
+        ['field import precision fp32 fp64', '#volume-import-precision'],
         ['isosurface histogram level', '#volume-level'], ['plane hkl', '#volume-plane-h']],
     displacement: [['motion vectors reference minimum image', '#displacement-reference-mode']],
     'trajectory-energy': [['neb md trajectory energy plot graph line preset', '#energy-reference']],
@@ -102,8 +109,20 @@ const EDITOR_SEARCH = Object.freeze({
     'render-image': [['png jpeg webp pdf image', '#btn-export-image']],
     'render-video': [['video fps interpolation mov avi', '#btn-export-video']],
     'render-html': [['interactive offline html embedded project', '#btn-export-html']],
-    'render-geometry': [['blender obj rhino 3dm geometry', '#btn-export-blender']]
+    'render-geometry': [['blender obj rhino 3dm geometry', '#btn-export-blender']],
+    settings: [
+        ['export save visual visualization options settings preset appearance', '#btn-save-settings'],
+        ['import load visual visualization options settings preset appearance', '#btn-load-settings'],
+        ['copy transfer apply to another open tab visual visualization options settings preset', '#btn-apply-preset-tab']
+    ]
 });
+
+const TAB_LOCAL_DISPLAY = new Set([
+    'atomRadiusScales', 'atomColors', 'atomOpacities', 'atomMaterials', 'atomBondStyles',
+    'hiddenAtomReferences', 'manualBondPairs', 'atomColorScaleIndices', 'showPolyhedra',
+    'showVolumetric', 'displacementReferenceMode', 'displacementReferenceFrame',
+    'videoStartFrame', 'videoEndFrame', 'rotatePivot'
+]);
 
 const CHEMICAL_ELEMENT_SYMBOLS = Object.freeze([
     'H','He','Li','Be','B','C','N','O','F','Ne',
@@ -465,6 +484,7 @@ class VAseApp {
                 volumetricOpacity: 0.72,
                 volumetricPositiveColor: '#2f8fdb',
                 volumetricNegativeColor: '#e05b78',
+                volumetricDatasetColors: {},
                 volumetricPlanes: [],
                 rdfCutoff: null,
                 rdfUsePbc: true,
@@ -1180,7 +1200,9 @@ class VAseApp {
         document.querySelectorAll('[data-edit-only]').forEach(el => {
             if ('disabled' in el) el.disabled = this.state.vizOnly;
         });
-        document.querySelectorAll('#make-supercell-matrix input, #btn-apply-supercell-matrix')
+        document.querySelectorAll(
+            '#make-supercell-matrix input, #btn-apply-supercell-matrix, #to-new-cell-decimals, #btn-to-new-cell'
+        )
             .forEach(control => { control.disabled = this.state.vizOnly; });
         const sectionSelect = document.getElementById('structure-section-select');
         if (
@@ -5633,6 +5655,10 @@ class VAseApp {
         });
         document.getElementById('scene-field-import')?.addEventListener('click', () =>
             document.getElementById('btn-volume-add')?.click());
+        document.getElementById('scene-field-combine')?.addEventListener('click', () => {
+            this.openEditorRoute('volumetric');
+            this.setVolumetricToolView('difference', { focus: true });
+        });
         [['scene-displacement-visible', 'chk-displacement'],
             ['scene-force-visible', 'chk-force-vectors']].forEach(([proxyId, sourceId]) => {
             document.getElementById(proxyId)?.addEventListener('change', event => {
@@ -5660,6 +5686,8 @@ class VAseApp {
             ['save-as','Save as…','save project new file'],
             ['duplicate-frame', 'Duplicate to next frame', 'trajectory add copy insert'],
             ['append-frame-copy', 'Duplicate frame to end', 'trajectory add copy append'],
+            ['match-trajectory', 'Match trajectory atom indices…',
+                'permutation permute reorder reindex atom order atom correspondence index matching particle mapping'],
             ['shortcuts','Keyboard shortcuts','help keys formats'],['preferences','Interface appearance','theme palette preferences appearance graphite slate stone moss']
         ]) {
             const button=document.createElement('button');button.type='button';button.dataset.commandAction=action;
@@ -5794,7 +5822,7 @@ class VAseApp {
                 dismissMenuForAction(button);
                 const action = button.dataset.editorMenuAction;
                 if (action === 'open') this.chooseStructureFile();
-                else if (EDITOR_COMMANDS[action]) this.executeEditorCommand(action);
+                else if (EDITOR_COMMANDS[action] || action === 'match-trajectory') this.executeEditorCommand(action);
                 else if (action === 'export-poscar') document.getElementById('btn-export-poscar')?.click();
                 else if (action === 'export-pickle') document.getElementById('btn-export-pickle')?.click();
                 else if (action === 'undo') this.performUndo().catch(error => this.toast(error.message, 'error'));
@@ -6016,6 +6044,7 @@ class VAseApp {
         if (!root) return;
         root.replaceChildren();
         const datasets = this.volumetricDatasets();
+        document.getElementById('scene-field-combine').disabled = datasets.length < 2;
         if (!datasets.length) {
             const empty = document.createElement('p');
             empty.className = 'panel-note';
@@ -6785,6 +6814,7 @@ class VAseApp {
             this.orbitToolActive = true;
         } else if (tool === 'measure') {
             this.armMeasurementTool();
+            this.openEditorRoute('selection');
         } else if (tool === 'add') {
             this.openEditorRoute('add-atoms');
         }
@@ -6894,7 +6924,10 @@ class VAseApp {
             this.syncRendererProperties();
             this.syncRendererFormatProperties();
         }
-        if (route === 'isosurfaces') this.setVolumetricToolView('surface');
+        if (route === 'isosurfaces' || route === 'scene-fields') this.setVolumetricToolView('surface');
+        if (route === 'volumetric' && focus === '#volume-tool-tab-difference') {
+            this.setVolumetricToolView('difference');
+        }
         if (route === 'registry-map') document.getElementById('rigid-translation-optional').open = true;
         if (route === 'scene-fields') this.renderSceneContextObjects();
         if (route === 'scene-vectors') this.syncSceneVectorControls();
@@ -6947,7 +6980,8 @@ class VAseApp {
             if (!repeat) this.executeDocumentNavigation(commandId);
             return true;
         }
-        const command = EDITOR_COMMANDS[commandId];
+        const command = EDITOR_COMMANDS[commandId]
+            || (commandId === 'match-trajectory' ? { action: commandId } : null);
         if (!command) return false;
         if (repeat) return true;
         if (!this.collaborationReady) {
@@ -6979,6 +7013,10 @@ class VAseApp {
         }
         if (command.action === 'duplicate-frame' || command.action === 'append-frame-copy') {
             void this.duplicateTrajectoryFrame(command.action === 'append-frame-copy' ? 'end' : 'next');
+            return true;
+        }
+        if (command.action === 'match-trajectory') {
+            this.showTrajectoryMatching();
             return true;
         }
         if (command.action === 'open') { this.chooseStructureFile(); return true; }
@@ -7111,9 +7149,14 @@ class VAseApp {
         );
         const scaleOutput = document.getElementById('displacement-scale-value');
         if (scaleOutput) scaleOutput.textContent = `${(Number(display.displacementScale) || 1).toFixed(2)}x`;
-        const thicknessOutput = document.getElementById('displacement-thickness-value');
-        if (thicknessOutput) {
-            thicknessOutput.textContent = `${(Number(display.displacementThickness) || 0.08).toFixed(2)} A`;
+        this.syncDisplacementThickness(display);
+    }
+
+    syncDisplacementThickness(display = this.state.display) {
+        const output = document.getElementById('displacement-thickness-value');
+        if (output) {
+            const thickness = (Number(display.displacementThickness) || 0.08).toFixed(2);
+            output.textContent = `${thickness} ${this.structureLengthUnit()}`;
         }
     }
 
@@ -7135,6 +7178,7 @@ class VAseApp {
     }
 
     updateDisplacementStats(data) {
+        const unit = data.units || this.structureLengthUnit();
         this.state.displacementRenderedFrame = Number(data.current_frame);
         this.state.displacementStats = data;
         document.getElementById('displacement-stats')?.classList.remove('hidden');
@@ -7152,9 +7196,9 @@ class VAseApp {
         );
         setText(
             'displacement-mean-rms',
-            `${Number(data.stats?.mean || 0).toFixed(4)} / ${Number(data.stats?.rms || 0).toFixed(4)} A`
+            `${Number(data.stats?.mean || 0).toFixed(4)} / ${Number(data.stats?.rms || 0).toFixed(4)} ${unit}`
         );
-        setText('displacement-max', `${Number(data.stats?.max || 0).toFixed(4)} A`);
+        setText('displacement-max', `${Number(data.stats?.max || 0).toFixed(4)} ${unit}`);
     }
 
     scheduleDisplacementAnalysisRefresh(delay = 70) {
@@ -7246,7 +7290,8 @@ class VAseApp {
             this.setDisplacementStatus(
                 warning ? 'warning' : 'ready',
                 `${data.matched} displacement vectors`,
-                warning || `${mic} mapping from frame ${data.reference_frame + 1} to ${data.current_frame + 1}.`
+                warning || [`${mic} mapping from frame ${data.reference_frame + 1} to ${data.current_frame + 1}.`,
+                    data.mapping_note].filter(Boolean).join(' ')
             );
         } finally {
             if (busyTimer !== null) clearTimeout(busyTimer);
@@ -7311,11 +7356,11 @@ class VAseApp {
         setValue('force-vector-color', display.forceVectorColor || '#c43f5e');
         const scaleOutput = document.getElementById('force-vector-scale-value');
         if (scaleOutput) {
-            scaleOutput.textContent = `${(Number(display.forceVectorScale) || 1).toFixed(2)} A per eV/A`;
+            scaleOutput.textContent = `${(Number(display.forceVectorScale) || 1).toFixed(2)} ${this.structureLengthUnit()} per ${this.storedForceUnit()}`;
         }
         const thicknessOutput = document.getElementById('force-vector-thickness-value');
         if (thicknessOutput) {
-            thicknessOutput.textContent = `${(Number(display.forceVectorThickness) || 0.08).toFixed(2)} A`;
+            thicknessOutput.textContent = `${(Number(display.forceVectorThickness) || 0.08).toFixed(2)} ${this.structureLengthUnit()}`;
         }
         this.updateForceVectorStatus();
     }
@@ -7450,28 +7495,63 @@ class VAseApp {
         return datasets.find(dataset => dataset.id === selectedId) || datasets[0] || null;
     }
 
+    rememberVolumetricDatasetColors() {
+        const display = this.state.display;
+        const id = display.volumetricDatasetId;
+        if (id) display.volumetricDatasetColors = { ...display.volumetricDatasetColors, [id]: {
+            positive: display.volumetricPositiveColor,
+            negative: display.volumetricNegativeColor
+        } };
+    }
+
+    selectVolumetricSurfaceDataset(dataset, { resetLevel = false } = {}) {
+        const display = this.state.display;
+        if (dataset.id !== display.volumetricDatasetId) {
+            this.rememberVolumetricDatasetColors();
+            display.volumetricDatasetId = dataset.id;
+            const colors = display.volumetricDatasetColors[dataset.id];
+            display.volumetricPositiveColor = colors?.positive || '#2f8fdb';
+            display.volumetricNegativeColor = colors?.negative || '#e05b78';
+            this.state.volumetricRequestToken += 1;
+            this.state.volumetricSurfaceSummary = null;
+            this.renderer.clearVolumetricSurfaces();
+        }
+        if (resetLevel) {
+            display.volumetricLevel = this.defaultVolumetricLevel(dataset);
+            display.volumetricSurfaceMode = dataset.minimum < 0 && dataset.maximum > 0 ? 'signed' : 'single';
+        }
+    }
+
     volumetricDatasetFrameAssignments() {
         const datasets = this.volumetricDatasets();
-        const sourceFrames = new Set(datasets.map(dataset => Number(
-            dataset?.metadata?.source_frame
-        )).filter(Number.isInteger));
-        const useSourceFrames = sourceFrames.size > 1;
-        const assignments = new Map();
-        datasets.forEach(dataset => {
-            const explicit = Number(dataset?.metadata?.trajectory_frame);
-            const source = Number(dataset?.metadata?.source_frame);
-            const frame = Number.isInteger(explicit)
-                ? explicit
-                : (useSourceFrames && Number.isInteger(source) ? source : null);
-            assignments.set(dataset.id, frame);
-        });
-        return assignments;
+        const frameNumber = value => {
+            if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return null;
+            const index = Number(value);
+            return Number.isSafeInteger(index) && index >= 0 ? index : null;
+        };
+        const records = datasets.map(dataset => ({
+            dataset,
+            sourceFile: String(dataset.metadata?.source_file || ''),
+            sourceFrame: frameNumber(dataset.metadata?.source_frame)
+        }));
+        const sourceGroups = new Map();
+        for (const {sourceFile, sourceFrame} of records) {
+            if (sourceFrame === null) continue;
+            if (!sourceGroups.has(sourceFile)) sourceGroups.set(sourceFile, new Set());
+            sourceGroups.get(sourceFile).add(sourceFrame);
+        }
+        return new Map(records.map(({dataset, sourceFile, sourceFrame}) => [
+            dataset.id,
+            Object.hasOwn(dataset.metadata || {}, 'trajectory_frame')
+                ? frameNumber(dataset.metadata.trajectory_frame)
+                : (sourceGroups.get(sourceFile)?.size > 1 ? sourceFrame : null)
+        ]));
     }
 
     matchingVolumetricDataset(dataset, frameIndex, assignments) {
-        if (!dataset) return null;
+        if (!dataset || dataset.source_format === 'linear-combination') return null;
         const candidates = this.volumetricDatasets().filter(candidate => (
-            assignments.get(candidate.id) === frameIndex
+            candidate.source_format !== 'linear-combination' && assignments.get(candidate.id) === frameIndex
         ));
         if (!candidates.length) return null;
         const score = candidate => [
@@ -7514,8 +7594,8 @@ class VAseApp {
         if (selectedFrame !== null && selectedFrame !== undefined && selectedFrame !== frameIndex) {
             active = this.matchingVolumetricDataset(selected, frameIndex, assignments);
             if (active) {
-                this.state.display.volumetricDatasetId = active.id;
                 datasetChanged = active.id !== selected.id;
+                this.selectVolumetricSurfaceDataset(active);
             }
         }
         let planeDatasetChanged = false;
@@ -7545,21 +7625,18 @@ class VAseApp {
         this.renderer.volumetricPlanes.forEach((record, planeId) => {
             if (hiddenPlaneIds.has(planeId)) record.group.visible = false;
         });
+        const activeUnavailable = !active;
+        const activeCellMismatch = active && !this.volumetricDatasetMatchesDisplayedCell(active);
         const signature = JSON.stringify({
             datasetId: active?.id || null,
+            frameIndex: selectedFrame == null ? null : frameIndex,
+            activeUnavailable,
             structureCell: this.state.atoms?.cell || null,
             planes: this.volumetricPlanes().map(plane => [plane.id, plane.datasetId, plane.visible]),
             hiddenPlanes: [...hiddenPlaneIds].sort()
         });
         if (signature === this.state.volumetricFrameSignature) return;
         this.state.volumetricFrameSignature = signature;
-        const activeUnavailable = !active || (
-            selectedFrame !== null
-            && selectedFrame !== undefined
-            && !datasetChanged
-            && selectedFrame !== frameIndex
-        );
-        const activeCellMismatch = active && !this.volumetricDatasetMatchesDisplayedCell(active);
         if (activeUnavailable || activeCellMismatch) {
             this.state.volumetricRequestToken += 1;
             this.renderer.clearVolumetricSurfaces();
@@ -7622,13 +7699,8 @@ class VAseApp {
     activateNewestVolumetricDataset({ show = true } = {}) {
         const dataset = this.volumetricDatasets().at(-1) || null;
         if (!dataset) return null;
-        this.state.display.volumetricDatasetId = dataset.id;
-        const level = this.defaultVolumetricLevel(dataset);
-        this.state.display.volumetricLevel = level;
-        this.state.display.volumetricSurfaceMode = (
-            Number(dataset.minimum) < 0 && Number(dataset.maximum) > 0
-        ) ? 'signed' : 'single';
-        if (show) this.state.display.showVolumetric = Number.isFinite(level);
+        this.selectVolumetricSurfaceDataset(dataset, { resetLevel: true });
+        if (show) this.state.display.showVolumetric = Number.isFinite(this.state.display.volumetricLevel);
         this.renderVolumetricControls();
         return dataset;
     }
@@ -7639,7 +7711,7 @@ class VAseApp {
         const maximum = Number(dataset.maximum);
         if (!Number.isFinite(minimum) || !Number.isFinite(maximum) || maximum <= minimum) return null;
         if (minimum < 0 && maximum > 0) {
-            return Math.max(Math.abs(minimum), Math.abs(maximum)) * 0.18;
+            return Math.min(-minimum, maximum) * 0.18;
         }
         return minimum + (maximum - minimum) * 0.22;
     }
@@ -7811,8 +7883,81 @@ class VAseApp {
             : 'Edit mode · use these controls, or select a plane in the viewport and press G or R.';
     }
 
+    fieldCombinationRows() {
+        return [...document.querySelectorAll('#volume-difference-terms .volume-difference-term')].map(row => {
+            const operation = row.querySelector('select');
+            const scale = row.querySelector('input');
+            return { id: row.dataset.datasetId, name: row.dataset.name, units: row.dataset.units,
+                operation: operation.value, scale: scale.value, valid: scale.validity.valid };
+        });
+    }
+
+    syncFieldCombination() {
+        const rows = this.fieldCombinationRows().filter(row => row.operation !== 'exclude');
+        const terms = rows.map(row => ({ ...row, coefficient: Number(row.scale) * (row.operation === 'subtract' ? -1 : 1) }));
+        const unverified = rows.some(row => ['file_native', 'unknown', 'unspecified'].includes(row.units.toLowerCase()));
+        const confirmation = document.getElementById('volume-assume-compatible');
+        document.getElementById('volume-assume-compatible-row').classList.toggle('hidden', !unverified);
+        const valid = terms.length >= 2 && terms.every(term => term.valid && Number.isFinite(term.coefficient));
+        document.getElementById('btn-volume-difference').disabled = !valid || (unverified && !confirmation.checked);
+        const expression = rows.map((row, index) => {
+            const scale = row.valid ? Number(row.scale) : null;
+            const sign = row.operation === 'subtract' ? '− ' : (index ? '+ ' : '');
+            return `${sign}${scale === 1 ? '' : `${scale ?? '?'} × `}${row.name}`;
+        }).join(' ');
+        document.getElementById('volume-combination-expression').textContent = expression || 'Choose at least two datasets.';
+        return valid && (!unverified || confirmation.checked)
+            ? { terms, assumeCompatible: unverified && confirmation.checked } : null;
+    }
+
+    renderFieldCombination(datasets) {
+        const list = document.getElementById('volume-difference-terms');
+        const signature = JSON.stringify(datasets.map(({id, name, units}) => [id, name, units]));
+        if (list.dataset.signature === signature) return;
+        const oldRows = new Map(this.fieldCombinationRows().map(row => [row.id, row]));
+        const confirmation = document.getElementById('volume-assume-compatible');
+        confirmation.checked = false;
+        list.dataset.signature = signature;
+        list.replaceChildren();
+        datasets.forEach((dataset, index) => {
+            const row = document.createElement('div');
+            row.className = 'volume-difference-term';
+            row.dataset.datasetId = dataset.id;
+            row.dataset.name = dataset.name;
+            row.dataset.units = dataset.units || 'file_native';
+            const name = document.createElement('span');
+            name.textContent = dataset.name;
+            name.title = `${dataset.name} · ${dataset.quantity || 'scalar field'} · ${row.dataset.units}`;
+            const old = oldRows.get(dataset.id);
+            const operation = document.createElement('select');
+            operation.setAttribute('aria-label', `Operation for ${dataset.name}`);
+            for (const [value, label] of [['exclude', 'Exclude'], ['add', '+ Add'], ['subtract', '− Subtract']]) {
+                operation.add(new Option(label, value));
+            }
+            operation.value = old?.operation ?? (index === 0 && !oldRows.size ? 'add' : 'exclude');
+            const scale = document.createElement('input');
+            scale.type = 'number';
+            scale.min = '0';
+            scale.required = true;
+            scale.step = 'any';
+            scale.value = old?.scale ?? '1';
+            scale.disabled = operation.value === 'exclude';
+            scale.setAttribute('aria-label', `Scale for ${dataset.name}`);
+            operation.addEventListener('change', () => {
+                confirmation.checked = false;
+                scale.disabled = operation.value === 'exclude';
+                this.syncFieldCombination();
+            });
+            scale.addEventListener('input', () => this.syncFieldCombination());
+            row.append(name, operation, scale);
+            list.appendChild(row);
+        });
+        this.syncFieldCombination();
+    }
+
     renderVolumetricControls() {
         const datasets = this.volumetricDatasets();
+        this.renderFieldCombination(datasets);
         if (this.editorRoute === 'scene-fields') this.renderSceneContextObjects();
         const empty = document.getElementById('volume-empty');
         const controls = document.getElementById('volume-controls');
@@ -7844,7 +7989,7 @@ class VAseApp {
             // The built-in viridis fallback remains usable if the catalog is unavailable.
         });
         const datasetChanged = selected.id !== previousId;
-        this.state.display.volumetricDatasetId = selected.id;
+        this.selectVolumetricSurfaceDataset(selected, { resetLevel: datasetChanged });
         select.value = selected.id;
         if (datasetChanged || !Number.isFinite(Number(this.state.display.volumetricLevel))) {
             this.state.display.volumetricLevel = this.defaultVolumetricLevel(selected);
@@ -7853,8 +7998,16 @@ class VAseApp {
         const summary = document.getElementById('volume-summary');
         if (summary) {
             summary.replaceChildren();
+            const periodicAxes = (selected.pbc || []).flatMap((periodic, axis) => periodic ? ['abc'[axis]] : []);
+            const pbcSource = {
+                assumed_nonperiodic: 'assumed',
+                declared: 'declared',
+                attached_structure: 'from attached structure'
+            }[selected.metadata?.pbc_source];
+            const boundaries = periodicAxes.length ? 'Periodic ' + periodicAxes.join(', ') : 'Nonperiodic';
             const entries = [
                 ['Grid', (selected.shape || []).join(' x ')],
+                ['Boundaries', pbcSource ? boundaries + ' · ' + pbcSource : boundaries],
                 ['Range', `${this.formatScalarValue(selected.minimum)} to ${this.formatScalarValue(selected.maximum)}`],
                 ['Quantity', `${selected.quantity || 'scalar field'} · ${selected.units || 'file native'}`],
                 [
@@ -7873,28 +8026,6 @@ class VAseApp {
             });
         }
 
-        const differenceTerms = document.getElementById('volume-difference-terms');
-        if (differenceTerms) {
-            differenceTerms.replaceChildren();
-            datasets.forEach((dataset, index) => {
-                const row = document.createElement('label');
-                row.className = 'volume-difference-term';
-                const enabled = document.createElement('input');
-                enabled.type = 'checkbox';
-                enabled.dataset.datasetId = dataset.id;
-                enabled.checked = index < Math.min(3, datasets.length);
-                const name = document.createElement('span');
-                name.textContent = dataset.name;
-                name.title = dataset.name;
-                const coefficient = document.createElement('input');
-                coefficient.type = 'number';
-                coefficient.step = 'any';
-                coefficient.value = index === 0 ? '1' : '-1';
-                coefficient.setAttribute('aria-label', `Coefficient for ${dataset.name}`);
-                row.append(enabled, name, coefficient);
-                differenceTerms.appendChild(row);
-            });
-        }
         this.syncVolumetricControls();
         this.renderVolumetricPlaneControls();
         this.setVolumetricToolView(this.state.volumetricToolView);
@@ -7902,6 +8033,11 @@ class VAseApp {
 
     syncVolumetricControls() {
         const display = this.state.display;
+        const dataset = this.selectedVolumetricDataset();
+        document.getElementById('volume-positive-color-row').classList.toggle('hidden', !(dataset?.maximum > 0));
+        document.getElementById('volume-negative-color-row').classList.toggle('hidden', !(dataset?.minimum < 0));
+        const signed = document.querySelector('#volume-surface-mode [value="signed"]');
+        signed.disabled = !(dataset?.minimum < 0 && dataset?.maximum > 0) && display.volumetricSurfaceMode !== 'signed';
         const setValue = (id, value) => {
             const element = document.getElementById(id);
             if (element && document.activeElement !== element && value !== null && value !== undefined) {
@@ -7912,7 +8048,7 @@ class VAseApp {
         if (visible) visible.checked = Boolean(display.showVolumetric);
         setValue('volume-import-precision', this.volumetricImportPrecision());
         setValue('volume-surface-mode', display.volumetricSurfaceMode === 'signed' ? 'signed' : 'single');
-        setValue('volume-level', display.volumetricLevel);
+        setValue('volume-level', display.volumetricLevel ?? '');
         setValue('volume-step', [1, 2, 4].includes(Number(display.volumetricStepSize))
             ? Number(display.volumetricStepSize)
             : 1);
@@ -7936,7 +8072,7 @@ class VAseApp {
     }
 
     readVolumetricControls() {
-        const level = Number(document.getElementById('volume-level')?.value);
+        const level = document.getElementById('volume-level')?.valueAsNumber;
         Object.assign(this.state.display, {
             volumetricPrecision: document.getElementById('volume-import-precision')?.value === 'float64'
                 ? 'float64'
@@ -8467,14 +8603,15 @@ class VAseApp {
         if (dataStart > bytes.byteLength) throw new Error('Volumetric plane header is truncated.');
         const header = JSON.parse(new TextDecoder().decode(bytes.subarray(12, dataStart)));
         const valueCount = Number(header.width) * Number(header.height);
-        if (dataStart + valueCount * 4 !== bytes.byteLength) {
+        const Dtype = header.value_dtype === 'float64' ? Float64Array : Float32Array;
+        if (dataStart + valueCount * Dtype.BYTES_PER_ELEMENT !== bytes.byteLength) {
             throw new Error('Volumetric plane dimensions do not match its payload.');
         }
         return {
             header,
-            values: dataStart % 4 === 0
-                ? new Float32Array(buffer, dataStart, valueCount)
-                : new Float32Array(buffer.slice(dataStart))
+            values: dataStart % Dtype.BYTES_PER_ELEMENT === 0
+                ? new Dtype(buffer, dataStart, valueCount)
+                : new Dtype(buffer.slice(dataStart))
         };
     }
 
@@ -8533,7 +8670,10 @@ class VAseApp {
     }
 
     async renderVolumetricPlane(plane, { preview = false } = {}) {
-        if (!plane?.visible || this.state.volumetricFrameHiddenPlaneIds.has(plane?.id)) {
+        const fieldFrame = this.volumetricDatasetFrameAssignments().get(plane?.datasetId);
+        const currentFrame = Number(this.state.atoms?.metadata?.current_frame || 0);
+        if (!plane?.visible || this.state.volumetricFrameHiddenPlaneIds.has(plane.id)
+            || (fieldFrame != null && fieldFrame !== currentFrame)) {
             const record = this.renderer.volumetricPlanes.get(plane?.id);
             if (record) record.group.visible = false;
             return null;
@@ -8716,7 +8856,16 @@ class VAseApp {
             this.setVolumeStatus('idle', dataset ? 'Isosurface hidden' : 'No scalar field', '');
             return;
         }
-        const requested = Number(this.state.display.volumetricLevel);
+        const fieldFrame = this.volumetricDatasetFrameAssignments().get(dataset.id);
+        const currentFrame = Number(this.state.atoms?.metadata?.current_frame || 0);
+        if (fieldFrame != null && fieldFrame !== currentFrame) {
+            this.renderer.clearVolumetricSurfaces();
+            this.state.volumetricSurfaceSummary = null;
+            this.setVolumeStatus('warning', `No scalar field for frame ${currentFrame + 1}`,
+                `“${dataset.name}” is attached to frame ${fieldFrame + 1}.`);
+            return;
+        }
+        const requested = this.state.display.volumetricLevel;
         if (!Number.isFinite(requested)) {
             throw new Error('Enter a finite isovalue.');
         }
@@ -8751,10 +8900,6 @@ class VAseApp {
                     faces: decoded.faces,
                     cell: decoded.header.cell,
                     metadata: decoded.header.metadata || {},
-                    color: level < 0
-                        ? this.state.display.volumetricNegativeColor
-                        : this.state.display.volumetricPositiveColor,
-                    opacity: this.state.display.volumetricOpacity
                 };
             } catch (error) {
                 if (String(error?.message || '').includes('after field smearing')) {
@@ -8771,6 +8916,10 @@ class VAseApp {
             );
         }
         if (token !== this.state.volumetricRequestToken) return;
+        for (const mesh of meshes) {
+            mesh.color = mesh.level < 0 ? this.state.display.volumetricNegativeColor : this.state.display.volumetricPositiveColor;
+            mesh.opacity = this.state.display.volumetricOpacity;
+        }
         this.renderer.setVolumetricSurfaces(meshes);
         const refinements = [];
         if (this.state.display.volumetricSmearingSigma > 0) {
@@ -8848,6 +8997,22 @@ class VAseApp {
             + `${Number(data.loaded_file?.appended_volumetric_datasets) === 1 ? '' : 's'}.`,
             'success'
         );
+    }
+
+    async adoptVolumetricCombination(result, { showResult = false } = {}) {
+        this.state.atoms.metadata.volumetric_datasets = result.volumetric_datasets || [];
+        this.adoptScientificContentIdentity(result);
+        this.selectVolumetricSurfaceDataset(result.dataset, { resetLevel: true });
+        const hasLevels = Number.isFinite(this.state.display.volumetricLevel);
+        this.state.display.showVolumetric = hasLevels && (showResult || this.state.display.showVolumetric);
+        this.renderVolumetricControls();
+        if (showResult) this.setVolumetricToolView('surface');
+        if (this.state.display.showVolumetric) {
+            try { await this.updateVolumetricSurface(); }
+            catch (error) { this.setVolumeStatus('warning', 'Isosurface unavailable', error.message); }
+        } else if (!hasLevels) {
+            this.setVolumeStatus('idle', 'Constant field', 'The combination has no isosurface crossing.');
+        }
     }
 
     setupVolumetricAnalysis() {
@@ -8931,14 +9096,16 @@ class VAseApp {
             }
         });
         document.getElementById('volume-dataset')?.addEventListener('change', () => {
-            this.state.display.volumetricDatasetId = document.getElementById('volume-dataset')?.value || '';
-            this.state.display.volumetricLevel = this.defaultVolumetricLevel(this.selectedVolumetricDataset());
-            this.syncVolumetricControls();
+            const id = document.getElementById('volume-dataset').value;
+            const dataset = this.volumetricDatasets().find(item => item.id === id);
+            if (!dataset) return;
+            this.selectVolumetricSurfaceDataset(dataset, { resetLevel: dataset.id !== this.state.display.volumetricDatasetId });
+            this.renderVolumetricControls();
             if (this.state.display.showVolumetric) {
                 this.updateVolumetricSurface().catch(error => {
                     this.setVolumeStatus('warning', 'Isosurface unavailable', error.message);
                 });
-            }
+            } else this.scheduleVisualHistoryCommit('volumetric-dataset');
         });
         ['chk-volume-visible', 'volume-surface-mode'].forEach(id => {
             document.getElementById(id)?.addEventListener('change', () => {
@@ -8964,6 +9131,7 @@ class VAseApp {
         ['volume-opacity', 'volume-positive-color', 'volume-negative-color'].forEach(id => {
             document.getElementById(id)?.addEventListener('input', () => {
                 this.readVolumetricControls();
+                if (id !== 'volume-opacity') this.rememberVolumetricDatasetColors();
                 if (this.state.display.showVolumetric) {
                     this.renderer.updateVolumetricSurfaceStyle({
                         positiveColor: this.state.display.volumetricPositiveColor,
@@ -9204,34 +9372,24 @@ class VAseApp {
         document.getElementById('volume-plane-opacity')?.addEventListener('change', () => {
             this.scheduleVisualHistoryCommit('volumetric-plane-opacity');
         });
+        document.getElementById('volume-assume-compatible')?.addEventListener('change', () => this.syncFieldCombination());
         document.getElementById('btn-volume-difference')?.addEventListener('click', async () => {
-            const terms = [...document.querySelectorAll('.volume-difference-term')]
-                .filter(row => row.querySelector('input[type="checkbox"]')?.checked)
-                .map(row => ({
-                    id: row.querySelector('input[type="checkbox"]')?.dataset.datasetId,
-                    coefficient: Number(row.querySelector('input[type="number"]')?.value)
-                }));
-            if (terms.length < 2 || terms.some(term => !Number.isFinite(term.coefficient))) {
-                this.toast('Select at least two grids with finite coefficients.', 'warning');
-                return;
-            }
+            const combination = this.syncFieldCombination();
+            if (!combination) return;
+            const { terms, assumeCompatible } = combination;
             try {
                 const result = await this.withBusy(
-                    'Calculating volumetric difference...',
+                    'Calculating field combination...',
                     () => this.api.createVolumetricDifference({
                         dataset_ids: terms.map(term => term.id),
                         coefficients: terms.map(term => term.coefficient),
-                        name: 'Charge density difference'
+                        assume_compatible: assumeCompatible
                     })
                 );
-                this.state.atoms.metadata.volumetric_datasets = result.volumetric_datasets || [];
-                this.adoptScientificContentIdentity(result);
-                this.state.display.volumetricDatasetId = result.dataset.id;
-                this.state.display.volumetricLevel = this.defaultVolumetricLevel(result.dataset);
-                this.renderVolumetricControls();
-                this.toast('Created charge density difference.', 'success');
+                await this.adoptVolumetricCombination(result, { showResult: true });
+                this.toast('Created ' + result.dataset.name + '.', 'success');
             } catch (error) {
-                this.toast(`Density difference failed: ${error.message}`, 'error');
+                this.toast(`Field combination failed: ${error.message}`, 'error');
             }
         });
         this.renderVolumetricControls();
@@ -9265,9 +9423,9 @@ class VAseApp {
             bins,
             pair_mode: pairMode,
             use_pbc: usePbc,
-            active_pairs: pairMode === 'selected'
+            active_pairs: this.state.rdfActivePairsOverride ?? (pairMode === 'selected'
                 ? this.selectedActiveRdfPairs()
-                : this.activeRdfPairs(),
+                : this.activeRdfPairs()),
             frame_index: context.backendFrameIndex
         };
         const labels = this.rdfFrameOverrideLabels(context.backendFrameIndex);
@@ -9439,7 +9597,8 @@ class VAseApp {
 
     scheduleSelectedRdfRefresh() {
         if (
-            this.state.display.rdfPairMode !== 'selected'
+            this.state.rdfActivePairsOverride != null
+            || this.state.display.rdfPairMode !== 'selected'
             || this.state.rdfResult?.pair_mode !== 'selected'
             || this.state.activeAnalysisPlot !== 'rdf'
         ) return;
@@ -9449,6 +9608,7 @@ class VAseApp {
             if (this.state.rdfSelectionRefreshTimer) {
                 clearTimeout(this.state.rdfSelectionRefreshTimer);
                 this.state.rdfSelectionRefreshTimer = null;
+                this.scheduleFrameDependentAnalysisRefresh(0);
             }
             this.state.rdfSelectionPendingSignature = '';
             return;
@@ -9460,7 +9620,7 @@ class VAseApp {
         if (this.state.rdfSelectionRefreshTimer) {
             clearTimeout(this.state.rdfSelectionRefreshTimer);
         }
-        this.state.rdfRequestToken += 1;
+        this.beginRdfRefresh();
         this.state.rdfSelectionPendingSignature = signature;
         this.state.rdfSelectionRefreshTimer = setTimeout(() => {
             this.state.rdfSelectionRefreshTimer = null;
@@ -9781,6 +9941,53 @@ class VAseApp {
         );
     }
 
+    setRdfPlotPending(pending) {
+        const plot = this.analysisPlotElement('rdf');
+        if (plot) {
+            plot.style.visibility = pending ? 'hidden' : '';
+            plot.setAttribute('aria-busy', String(pending));
+        }
+        if (this.state.activeAnalysisPlot === 'rdf') {
+            for (const id of ['btn-analysis-export', 'btn-analysis-floating-export']) {
+                const button = document.getElementById(id);
+                if (button) button.disabled = pending;
+            }
+        }
+    }
+
+    beginRdfRefresh() {
+        const token = ++this.state.rdfRequestToken;
+        this.setRdfPlotPending(true);
+        this.aiSceneFailures?.delete('calculateRdf');
+        this.aiSceneFailures?.delete('plotRdf');
+        return token;
+    }
+
+    currentRdfPlot() {
+        const context = this.rdfFrameContext();
+        const result = this.state.rdfResult;
+        return this.rdfDrawnResult === result
+            && this.rdfDrawnToken === this.state.rdfRequestToken
+            && result?.display_source === context.source
+            && result.display_frame_index === context.index;
+    }
+
+    async waitForRdfExport({ floating = true } = {}) {
+        const included = () => floating ? floatingRdfGraphPresent(this) : this.state.activeAnalysisPlot === 'rdf';
+        if (!included()) return;
+        const readiness = await this.aiWaitForScene();
+        if (included() && (!readiness.ready || !this.currentRdfPlot())) {
+            const error = new Error('The distribution for the displayed structure is unavailable. Inspect scene readiness and retry.');
+            error.code = 'scene_not_ready';
+            throw error;
+        }
+    }
+
+    setCurrentRdfResult(result, token = this.state.rdfRequestToken) {
+        this.state.rdfResult = result;
+        this.rdfResultToken = token;
+    }
+
     invalidateRdfResult(detail = null, { preserveActivePlot = false } = {}) {
         const status = document.getElementById('rdf-status');
         const wasCalculating = status?.dataset?.state === 'loading';
@@ -9789,7 +9996,7 @@ class VAseApp {
             clearTimeout(this.state.rdfSelectionRefreshTimer);
             this.state.rdfSelectionRefreshTimer = null;
         }
-        this.state.rdfRequestToken += 1;
+        this.beginRdfRefresh();
         this.clearRdfFrameCache();
         if (
             preserveActivePlot
@@ -9832,11 +10039,11 @@ class VAseApp {
         ) return;
         const context = this.rdfFrameContext();
         this.state.rdfFrameCache.delete(this.rdfFrameCacheKey(context));
-        this.state.rdfRequestToken += 1;
+        this.beginRdfRefresh();
         this.setRdfStatus(
             'loading',
             `Updating ${this.distributionAnalysisName()}`,
-            `${detail} Keeping the current graph visible until the new result is ready.`
+            detail
         );
         this.scheduleFrameDependentAnalysisRefresh(delay);
     }
@@ -9851,7 +10058,11 @@ class VAseApp {
             script.onload = () => window.Plotly
                 ? resolve(window.Plotly)
                 : reject(new Error('Plotly loaded without its browser API.'));
-            script.onerror = () => reject(new Error('Could not load the local Plotly bundle.'));
+            script.onerror = () => {
+                this.state.plotlyPromise = null;
+                script.remove();
+                reject(new Error('Could not load the local Plotly bundle.'));
+            };
             document.head.appendChild(script);
         });
         return this.state.plotlyPromise;
@@ -9876,7 +10087,7 @@ class VAseApp {
         const titleElement = document.getElementById('analysis-drawer-title');
         if (titleElement) titleElement.textContent = title;
         const exportButton = document.getElementById('btn-analysis-export');
-        if (exportButton) exportButton.disabled = false;
+        if (exportButton) exportButton.disabled = type === 'rdf' && !this.currentRdfPlot();
         document.getElementById('commensurate-plot-view')?.classList.toggle(
             'hidden',
             type !== 'commensurate'
@@ -9894,8 +10105,8 @@ class VAseApp {
             clearTimeout(this.state.rdfSelectionRefreshTimer);
             this.state.rdfSelectionRefreshTimer = null;
         }
-        if (closingRdf && this.state.rdfSelectionPendingSignature) {
-            this.state.rdfRequestToken += 1;
+        if (closingRdf && !this.currentRdfPlot()) {
+            this.beginRdfRefresh();
             this.state.rdfSelectionPendingSignature = '';
         }
         document.getElementById('analysis-drawer')?.classList.add('hidden');
@@ -9921,9 +10132,22 @@ class VAseApp {
         };
     }
 
-    async plotRdf(result, savedView = null) {
+    plotRdf(result, savedView = null) {
+        const token = this.state.rdfRequestToken;
+        if (!result || this.state.rdfResult !== result || this.rdfResultToken !== token) return Promise.resolve();
+        const task = (this.rdfPlotTask || Promise.resolve()).catch(() => {}).then(async () => {
+            if (this.state.rdfResult !== result || token !== this.state.rdfRequestToken) return;
+            await this.drawRdfPlot(result, savedView, token);
+        });
+        this.rdfPlotTask = task;
+        return task;
+    }
+
+    async drawRdfPlot(result, savedView, token) {
         const Plotly = await this.ensurePlotly();
-        if (savedView && this.state.rdfResult !== result) return;
+        const isCurrent = () => this.state.activeAnalysisPlot === 'rdf'
+            && this.state.rdfResult === result && token === this.state.rdfRequestToken;
+        if (!isCurrent()) return;
         const bulk = !['periodic-pair-distribution', 'pair-distribution'].includes(result.analysis_kind);
         const plot = this.showAnalysisDrawer(
             'rdf',
@@ -10022,6 +10246,11 @@ class VAseApp {
             scrollZoom: true,
             modeBarButtonsToRemove: ['lasso2d', 'select2d']
         });
+        if (isCurrent()) {
+            this.rdfDrawnResult = result;
+            this.rdfDrawnToken = token;
+            this.setRdfPlotPending(false);
+        }
     }
 
     commensuratePlotGeometry(result, angleDeg = 0) {
@@ -10481,9 +10710,12 @@ class VAseApp {
         });
     }
 
-    async calculateRdf({ quiet = false } = {}) {
+    async calculateRdf({ quiet = false, requireCurrent = false, savedView = null } = {}) {
         if (!quiet && !await this.confirmAnalysisWithHiddenAtoms()) return;
-        const token = ++this.state.rdfRequestToken;
+        if (!quiet) this.state.rdfActivePairsOverride = null;
+        this.state.rdfAutoRefresh = true;
+        if (this.state.activeAnalysisPlot !== 'rdf') this.showAnalysisDrawer('rdf', this.distributionAnalysisName());
+        const token = this.beginRdfRefresh();
         const context = this.rdfFrameContext();
         const options = this.rdfOptions({
             source: context.source,
@@ -10496,32 +10728,34 @@ class VAseApp {
             'Counting pair distances with the boundary conditions of the active structure.'
         );
         const request = () => this.api.fetchRdf(options);
-        const response = quiet
-            ? await request()
-            : await this.withBusy('Calculating pair distribution...', request, { compact: true });
-        if (token !== this.state.rdfRequestToken) return;
+        let response;
+        try {
+            response = quiet ? await request()
+                : await this.withBusy('Calculating pair distribution...', request, { compact: true });
+        } catch (error) {
+            if (token !== this.state.rdfRequestToken && !requireCurrent) return;
+            if (token === this.state.rdfRequestToken) this.setRdfStatus('warning', 'Distribution unavailable', error.message);
+            throw error;
+        }
+        if (token !== this.state.rdfRequestToken) {
+            if (requireCurrent) throw new Error('The structure or trajectory frame changed while RDF was being calculated. Inspect the current state and retry.');
+            return;
+        }
         const result = this.decorateRdfResult(response, context);
         this.cacheRdfResult(result, signature, context);
-        this.state.rdfResult = result;
-        this.state.rdfAutoRefresh = true;
+        this.setCurrentRdfResult(result, token);
         this.state.rdfSelectionSignature = options.pair_mode === 'selected'
             ? this.rdfPairSignature(options.active_pairs)
             : '';
         this.state.rdfSelectionPendingSignature = '';
-        await this.plotRdf(result);
+        await this.plotRdf(result, savedView);
+        if (token !== this.state.rdfRequestToken) return;
         this.setRdfReadyStatus(result);
         if (!quiet && context.frameCount > 1) {
             await this.precomputeRdfTrajectory(options, {
                 showBusy: true,
                 source: context.source
             });
-            if (token !== this.state.rdfRequestToken) return;
-            const currentResult = this.state.rdfFrameCache.get(
-                this.rdfFrameCacheKey(context)
-            ) || result;
-            this.state.rdfResult = currentResult;
-            await this.plotRdf(currentResult);
-            this.setRdfReadyStatus(currentResult);
         }
         if (!quiet) this.scheduleVisualHistoryCommit('rdf');
     }
@@ -10565,6 +10799,7 @@ class VAseApp {
         this.setupAnalysisPlots();
         ['rdf-cutoff', 'rdf-bins', 'rdf-pair-mode', 'rdf-use-pbc'].forEach(id => {
             document.getElementById(id)?.addEventListener('input', () => {
+                this.state.rdfActivePairsOverride = null;
                 if (id === 'rdf-use-pbc') {
                     this.state.display.rdfUsePbc = document.getElementById(id).checked;
                     this.scheduleVisualHistoryCommit('distribution-boundaries');
@@ -10614,7 +10849,7 @@ class VAseApp {
         const result = {};
         this.uniqueLabelPairs().forEach(([left, right]) => {
             const range = this.pairwiseBondRange(left, right);
-            result[[left, right].sort().join('|')] = {
+            result[pairKey(left, right, '|')] = {
                 enabled: Boolean(range.enabled && Number(range.max) > 0),
                 max: Number(range.max) || 0
             };
@@ -11441,7 +11676,7 @@ class VAseApp {
         let blob;
         let filename;
         if (this.state.activeAnalysisPlot === 'rdf') {
-            if (!this.state.rdfResult) throw new Error('Calculate the RDF before exporting data.');
+            await this.waitForRdfExport({ floating: false });
             blob = await this.withBusy('Preparing RDF data...', () => this.api.exportRdfCsv(this.rdfOptions()));
             filename = 'v_ase_rdf.csv';
         } else if (this.state.activeAnalysisPlot === 'commensurate') {
@@ -12350,6 +12585,35 @@ class VAseApp {
         }
     }
 
+    updateLatticeParameters() {
+        const unit = this.structureLengthUnit();
+        const label = { A: 'Å', 'file-native': 'file-native units',
+            'dimensionless (lj)': 'reduced Lennard-Jones units' }[unit] || unit;
+        document.getElementById('lattice-length-units').textContent = `Lengths in ${label}`;
+        const cell = this.state.atoms?.cell;
+        const axes = [0, 1, 2].map(index => {
+            const row = cell?.[index];
+            if (!Array.isArray(row) || row.length !== 3 || !row.every(Number.isFinite)) return null;
+            const length = Math.hypot(...row);
+            return { length, direction: length > 0 && Number.isFinite(length)
+                ? new THREE.Vector3(...row.map(value => value / length)) : null };
+        });
+        const angle = (a, b) => {
+            if (!a?.direction || !b?.direction) return NaN;
+            const cross = a.direction.clone().cross(b.direction);
+            return THREE.MathUtils.radToDeg(Math.atan2(Math.hypot(cross.x, cross.y, cross.z), a.direction.dot(b.direction)));
+        };
+        const values = [...axes.map(axis => axis?.length), angle(axes[1], axes[2]),
+            angle(axes[2], axes[0]), angle(axes[0], axes[1])];
+        for (const [index, field] of ['a', 'b', 'c', 'alpha', 'beta', 'gamma'].entries()) {
+            const value = values[index];
+            const element = document.getElementById(`lattice-parameter-${field}`);
+            const unavailable = !Number.isFinite(value);
+            element.textContent = unavailable ? '—' : `${this.formatScalarValue(value)}${index < 3 ? '' : '°'}`;
+            element.title = unavailable ? 'Undefined without the required cell vector' : value === 0 && index < 3 ? 'Zero cell vector' : '';
+        }
+    }
+
     updateUI() {
         this.pruneSelection();
         const meta = this.state.atoms.metadata;
@@ -12372,6 +12636,7 @@ class VAseApp {
         
         const pbc = this.state.atoms.pbc.map(p => p ? 'T' : 'F').join('');
         setHtml('prop-pbc', pbc);
+        this.updateLatticeParameters();
         this.updateDistributionPanelTitle();
         setHtml('prop-selected', selectedEntries.length);
         this.setCopyableSelectionText(
@@ -12620,7 +12885,7 @@ class VAseApp {
     }
 
     repulsionPairKey(left, right) {
-        return [String(left), String(right)].sort().join('|');
+        return pairKey(left, right, '|');
     }
 
     repulsionReferencePairCutoff(left, right, basis = this.state.repulsionPairBasis) {
@@ -12654,14 +12919,18 @@ class VAseApp {
         return { enabled: true, distance: fallback };
     }
 
-    repulsionPairValueFromSource(source, left, right) {
+    repulsionPairValueFromSource(source, left, right, labels) {
         if (!source || typeof source !== 'object') return undefined;
-        const keys = [
-            `${left}|${right}`, `${right}|${left}`,
-            `${left}-${right}`, `${right}-${left}`
-        ];
-        const matched = keys.find(key => Object.prototype.hasOwnProperty.call(source, key));
-        return matched ? source[matched] : undefined;
+        const key = this.repulsionPairKey(left, right);
+        if (Object.hasOwn(source, key)) return source[key];
+        for (const separator of ['|', '-']) {
+            for (const alias of [`${left}${separator}${right}`, `${right}${separator}${left}`]) {
+                if (!Object.hasOwn(source, alias)) continue;
+                const resolved = pairKeyLabels(alias, separator, labels);
+                if (resolved && this.repulsionPairKey(...resolved) === key) return source[alias];
+            }
+        }
+        return undefined;
     }
 
     hydrateRepulsionPairRanges(source = null, basis = null) {
@@ -12671,10 +12940,11 @@ class VAseApp {
         const shouldImport = Boolean(raw && Object.keys(raw).length)
             && signature !== this.state.repulsionPairSourceSignature;
         const ranges = { ...(this.state.repulsionPairRanges || {}) };
+        const labels = new Set(this.uniqueAtomLabels());
         this.uniqueLabelPairs().forEach(([left, right]) => {
             const key = this.repulsionPairKey(left, right);
             const incoming = shouldImport
-                ? Number(this.repulsionPairValueFromSource(raw, left, right))
+                ? Number(this.repulsionPairValueFromSource(raw, left, right, labels))
                 : NaN;
             if (Number.isFinite(incoming)) {
                 ranges[key] = { enabled: incoming > 0, distance: Math.max(0, incoming) };
@@ -12978,7 +13248,9 @@ class VAseApp {
             ...(atoms.metadata || {}),
             ...nextMetadata
         };
-        if (Array.isArray(data?.forces)) atoms.forces = data.forces;
+        if (!Object.hasOwn(nextMetadata, 'energy')) delete atoms.metadata.energy;
+        if (!Object.hasOwn(nextMetadata, 'force_units')) delete atoms.metadata.force_units;
+        atoms.forces = Array.isArray(data?.forces) ? data.forces : [];
         this.state.atoms = atoms;
         this.state.cachedFmax = this.computeFmax(atoms.forces || []);
         this.invalidateForceVectorData();
@@ -15155,15 +15427,7 @@ class VAseApp {
         const pj = this.selectionReferencePosition(b);
         if (!pi || !pj) return null;
         const delta = pj.clone().sub(pi);
-        if (!mic || !this.renderer?.hasValidCell?.()) return delta;
-        const pbc = this.state.atoms?.pbc || [false, false, false];
-        if (!pbc.some(Boolean)) return delta;
-        const frac = this.renderer.cartToFrac(delta);
-        for (let axis = 0; axis < 3; axis++) {
-            if (!pbc[axis]) continue;
-            frac.setComponent(axis, frac.getComponent(axis) - Math.round(frac.getComponent(axis)));
-        }
-        return this.renderer.fracToCart(frac);
+        return mic ? this.renderer.minimumImageVector(delta) : delta;
     }
 
     selectionDistance(i, j, options = {}) {
@@ -15246,6 +15510,20 @@ class VAseApp {
         return key ? this.selectionPropertyRuntime?.cache?.get(key) || null : null;
     }
 
+    structureLengthUnit(atoms = this.state.atoms) {
+        const unit = atoms?.metadata?.units || 'A';
+        return ['angstrom', 'Å'].includes(unit) ? 'A' : unit;
+    }
+
+    aiStructureUnits(atoms) {
+        const length = this.structureLengthUnit(atoms);
+        return { length: length === 'A' ? 'angstrom' : length, angle: 'degree' };
+    }
+
+    storedForceUnit() {
+        return this.state.atoms?.metadata?.force_units || 'eV/A';
+    }
+
     singleSelectionPositionLines(reference) {
         const normalized = this.normalizeSelectionReference(reference);
         const position = this.selectionReferencePosition(normalized);
@@ -15253,7 +15531,7 @@ class VAseApp {
         const lines = [
             `Element: ${this.selectionReferenceElement(normalized)}`,
             `Label: ${this.selectionReferenceSymbol(normalized)}`,
-            `Position (Cartesian): ${this.formatVectorTuple(position.toArray(), 6)} A`
+            `Position (Cartesian): ${this.formatVectorTuple(position.toArray(), 6)} ${this.structureLengthUnit()}`
         ];
         if (this.renderer?.hasValidCell?.()) {
             const fractional = this.renderer.cartToFrac(position);
@@ -15316,13 +15594,13 @@ class VAseApp {
             if (![direct, mic].every(Number.isFinite)) return '-';
             const lines = [
                 referenceMap,
-                `Direct: d(a1-a2) = ${this.formatNumber(direct, 4)} A`,
-                `MIC: d(a1-a2) = ${this.formatNumber(mic, 4)} A`
+                `Direct: d(a1-a2) = ${this.formatNumber(direct, 4)} ${this.structureLengthUnit()}`,
+                `MIC: d(a1-a2) = ${this.formatNumber(mic, 4)} ${this.structureLengthUnit()}`
             ];
             if (this.selectionIncludesReplica(selectedReferences)) {
                 const unitCell = this.selectionUnitCellDistance(i, j);
                 if (Number.isFinite(unitCell)) {
-                    lines.push(`Unit cell: d(a1-a2) = ${this.formatNumber(unitCell, 4)} A`);
+                    lines.push(`Unit cell: d(a1-a2) = ${this.formatNumber(unitCell, 4)} ${this.structureLengthUnit()}`);
                 }
             }
             return lines.join('\n');
@@ -15335,7 +15613,7 @@ class VAseApp {
                 this.selectionAngle(i, j, k, { mic: false })
             ];
             if (!direct.every(Number.isFinite)) return '-';
-            return `${referenceMap}\nDirect: d(a1-a2) = ${this.formatNumber(direct[0], 4)} A | d(a2-a3) = ${this.formatNumber(direct[1], 4)} A | angle(a1-a2-a3) = ${this.formatNumber(direct[2], 2)} deg`;
+            return `${referenceMap}\nDirect: d(a1-a2) = ${this.formatNumber(direct[0], 4)} ${this.structureLengthUnit()} | d(a2-a3) = ${this.formatNumber(direct[1], 4)} ${this.structureLengthUnit()} | angle(a1-a2-a3) = ${this.formatNumber(direct[2], 2)} deg`;
         }
         if (selectedReferences.length === 4) {
             const [i, j, k, l] = selectedReferences;
@@ -15346,7 +15624,7 @@ class VAseApp {
                 this.selectionTorsion(i, j, k, l, { mic: false })
             ];
             if (!direct.every(Number.isFinite)) return '-';
-            return `${referenceMap}\nDirect: d(a1-a2) = ${this.formatNumber(direct[0], 4)} A | d(a2-a3) = ${this.formatNumber(direct[1], 4)} A | d(a3-a4) = ${this.formatNumber(direct[2], 4)} A | torsion(a1-a2-a3-a4) = ${this.formatNumber(direct[3], 2)} deg`;
+            return `${referenceMap}\nDirect: d(a1-a2) = ${this.formatNumber(direct[0], 4)} ${this.structureLengthUnit()} | d(a2-a3) = ${this.formatNumber(direct[1], 4)} ${this.structureLengthUnit()} | d(a3-a4) = ${this.formatNumber(direct[2], 4)} ${this.structureLengthUnit()} | torsion(a1-a2-a3-a4) = ${this.formatNumber(direct[3], 2)} deg`;
         }
         return this.selectionCountText(selectedReferences);
     }
@@ -15366,20 +15644,20 @@ class VAseApp {
             return `Element ${this.selectionReferenceElement(reference)}`
                 + ` | Label ${this.selectionReferenceSymbol(reference)}`
                 + ` | #${this.selectionReferenceLabel(reference)}`
-                + ` | Position ${positionText} A`;
+                + ` | Position ${positionText} ${this.structureLengthUnit()}`;
         }
         if (selectedReferences.length === 2) {
             const direct = this.selectionDistance(selectedReferences[0], selectedReferences[1], { mic: false });
             const mic = this.selectionDistance(selectedReferences[0], selectedReferences[1], { mic: true });
             if (![direct, mic].every(Number.isFinite)) return 'Distance unavailable';
-            let summary = `Distance a1-a2 | Direct ${this.formatNumber(direct, 4)} A | MIC ${this.formatNumber(mic, 4)} A`;
+            let summary = `Distance a1-a2 | Direct ${this.formatNumber(direct, 4)} ${this.structureLengthUnit()} | MIC ${this.formatNumber(mic, 4)} ${this.structureLengthUnit()}`;
             if (this.selectionIncludesReplica(selectedReferences)) {
                 const unitCell = this.selectionUnitCellDistance(
                     selectedReferences[0],
                     selectedReferences[1]
                 );
                 if (Number.isFinite(unitCell)) {
-                    summary += ` | Unit cell ${this.formatNumber(unitCell, 4)} A`;
+                    summary += ` | Unit cell ${this.formatNumber(unitCell, 4)} ${this.structureLengthUnit()}`;
                 }
             }
             return summary;
@@ -15533,7 +15811,7 @@ class VAseApp {
                 appendValueBadge(
                     center.x - dy / length * 22,
                     center.y + dx / length * 22,
-                    `${values.join(' | ')} A`
+                    `${values.join(' | ')} ${this.structureLengthUnit()}`
                 );
             }
         } else if (count === 3) {
@@ -15819,7 +16097,7 @@ class VAseApp {
             parts.push(`${property.name} = ${this.formatMeasurePropertyValue(property.value)}${property.unit ? ` ${property.unit}` : ''}`);
         }
         const force = this.state.atoms.forces?.[index];
-        if (force && !seen.has('forces') && !seen.has('force')) parts.push(`Force = ${this.formatVectorTuple(force)} eV/Å`);
+        if (force && !seen.has('forces') && !seen.has('force')) parts.push(`Force = ${this.formatVectorTuple(force)} ${this.storedForceUnit()}`);
         if (selected && !snapshot) parts.push('Loading properties…');
         if (snapshot?.error) parts.push(`Properties unavailable: ${snapshot.error}`);
         return parts.join('  |  ');
@@ -17312,7 +17590,7 @@ class VAseApp {
         this.setAseBulkPreviewState(
             'valid',
             `${result.atom_count} atoms · ${result.crystalstructure} · ${result.cell_mode}`,
-            `Cell ${lengths} Å · angles ${angles}°`
+            `Cell ${lengths} ${this.structureLengthUnit()} · angles ${angles}°`
         );
         return result;
     }
@@ -17465,7 +17743,7 @@ class VAseApp {
     }
 
     labelPairKey(a, b) {
-        return [a, b].sort().join('-');
+        return pairKey(a, b, '-');
     }
 
     normalizedBondMaterial(value) {
@@ -18060,16 +18338,14 @@ class VAseApp {
     }
 
     pairwiseBondRange(a, b, display = this.state.display) {
-        const key = this.labelPairKey(a, b);
         const fallback = this.defaultPairwiseBondRange(a, b);
-        const source = display?.pairwiseBondRanges?.[key];
+        const labels = this.state.atoms?.symbols;
         const legacyCutoffs = display?.pairwiseBondCutoffs || {};
-        const hasLegacyMaximum = Object.prototype.hasOwnProperty.call(
-            legacyCutoffs,
-            key
-        );
+        const source = bondPairValue(display?.pairwiseBondRanges, a, b, labels);
+        const cutoff = bondPairValue(legacyCutoffs, a, b, labels);
+        const hasLegacyMaximum = cutoff !== undefined;
         const hasAnyLegacyCutoff = Object.keys(legacyCutoffs).length > 0;
-        const parsedLegacyMaximum = Number(legacyCutoffs[key]);
+        const parsedLegacyMaximum = Number(cutoff);
         const legacyMaximum = Number.isFinite(parsedLegacyMaximum)
             ? Math.max(0, parsedLegacyMaximum)
             : null;
@@ -18105,6 +18381,12 @@ class VAseApp {
                 min: 0,
                 max: legacyMaximum
             };
+        }
+        const legacyKey = [a, b].sort().join('-');
+        if (Object.hasOwn(legacyCutoffs, legacyKey) || Object.hasOwn(display?.pairwiseBondRanges || {}, legacyKey)) {
+            if (legacyPairCandidates(legacyKey, '-', labels).size > 1) {
+                return { enabled: false, min: 0, max: 0 };
+            }
         }
         return fallback;
     }
@@ -18766,13 +19048,18 @@ class VAseApp {
 
     renameRdfLabel(source, target) {
         const renamedKey = key => {
-            const labels = key.split('|');
-            return labels.length === 2 && labels.includes(source)
-                ? labels.map(label => label === source ? target : label).sort().join('|') : key;
+            const labels = pairKeyLabels(key);
+            return labels?.includes(source)
+                ? pairKey(...labels.map(label => label === source ? target : label)) : key;
         };
         const updateKeys = (entries = {}) => Object.fromEntries(
             Object.entries(entries).map(([key, value]) => [renamedKey(key), value])
         );
+        if (this.state.rdfActivePairsOverride) {
+            this.state.rdfActivePairsOverride = this.state.rdfActivePairsOverride.map(
+                pair => pair.map(label => label === source ? target : label)
+            );
+        }
         const renameResult = result => ({ ...result, partial: updateKeys(result.partial) });
         const style = this.state.display.analysisPlots.rdf.style;
         if (style.series) style.series = updateKeys(style.series);
@@ -18782,7 +19069,7 @@ class VAseApp {
         // A one-to-one rename preserves all pair counts and distances. Retire
         // requests carrying the old labels and update the keys of cached curves.
         const state = this.state;
-        state.rdfRequestToken += 1;
+        this.beginRdfRefresh();
         state.rdfPrefetchToken += 1;
         state.rdfPrefetchPromise = null;
         clearTimeout(state.rdfSelectionRefreshTimer);
@@ -18793,7 +19080,7 @@ class VAseApp {
             for (const [frame, result] of state.rdfFrameCache) state.rdfFrameCache.set(frame, renameResult(result));
         }
         if (!state.rdfResult) return;
-        state.rdfResult = renameResult(state.rdfResult);
+        this.setCurrentRdfResult(renameResult(state.rdfResult));
         if (state.rdfResult.pair_mode === 'selected') {
             state.rdfSelectionSignature = this.rdfPairSignature(this.selectedActiveRdfPairs());
         }
@@ -19038,6 +19325,17 @@ class VAseApp {
             }
             : null;
         root.innerHTML = '';
+        const display = this.state.display;
+        const known = new Set(this.state.atoms.symbols);
+        const keys = new Set([display.pairwiseBondCutoffs, display.pairwiseBondRanges, display.pairwiseBondStyles]
+            .flatMap(values => Object.keys(values || {})));
+        const ambiguous = [...keys].filter(key => legacyPairCandidates(key, '-', known).size > 1);
+        if (ambiguous.length) {
+            const warning = document.createElement('p');
+            warning.className = 'panel-note';
+            warning.textContent = `Older bond keys match multiple label pairs: ${ambiguous.join(', ')}. Choose the intended pairs below.`;
+            root.appendChild(warning);
+        }
         this.uniqueLabelPairs().forEach(([a, b]) => {
             const key = this.labelPairKey(a, b);
             const range = this.pairwiseBondRange(a, b);
@@ -19057,8 +19355,8 @@ class VAseApp {
 
             const label = document.createElement('span');
             label.className = 'pairwise-bond-pair-label';
-            label.innerText = key;
-            label.title = key;
+            label.innerText = `${a} – ${b}`;
+            label.title = label.innerText;
 
             const makeDistanceInput = (field, value) => {
                 const input = document.createElement('input');
@@ -19521,6 +19819,8 @@ class VAseApp {
             ['/api/trajectory/delete-frame/', ['structure', 'trajectory'], ['trajectory.frames'], 'A source frame was deleted.'],
             ['/api/constraints/', ['constraints'], ['constraints'], 'ASE constraints changed.'],
             ['/api/supercell/', ['structure'], ['structure.cell', 'structure.positions'], 'The working supercell changed.'],
+            ['/api/to-new-cell/', ['structure', 'trajectory'], ['structure.cell', 'structure.positions', 'trajectory.frames'], 'The cell and atom coordinates were aligned in the editable frames.'],
+            ['/api/cell/', ['structure', 'trajectory'], ['structure.cell', 'trajectory.frames'], 'The physical cell changed in the editable frames.'],
             ['/api/translate/', ['structure'], ['structure.positions'], 'Atom coordinates were translated.'],
             ['/api/add/', ['structure'], ['structure.topology'], 'An atom was added.'],
             ['/api/delete/', ['structure'], ['structure.topology'], 'Selected atoms were deleted.'],
@@ -20090,7 +20390,7 @@ class VAseApp {
         return {
             protocol: 'v_ase.ai.v1',
             profile,
-            units: { length: 'angstrom', angle: 'degree' },
+            units: this.aiStructureUnits(atoms),
             document,
             documentId: this.sessionId,
             mode,
@@ -20422,7 +20722,7 @@ class VAseApp {
         const displacement = this.state.displacementStats;
         const result = {
             protocol: 'v_ase.ai.v1',
-            units: { length: 'angstrom', angle: 'degree' },
+            units: this.aiStructureUnits(atoms),
             document: this.workspaceDocumentTitle(),
             documentId: this.sessionId,
             mode: this.state.vizOnly ? 'view' : 'edit',
@@ -20483,7 +20783,7 @@ class VAseApp {
                 waterSurface: this.clonePlain(this.renderer.waterLayer?.report || null),
                 frameSynchronization: {
                     displayedFrame,
-                    rdfFrame: this.state.rdfResult?.frame_index ?? null,
+                    rdfFrame: this.currentRdfPlot() ? this.state.rdfResult.frame_index : null,
                     atomColorScaleFrame: this.state.display.atomColorScaleEnabled
                         ? this.atomColorScaleRuntime.renderedFrame
                         : null,
@@ -20513,7 +20813,7 @@ class VAseApp {
                     vmax: plane.vmax,
                     opacity: plane.opacity
                 }))),
-                rdf: this.state.rdfResult ? {
+                rdf: this.currentRdfPlot() ? {
                     schema: this.state.rdfResult.schema,
                     analysisKind: this.state.rdfResult.analysis_kind,
                     title: this.state.rdfResult.title,
@@ -20544,10 +20844,12 @@ class VAseApp {
                     referenceFrame: displacement.reference_frame,
                     referenceMode: displacement.reference_mode,
                     mapping: displacement.mapping,
+                    mappingNote: displacement.mapping_note,
                     micApplied: displacement.mic_applied,
                     matched: displacement.matched,
                     unmatchedCurrent: displacement.unmatched_current,
                     unmatchedReference: displacement.unmatched_reference,
+                    units: displacement.units || this.structureLengthUnit(atoms),
                     stats: this.clonePlain(displacement.stats || {}),
                     warnings: [...(displacement.warnings || [])]
                 } : null,
@@ -21168,7 +21470,7 @@ class VAseApp {
         const operationParameters = this.clonePlain(discovery.operation_parameters || {});
         const exportParameters = this.clonePlain(discovery.export_parameters || {});
         const fallbackOperations = [
-            'wrap', 'translate-all', 'center-selection-at-origin', 'compose-view', 'set-unit-cell', 'build-bulk', 'set-supercell', 'make-supercell',
+            'wrap', 'translate-all', 'center-selection-at-origin', 'compose-view', 'set-unit-cell', 'build-bulk', 'set-supercell', 'make-supercell', 'to-new-cell',
             'add-atom', 'scatter-atoms', 'scatter-molecules',
             'update-add-atoms-region', 'scale-add-atoms-regions', 'relax-added-atoms',
             'stop-added-atoms', 'finish-add-atoms', 'cancel-add-atoms',
@@ -21476,16 +21778,22 @@ class VAseApp {
             cell.forEach(row => pivot.add(new THREE.Vector3(...row).multiplyScalar(0.5)));
             return pivot;
         }
+        return this.selectionPivot(indices, index => positions[index], operation.pivot !== 'centroid');
+    }
+
+    selectionPivot(indices, positionAt, massWeighted) {
         const pivot = new THREE.Vector3();
         const masses = this.state.atoms?.masses || [];
-        let totalMass = 0;
+        let totalWeight = 0;
         indices.forEach(index => {
-            const value = Number(masses[index]);
-            const mass = Number.isFinite(value) && value > 0 ? value : 1;
-            pivot.add(new THREE.Vector3(...positions[index]).multiplyScalar(mass));
-            totalMass += mass;
+            const position = positionAt(index);
+            if (!position) return;
+            const mass = Number(masses[index]);
+            const weight = massWeighted && Number.isFinite(mass) && mass > 0 ? mass : 1;
+            pivot.add(new THREE.Vector3(...position).multiplyScalar(weight));
+            totalWeight += weight;
         });
-        return pivot.multiplyScalar(1 / totalMass);
+        return pivot.divideScalar(totalWeight || 1);
     }
 
     aiRotatedPositions(positions, indices, axis, angleDeg, pivot) {
@@ -21569,7 +21877,8 @@ class VAseApp {
             const path = String(operation.path || '').trim();
             if (!path) throw new Error('load-settings requires path.');
             const result = await this.api.request(`/api/settings/read-path/{session_id}?path=${encodeURIComponent(path)}`);
-            this.applyDesignSettings(result.settings);
+            await this.settleScientificMutations();
+            this.loadSemanticVisualSettings(result.settings, operation.sameDocument === true);
             return;
         }
         if (name === 'load-structure' || name === 'append-structure') {
@@ -21907,6 +22216,15 @@ class VAseApp {
                 applyConstraints
             ), true);
             this.finalizeMaterializedSupercellDisplay();
+            return;
+        }
+        if (name === 'to-new-cell') {
+            this.aiRequireEdit(name);
+            const { decimals } = operation;
+            if (decimals != null && !Number.isSafeInteger(decimals)) {
+                throw new Error('decimals must be an integer or null for full precision.');
+            }
+            this.showCellAlignmentResult(await this.requestCellAlignment(decimals, applyConstraints));
             return;
         }
         if (name === 'add-atom') {
@@ -22720,6 +23038,7 @@ class VAseApp {
             ) {
                 throw new Error('negativeColor must be a six-digit hexadecimal color.');
             }
+            this.selectVolumetricSurfaceDataset(dataset);
             Object.assign(this.state.display, {
                 showVolumetric: true,
                 volumetricDatasetId: datasetId,
@@ -22736,6 +23055,7 @@ class VAseApp {
                     ? operation.negativeColor
                     : this.state.display.volumetricNegativeColor
             });
+            this.rememberVolumetricDatasetColors();
             this.renderVolumetricControls();
             await this.updateVolumetricSurface();
             return;
@@ -22844,18 +23164,15 @@ class VAseApp {
             const result = await this.api.createVolumetricDifference({
                 dataset_ids: operation.datasetIds.map(value => String(value)),
                 coefficients: operation.coefficients.map(Number),
-                name: String(operation.resultName || 'Charge density difference'),
+                name: operation.resultName ? String(operation.resultName) : undefined,
+                assume_compatible: operation.assumeCompatible === true,
                 precision: operation.precision === 'float64' || operation.precision === 'fp64'
                     ? 'float64'
                     : operation.precision === 'float32' || operation.precision === 'fp32'
                         ? 'float32'
                         : undefined
             });
-            this.state.atoms.metadata.volumetric_datasets = result.volumetric_datasets || [];
-            this.adoptScientificContentIdentity(result);
-            this.state.display.volumetricDatasetId = result.dataset.id;
-            this.state.display.volumetricLevel = this.defaultVolumetricLevel(result.dataset);
-            this.renderVolumetricControls();
+            await this.adoptVolumetricCombination(result);
             return;
         }
         if (name === 'remove-volumetric') {
@@ -22887,30 +23204,9 @@ class VAseApp {
             if (binsInput && operation.bins !== undefined) binsInput.value = `${Number(operation.bins)}`;
             if (modeInput) modeInput.value = pairMode;
             if (typeof operation.usePbc === 'boolean') document.getElementById('rdf-use-pbc').checked = operation.usePbc;
-            const options = this.rdfOptions();
-            if (Array.isArray(operation.activePairs)) {
-                options.active_pairs = this.clonePlain(operation.activePairs);
-            }
-            const token = ++this.state.rdfRequestToken;
-            const result = await this.api.fetchRdf(options);
-            if (token !== this.state.rdfRequestToken) {
-                throw new Error(
-                    'The structure or trajectory frame changed while RDF was being '
-                    + 'calculated. Inspect the current state and retry.'
-                );
-            }
-            this.state.rdfResult = result;
-            this.state.rdfSelectionSignature = options.pair_mode === 'selected'
-                ? this.rdfPairSignature(options.active_pairs)
-                : '';
-            this.state.rdfSelectionPendingSignature = '';
-            await this.plotRdf(result);
-            const warning = (result.warnings || []).join(' ');
-            this.setRdfStatus(
-                warning ? 'warning' : 'ready',
-                `${result.bins} bins · cutoff ${Number(result.cutoff).toFixed(3)} Å`,
-                warning || `${Object.keys(result.partial || {}).length} pair curves plus total.`
-            );
+            this.state.rdfActivePairsOverride = Array.isArray(operation.activePairs)
+                ? this.clonePlain(operation.activePairs) : null;
+            await this.calculateRdf({ quiet: true, requireCurrent: true });
             return;
         }
         throw new Error(
@@ -23184,7 +23480,7 @@ class VAseApp {
 
     async aiRender(request = {}) {
         if (this.state.videoExportId) throw new Error('Wait for the active video export before starting another capture.');
-        const readiness = await this.aiWaitForScene();
+        const readiness = await this.aiWaitForScene({ includeRdf: request.options?.includeGraph !== false && floatingRdfGraphPresent(this) });
         if (!readiness.ready) {
             const error = new Error('The scene is not ready to render. Inspect scene-readiness and pause playback or resolve the reported work.');
             error.code = 'scene_not_ready';
@@ -23273,6 +23569,7 @@ class VAseApp {
         let blob;
         let filename;
         let mimeType;
+        let warnings;
         if (format === 'poscar') {
             blob = await this.api.exportPoscar(positions, this.state.applyConstraints);
             filename = 'POSCAR';
@@ -23310,6 +23607,8 @@ class VAseApp {
             filename = 'v_ase_obj_scene.zip';
             mimeType = 'application/zip';
         } else if (format === 'html') {
+            const fieldNotice = this.htmlFieldExportNotice();
+            if (fieldNotice) warnings = [fieldNotice];
             const currentProfile = this.currentImageExportProfile();
             const profile = this.htmlExportProfile({
                 ...currentProfile,
@@ -23323,7 +23622,7 @@ class VAseApp {
             });
             const rendered = await this.renderHtmlCompositionPreview(profile);
             blob = await this.api.exportHtml(
-                positions,
+                this.backendPositionsPayload(),
                 this.projectSettingsSnapshot('html', rendered.contract),
                 this.state.applyConstraints,
                 [...this.state.selected],
@@ -23343,7 +23642,12 @@ class VAseApp {
             filename = this.projectFilename();
             mimeType = 'application/vnd.v-ase.project+zip';
         } else if (format === 'settings') {
-            blob = await this.api.saveVisualSettings(this.designSettingsSnapshot());
+            await this.settleScientificMutations();
+            const settings = this.designSettingsSnapshot();
+            const origin = this.visualSettingsOrigin();
+            blob = await this.api.saveVisualSettings(
+                origin ? { ...settings, documentSnapshot: origin } : this.portableVisualPreset(settings)
+            );
             filename = 'v_ase-settings.json';
             mimeType = 'application/json';
         } else if (format === 'rdf-csv') {
@@ -23418,6 +23722,7 @@ class VAseApp {
             protocol: 'v_ase.ai.v1',
             format,
             filename,
+            ...(warnings ? { warnings } : {}),
             mimeType: (blob.type || mimeType).split(';', 1)[0].trim(),
             bytes: blob.size,
             dataUrl: await this.blobToDataUrl(blob)
@@ -23441,8 +23746,10 @@ class VAseApp {
         onProgress = null
     ) {
         onProgress?.({ phase: 'render', ratio: 0 });
+        if (options.includeGraph !== false) await this.waitForRdfExport();
         const graph = options.includeGraph !== false ? captureFloatingRdf(this, { width, height, options }) : null;
         const [image, rdf] = await Promise.all([this.renderer.exportPNGBlob(width, height, options), graph]);
+        rdf?.verifyCurrent();
         const source = rdf ? await composeFloatingRdf(image, width, height, rdf) : image;
         onProgress?.({ phase: 'capture', ratio: 1, bytes: source.size });
         return await this.api.encodeImage(source, format, onProgress);
@@ -23690,6 +23997,146 @@ class VAseApp {
         });
     }
 
+    portableVisualPreset(settings) {
+        const source = settings.settings || settings;
+        const incoming = source.display || source;
+        const preset = { schema: 'v_ase.visual_settings.v3', display: {} };
+        for (const key of ['antiAliasing', 'sphereQuality', 'imageExportProfile', 'renderArea', 'camera']) {
+            if (Object.hasOwn(source, key)) preset[key] = this.clonePlain(source[key]);
+        }
+        const display = preset.display;
+        for (const key of [...Object.keys(this.factoryDesignSettings.display), 'labelBondStyles']) {
+            if (TAB_LOCAL_DISPLAY.has(key)
+                || /^(polyhedra|volumetric|commensurate|registry)/.test(key)
+                || !Object.hasOwn(incoming, key)) continue;
+            if ((key === 'bondMode' && incoming.bondMode === 'manual')
+                || (key === 'atomRadiusMapping' && incoming.atomRadiusMapping?.scope === 'indices')
+                || (key.startsWith('atomColorScale') && incoming.atomColorScaleScope === 'selected')
+                || (key === 'waterSurface' && incoming.waterSurface?.source === 'selected')) continue;
+            display[key] = this.clonePlain(incoming[key]);
+        }
+        if (display.waterSurface?.indices) display.waterSurface.indices = [];
+        return preset;
+    }
+
+    visualSettingsOrigin() {
+        const scientificContentIdentity = this.state.atoms?.metadata?.scientific_content_identity;
+        return scientificContentIdentity
+            ? { documentId: this.sessionId, scientificContentIdentity }
+            : null;
+    }
+
+    loadSemanticVisualSettings(settings, sameDocument) {
+        const origin = this.visualSettingsOrigin();
+        const saved = settings.documentSnapshot;
+        const matchesOrigin = origin && saved?.documentId === origin.documentId
+            && saved.scientificContentIdentity === origin.scientificContentIdentity;
+        if (saved && sameDocument && !matchesOrigin) {
+            throw new Error('This visual snapshot belongs to a different document or scientific structure.');
+        }
+        if (!matchesOrigin && (saved || !sameDocument)) {
+            this.applyPortableVisualPreset(settings);
+            return;
+        }
+        this.flushVisualHistoryCommit();
+        this.applyDesignSettings(settings);
+        this.flushVisualHistoryCommit();
+    }
+
+    applyPortableVisualPreset(settings) {
+        const preset = this.portableVisualPreset(settings);
+        const current = this.state.display;
+        if (current.bondMode === 'manual') delete preset.display.bondMode;
+        if (current.atomRadiusMapping?.scope === 'indices') delete preset.display.atomRadiusMapping;
+        if (current.waterSurface?.source === 'selected') delete preset.display.waterSurface;
+        if (current.atomColorScaleScope === 'selected') {
+            for (const key of Object.keys(preset.display)) {
+                if (key.startsWith('atomColorScale')) delete preset.display[key];
+            }
+        }
+        this.flushVisualHistoryCommit();
+        const before = this.visualHistorySnapshot();
+        try {
+            this.applyDesignSettings({
+                ...preset,
+                display: { ...current, ...preset.display }
+            });
+        } catch (error) {
+            this.applyVisualHistorySnapshot(before);
+            throw error;
+        }
+        this.flushVisualHistoryCommit();
+    }
+
+    openVisualPresetTransfer() {
+        const workspace = this.workspaceChild ? window.parent.__V_ASE_WORKSPACE__ : this.directWorkspace;
+        const source = workspace?.tabs.get(this.sessionId);
+        const entries = [...(workspace?.tabs.values() || [])];
+        const targets = entries.filter(entry => entry !== source && !entry.closing);
+        if (!source || !targets.length) {
+            this.toast('Open another tab in this window to apply this preset.', 'info');
+            return;
+        }
+        this.showModal(`
+            <h2>Apply visual preset</h2>
+            <p class="panel-note">The selected tab keeps its editable structure and atom-specific settings.</p>
+            <div class="prop-row"><label for="visual-preset-target">Destination tab</label>
+                <select id="visual-preset-target"><option value="">Choose a tab</option></select>
+            </div>`,
+        '<button id="modal-close" class="btn" type="button">Cancel</button>'
+            + '<button id="visual-preset-apply" class="btn primary" type="button" disabled>Apply Preset</button>');
+        const select = document.getElementById('visual-preset-target');
+        const apply = document.getElementById('visual-preset-apply');
+        const titles = entries.map(documentTitle);
+        for (const entry of targets) {
+            const index = entries.indexOf(entry);
+            const title = titles[index];
+            const label = titles.indexOf(title) === titles.lastIndexOf(title)
+                ? title : `${title} · Tab ${index + 1}`;
+            select.add(new Option(label, entry.sessionId));
+        }
+        select.addEventListener('change', () => { apply.disabled = !select.value; });
+        apply.addEventListener('click', async () => {
+            const target = targets.find(entry => entry.sessionId === select.value);
+            if (!target) return;
+            this.closeModal();
+            try {
+                const preset = this.portableVisualPreset(this.designSettingsSnapshot());
+                await this.withBusy('Applying visual preset…', () => this.applyPresetToWorkspaceTab(workspace, source, target, preset));
+                this.toast(`Visual preset applied to ${documentTitle(target)}.`, 'success');
+            } catch (error) {
+                this.toast(`Could not apply visual preset: ${error.message}`, 'error');
+            }
+        });
+        select.focus({ preventScroll: true });
+    }
+
+    async applyPresetToWorkspaceTab(workspace, source, target, preset) {
+        const validEntries = () => !this.disposed
+            && workspace.tabs.get(this.sessionId) === source
+            && workspace.tabs.get(target.sessionId) === target
+            && !target.closing;
+        const appForTarget = () => target.host ? workspace.app : target.pane?.contentWindow?.__ASE_APP__;
+        if (!validEntries()) throw new Error('A selected tab has closed.');
+        workspace.loadDocument(target);
+        const deadline = performance.now() + 10000;
+        while (validEntries() && performance.now() < deadline) {
+            const app = appForTarget();
+            if (app?.sessionId === target.sessionId && !app.disposed
+                && app.collaborationReady && app.workspaceRecoveryAcknowledged) {
+                await app.settleScientificMutations();
+                if (!validEntries() || appForTarget() !== app || app.disposed) {
+                    throw new Error('The destination tab changed while applying the preset.');
+                }
+                app.applyPortableVisualPreset(preset);
+                workspace.captureDocumentProvenance(target, app);
+                return;
+            }
+            await new Promise(resolve => setTimeout(resolve, 25));
+        }
+        throw new Error(validEntries() ? 'The destination tab is still loading.' : 'A selected tab has closed.');
+    }
+
     async setCurrentVisualDefaults() {
         this.applyDisplayOptions();
         const settings = this.personalVisualDefaultsSnapshot();
@@ -23833,21 +24280,24 @@ class VAseApp {
         if (!Number.isInteger(capture.frame) || capture.frame < 0) return;
         const options = this.rdfOptions({ source: context.source, frameIndex: context.index, includePositions: false });
         const saved = savedRdfGraph(capture, options);
-        if (!saved) return;
         try {
-            if (capture.frame !== context.backendFrameIndex) {
-                await this.calculateRdf({ quiet: true });
+            this.state.rdfActivePairsOverride = capture.explicitActivePairs && Array.isArray(capture.analysisOptions?.active_pairs)
+                ? capture.analysisOptions.active_pairs : null;
+            if (!saved || capture.frame !== context.backendFrameIndex || capture.verifiedFrame !== true) {
+                await this.calculateRdf({ quiet: true, savedView: saved });
                 return;
             }
             const result = this.decorateRdfResult(saved.result, context);
-            const signature = this.ensureRdfFrameCache(options, context);
-            this.cacheRdfResult(result, signature, context);
-            this.state.rdfResult = result;
+            const token = this.beginRdfRefresh();
+            this.setCurrentRdfResult(result, token);
             this.state.rdfAutoRefresh = true;
-            this.state.rdfSelectionSignature = options.pair_mode === 'selected'
-                ? this.rdfPairSignature(options.active_pairs) : '';
+            this.showAnalysisDrawer('rdf', result.title);
+            const currentOptions = this.rdfOptions({ includePositions: false });
+            this.cacheRdfResult(result, this.ensureRdfFrameCache(currentOptions, context), context);
+            this.state.rdfSelectionSignature = currentOptions.pair_mode === 'selected'
+                ? this.rdfPairSignature(currentOptions.active_pairs) : '';
             await this.plotRdf(result, saved);
-            if (this.state.rdfResult === result) this.setRdfReadyStatus(result);
+            if (token === this.state.rdfRequestToken) this.setRdfReadyStatus(result);
         } catch (error) {
             this.setRdfStatus('warning', 'Saved distribution could not open', error.message);
         }
@@ -24384,6 +24834,9 @@ class VAseApp {
             volumetricNegativeColor: this.validHexColor(nextDisplay.volumetricNegativeColor)
                 ? nextDisplay.volumetricNegativeColor
                 : '#e05b78',
+            volumetricDatasetColors: Object.fromEntries(Object.entries(nextDisplay.volumetricDatasetColors || {})
+                .filter(([id, colors]) => availableVolumeIds.has(id)
+                    && this.validHexColor(colors?.positive) && this.validHexColor(colors?.negative))),
             volumetricPlanes,
             rdfCutoff: Number.isFinite(Number(nextDisplay.rdfCutoff)) && Number(nextDisplay.rdfCutoff) > 0
                 ? Number(nextDisplay.rdfCutoff)
@@ -24459,7 +24912,8 @@ class VAseApp {
         this.atomRadiusRuntime.fitToken += 1;
         const source = settings.settings || settings;
         const commensurateWasEnabled = this.state.display.commensurateGuide;
-        const { analysisPlots: previousPlots, rdfUsePbc: previousUsePbc } = this.state.display;
+        const previousPlots = this.state.display.analysisPlots;
+        const previousRdf = this.state.activeAnalysisPlot === 'rdf' ? this.rdfSettingsSignature() : null;
         if (Object.keys(source.display || source).some(key => key.startsWith('video'))) {
             // Reopened projects and history restores own their export settings;
             // a canceled draft from the previous document must not mask them.
@@ -24578,7 +25032,9 @@ class VAseApp {
             this.updateSelectionVisuals();
             this.updateBondModeUI();
             this.updateUI();
-            this.restoreAnalysisPlot(previousPlots, this.state.display.rdfUsePbc !== previousUsePbc);
+            const rdfChanged = previousRdf !== null && (identityChanged || previousRdf !== this.rdfSettingsSignature());
+            if (rdfChanged) this.clearRdfFrameCache();
+            this.restoreAnalysisPlot(previousPlots, rdfChanged);
             this.scheduleDisplacementAnalysisRefresh();
             if (this.state.display.showForceVectors) {
                 this.updateForceVectorsForCurrentFrame().catch(error => {
@@ -25227,6 +25683,60 @@ class VAseApp {
         }
     }
 
+    async applyToNewCell() {
+        if (this.state.vizOnly) {
+            this.editOnlyToast();
+            return;
+        }
+        if (!this.canEditAtoms() || this.state.registryRelaxation) {
+            this.toast('Finish the active editing mode before aligning the cell.', 'warning');
+            return;
+        }
+        const input = document.getElementById('to-new-cell-decimals');
+        const decimals = input.value === '' ? null : input.valueAsNumber;
+        if (input.validity.badInput || (decimals !== null && !Number.isSafeInteger(decimals))) {
+            this.toast('Enter a whole number of decimal places or leave the field blank.', 'warning');
+            return;
+        }
+        try {
+            const data = await this.withBusy('Aligning cell and atoms…', () => this.requestCellAlignment(
+                decimals, this.state.applyConstraints
+            ));
+            this.showCellAlignmentResult(data);
+        } catch (error) {
+            this.toast(`Cell alignment failed: ${error.message}`, 'error');
+        }
+    }
+
+    async requestCellAlignment(decimals, applyConstraints) {
+        // A pending scrub or scientific edit can replace the scene positions.
+        // Wait before the API captures the displayed frame and coordinates.
+        while (true) {
+            await this.stopPlayback();
+            const timeline = this.timelineStepQueue;
+            await timeline;
+            const frame = this.frameCommitTask;
+            await frame;
+            const pending = this.pendingApply;
+            await this.settleScientificMutations();
+            if (timeline === this.timelineStepQueue && frame === this.frameCommitTask
+                && pending === this.pendingApply && !this.pendingScientificRequests.size
+                && !this.state.trajectoryTimer) break;
+        }
+        return this.api.toNewCell(this.backendPositionsPayload(), decimals, applyConstraints);
+    }
+
+    showCellAlignmentResult(data) {
+        this.setAtomsData(data, { clearSelection: false });
+        const reflected = data.cell_alignment?.reflected_frames || [];
+        if (reflected.length) {
+            const frames = reflected.map(index => index + 1).join(', ');
+            this.toast(`Cell alignment reflected frame${reflected.length === 1 ? '' : 's'} ${frames}.`, 'warning');
+        } else {
+            this.toast('Aligned the cell and atoms in all editable frames.', 'success');
+        }
+    }
+
     copySelection() {
         if (!this.canEditAtoms()) {
             this.editOnlyToast();
@@ -25441,22 +25951,16 @@ class VAseApp {
             const index = this.activeRotationPivotIndex(editableSelection);
             const position = index === null ? null : this.currentAtomPosition(index);
             if (position) return new THREE.Vector3(...position);
-            this.toast('Active-atom pivot requires a selected atom. Using selection COM.', 'warning');
+            this.toast('Active-atom pivot requires a selected atom. Using selection centroid.', 'warning');
         }
         if (mode === 'cell') {
             if (!this.hasUsableCell()) {
-                this.toast('Unit-cell center pivot requires a defined unit cell. Using selection COM.', 'warning');
+                this.toast('Unit-cell center pivot requires a defined unit cell. Using selection centroid.', 'warning');
             } else {
                 return this.cellCenter();
             }
         }
-        const pivot = new THREE.Vector3();
-        editableSelection.forEach(idx => {
-            const p = this.currentAtomPosition(idx);
-            if (!p) return;
-            pivot.add(new THREE.Vector3(p[0], p[1], p[2]));
-        });
-        return pivot.divideScalar(Math.max(1, editableSelection.length));
+        return this.selectionPivot(editableSelection, index => this.currentAtomPosition(index), mode === 'com');
     }
 
     commensurateMode() {
@@ -27006,9 +27510,16 @@ class VAseApp {
                 Number(options.pixelsPerAngstrom || 100) * scale
             );
         }
+        if (includeGraph) await this.waitForRdfExport();
         const energyTask = includeGraph && includeEnergyGraph ? this.captureHtmlEnergyGraph(contract) : null;
         const rdfTask = includeGraph ? captureFloatingRdf(this, contract) : null;
-        const key = previewCache ? JSON.stringify({width, height, options}) : null;
+        const key = previewCache ? JSON.stringify({
+            width, height, options,
+            source: this.rdfTimelineSource(),
+            frame: this.rdfFrameContext().index,
+            structureGeneration: this.structureGeneration,
+            geometry: this.currentPositionsFromScene(),
+        }) : null;
         const reuse = previewCache && previewCache.key === key;
         const preview = reuse ? previewCache.blob : this.renderer.exportPNGBlob(width, height, options);
         if (previewCache && !reuse) Object.assign(previewCache, {key, blob: preview});
@@ -27023,11 +27534,14 @@ class VAseApp {
             blob = await this.compositeHtmlEnergyGraph(blob, width, height, energy);
         }
         if (distribution) {
+            distribution.verifyCurrent();
             contract.rdfGraph = distribution.capture;
             blob = await composeFloatingRdf(blob, width, height, distribution);
         }
+        const url = await this.blobToDataUrl(blob);
+        distribution?.verifyCurrent();
         return {
-            url: await this.blobToDataUrl(blob),
+            url,
             aspect: contract.width / Math.max(1, contract.height),
             width,
             height,
@@ -27266,6 +27780,12 @@ class VAseApp {
         await this.updateAtomRadiusMapping();
     }
 
+    htmlFieldExportNotice() {
+        return this.state.display.showVolumetric || this.volumetricPlanes().some(plane => plane.visible)
+            ? 'Scalar-field surfaces and slices appear in the saved poster only. Open an embedded editable project in v_ase to inspect the fields interactively.'
+            : '';
+    }
+
     showHtmlExportModal({ projectSave = false, saveAs = false } = {}) {
         const settledFrame = this.stopPlayback().then(() => this.timelineStepQueue);
         const title = projectSave ? 'Save Project' : 'Export HTML View';
@@ -27314,6 +27834,7 @@ class VAseApp {
                             WebGL resolution adapts to the browser display; v_ase embeds an
                             optimized high-resolution poster automatically.
                         </p>
+                        ${this.htmlFieldExportNotice() ? `<p class="panel-note" id="html-field-limit">${this.htmlFieldExportNotice()}</p>` : ''}
                         <div class="export-section-title">Scene overlays</div>
                         <label class="check-row" for="html-include-grid">
                             <span>Include grid</span>
@@ -27572,7 +28093,7 @@ class VAseApp {
     }
 
     async showOpenFilesModal(entries, options = {}) {
-        const { queueFileOpen } = await import('./file_open_batch.js?v=0.5.1&ui=20261111.2');
+        const { queueFileOpen } = await import('./file_open_batch.js?v=0.5.2&ui=20261111.2');
         return queueFileOpen(this, entries, options);
     }
 
@@ -27672,8 +28193,25 @@ class VAseApp {
                     <option value="poscar">POSCAR / CONTCAR</option>
                     <option value="xdatcar">XDATCAR</option>
                     <option value="vasprun.xml">vasprun.xml</option>
-                    <option value="lammpstrj">LAMMPS trajectory</option>
+                    <optgroup label="LAMMPS trajectory">
+                        <option value="lammpstrj">Read units from dump header</option>
+                        <option value="lammpstrj:metal">Use metal units</option>
+                        <option value="lammpstrj:real">Use real units</option>
+                        <option value="lammpstrj:lj">Use dimensionless Lennard-Jones units</option>
+                        <option value="lammpstrj:si">Use SI units</option>
+                        <option value="lammpstrj:cgs">Use CGS units</option>
+                        <option value="lammpstrj:electron">Use electron units</option>
+                        <option value="lammpstrj:micro">Use micro units</option>
+                        <option value="lammpstrj:nano">Use nano units</option>
+                    </optgroup>
                     <option value="data">LAMMPS data</option>
+                    <optgroup label="Cube scalar grid">
+                        <option value="cube">Standard Cube reader</option>
+                        <option value="cube:ppp">Periodic along all axes</option>
+                        <option value="cube:ppf">Periodic along a and b</option>
+                        <option value="cube:pff">Periodic along a</option>
+                        <option value="cube:fff">Nonperiodic along all axes</option>
+                    </optgroup>
                     <option value="traj">ASE trajectory</option>
                     <option value="xyz">XYZ</option>
                     <option value="extxyz">Extended XYZ</option>
@@ -29258,7 +29796,11 @@ class VAseApp {
         }
     }
 
-    applyFrameLattice(cell, pbc, cellOrigin = null) {
+    applyFrameLattice(cell, pbc, cellOrigin = null, units = null) {
+        if (typeof units === 'string' && units !== this.state.atoms.metadata.units) {
+            this.state.atoms.metadata.units = units;
+            this.syncDisplacementThickness();
+        }
         const originChanged = Array.isArray(cellOrigin)
             && JSON.stringify(this.state.atoms.cell_origin || [0, 0, 0]) !== JSON.stringify(cellOrigin);
         if (Array.isArray(cellOrigin)) {
@@ -29281,6 +29823,7 @@ class VAseApp {
             this.renderer.atomsData.pbc = pbc;
             if (changed) this.renderer.invalidateBondNeighborCache();
         }
+        this.updateLatticeParameters();
     }
 
     async completeTrajectoryFrameUpdate() {
@@ -29326,12 +29869,12 @@ class VAseApp {
         let rdfOptions = null;
         let cachedRdf = null;
         if (this.state.rdfAutoRefresh && !refreshRdf) {
-            this.state.rdfRequestToken += 1;
+            this.beginRdfRefresh();
             this.state.rdfAutoRefresh = false;
             this.state.rdfResult = null;
         }
         if (refreshRdf) {
-            this.state.rdfRequestToken += 1;
+            this.beginRdfRefresh();
             const context = this.rdfFrameContext();
             rdfOptions = this.rdfOptions({
                 source: context.source,
@@ -29342,9 +29885,10 @@ class VAseApp {
                 this.rdfFrameCacheKey(context)
             ) || null;
             if (cachedRdf) {
-                this.state.rdfResult = cachedRdf;
-                this.setRdfReadyStatus(cachedRdf);
-                this.plotRdf(cachedRdf).catch(error => {
+                this.setCurrentRdfResult(cachedRdf);
+                this.plotRdf(cachedRdf).then(() => {
+                    if (this.currentRdfPlot()) this.setRdfReadyStatus(this.state.rdfResult);
+                }).catch(error => {
                     this.setRdfStatus('warning', 'Distribution display failed', error.message);
                 });
                 this.precomputeRdfTrajectory(rdfOptions, {
@@ -29357,7 +29901,7 @@ class VAseApp {
                 this.setRdfStatus(
                     'loading',
                     'Preparing structural distribution',
-                    `Keeping the current graph visible while ${this.timelineSourceName(context.source).toLowerCase()} frame ${context.index + 1} is calculated.`
+                    `Calculating ${this.timelineSourceName(context.source).toLowerCase()} frame ${context.index + 1}.`
                 );
             }
         }
@@ -29389,6 +29933,7 @@ class VAseApp {
 
     async loadFrameData(index) {
         this.invalidatePendingStructureReads();
+        if (this.state.activeAnalysisPlot === 'rdf') this.beginRdfRefresh();
         if (
             this.transform.mode !== 'IDLE'
             && !['sun', 'render-area'].includes(this.state.transformSubject)
@@ -29432,7 +29977,7 @@ class VAseApp {
             }
             this.state.atoms.metadata.current_frame = frame.frame;
             this.state.atoms.metadata.frame_count = frame.frames || count;
-            this.applyFrameLattice(frame.cell, frame.pbc, frame.cell_origin);
+            this.applyFrameLattice(frame.cell, frame.pbc, frame.cell_origin, frame.units);
             const override = this.relaxOverridePositions(normalized);
             if (override) {
                 this.state.atoms.positions = override;
@@ -29512,7 +30057,7 @@ class VAseApp {
             this.state.atoms.metadata.frame_count = data.metadata.frame_count || this.state.atoms.metadata.frame_count;
             this.state.atoms.positions = data.positions;
             this.state.originalPositions = this.state.vizOnly ? data.positions : data.positions.map(p => [...p]);
-            this.applyFrameLattice(data.cell, data.pbc, data.cell_origin);
+            this.applyFrameLattice(data.cell, data.pbc, data.cell_origin, data.metadata.units);
             const override = this.relaxOverridePositions(data.metadata.current_frame);
             if (override) {
                 this.state.atoms.positions = override;
@@ -29994,7 +30539,7 @@ class VAseApp {
                 this.applyDisplayOptions();
                 const saved = await this.saveBlobFromAction(
                     () => this.api.saveVisualSettings(
-                        this.designSettingsSnapshot({ includeAtomOverrides: false })
+                        this.portableVisualPreset(this.designSettingsSnapshot())
                     ),
                     'v_ase_visual_settings.json',
                     'application/json',
@@ -30008,13 +30553,15 @@ class VAseApp {
         document.getElementById('btn-load-settings').onclick = () => {
             document.getElementById('settings-file')?.click();
         };
+        document.getElementById('btn-apply-preset-tab').onclick = () => this.openVisualPresetTransfer();
         document.getElementById('settings-file').onchange = async (event) => {
             const file = event.target.files?.[0];
             event.target.value = '';
             if (!file) return;
             try {
                 const data = await this.api.loadVisualSettings(file);
-                this.applyDesignSettings(data.settings || data);
+                await this.settleScientificMutations();
+                this.applyPortableVisualPreset(data);
                 this.toast('Visual settings applied to matching labels; new labels use defaults.', 'success');
             } catch (err) {
                 this.toast(`Load settings failed: ${err.message}`, 'error');
@@ -30313,6 +30860,7 @@ class VAseApp {
         document.getElementById('btn-set-unit-cell').onclick = () => this.setUnitCellFromControls();
         document.getElementById('btn-set-supercell').onclick = () => this.setSupercellAsCell();
         document.getElementById('btn-apply-supercell-matrix').onclick = () => this.applyMakeSupercellMatrix();
+        document.getElementById('btn-to-new-cell').onclick = () => this.applyToNewCell();
         document.getElementById('btn-cell-transform-switch-edit')?.addEventListener('click', () => {
             this.switchRuntimeMode(false).catch(error => this.toast(`Mode change failed: ${error.message}`, 'error'));
         });

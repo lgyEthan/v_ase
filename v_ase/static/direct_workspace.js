@@ -1,13 +1,13 @@
 // Adopt a direct/notebook editor in place. The original app and its opaque
 // browser file handle stay alive as the first tab; only later tabs use iframes.
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.5.1';
-import { captureDocumentRecovery, restoreDocumentRecovery } from './workspace_recovery.js?v=0.5.1';
-import { createWorkspaceAIBridge, handleWorkspaceAICommand } from './workspace_ai.js?v=0.5.1';
-import { installShortcutCapture } from './shortcut_capture.js?v=0.5.1';
-import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.5.1';
-import { renderSceneNavigator } from './scene_navigator.js?v=0.5.1&ui=20261111.1';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.5.2';
+import { captureDocumentRecovery, restoreDocumentRecovery } from './workspace_recovery.js?v=0.5.2';
+import { createWorkspaceAIBridge, handleWorkspaceAICommand } from './workspace_ai.js?v=0.5.2';
+import { installShortcutCapture } from './shortcut_capture.js?v=0.5.2';
+import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.5.2';
+import { renderSceneNavigator } from './scene_navigator.js?v=0.5.2&ui=20261111.1';
 import { commandIdForEvent, editorAriaShortcut, editorShortcutLabel, resolveShortcutPlatform,
-    viewportNavigationForEvent, documentCommandIdForEvent } from './editor_commands.js?v=0.5.1&ui=20261111.1';
+    viewportNavigationForEvent, documentCommandIdForEvent } from './editor_commands.js?v=0.5.2&ui=20261111.1';
 
 export class DirectWorkspace {
     constructor(app) {
@@ -271,10 +271,7 @@ export class DirectWorkspace {
         }
         if (entry.pane) {
             entry.pane.hidden = false;
-            if (entry.pane.dataset.loaded !== 'true') {
-                entry.pane.dataset.loaded = 'true';
-                entry.pane.src = entry.pane.dataset.editorUrl;
-            } else {
+            if (!this.loadDocument(entry)) {
                 entry.pane.contentWindow?.postMessage({ type: 'v_ase:workspace-active', active: true }, location.origin);
             }
         }
@@ -283,6 +280,14 @@ export class DirectWorkspace {
         this.syncNavigatorState();
         document.title = `${entry.name} - v_ase`;
         if (hostActive) this.app.renderer.domElement.focus({ preventScroll: true });
+        return true;
+    }
+
+    loadDocument(entry) {
+        const pane = entry?.pane;
+        if (!pane || pane.dataset.loaded === 'true') return false;
+        pane.dataset.loaded = 'true';
+        pane.src = pane.dataset.editorUrl;
         return true;
     }
 

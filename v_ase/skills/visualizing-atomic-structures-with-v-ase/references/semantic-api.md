@@ -36,8 +36,9 @@ v_ase api "$COMMAND_URL" describe --profile summary
 v_ase api "$COMMAND_URL" schema --operation-schema configure-bonds
 ```
 
-Every request sends `{"method":METHOD,"params":VALUE}` and returns one envelope
-whose semantic value is under `result`. Use `--params-file` for complex JSON
+Each request sends `{"method":METHOD,"params":VALUE}`. A successful CLI call
+writes a JSON envelope to stdout with the semantic value under `result`.
+On error, check the exit status and stderr. Use `--params-file` for complex JSON
 and `--save OUTPUT` for render/export data URLs. The optional
 `window.v_aseAI` object exposes the same method names for controllers that can
 reliably evaluate page-main-world JavaScript. Do not require that access.
@@ -284,6 +285,7 @@ Pass `operation` as a name string or object:
 | `build-bulk` | `formula`; optional `crystalStructure`, `cellMode`, `a`, `b`, `c`, `alpha`, `covera`, `u`, `basis`, `confirmReplace` | Build one periodic frame through installed `ase.build.bulk`; replacing existing content requires prior human approval and `confirmReplace:true` |
 | `set-supercell` | `reps` | Materialize repeated cell in every frame |
 | `make-supercell` | integer `matrix` | Apply ASE `make_supercell` |
+| `to-new-cell` | optional integer or null `decimals` | Align a to +X and ab to XY across editable frames in one undo. Defaults to 13 decimal places. Null keeps full precision. Left-handed cells are reflected. |
 | `add-atom` | `label`/`element`, `position` | Add one atom |
 | `scatter-atoms` | `entries` or `element`/`label`/`count`; optional `placementMode`, `regularSpacing`, `coordinateBasis`, `pbcAware`, `regions`, `regionMic`, `constrainToDomain`, `seed`, `freezeExisting`, `cutoffBasis`, `cutoffScale`, `pairCutoffs` | Start or append atom populations to one reversible staging session by random, homogeneous, or regular Cartesian placement in an exact multi-region Boolean domain |
 | `scatter-molecules` | `molecules` or `molecule`/`label`/`count`; optional atom-placement fields plus `randomOrientation`, `rigidMolecules`, `quantityMode`, `targetDensityGcm3` | Start or append installed ASE G2 molecules to the same staging session by integer count or exact-volume density with optional unbiased orientation and rigid geometry |
@@ -1224,7 +1226,8 @@ await ai.apply({
 Reference mode is `"previous"` or `"frame"`. Style is `"3d"` or `"2d"`.
 Vectors begin at each atom's currently visible position, repeat across the
 displayed supercell, and keep their physical value when visual translation
-moves both endpoints.
+moves both endpoints. The two frames must have compatible length units.
+Use `describe().analysis.displacement.units` for the units of its statistics.
 
 Changing `frame` also refreshes every enabled frame-dependent result: RDF,
 per-atom colors, force vectors, displacement vectors, and frame-scoped
@@ -1235,10 +1238,10 @@ volumetric grid hides the previous surface instead of reusing stale data.
 In the GUI, the first trajectory RDF calculation prepares all ordinary-sized
 frame/result combinations. Large frame/bin/partial-curve products retain a
 bounded rolling window around the displayed frame. During playback, cached
-curves replace one another without closing or clearing the Plotly drawer; a
-missing frame keeps the previous curve visible until its calculation finishes.
-This cache is a GUI playback optimization only. Agent verification still reads
-the active `describe().analysis.rdf.frameIndex` after each requested frame.
+curves replace one another without closing the Plotly drawer. While a frame
+is pending, the old plot is hidden and graph-inclusive exports wait for the
+current result. Confirm `describe().analysis.rdf.frame` and frame
+synchronization after each requested frame.
 
 ## Volumetric And RDF Analysis
 

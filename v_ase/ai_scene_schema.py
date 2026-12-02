@@ -77,7 +77,7 @@ def install_scene_contracts(control, operations, queries, render_parameters):
                                  "properties": deepcopy(SCENE_SNAPSHOT_PROPERTIES)}
     queries["scene-readiness"] = {"description": "Wait for frame, surface, plane, scalar-color and vector rendering to settle; reports pending work and errors without images.",
                                   "properties": {key: deepcopy(SCENE_SNAPSHOT_PROPERTIES[key]) for key in ("wait", "timeoutMs")}}
-    render_parameters["option_fields"].extend(["selectionAppearance", "includePlaneBorders"])
+    render_parameters["option_fields"].extend(["selectionAppearance", "includePlaneBorders", "includeGraph"])
     render_parameters["notes"] += " Publication selectionAppearance (default) suppresses selection highlights and uses neutral plane borders without changing live selection. interactive preserves selection appearance; includePlaneBorders=false omits only plane perimeters."
 
 

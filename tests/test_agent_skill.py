@@ -338,10 +338,11 @@ def test_skill_version_install_and_environment_contract_are_current():
         for requirement in requirements
     )
     assert any(
-        requirement.url is None and str(requirement.specifier) == f"=={__version__}"
-        and "mcp" in requirement.extras
+        requirement.url is None and not requirement.specifier and "mcp" in requirement.extras
         for requirement in requirements
     )
+    assert f"This Skill describes v_ase {__version__}." in skill_text
+    assert "python -m pip install '.[mcp]'" in cli_text
     assert "cli-and-environments.md#installation" in setup_text
     for required in (
         "v_ase gui STRUCTURE --cli",

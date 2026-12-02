@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { Menu, nativeImage, BrowserWindow } = require('electron');
 const { withDeadline, capturePage, ensureFocus } = require('./smoke-support.cjs');
+const { localBuildLabel } = require('./package.json');
 
 async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) {
     let diagnostics;
@@ -91,7 +92,7 @@ async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) 
     };
     try { await Menu.getApplicationMenu().getMenuItemById('about-runtime').click(); }
     finally { require('electron').dialog.showMessageBox = originalMessageBox; }
-    assert.equal(about.message, `v_ase ${app.getVersion()}`);
+    assert.equal(about.message, `v_ase ${localBuildLabel || app.getVersion()}`);
     assert.equal(about.title, about.message);
     assert.equal(await js('typeof require'), 'undefined');
     assert.equal(await js(`${active}.vaseDesktop`), undefined);

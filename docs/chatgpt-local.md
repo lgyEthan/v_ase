@@ -42,22 +42,16 @@ Create a folder for structures you want the connection to access:
 mkdir -p "$HOME/vase-workspace"
 ```
 
-Download the two small installer files from this release. These files use
-Python's standard library; the installer obtains v_ase and its dependencies from PyPI.
+Download **Source code (zip)** from the [v_ase release](https://github.com/lgyEthan/v_ase/releases)
+you want to use. Extract it and, from the directory containing `pyproject.toml`,
+run its installer:
 
 ```bash
-curl -fL https://raw.githubusercontent.com/lgyEthan/v_ase/v0.3.7/v_ase/chatgpt_bootstrap.py -o chatgpt_bootstrap.py
+python3 v_ase/chatgpt_bootstrap.py --workspace "$HOME/vase-workspace"
 ```
 
-```bash
-curl -fL https://raw.githubusercontent.com/lgyEthan/v_ase/v0.3.7/v_ase/chatgpt.py -o chatgpt.py
-```
-
-Install v_ase and MCP into a dedicated environment:
-
-```bash
-python3 chatgpt_bootstrap.py --workspace "$HOME/vase-workspace"
-```
+If you have a matching wheel, add `--source /path/to/package.whl` to install
+that file into the dedicated environment.
 
 **Expected result:** an isolated runtime and launcher are created under
 `~/.local/share/v_ase/chatgpt/`. Your existing conda/DFT environment is unchanged.
@@ -263,7 +257,7 @@ The output under `~/plugins/` contains your registered app ID in `.app.json`.
 It excludes API keys and Python environments, but **is still personalized**.
 Follow the supported [plugin packaging/install flow](https://developers.openai.com/plugins/build/plugins)
 for the intended host. Do not publish that ZIP as a universal connection.
-The copied installer uses v_ase 0.3.4 or newer. Use `--source` only when you
+The copied installer requests the latest compatible v_ase package from PyPI. Use `--source` only when you
 intend to install a particular local checkout or wheel.
 
 ## Troubleshooting

@@ -58,14 +58,19 @@ frame. A duplication can be undone.
 Use **Delete current frame** from the same menu to remove a source image.
 Undo restores the image with its stored labels, properties, energy and forces.
 
-**Match** appears on the timeline in Edit structure when two or more frames
-have the same element counts. It assigns atoms separately by element using
+In **Edit structure**, use **Match atoms…** on the timeline or
+**Edit → Match trajectory atom indices…** in the document menu. Matching
+requires two or more source frames
+with the same element counts. It assigns atoms separately by element using
 frame 1 as the reference. **Minimum image** uses the reference cell and
 periodic directions. **Cartesian distance** uses the stored coordinates.
 **SOAP + translation** proposes translations from DScribe local environments
 and selects the assignment with the lowest species-balanced minimum-image RMS.
-It applies the resulting index order. Each frame keeps its coordinates, cell,
-constraints and stored results. One Undo restores the original ordering.
+The score selects among the translations and assignments tried. Symmetry or
+exchange of equivalent atoms can make particle identity ambiguous. Verify
+particle IDs or known correspondences before using the reordered frames for
+an energy path or displacement. Matching reorders atoms without unwrapping
+their stored coordinates. One Undo restores the original ordering.
 The desktop includes DScribe. In a Python installation, install
 `v_ase-gui[soap]` to enable SOAP matching.
 [DScribe SOAP reference](https://singroup.github.io/dscribe/latest/tutorials/descriptors/soap.html).
@@ -87,16 +92,19 @@ appearance independently.
 Open **NEB** in the Energy graph inspector to enable **Force-based fit**,
 **Force tangents**, or both. Supply **Last images** to select a recent band
 from a trajectory of successive NEB iterations. Leave the field blank when
-the loaded frames already form one band. The fit uses
-`ase.utils.forcecurve.fit_images` with saved energies and per-atom forces.
-It requires the same atom order across the band. With **Minimum image
-(PBC)** enabled by default, the fit uses the file's periodic axes and checks
-that the periodic cell vectors are consistent. Turn it off to fit the stored
-Cartesian displacements, for example after using minimum image to match atom
-indices. The setting changes the curve's path axis and the tangent positions
-and spans. ASE projects the forces using the stored Cartesian directions in
-both modes. The tangent length multiplier scales each segment about its
-image while keeping the force slope.
+the loaded frames already form one band. The fit uses ASE's `fit_raw` with
+saved energies and per-atom forces. It requires the same atom order across
+the band. **Minimum image (PBC)** checks the periodic axes and cell vectors
+and builds a continuous sequence of images. The path lengths and force
+tangents both use that sequence. Turn it off to use the stored Cartesian
+sequence. The path coordinate sums the Cartesian length of each 3N-component
+step (Å). The CSV identifies the convention.
+
+The graph and fit use the same stored energies and forces. The fit applies
+no additional restraint terms. Record the convention of the originating
+calculation, check particle order, and distinguish the highest sampled energy
+from the maximum of the fitted curve. The tangent length multiplier scales
+each drawn segment about its image.
 [ASE NEB reference](https://docs.ase-lib.org/ase/neb.html).
 
 Choose **Markers** for the raw images and adjust the fit line independently.
@@ -145,10 +153,13 @@ v_ase preserves this distinction with an internal per-atom label array:
 - repeated POSCAR/CONTCAR blocks become ordered labels such as `O_1`, `O_2`;
 - custom extxyz labels retain their text while mapping to a valid ASE TYPE;
 - LAMMPS integer types remain visible raw labels;
-- LAMMPS masses can infer a chemical TYPE when unambiguous.
+- a LAMMPS `element` column determines the chemical type when supplied.
 
 Appearance and pair tables key on LABEL. Element radii, ASE builders, and
-scientific calculations key on TYPE.
+scientific calculations key on TYPE. For extended XYZ, store display labels in
+`v_ase_atom_type` to make the distinction explicit. For LAMMPS, check the
+element source and declare the simulation unit style before analyzing forces
+or distances. [LAMMPS dump conventions](formats.md#lammps-dump-geometry).
 
 ## Large and remote trajectories
 

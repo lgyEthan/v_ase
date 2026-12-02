@@ -1,12 +1,15 @@
 # v_ase user guide
 
-Build, explore and present atomic structures, trajectories and volumetric data
-with **v_ase 0.5.1**. The desktop download table lists the installer version
-available for each platform.
+Use v_ase to inspect and edit structures, plot trajectory data and prepare
+figures in the desktop app or from Python and Jupyter. To try a measurement,
+download the ethane CIF from
+[Example inputs](example-inputs.md) and follow [First steps](quickstart.md).
+
+This manual describes **v_ase 0.5.2**.
 
 [Desktop downloads](desktop.md#choose-a-download) · [Install with Python](installation.md#python-installation) ·
 [First steps](quickstart.md) · [Worked examples](worked-examples.md) ·
-[Example files](example-inputs.md) · {ref}`What's new in 0.5.1 <release-0-5-1>`
+[Example files](example-inputs.md) · {ref}`What's new in 0.5.2 <release-0-5-2>`
 
 ```{vase-demo} logo
 :alt: Interactive v_ase atom logo
@@ -29,15 +32,14 @@ available for each platform.
 | Hold atoms fixed and relax a structure | [Constraints](constraints.md) · [Relaxation](relaxation.md) |
 | Work with periodic cells and interfaces | [Cell tools](cell-tools.md) · [Commensurate cells](commensurate.md) · [Registry maps](registry.md) |
 | Inspect simulation results | [Trajectories](trajectories.md) · [Energy and NEB](data-input.md#neb-fits-and-force-tangents) · [RDF](rdf.md) · [Force vectors](vectors.md) |
-| Explore volumetric data | [Isosurfaces](isosurfaces.md) · [Cross-sections](field-planes.md) |
-| Save a project or share a figure | [Projects and HTML](save-projects.md) · [Images](render-images.md) · [Movies and GIFs](export-video.md) |
+| Explore volumetric data | [Combine fields](field-processing.md) · [Isosurfaces](isosurfaces.md) · [Cross-sections](field-planes.md) |
+| Save a project or share a figure | [Projects and HTML](save-projects.md) · [Visual presets](appearance.md#reusing-a-style) · [Images](render-images.md) · [Movies and GIFs](export-video.md) |
 | Continue a scene in Blender | [3D export](export-structures.md#blender) |
 | Connect an AI agent | [Install the Skill](agent-setup.md) · [MCP setup](ai-tools.md) · [ChatGPT](chatgpt-local.md) |
 
-Each guide includes the controls and examples for that task. If something does
-not work, start with [Troubleshooting](troubleshooting.md).
-
-Find keyboard controls for any workflow in [Keyboard shortcuts](shortcuts.md).
+Before reporting results, check [Scientific methods and limits](scientific-validation.md)
+for limitations in the published release.
+[Keyboard shortcuts](shortcuts.md) · [Troubleshooting](troubleshooting.md).
 
 ```{toctree}
 :caption: Get started
@@ -142,7 +144,6 @@ shortcuts
 formats
 troubleshooting
 scientific-validation
-agent-material-evaluation
 api
 whats-new
 ```

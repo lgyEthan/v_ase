@@ -84,7 +84,7 @@ def test_oblique_mixed_boundary_plane_matches_separable_linear_interpolation():
 @pytest.mark.parametrize("translation", [0., 1e6, -1e6])
 def test_combination_rejects_shifted_origins_independent_of_translation(translation):
     datasets = [
-        VolumetricData(str(shift), np.ones((2, 2, 2)), np.eye(3), origin=[translation + shift, 0, 0])
+        VolumetricData(str(shift), np.ones((2, 2, 2)), np.eye(3), origin=[translation + shift, 0, 0], units="dimensionless")
         for shift in (0., .1)
     ]
     with pytest.raises(ValueError, match="same origin"):
@@ -93,7 +93,7 @@ def test_combination_rejects_shifted_origins_independent_of_translation(translat
 
 def test_combination_keeps_absolute_origin_serialization_tolerance():
     datasets = [
-        VolumetricData(str(shift), np.ones((2, 2, 2)), np.eye(3), origin=[shift, 0, 0])
+        VolumetricData(str(shift), np.ones((2, 2, 2)), np.eye(3), origin=[shift, 0, 0], units="dimensionless")
         for shift in (0., 5e-7)
     ]
     result = combine_volumetric_datasets(datasets, [1, -1])
@@ -163,6 +163,7 @@ def test_known_global_calculator_results_are_never_presented_as_per_atom(name, s
     atoms = Atoms("H" * natoms)
     atoms.new_array(name, np.arange(natoms, dtype=float))
     atoms.calc = StoredOnlyCalculator()
+    atoms.calc.atoms = atoms.copy()
     atoms.calc.results = {
         name: np.arange(np.prod(shape), dtype=float).reshape(shape),
         "charges": np.arange(natoms, dtype=float),

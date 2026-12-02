@@ -67,7 +67,13 @@ Each dataset has a stable ID and reports scientific metadata including:
 
 Histogram counts sum to the source voxel count and remain unchanged when
 isosurface, plane, camera, color, or opacity settings change. Select datasets
-by ID rather than list position when automating a multi-grid document.
+by ID rather than list position when automating a multi-grid document. A
+multi-configuration VASP CHG opens as a trajectory with its fields associated
+with their source frames. To attach it to a trajectory already open, use
+**Analyze → Fields → Add Grid Data**. Its first configuration attaches to the
+current frame, and later configurations attach to successive frames. Each
+field must match its target frame's cell and PBC. The import stops if there
+are too few frames or any target is incompatible.
 
 ### Interpret the integral
 
@@ -75,7 +81,21 @@ VASP charge grids are divided by cell volume on import; their integral equals
 the average raw grid value (the electron count for an ordinary total-charge
 grid). LOCPOT values retain eV and are not divided by volume. Cube and XSF
 retain their reported/native scalar units; do not infer an electron count from
-an unlabeled field.
+an unlabeled field. For a density in electrons/bohr³, convert the samples to
+electrons/Å³ before multiplying by the Å³ volume. Check VASP total charge
+against the calculation's `NELECT`. [VASP CHGCAR definition](https://vasp.at/wiki/CHGCAR).
+
+For noncollinear VASP calculations, the three magnetization grids follow the
+spinor basis set by `SAXIS`. v_ase labels them in file order. Convert them
+before reporting Cartesian components if a rotated spin axis was used.
+[VASP spin-coordinate convention](https://vasp.at/wiki/SAXIS).
+
+Ordinary standalone Cube files default to finite axes and record that
+assumption. CASTEP Cube exports retain their recognized periodic convention.
+Choose a **Cube scalar grid** reader with known axes in **File → Open**, or
+pass `pbc=[...]` to `read_volumetric_file` in Python. XSF retains each named
+`DATAGRID_3D` in file order and uses structural PBC when available. An
+unmarked grid attached to a compatible structure inherits its PBC.
 
 Endpoint-exclusive grids use equal voxel weights. For endpoint-inclusive grids,
 periodic closing planes are excluded once, while finite axes use trapezoidal
@@ -96,7 +116,9 @@ combination.
 Download {download}`graphene-pi.cube <assets/examples/graphene-pi.cube>`. Open the same file as two datasets,
 A and B, so their cell, origin and grid match exactly.
 
-1. In field arithmetic, choose A as the base and subtract B.
+1. Open **Analyze → Fields → Combine**. Set A to **+ Add** and B to
+   **− Subtract**, both with **Scale** 1. Since these are copies of one
+   file, confirm their matching native scalar units.
 2. Create a new derived dataset; preserve both sources.
 3. Check that the resulting range and integral are zero within roundoff.
 4. A zero field has no nonzero signed isosurface. This is a useful consistency
@@ -117,24 +139,44 @@ output precision. FP32 remains the memory-saving default when all inputs are
 FP32; import FP64 before subtraction when small differences matter. Converting
 an already rounded FP32 source later cannot recover lost input digits.
 
-Open **Analyze → Fields → Combine** and enter finite coefficients.
-A common charge-density-difference form is:
+Open **Analyze → Fields → Combine**, or **Objects → Fields → Combine fields…**.
+Choose **+ Add**, **− Subtract**, or **Exclude** for each dataset. **Scale**
+multiplies the selected term, with 1 as the default. For A + B − C, add A and B,
+subtract C, and verify the displayed expression before choosing **Combine Fields**.
+For A + B − 0.5 × C, enter 0.5 in C's Scale field.
+
+A common charge-density difference uses one positive and two negative terms:
 
 ```text
 Δρ = ρ_combined - ρ_fragment_A - ρ_fragment_B
 ```
 
-The source datasets must match exactly in:
+Grid dimensions, PBC flags, endpoint convention and unit strings must match.
+For cell components the comparison allows an absolute tolerance of 10⁻⁶ Å and
+a relative tolerance of 10⁻⁶. Origins have an absolute tolerance of 10⁻⁶ Å.
+The values at matching indices are combined directly without resampling.
+Frame-bound inputs must belong to one trajectory frame. A combination may
+also use a field with no frame binding. The result retains the common frame
+binding. Its surface and planes hide when another frame is displayed.
 
-- grid dimensions;
-- cell and origin;
-- PBC and endpoint convention; and
-- physical units.
+To compare fields computed at different configurations, open a separate
+single-frame reference document. Import each co-registered field separately
+from a single-configuration file into that document. Those imports stay
+frame-independent, so you can combine the fields on the common grid. Check
+origin, cell, PBC, units and physical alignment before comparing.
 
-v_ase refuses mismatched grids instead of silently interpolating or
-resampling. When output precision is omitted, a combination promotes to FP64
+Cube and XSF use `file_native` for unspecified units. Combining such fields
+requires explicit confirmation that their physical quantities and units
+match. Use the matching-units checkbox in the inspector,
+`assume_compatible=True` in Python, or `assume_compatible: true` in REST.
+The quantity is reported as a charge-density difference only for a
+verified charge-density subtraction.
+With no requested precision, a combination promotes to FP64
 if any input is FP64; otherwise it remains FP32. The new dataset receives its
-own stable ID, descriptor, and histogram.
+own stable ID, descriptor, and histogram. The inspector selects the result.
+If the result crosses zero, its initial surface uses both signs, and the
+**Positive (+) color** and **Negative (−) color** controls style the lobes
+independently. Source datasets remain available.
 
 ## Cell, replication, and reset behavior
 
@@ -162,9 +204,10 @@ save contains the complete validated `.vase` plus a browser-ready view.
 Lightweight HTML contains the rendered/view-only scene but is not a lossless
 editable scalar-grid interchange.
 
-Images and HTML use the persistent Render Area. Before export, verify surface
-or plane visibility, opacity, crop, camera, axes, cell, background, and exact
-render dimensions. Use `.vase` as the editable source of truth.
+For a figure with isosurfaces or sampled planes, export a PNG or lossless
+WebP from the Render Area. A project HTML poster can show the field, and its
+embedded project restores it in v_ase. The standalone interactive HTML scene
+does not reconstruct field meshes or plane rasters after the poster disappears.
 
 ## Limits and failure behavior
 

@@ -52,10 +52,12 @@ Do not load every reference into context when only one is relevant.
 
 ## Native Skill Loaders
 
-The optional installer accepts the canonical directory directly from GitHub:
+The installed Python package includes a copy of its matching Skill. Locate it
+with the Python interpreter used for v_ase:
 
 ```bash
-npx skills@latest add lgyEthan/v_ase@v0.5.1 \
+VASE_SKILLS=$(python -c "from importlib.resources import files; print(files('v_ase') / 'skills')")
+npx skills@latest add "$VASE_SKILLS" \
   --skill visualizing-atomic-structures-with-v-ase \
   -a claude-code codex cursor -g -y
 ```
@@ -65,8 +67,9 @@ Use `--list` to inspect without installing. This installs the complete Skill
 and references; registering an MCP server is a separate step. Node.js 22.20+
 is needed only for this optional installer, not for running v_ase.
 
-Match the source channel: the released 0.5.1 runtime uses
-`lgyEthan/v_ase@v0.5.1`; a development checkout uses its matching source ref.
+Match the source channel. Published runtimes use their matching tag. For a
+local build, use the complete bundled Skill or install from its source
+checkout with `npx skills@latest add ./v_ase/skills`.
 See [installation](cli-and-environments.md#installation) for matching runtime
 commands, and [the user setup guide](https://v-ase.readthedocs.io/en/latest/agent-setup.html)
 for desktop-only MCP executable paths.
@@ -183,7 +186,9 @@ v_ase api "$COMMAND_URL" apply --params '{
 ```
 
 `COMMAND_URL` is the literal `command_url` value from the handshake. Quote it.
-The command returns one JSON object. Its semantic value is under `result`.
+On success the command writes one JSON object to stdout, with the semantic
+value under `result`. On failure it exits with a nonzero status and writes the
+reason to stderr.
 Bare `schema` returns a compact index before a document command is sent to the
 browser. Use `--operation-schema NAME`, `--export-schema FORMAT`, or
 `--schema-method apply|describe|render` for one exact contract. Reserve

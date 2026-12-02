@@ -14,12 +14,13 @@ interface. v_ase does not run a model or require a model API key.
 
 ## Install and connect an MCP client
 
-Choose a matching [runtime and Skill channel](agent-setup.md). For this GitHub
-source guide, install the official MCP SDK adapter in a fresh Python environment:
+Install v_ase and its MCP adapter in a Python environment:
 
 ```bash
-python -m pip install "v_ase-gui[mcp] @ git+https://github.com/lgyEthan/v_ase.git@main"
+python -m pip install "v_ase-gui[mcp]"
 ```
+
+If you already use the desktop app, connect through its bundled Python. [Matching runtime and Skill instructions](agent-setup.md).
 
 Add this stdio server to your MCP host's configuration. Use the absolute path
 to `v_ase` if the host does not inherit your terminal's environment:
@@ -125,10 +126,18 @@ after an uncertain reply; a receipt may refer to an earlier human-edited revisio
 ## Reuse files and visual settings
 
 `vase_files` lists paths relative to the GUI launch directory.
-`vase_load_structure` replaces a tab from a structure or project;
-`vase_append_structure` adds frames or scalar grids.
+`vase_load_structure` replaces a tab from a structure or project. Pass its
+`path` exactly as returned by `vase_files`, relative to the GUI launch
+directory. Use the same path convention with `vase_append_structure` to add
+frames or scalar grids.
 `vase_load_settings` restores a saved visual-settings JSON file (up to 64 MiB)
 without replacing atomic coordinates. Absolute and escaping paths are rejected.
+`vase_export_settings` records the source document and scientific identity.
+Loading that snapshot into the same unchanged document restores its full visual
+state. Another document applies the portable preset and keeps its own indexed
+styles, manual bonds and field layers. For an older snapshot without origin
+metadata, set `same_document=true` only after checking the original structure
+and atom order.
 
 ## Render and export resources
 

@@ -106,7 +106,8 @@ display repetition; use **Build → Cell matrix** for physical cell operations.
 
 Choose the pivot under **Build > Transform & cell match**:
 
-- **Selection COM** uses the arithmetic mean of selected editable coordinates (not a mass-weighted center of mass);
+- **Selection centroid** uses the arithmetic mean of selected editable coordinates;
+- **Center of mass** weights the selected coordinates by their ASE masses;
 - **Active atom (last selected)** keeps the last-selected atom fixed;
 - **Global origin** uses `[0, 0, 0]`;
 - **Unit-cell center** uses the current cell center.
@@ -136,12 +137,11 @@ duplicate near the selected center. A duplicate preserves:
 - ASE element and complete visual label;
 - position, tag, charge, magnetic moment, and portable per-atom arrays;
 - compatible per-atom constraints;
-- valid per-atom single-point results; and
 - applicable atom-index appearance.
 
-Whole-structure energy is not copied because it is invalid after the atom
-count changes. After duplicating or deleting atoms, re-read indices before
-performing another index-based operation.
+Duplication changes the atomic environment and clears the source calculator
+results. Recalculate energy, forces and stress before using the new structure
+in an analysis. Re-read atom indices after duplicating or deleting atoms.
 
 ## Labels, chemical types, and identity
 

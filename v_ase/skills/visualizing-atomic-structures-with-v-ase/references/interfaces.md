@@ -37,6 +37,9 @@ Atom indices and grid dimensions must be finite integers; fractional or Boolean
 indices are errors, never requests to round to another atom. Use integer hkl.
 
 Start/stop/finish/cancel registry relaxation are explicit lifecycle actions.
+Choose a translation space compatible with the moving atoms' positional
+constraints. The optimizer includes Hookean forces with their energy and rejects
+repulsion settings that limit or mask the selected atoms' forces.
 Running a mode starts asynchronous optimization. Inspect `registryRelaxation`
 in the analysis state until `is_relaxing` is false; completion does not Finish
 the mode. A delayed structure read or start response cannot revive an older

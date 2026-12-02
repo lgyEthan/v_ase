@@ -6,6 +6,7 @@ import hashlib
 import re
 import tomllib
 from pathlib import Path
+from runpy import run_path
 
 from v_ase._version import __version__
 from v_ase.io import ATOM_LABEL_ARRAY, atom_labels, set_atom_labels
@@ -80,6 +81,10 @@ def test_release_version_is_synchronized():
     ]
     for asset in versioned_assets:
         assert __version__ in asset.read_text(encoding="utf-8"), asset
+    asset_dir = ROOT / "v_ase/static"
+    for asset in (*asset_dir.glob("*.js"), *asset_dir.glob("*.html")):
+        versions = re.findall(r"\?v=(\d+\.\d+\.\d+)", asset.read_text(encoding="utf-8"))
+        assert set(versions) <= {__version__}, asset
 
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert f"## {__version__}" in changelog
@@ -87,28 +92,13 @@ def test_release_version_is_synchronized():
 
 def test_documentation_release_metadata_is_synchronized():
     index = (ROOT / "docs/index.md").read_text(encoding="utf-8")
-    released = re.search(
-        r"This manual describes \*\*v_ase ([^*]+)\*\*\.",
-        index,
-    )
-    source = re.search(
-        r"This `main` manual includes \*\*unreleased changes after v_ase ([^*]+)\*\*\.",
-        index,
-    )
-    assert bool(released) != bool(source), (
-        "docs/index.md must declare exactly one released or unreleased source channel"
-    )
-    documented = released or source
-    assert documented.group(1) == __version__
-    if source:
-        assert f"Published desktop installers and PyPI remain {__version__}." in index
-        assert "## Unreleased" in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-
+    assert f"This manual describes **v_ase {__version__}**." in index
     citation = ROOT / "CITATION.cff"
     assert _yaml_scalar(citation, "version") == __version__
-    assert _yaml_scalar(citation, "repository-artifact") == (
-        f"https://pypi.org/project/v-ase-gui/{__version__}/"
-    )
+    if re.search(r"^repository-artifact:", citation.read_text(), re.MULTILINE):
+        assert _yaml_scalar(citation, "repository-artifact") == (
+            f"https://pypi.org/project/v-ase-gui/{__version__}/"
+        )
 
 
 def test_readthedocs_configuration_and_toctree_targets_exist():
@@ -251,6 +241,25 @@ def test_readme_render_assets_are_synchronized_for_github():
         assert hashlib.sha256(source.read_bytes()).digest() == hashlib.sha256(
             github.read_bytes()
         ).digest(), name
+
+
+def test_readme_uses_checkout_media_and_index_metadata_uses_public_links():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "raw.githubusercontent.com/lgyEthan/v_ase" not in readme
+    media = re.findall(r'(?:\]\(|src=")(docs/assets/[^)"\s]+)', readme)
+    assert "docs/assets/v_ase-logo.png" in media
+    assert "docs/assets/github/readme_phosphorene_twist.gif" in media
+    assert all((ROOT / path).is_file() for path in media)
+
+    index_readme = run_path(str(ROOT / "setup.py"))["index_readme"]
+    artifact = f"repository-artifact: https://pypi.org/project/v-ase-gui/{__version__}/"
+    for ref, citation in (("main", "version: local"), (f"v{__version__}", artifact)):
+        description = index_readme(readme, __version__, citation)
+        assert all(f"https://raw.githubusercontent.com/lgyEthan/v_ase/{ref}/{path}" in description
+                   for path in media)
+        assert f"(https://github.com/lgyEthan/v_ase/blob/{ref}/LICENSE)" in description
+        assert "https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download" in description
+        assert "releases/download/" not in description
 
 
 def test_requirements_include_every_runtime_dependency():

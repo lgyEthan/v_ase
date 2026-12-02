@@ -157,9 +157,95 @@ def test_export_capture_defers_resize_until_exact_frame_is_finished():
         editor.close()
 
 
+def test_supported_rotation_pivots_select_the_explicit_geometric_or_mass_weighted_center():
+    atoms = Atoms("HHe", positions=[[0, 0, 0], [2, 0, 0]], masses=[1, 3])
+    editor = view(atoms, notebook=True, block=False, port=find_free_port(), viz_only=False,
+                  close_on_disconnect=False)
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.goto(editor.url)
+            page.wait_for_function("window.__ASE_APP__?.renderer?.atomMeshByIndex?.size === 2")
+            options = page.locator("#rotate-pivot option").all_text_contents()
+            assert options[:2] == ["Selection centroid", "Center of mass"]
+            result = page.evaluate("""() => {
+                const app = window.__ASE_APP__;
+                const indices = [0, 1];
+                const gui = ['selection', 'com'].map(mode => {
+                    app.state.display.rotatePivot = mode;
+                    return app.rotationPivotPosition(indices).x;
+                });
+                const semantic = ['centroid', 'com'].map(pivot =>
+                    app.aiRotationPivot({pivot}, indices, app.state.atoms.positions).x);
+                return {gui, semantic};
+            }""")
+            assert result == {"gui": [1.0, 1.5], "semantic": [1.0, 1.5]}
+            browser.close()
+    finally:
+        editor.close()
+
+
+def test_camera_fit_and_box_selection_follow_optical_zoom_and_visual_translation():
+    positions = [[-6, -2, 0], [6, 2, 0], [0, -3, 1], [0, 3, -1]]
+    atoms = Atoms("C4", positions=positions)
+    editor = view(atoms, notebook=True, block=False, port=find_free_port(), viz_only=False,
+                  close_on_disconnect=False)
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1280, "height": 800})
+            page.goto(editor.url)
+            page.wait_for_function(
+                "window.__ASE_APP__?.renderer?.atomMeshByIndex?.size === 4"
+                " && window.__ASE_APP__?.collaborationReady"
+            )
+            result = page.evaluate("""() => {
+                const {renderer: r, selection, state} = window.__ASE_APP__;
+                r.setProjectionMode('perspective');
+                r.controls.target.set(0, 0, 0);
+                r.camera.position.set(9, 12, 20);
+                r.camera.lookAt(r.controls.target);
+                r.setPixelsPerAngstrom(r.currentPixelsPerAngstrom() * 3,
+                    {optical:true, notify:false});
+                document.getElementById('btn-fit-view').click();
+                r.camera.updateMatrixWorld(true);
+                const zoom = r.camera.zoom;
+                const extent = Math.max(...r.boxCorners(r.structureBounds()).map(corner => {
+                    const p = corner.project(r.camera);
+                    return Math.max(Math.abs(p.x), Math.abs(p.y));
+                }));
+                r.setProjectionMode('orthographic');
+                r.camera.position.set(30, 10, 0);
+                document.getElementById('btn-fit-view').click();
+                r.camera.updateMatrixWorld(true);
+                const old = r.projectWorldToClient(r.getAtomPosition(0));
+                r.setDisplayOptions({translationMode:'cartesian', translation:[0,0,2]});
+                r.scene.updateMatrixWorld(true);
+                const shifted = r.projectWorldToClient(r.toVisualAtomPosition(r.getAtomPosition(1)));
+                const box = p => [...selection.boxSelect(
+                    {left:p.x-2, right:p.x+2, top:p.y-2, bottom:p.y+2}, r.atomMeshes, r.camera
+                )].sort();
+                const event = {clientX:shifted.x, clientY:shifted.y};
+                return {zoom, extent, old:box(old), shifted:box(shifted),
+                    ray:selection.pick(event, r.atomMeshes),
+                    fallback:selection.nearestProjectedAtom(event, r.atomMeshes),
+                    positions:state.atoms.positions};
+            }""")
+            assert result["zoom"] == pytest.approx(3.0)
+            assert result["extent"] < 1
+            assert result["old"] == []
+            assert result["shifted"] == [0, 1]
+            assert result["ray"] == 1
+            assert result["fallback"] in (0, 1)
+            assert result["positions"] == positions
+            browser.close()
+    finally:
+        editor.close()
+
+
 def test_exact_selection_rotation_panel_commits_and_undoes_backend_coordinates():
-    # Unlike the legacy UI label "Selection COM", the selection pivot is an
-    # unweighted centroid. Unequal masses distinguish that from physical COM.
+    # Unequal masses distinguish the geometric centroid from physical COM.
     atoms = Atoms(
         "HHeLi",
         positions=[
@@ -3388,7 +3474,8 @@ def test_alt_arrow_keys_step_only_the_selected_loaded_or_relaxation_timeline():
         editor.close()
 
 
-def test_trajectory_selection_persists_and_displacement_vectors_render():
+@pytest.mark.parametrize("unit", ["A", "file-native", "dimensionless (lj)"])
+def test_trajectory_selection_persists_and_displacement_vectors_render(unit):
     first = Atoms(
         "H3",
         positions=[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0]],
@@ -3401,6 +3488,8 @@ def test_trajectory_selection_persists_and_displacement_vectors_render():
         cell=[10.0, 10.0, 10.0],
         pbc=True,
     )
+    for atoms in (first, second):
+        atoms.info["v_ase_position_unit"] = unit
     port = find_free_port()
     editor = view(
         [first, second],
@@ -3434,7 +3523,7 @@ def test_trajectory_selection_persists_and_displacement_vectors_render():
                 app.applySelectionAction({references: [0, 1], origin: 'semantic', measurement: 'ordered'});
             }""")
             page.wait_for_function("window.__ASE_APP__.selectionCount() === 2")
-            assert "1.0000 A" in page.locator("#selected-measure").inner_text()
+            assert f"1.0000 {unit}" in page.locator("#selected-measure").inner_text()
 
             page.locator("#app-viewport canvas").focus()
             page.keyboard.press("Alt+ArrowRight")
@@ -3445,7 +3534,7 @@ def test_trajectory_selection_persists_and_displacement_vectors_render():
                     && app.state.selected.has(0)
                     && app.state.selected.has(1);
             }""")
-            assert "1.2000 A" in page.locator("#selected-measure").inner_text()
+            assert f"1.2000 {unit}" in page.locator("#selected-measure").inner_text()
 
             _expand_inspector(page)
             open_editor_route(page, 'displacement')
@@ -3479,6 +3568,17 @@ def test_trajectory_selection_persists_and_displacement_vectors_render():
                 "selected": [0, 1],
                 "selectionOrder": ["atom:0", "atom:1"],
             }
+
+            assert page.locator("#displacement-max").inner_text() == f"0.8000 {unit}"
+            assert page.locator("#displacement-mean-rms").inner_text().endswith(f" {unit}")
+            assert page.locator("#displacement-thickness-value").inner_text() == f"0.08 {unit}"
+            units = page.evaluate("""async () => {
+                const describe = profile => window.v_aseAI.describe({profile});
+                const structure = await describe('structure');
+                const analysis = await describe('analysis');
+                return [structure.units.length, analysis.units.length, analysis.analysis.displacement.units];
+            }""")
+            assert units == (["angstrom", "angstrom", "A"] if unit == "A" else [unit] * 3)
 
             open_editor_route(page, 'appearance')
             _open_panel(page, "cell-replication")

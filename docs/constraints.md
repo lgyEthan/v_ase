@@ -178,8 +178,9 @@ restoring-force magnitude after activation is:
 
 v_ase reads `rt` and `k` from the live constraint. The 3D helix appears only
 when the displayed distance is beyond the threshold and follows every
-trajectory frame. It adds no numerical annotation that could obscure a dense
-structure and does not modify ASE's force calculation.
+trajectory frame. The viewport uses the nearest image for pairs and fixed
+points, including in skewed cells. When you report restraint forces, verify
+the restraint and its effective separation in ASE.
 
 ![Hookean threshold and active spring](assets/readme_hookean.png)
 
@@ -199,6 +200,13 @@ the backend and records them in history. After any atom-count change:
 - do not reuse old atom indices blindly;
 - confirm that a supercell repeated each intended constraint; and
 - verify that an Undo restores both topology and constraints.
+
+Physical repeats and integer cell transforms map Hookean pairs across the
+original minimum image. A general transform remaps a `FixScaled` mask when
+the fixed and free directions can be preserved in the new basis. If a new
+axis mixes those directions, choose a compatible transform or replace the
+constraint before proceeding. Unsupported constraints such as
+`FixBondLengths` cause the transform to stop with an error.
 
 Temporary fixed-host markers during Batch Add Atoms are not committed ASE
 constraints. They exist only in the staging optimizer and disappear after

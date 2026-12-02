@@ -105,6 +105,11 @@ is `0.05`–`1`. These are presentation settings and do not affect scalar
 values. Isosurfaces follow display replication and visual translation with the
 atoms.
 
+Select a dataset, including a combined result, and use **Positive (+) color**
+and **Negative (−) color** in the surface properties. **Objects → Fields**
+opens the same controls. A one-sided field exposes the color for its sign.
+Each dataset retains its color pair when you switch fields or save a project.
+
 ## Inspect the result scientifically
 
 The active surface summary reports:

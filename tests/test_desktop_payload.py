@@ -17,7 +17,11 @@ def payload_fixture(tmp_path, monkeypatch):
     app = tmp_path / "v_ase.app"
     package = app / "Contents/Resources/python/lib/python3.11/site-packages/v_ase"
     package.mkdir(parents=True)
-    files = {"_version.py": b'__version__ = "0.4.14"\n', "static/main.js": b"current scientific UI"}
+    files = {
+        "_version.py": b'__version__ = "0.4.14"\n',
+        "static/index.html": b"<!doctype html><title>v_ase</title>",
+        "static/main.js": b"current scientific UI",
+    }
     buffer = BytesIO()
     with ZipFile(buffer, "w") as wheel:
         for name, data in files.items():
@@ -36,7 +40,7 @@ def payload_fixture(tmp_path, monkeypatch):
 
 def test_desktop_payload_accepts_the_complete_matching_wheel(tmp_path, monkeypatch):
     module, app, _ = payload_fixture(tmp_path, monkeypatch)
-    assert module.verify(app, "0.4.14")["scientificFilesMatched"] == 2
+    assert module.verify(app, "0.4.14")["scientificFilesMatched"] == 3
 
 
 @pytest.mark.parametrize("change", ["modified", "extra", "missing"])

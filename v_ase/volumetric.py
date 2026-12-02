@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections import OrderedDict
 from dataclasses import dataclass, field
 import json
+import math
 import os
 from pathlib import Path
 import struct
@@ -98,6 +99,14 @@ def _max_grid_points() -> int:
         return DEFAULT_MAX_GRID_POINTS
 
 
+def _volumetric_pbc_from_format(fmt: str | None) -> tuple[bool, bool, bool] | None:
+    reader, separator, axes = str(fmt or "").strip().lower().partition(":")
+    if (separator and VOLUMETRIC_FORMAT_ALIASES.get(reader) in {"cube", "xsf"}
+            and len(axes) == 3 and set(axes) <= {"p", "f"}):
+        return (axes[0] == "p", axes[1] == "p", axes[2] == "p")
+    return None
+
+
 def resolve_volumetric_format(
     path: str | Path,
     fmt: str | None = None,
@@ -105,7 +114,10 @@ def resolve_volumetric_format(
     """Return a canonical volumetric format or ``None`` for structure files."""
 
     if fmt:
-        canonical = VOLUMETRIC_FORMAT_ALIASES.get(fmt.strip().lower())
+        key = fmt.strip().lower()
+        if _volumetric_pbc_from_format(key) is not None:
+            key = key.partition(":")[0]
+        canonical = VOLUMETRIC_FORMAT_ALIASES.get(key)
         if canonical:
             return canonical
 
@@ -576,7 +588,8 @@ class VolumetricPlaneSlice:
     metadata: dict[str, Any]
 
     def binary(self) -> bytes:
-        values = np.ascontiguousarray(self.values, dtype="<f4")
+        value_dtype = np.dtype("<f8" if self.values.dtype.itemsize == 8 else "<f4")
+        values = np.ascontiguousarray(self.values, dtype=value_dtype)
         header = json.dumps(
             {
                 "schema": "v_ase.volumetric_plane.v1",
@@ -593,6 +606,7 @@ class VolumetricPlaneSlice:
                 "polygon_uv": np.asarray(self.polygon_uv, dtype=float).tolist(),
                 "normal": np.asarray(self.normal, dtype=float).tolist(),
                 "centroid": np.asarray(self.centroid, dtype=float).tolist(),
+                "value_dtype": value_dtype.name,
                 "width": int(self.width),
                 "height": int(self.height),
                 "minimum": float(self.minimum),
@@ -602,7 +616,7 @@ class VolumetricPlaneSlice:
             separators=(",", ":"),
             allow_nan=False,
         ).encode("utf-8")
-        header += b" " * ((-len(header)) % 4)
+        header += b" " * ((-12 - len(header)) % value_dtype.itemsize)
         return b"".join(
             (
                 VOLUMETRIC_PLANE_BINARY_MAGIC,
@@ -861,7 +875,7 @@ def generate_volumetric_plane(
         mode="grid-wrap",
         prefilter=False,
     ).reshape(height, width)
-    sampled = np.ascontiguousarray(sampled, dtype=np.float32)
+    sampled = np.ascontiguousarray(sampled, dtype=dataset.values.dtype)
     polygon_uv = np.asarray(geometry["polygon_uv"], dtype=np.float64)
     normalized_u = np.linspace(0.0, 1.0, width, dtype=np.float64)[None, :]
     normalized_v = np.linspace(0.0, 1.0, height, dtype=np.float64)[:, None]
@@ -928,6 +942,7 @@ def generate_volumetric_plane(
         offset_maximum=float(geometry["offset_maximum"]),
         metadata={
             "interpolation": "trilinear",
+            "value_precision": dataset.precision,
             "requested_resolution": numeric_resolution,
             "source_shape": [int(value) for value in dataset.values.shape],
             "endpoint_inclusive": bool(dataset.endpoint_inclusive),
@@ -1051,10 +1066,19 @@ def _read_vasp_structure_configuration(handle) -> Atoms:
     return ase_vasp.read_vasp(handle)
 
 
+def _next_vasp_content_line(handle):
+    while True:
+        position = handle.tell()
+        line = handle.readline()
+        if not line or line.strip():
+            return position, line
+
+
 def _read_vasp_grids(
     path: Path,
     canonical_format: str,
     precision: str,
+    source_name: str,
 ) -> list[VolumetricData]:
     """Read VASP grids with ASE structure parsing and bounded scalar blocks.
 
@@ -1068,27 +1092,35 @@ def _read_vasp_grids(
     quantity, units, intensive_values = _vasp_quantity(canonical_format)
     datasets: list[VolumetricData] = []
     frames: list[tuple[Atoms, list[np.ndarray]]] = []
-    basename = path.name.lower()
+    basename = source_name.lower()
     single_configuration = not (
-        basename == "chg" or basename.startswith("chg.")
+        basename == "chg" or basename.startswith(("chg.", "chg_", "chg-"))
     )
     with path.open("r", encoding="utf-8", errors="strict") as handle:
         while True:
+            if frames:
+                # CHG separates consecutive configurations with blank lines.
+                # Rewind to the next nonblank header after checking for EOF.
+                next_position, next_line = _next_vasp_content_line(handle)
+                if not next_line:
+                    break
+                handle.seek(next_position)
             try:
                 atoms = _read_vasp_structure_configuration(handle)
-            except (AssertionError, KeyError, RuntimeError, TypeError, ValueError):
-                break
+            except (AssertionError, KeyError, RuntimeError, TypeError, ValueError) as exc:
+                raise ValueError(
+                    f"{source_name} has an unreadable VASP structure at frame {len(frames) + 1}."
+                ) from exc
 
             dimensions_line = handle.readline()
             while dimensions_line and not dimensions_line.split():
                 dimensions_line = handle.readline()
             dimensions = _vasp_grid_dimensions(dimensions_line.split())
             if dimensions is None:
-                if not frames:
-                    raise ValueError(
-                        f"{path.name} does not contain valid VASP grid dimensions."
-                    )
-                break
+                raise ValueError(
+                    f"{source_name} does not contain valid VASP grid dimensions "
+                    f"at frame {len(frames) + 1}."
+                )
             divisor = 1.0 if intensive_values else float(atoms.get_volume())
             blocks = [
                 _read_vasp_scalar_block(
@@ -1113,8 +1145,7 @@ def _read_vasp_grids(
                 frames.append((atoms, blocks))
                 break
 
-            next_position = handle.tell()
-            next_line = handle.readline()
+            next_position, next_line = _next_vasp_content_line(handle)
             if _vasp_grid_dimensions(next_line.split()) == dimensions:
                 blocks.append(
                     _read_vasp_scalar_block(
@@ -1146,7 +1177,7 @@ def _read_vasp_grids(
             )
             datasets.append(
                 VolumetricData(
-                    name=f"{path.name}{frame_suffix}{component_suffix}",
+                    name=f"{source_name}{frame_suffix}{component_suffix}",
                     values=values,
                     cell=atoms.cell.array,
                     origin=np.zeros(3),
@@ -1159,8 +1190,9 @@ def _read_vasp_grids(
                     precision=precision,
                     atoms=atoms.copy(),
                     metadata={
-                        "source_file": path.name,
+                        "source_file": source_name,
                         "source_frame": frame_index,
+                        "trajectory_frame": frame_index if len(frames) > 1 else None,
                         "grid_order": "x-fastest",
                         "scalar_values": (
                             f"bounded {normalize_volumetric_precision(precision)} "
@@ -1173,10 +1205,17 @@ def _read_vasp_grids(
     return datasets
 
 
-def _read_cube_grids(path: Path, precision: str) -> list[VolumetricData]:
+def _read_cube_grids(
+    path: Path, precision: str, pbc: Sequence[bool] | None,
+) -> list[VolumetricData]:
     with path.open("r", encoding="utf-8", errors="strict") as handle:
+        handle.readline()
+        castep = "castep2cube" in handle.readline()
+        handle.seek(0)
         payload = read_cube(handle, read_data=True)
     atoms = payload["atoms"]
+    pbc_source = "declared" if pbc is not None else "castep2cube" if castep else "assumed_nonperiodic"
+    atoms.set_pbc(pbc if pbc is not None else castep)
     grids = np.asarray(payload.get("datas", [payload["data"]]))
     datasets = []
     for component_index, values in enumerate(grids):
@@ -1198,7 +1237,8 @@ def _read_cube_grids(path: Path, precision: str) -> list[VolumetricData]:
                 metadata={
                     "source_file": path.name,
                     "coordinate_units": "angstrom",
-                    "scalar_units": "unchanged from Cube file",
+                    "scalar_units": "unspecified by Cube format",
+                    "pbc_source": pbc_source,
                     "orbital_labels": list(payload.get("labels") or []),
                 },
             )
@@ -1206,41 +1246,92 @@ def _read_cube_grids(path: Path, precision: str) -> list[VolumetricData]:
     return datasets
 
 
-def _read_xsf_grids(path: Path, precision: str) -> list[VolumetricData]:
+def _read_xsf_grids(path: Path, precision: str, pbc: Sequence[bool] | None) -> list[VolumetricData]:
     with path.open("r", encoding="utf-8", errors="strict") as handle:
-        items = list(iread_xsf(handle, read_data=True))
-    if not items or not isinstance(items[-1], tuple):
+        lines = (line.strip() for line in handle)
+        records = (line.split("#", 1)[0].strip() for line in lines if line and not line.startswith("#"))
+        datasets = []
+        for header in records:
+            if not header.startswith("BEGIN_DATAGRID_3D"):
+                continue
+            try:
+                shape = tuple(map(int, next(records).split()))
+                origin = [float(value) for value in next(records).split()]
+                cell = [[float(value) for value in next(records).split()] for _ in range(3)]
+            except StopIteration as exc:
+                raise ValueError(f"{path.name} has an incomplete XSF DATAGRID_3D header.") from exc
+            if len(shape) != 3 or min(shape) < 2:
+                raise ValueError("An XSF DATAGRID_3D block requires three dimensions of at least two.")
+            size = math.prod(shape)
+            if size > _max_grid_points():
+                raise ValueError(f"XSF data grid exceeds the {_max_grid_points():,}-point limit.")
+            values = np.empty(size, dtype=VOLUMETRIC_PRECISION_DTYPES[precision])
+            offset = 0
+            complete = False
+            for record in records:
+                if record.startswith("END_DATAGRID_3D"):
+                    complete = True
+                    break
+                # Parse all tokens, including at row wraps or plane boundaries.
+                row = np.asarray(record.split(), dtype=values.dtype)
+                stop = offset + row.size
+                if stop > size:
+                    raise ValueError(f"{path.name} contains too many samples in an XSF DATAGRID_3D block.")
+                values[offset:stop] = row
+                offset = stop
+            if not complete or offset != size:
+                raise ValueError(f"{path.name} has an incomplete XSF DATAGRID_3D block.")
+            component = header[len("BEGIN_DATAGRID_3D"):].strip("_ \t")
+            datasets.append((component, values.reshape(shape, order="F"), origin, cell))
+    if not datasets:
         raise ValueError(f"{path.name} contains no XSF DATAGRID_3D block.")
-    data, origin, span_vectors = items[-1]
-    frames = [item for item in items[:-1] if isinstance(item, Atoms)]
-    atoms = frames[-1].copy() if frames else Atoms(cell=span_vectors, pbc=True)
-    return [
-        VolumetricData(
-            name=path.name,
-            values=data,
-            cell=span_vectors,
+    with path.open("r", encoding="utf-8", errors="strict") as handle:
+        first = next((line.strip() for line in handle if line.strip() and not line.lstrip().startswith("#")), "")
+        handle.seek(0)
+        frames = [] if first.startswith("BEGIN_") else list(iread_xsf(handle, read_data=False))
+    if pbc is not None:
+        pbc_source = "declared"
+    elif frames:
+        pbc = frames[-1].pbc
+        pbc_source = "xsf_structure"
+    else:
+        pbc = [False, False, False]
+        pbc_source = "assumed_nonperiodic"
+    result = []
+    for index, (component, values, origin, cell) in enumerate(datasets, 1):
+        name = path.name if len(datasets) == 1 else f"{path.name} {component or index}"
+        atoms = frames[-1].copy() if frames else Atoms(cell=cell)
+        atoms.set_pbc(pbc)
+        result.append(VolumetricData(
+            name=name,
+            values=values,
+            cell=cell,
             origin=origin,
             pbc=atoms.pbc,
             quantity="scalar_field",
             units="file_native",
             source_format="xsf",
-            component="total",
+            component=component or ("total" if len(datasets) == 1 else f"component_{index}"),
             endpoint_inclusive=True,
             precision=precision,
             atoms=atoms,
             metadata={
                 "source_file": path.name,
                 "coordinate_units": "angstrom",
-                "scalar_units": "unchanged from XSF file",
+                "scalar_units": "unspecified by XSF format",
+                "pbc_source": pbc_source,
             },
-        )
-    ]
+        ))
+    return result
 
 
 def read_volumetric_file(
     path: str | Path,
     fmt: str | None = None,
     precision: str = "float32",
+    *,
+    pbc: Sequence[bool] | None = None,
+    source_name: str | None = None,
 ) -> list[VolumetricData]:
     """Read VASP, Gaussian Cube, or XSF scalar grids.
 
@@ -1250,19 +1341,24 @@ def read_volumetric_file(
     """
 
     source = Path(path)
+    display_name = Path(source_name).name if source_name else source.name
+    if pbc is None:
+        pbc = _volumetric_pbc_from_format(fmt)
     normalized_precision = normalize_volumetric_precision(precision)
-    canonical = resolve_volumetric_format(source, fmt)
+    canonical = resolve_volumetric_format(display_name, fmt)
     if canonical is None:
         raise ValueError(
             f"{source.name} is not a supported volumetric file. "
             "Use CHGCAR, CHG, LOCPOT, PARCHG, ELFCAR, XSF, or Cube."
         )
     if canonical.startswith("vasp-"):
-        return _read_vasp_grids(source, canonical, normalized_precision)
+        if pbc is not None:
+            raise ValueError("PBC overrides apply to Cube and XSF fields.")
+        return _read_vasp_grids(source, canonical, normalized_precision, display_name)
     if canonical == "cube":
-        return _read_cube_grids(source, normalized_precision)
+        return _read_cube_grids(source, normalized_precision, pbc)
     if canonical == "xsf":
-        return _read_xsf_grids(source, normalized_precision)
+        return _read_xsf_grids(source, normalized_precision, pbc)
     raise ValueError(f"Unsupported volumetric format: {canonical}.")
 
 
@@ -1276,14 +1372,59 @@ def volumetric_structure(datasets: Sequence[VolumetricData]) -> Atoms:
     return Atoms(cell=first.cell, pbc=first.pbc)
 
 
+def _volumetric_frame_number(value):
+    if isinstance(value, (bool, np.bool_)) or not isinstance(
+        value, (int, float, str, np.integer, np.floating)
+    ):
+        return None
+    if isinstance(value, (int, np.integer)):
+        return int(value) if value >= 0 else None
+    try:
+        numeric = float(value)
+    except ValueError:
+        return None
+    return int(numeric) if numeric >= 0 and numeric.is_integer() else None
+
+
+def volumetric_frame_assignments(metadata):
+    """Resolve explicit trajectory bindings and legacy multi-frame sources."""
+    source_frames = [_volumetric_frame_number(entry.get("source_frame")) for entry in metadata]
+    source_files = [str(entry.get("source_file") or "") for entry in metadata]
+    sources = {}
+    for source_file, source_frame in zip(source_files, source_frames):
+        if source_frame is not None:
+            sources.setdefault(source_file, set()).add(source_frame)
+    frames = []
+    for entry, source_file, source_frame in zip(metadata, source_files, source_frames):
+        if "trajectory_frame" in entry:
+            frames.append(_volumetric_frame_number(entry["trajectory_frame"]))
+        else:
+            frames.append(source_frame if len(sources.get(source_file, ())) > 1 else None)
+    return frames
+
+
+def volumetric_structure_frames(datasets: Sequence[VolumetricData]) -> list[Atoms]:
+    """Recover every configuration of a multi-configuration grid file."""
+    source_frames = {}
+    for dataset in datasets:
+        index = _volumetric_frame_number(dataset.metadata.get("source_frame"))
+        if index is not None and dataset.atoms is not None:
+            source_frames.setdefault(index, dataset.atoms)
+    if len(source_frames) <= 1:
+        return [volumetric_structure(datasets)]
+    return [source_frames[index].copy() for index in range(len(source_frames))]
+
+
 def combine_volumetric_datasets(
     datasets: Sequence[VolumetricData],
     coefficients: Sequence[float],
     *,
-    name: str = "Charge density difference",
+    name: str | None = None,
     precision: str | None = None,
+    assume_compatible: bool = False,
+    frame_assignments: Sequence[int | None] | None = None,
 ) -> VolumetricData:
-    """Create a validated linear combination such as ``A - B - C``."""
+    """Combine co-registered fields of a common, known or declared quantity."""
 
     if len(datasets) < 2:
         raise ValueError("At least two volumetric datasets are required.")
@@ -1292,14 +1433,14 @@ def combine_volumetric_datasets(
     reference = datasets[0]
     for dataset in datasets[1:]:
         if dataset.values.shape != reference.values.shape:
-            raise ValueError("Charge-density difference grids must have identical dimensions.")
+            raise ValueError("Volumetric combination grids must have identical dimensions.")
         if not np.allclose(
             dataset.cell,
             reference.cell,
             rtol=GRID_GEOMETRY_RTOL,
             atol=GRID_GEOMETRY_ATOL,
         ):
-            raise ValueError("Charge-density difference grids must use the same unit cell.")
+            raise ValueError("Volumetric combination grids must use the same unit cell.")
         if not np.allclose(
             dataset.origin,
             reference.origin,
@@ -1307,13 +1448,18 @@ def combine_volumetric_datasets(
             rtol=0.0,
             atol=GRID_GEOMETRY_ATOL,
         ):
-            raise ValueError("Charge-density difference grids must use the same origin.")
+            raise ValueError("Volumetric combination grids must use the same origin.")
         if not np.array_equal(dataset.pbc, reference.pbc):
-            raise ValueError("Charge-density difference grids must use the same PBC.")
+            raise ValueError("Volumetric combination grids must use the same PBC.")
         if dataset.endpoint_inclusive != reference.endpoint_inclusive:
-            raise ValueError("Charge-density difference grids use incompatible endpoint conventions.")
+            raise ValueError("Volumetric combination grids use incompatible endpoint conventions.")
         if dataset.units != reference.units:
-            raise ValueError("Charge-density difference grids must use the same scalar units.")
+            raise ValueError("Volumetric combination grids must use the same scalar units.")
+        if dataset.quantity != reference.quantity:
+            raise ValueError("Volumetric combination grids must represent the same scalar quantity.")
+    unverified_units = reference.units.casefold() in {"file_native", "unknown", "unspecified"}
+    if unverified_units and assume_compatible is not True:
+        raise ValueError("The scalar units are unspecified. Confirm compatible quantities and units before combining these fields.")
 
     output_precision = normalize_volumetric_precision(
         precision
@@ -1331,6 +1477,23 @@ def combine_volumetric_datasets(
         if not np.isfinite(value):
             raise ValueError("Volumetric combination coefficients must be finite.")
         clean_coefficients.append(value)
+    if frame_assignments is None:
+        frame_assignments = volumetric_frame_assignments([dataset.metadata for dataset in datasets])
+    bound_inputs = [
+        (frame, dataset)
+        for frame, value, dataset in zip(frame_assignments, clean_coefficients, datasets, strict=True)
+        if value != 0 and frame is not None
+    ]
+    bound_frames = sorted({frame for frame, _ in bound_inputs})
+    if len(bound_frames) > 1:
+        numbers = ", ".join(str(frame + 1) for frame in bound_frames)
+        raise ValueError(
+            f"Selected fields belong to different trajectory frames ({numbers}). "
+            "Combine fields bound to one reference frame, or import co-registered global fields."
+        )
+    frame_metadata = {"trajectory_frame": bound_frames[0]} if bound_frames else {}
+    structure = next((dataset.atoms for _, dataset in bound_inputs if dataset.atoms is not None),
+                     reference.atoms)
     # Accumulate each bounded slab in float64 before rounding once to the
     # requested storage dtype. Float32 accumulation loses small differences
     # between large fields even when that difference is representable.
@@ -1342,25 +1505,31 @@ def combine_volumetric_datasets(
         for value, dataset in zip(clean_coefficients, datasets):
             accumulator += np.asarray(dataset.values[start:stop], dtype=np.float64) * value
         result[start:stop] = accumulator
+    difference = min(clean_coefficients) < 0 < max(clean_coefficients)
+    density_difference = difference and reference.quantity == "charge_density" and not unverified_units
+    default_name = ("Charge density difference" if density_difference
+                    else "Field difference" if difference else "Field linear combination")
     return VolumetricData(
-        name=name,
+        name=name or default_name,
         values=result,
         cell=reference.cell.copy(),
         origin=reference.origin.copy(),
         pbc=reference.pbc.copy(),
-        quantity="charge_density_difference",
+        quantity="charge_density_difference" if density_difference else reference.quantity,
         units=reference.units,
         source_format="linear-combination",
-        component="difference",
+        component="difference" if difference else "linear_combination",
         endpoint_inclusive=reference.endpoint_inclusive,
         precision=output_precision,
-        atoms=reference.atoms.copy() if reference.atoms is not None else None,
+        atoms=structure.copy() if structure is not None else None,
         metadata={
             "sources": [dataset.dataset_id for dataset in datasets],
             "coefficients": clean_coefficients,
+            "units_compatibility": "user_declared" if unverified_units else "matching_declared_units",
             "precision_policy": (
                 "explicit" if precision is not None else "highest-input"
             ),
+            **frame_metadata,
         },
     )
 

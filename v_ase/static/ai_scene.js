@@ -11,7 +11,7 @@ const TRACKED = [
     'loadFrame', 'completeTrajectoryFrameUpdate', 'refreshVolumetricDataForCurrentFrame',
     'updateVolumetricSurface', 'renderVolumetricPlane', 'renderAllVolumetricPlanes',
     'recolorVolumetricPlanes', 'updateAtomColorScale', 'updateAtomRadiusMapping', 'updateForceVectorsForCurrentFrame',
-    'refreshDisplacementAnalysis', 'refreshPolyhedra', 'calculateRdf', 'prepareCommensurateSupercellProposal'
+    'refreshDisplacementAnalysis', 'refreshPolyhedra', 'calculateRdf', 'plotRdf', 'prepareCommensurateSupercellProposal'
 ];
 const copy = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -105,10 +105,9 @@ function projection(renderer, effective, width, height) {
     };
 }
 
-function relevantTask(app, name) {
+function relevantTask(app, name, includeRdf) {
     const d = app.state.display;
-    // RDF is a separate analysis panel, not part of the rendered 3D figure.
-    if (name === 'calculateRdf') return false;
+    if (name === 'calculateRdf' || name === 'plotRdf') return includeRdf;
     if (name === 'refreshPolyhedra') return Boolean(d.showPolyhedra);
     if (name.startsWith('renderVolumetricPlane:')) {
         const id = name.slice('renderVolumetricPlane:'.length);
@@ -197,19 +196,28 @@ export function installAIScene(App) {
         };
     };
 
-    proto.aiSceneReadiness = function () {
-        const tasks = [...(this.aiSceneTasks?.values() || [])].map(v => v.name);
-        const pending = tasks.filter(name => relevantTask(this, name));
+    proto.aiSceneReadiness = function ({ includeRdf = this.state.activeAnalysisPlot === 'rdf' } = {}) {
+        const tasks = [...(this.aiSceneTasks || [])].flatMap(([token, {name}]) => {
+            if ((name === 'calculateRdf' || name === 'plotRdf')
+                && this.aiSceneTaskGeneration?.get(name) !== token) return [];
+            return [name];
+        });
+        const relevant = name => relevantTask(this, name, includeRdf);
+        // Opportunistic trajectory prefetch can outlive the frame's already
+        // drawn result. Other pending draw work must settle before capture.
+        const pending = tasks.filter(name => relevant(name)
+            && !(name === 'calculateRdf' && this.currentRdfPlot()));
         for (const key of ['displacementRefreshTimer', 'volumetricPlanePreviewTimer', 'volumetricPlaneSettledTimer']) {
             if (this.state[key] != null) pending.push(key);
         }
         if (this.atomColorScaleRuntime.refreshRequest != null) pending.push('atom-colorscale-scheduled');
         if (this.atomRadiusRuntime.refreshRequest != null) pending.push('atom-radius-scheduled');
         const errors = [...(this.aiSceneFailures?.entries() || [])]
-            .filter(([name]) => relevantTask(this, name)).map(([task, message]) => ({task, message}));
+            .filter(([name]) => relevant(name)).map(([task, message]) => ({task, message}));
         const d = this.state.display;
         const frame = Number(this.state.atoms?.metadata?.current_frame || 0);
         const stale = [];
+        if (includeRdf && !this.currentRdfPlot()) stale.push('rdf');
         if (d.showPolyhedra && this.polyhedraRuntime?.timer) pending.push('polyhedra-scheduled');
         if (d.showPolyhedra && this.polyhedraRuntime?.error) stale.push('polyhedra-error');
         if (d.showPolyhedra && !this.renderer.polyhedraDataValid) stale.push('polyhedra');
@@ -225,21 +233,21 @@ export function installAIScene(App) {
         return {ready: pending.length === 0 && errors.length === 0 && stale.length === 0 && !playback.playing && !this.state.isRelaxing,
             frame, pending: [...new Set(pending)], stale, errors,
             nonBlockingWork: {
-                pending: [...new Set(tasks.filter(name => !relevantTask(this, name)))],
+                pending: [...new Set(tasks.filter(name => !relevant(name)))],
                 errors: [...(this.aiSceneFailures?.entries() || [])]
-                    .filter(([name]) => !relevantTask(this, name)).map(([task, message]) => ({task, message}))
+                    .filter(([name]) => !relevant(name)).map(([task, message]) => ({task, message}))
             },
             playing: playback.playing, relaxing: Boolean(this.state.isRelaxing),
             videoExportActive: Boolean(this.state.videoExportId), transactionActive: Boolean(this.aiSceneTransactionActive)};
     };
 
-    proto.aiWaitForScene = async function ({wait = true, timeoutMs = 15000} = {}) {
+    proto.aiWaitForScene = async function ({wait = true, timeoutMs = 15000, includeRdf} = {}) {
         const timeout = integer(timeoutMs, 15000, 1, 30000, 'timeoutMs');
-        if (wait === false) return this.aiSceneReadiness();
+        if (wait === false) return this.aiSceneReadiness({includeRdf});
         const deadline = performance.now() + timeout;
         let stable = 0;
         while (true) {
-            const state = this.aiSceneReadiness();
+            const state = this.aiSceneReadiness({includeRdf});
             if (state.playing || state.relaxing || state.errors.length) return state;
             if (state.ready) stable += 1;
             else stable = 0;

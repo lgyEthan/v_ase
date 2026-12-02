@@ -23,6 +23,8 @@ from ase.calculators.calculator import all_properties
 from ase.calculators.singlepoint import SinglePointCalculator
 from ase.io import read
 from ase.io.trajectory import Trajectory
+from ase.spacegroup import Spacegroup
+from ase.spacegroup.spacegroup import SpacegroupNotFoundError
 import numpy as np
 
 from ._version import __version__
@@ -30,8 +32,10 @@ from .atom_radius import normalize_atom_radius_mapping
 from .io import atom_labels, set_atom_labels
 from .repulsion import (VAseRepulsionCalculator, copy_calculator,
                         is_vase_repulsion_calculator, portable_repulsion_config)
+from .results import (cached_calculator_results, discard_stored_results,
+                      record_stored_result_state, result_state, stored_results_current)
 from .session import EditorSession, copy_atoms_with_calc, replace_session_frames
-from .volumetric import DEFAULT_MAX_GRID_POINTS, VolumetricData
+from .volumetric import DEFAULT_MAX_GRID_POINTS, VolumetricData, volumetric_frame_assignments
 
 
 PROJECT_SCHEMA = "v_ase.project.v1"
@@ -206,8 +210,11 @@ def _copy_without_calculator(atoms: Atoms) -> Atoms:
 def _copy_with_cached_results(atoms: Atoms) -> Atoms:
     copied = atoms.copy()
     source_calculator = getattr(atoms, "calc", None)
-    results = getattr(source_calculator, "results", None)
-    if isinstance(results, dict) and results:
+    record_stored_result_state(copied)
+    if not stored_results_current(copied):
+        discard_stored_results(copied)
+    results = cached_calculator_results(atoms)
+    if results:
         detached = {
             name: np.array(value, copy=True) if np.asarray(value).ndim else np.asarray(value).item()
             for name, value in results.items()
@@ -218,7 +225,8 @@ def _copy_with_cached_results(atoms: Atoms) -> Atoms:
             copied.calc.atoms = copied.copy()
             copied.calc.results = detached
         elif detached:
-            copied.calc = SinglePointCalculator(copied, **detached)
+            copied.calc = SinglePointCalculator(copied)
+            copied.calc.results = detached
     elif is_vase_repulsion_calculator(source_calculator):
         copied.calc = copy_calculator(source_calculator)
     return copied
@@ -235,7 +243,9 @@ def _apply_current_positions(
     coordinates = np.asarray(positions, dtype=float)
     if coordinates.shape != (len(frames[index]), 3) or not np.all(np.isfinite(coordinates)):
         raise ValueError("Project coordinates must be a finite N x 3 array matching the current frame.")
-    frames[index].set_positions(coordinates, apply_constraint=False)
+    if not np.array_equal(coordinates, frames[index].positions):
+        frames[index].set_positions(coordinates, apply_constraint=False)
+        discard_stored_results(frames[index])
     return frames
 
 
@@ -253,9 +263,11 @@ def session_project_frames(
             frames[session.current_frame] = _copy_with_cached_results(session.working_atoms)
         return _apply_current_positions(frames, session.current_frame, current_positions)
 
-    session.sync_current_frame()
     source = session.trajectory_frames or [session.working_atoms]
-    frames = [_copy_with_cached_results(frame) for frame in source]
+    frames = [
+        _copy_with_cached_results(session.working_atoms if index == session.current_frame else frame)
+        for index, frame in enumerate(source)
+    ]
     return _apply_current_positions(frames, session.current_frame, current_positions)
 
 
@@ -431,11 +443,32 @@ def _json_default(value: Any) -> Any:
 def _frame_info_payload(frames: list[Atoms]) -> list[dict[str, Any]]:
     payload = []
     for frame in frames:
-        try:
-            payload.append(json.loads(json.dumps(frame.info, default=_json_default, allow_nan=False)))
-        except (TypeError, ValueError):
-            payload.append({key: value for key, value in frame.info.items() if isinstance(value, (str, int, float, bool, type(None)))})
+        portable_info = {}
+        for key, value in frame.info.items():
+            try:
+                portable_info[key] = _json_copy(value)
+            except (TypeError, ValueError):
+                # ASE stores additional types (including CIF Spacegroup) in .traj.
+                continue
+        payload.append(portable_info)
     return payload
+
+
+def _portable_calculator_results(results, natoms):
+    # A stored global Voigt tensor always has six components, independent of
+    # the atom count. Older archives could contain a replicated seventh one.
+    shapes = {
+        "energy": {()},
+        "free_energy": {()},
+        "energies": {(natoms,)},
+        "forces": {(natoms, 3)},
+        "stress": {(6,), (3, 3)},
+        "stresses": {(natoms, 6), (natoms, 3, 3)},
+    }
+    return {
+        name: value for name, value in results.items()
+        if name in all_properties and (name not in shapes or np.shape(value) in shapes[name])
+    }
 
 
 def _write_calculator_sidecar(path: Path, frames: list[Atoms]) -> dict[str, Any]:
@@ -443,9 +476,9 @@ def _write_calculator_sidecar(path: Path, frames: list[Atoms]) -> dict[str, Any]
     frame_entries: list[dict[str, Any] | None] = []
     for frame in frames:
         calculator = frame.calc
-        results = getattr(calculator, "results", None) if calculator is not None else None
+        results = _portable_calculator_results(cached_calculator_results(frame), len(frame))
         portable_repulsion = is_vase_repulsion_calculator(calculator)
-        if (not isinstance(results, dict) or not results) and not portable_repulsion:
+        if not results and not portable_repulsion:
             frame_entries.append(None)
             continue
         entry: dict[str, Any] = {
@@ -456,11 +489,9 @@ def _write_calculator_sidecar(path: Path, frames: list[Atoms]) -> dict[str, Any]
         if portable_repulsion:
             entry["kind"] = "v_ase_repulsion"
             entry["parameters"] = _json_copy(portable_repulsion_config(calculator))
-        for name, value in (results or {}).items():
-            if name not in all_properties:
-                continue
+        for name, value in results.items():
             array = np.asarray(value)
-            if array.ndim == 0 and array.dtype.kind in "biufc":
+            if array.ndim == 0 and array.dtype.kind in "biuf" and np.isfinite(array):
                 entry["scalars"][name] = array.item()
                 continue
             safe = _safe_array(value)
@@ -469,6 +500,8 @@ def _write_calculator_sidecar(path: Path, frames: list[Atoms]) -> dict[str, Any]
             key = f"result_{len(stored):06d}"
             stored[key] = safe
             entry["arrays"][name] = key
+        if entry["scalars"] or entry["arrays"]:
+            entry["result_state"] = result_state(frame)
         frame_entries.append(entry if entry["scalars"] or entry["arrays"] or portable_repulsion else None)
     np.savez_compressed(path, **stored)
     return {"frames": frame_entries, "portable_calculator": "SinglePointCalculator"}
@@ -493,6 +526,9 @@ def _restore_calculator_sidecar(frames: list[Atoms], path: Path, manifest: Any) 
                 if key not in arrays:
                     raise ValueError("Missing calculator result array in .vase project.")
                 results[name] = np.array(arrays[key], copy=True)
+            if "result_state" in entry and entry["result_state"] != result_state(frame):
+                results.clear()
+            results = _portable_calculator_results(results, len(frame))
             if entry.get("kind") == "v_ase_repulsion":
                 parameters = dict(entry.get("parameters") or {})
                 # Projects written before cutoff_scale was persisted used the
@@ -506,7 +542,8 @@ def _restore_calculator_sidecar(frames: list[Atoms], path: Path, manifest: Any) 
                 calculator.results = results
                 frame.calc = calculator
             elif results:
-                frame.calc = SinglePointCalculator(frame, **results)
+                frame.calc = SinglePointCalculator(frame)
+                frame.calc.results = results
 
 
 def write_project_archive(
@@ -526,7 +563,8 @@ def write_project_archive(
         frames = session_project_frames(session, current_positions=current_positions)
         current_frame = int(session.current_frame)
     else:
-        frames, current_frame = frame_snapshot
+        source_frames, current_frame = frame_snapshot
+        frames = [_copy_with_cached_results(frame) for frame in source_frames]
     current_frame = max(0, min(current_frame, len(frames) - 1))
     manifest = {
         "schema": PROJECT_SCHEMA,
@@ -710,11 +748,19 @@ def read_project_archive(path: str | Path) -> VaseProject:
                 loaded = read(trajectory_path, index=":", format="traj")
                 frames = loaded if isinstance(loaded, list) else [loaded]
                 _restore_array_sidecar(frames, arrays_path, manifest.get("atom_arrays"))
+                _restore_cell_origins(frames, (manifest.get("structure") or {}).get("cell_origins"))
+                if "labels.json" in archive.namelist():
+                    labels = json.loads(archive.read("labels.json").decode("utf-8"))
+                    _restore_labels(frames, labels)
                 _restore_calculator_sidecar(frames, calculator_path, manifest.get("calculator_results"))
                 volumetric_datasets = []
-                for dataset_index, entry in enumerate(volumetric_manifest):
-                    if not isinstance(entry, dict):
-                        raise ValueError("Invalid volumetric dataset metadata in .vase project.")
+                if any(not isinstance(entry, dict) for entry in volumetric_manifest):
+                    raise ValueError("Invalid volumetric dataset metadata in .vase project.")
+                dataset_metadata = [dict(entry.get("metadata") or {}) for entry in volumetric_manifest]
+                frame_assignments = volumetric_frame_assignments(dataset_metadata)
+                for dataset_index, (entry, metadata, source_frame) in enumerate(
+                    zip(volumetric_manifest, dataset_metadata, frame_assignments)
+                ):
                     archive_name = str(entry.get("path") or "")
                     if archive_name not in archive.namelist():
                         raise ValueError(
@@ -760,12 +806,11 @@ def read_project_archive(path: str | Path) -> VaseProject:
                                 "A .vase volumetric grid precision does not match "
                                 "its manifest."
                             )
-                        source_frame = int((entry.get("metadata") or {}).get("source_frame", 0))
-                        source_atoms = (
-                            frames[source_frame].copy()
-                            if 0 <= source_frame < len(frames)
-                            else frames[0].copy()
-                        )
+                        if source_frame is not None and source_frame < len(frames):
+                            metadata.setdefault("trajectory_frame", source_frame)
+                            source_atoms = frames[source_frame].copy()
+                        else:
+                            source_atoms = frames[0].copy()
                         volumetric_datasets.append(
                             VolumetricData(
                                 name=str(entry.get("name") or f"Volumetric data {dataset_index + 1}"),
@@ -780,7 +825,7 @@ def read_project_archive(path: str | Path) -> VaseProject:
                                 endpoint_inclusive=bool(entry.get("endpoint_inclusive", False)),
                                 precision=declared_precision,
                                 atoms=source_atoms,
-                                metadata=dict(entry.get("metadata") or {}),
+                                metadata=metadata,
                                 dataset_id=str(entry.get("id") or ""),
                             )
                         )
@@ -806,7 +851,6 @@ def read_project_archive(path: str | Path) -> VaseProject:
                         _restore_labels([loaded_guest], guest_labels)
                     guest_atoms = loaded_guest
                     guest_name = str(guest_manifest.get("name") or "Guest structure")
-            labels_payload = json.loads(archive.read("labels.json").decode("utf-8")) if "labels.json" in archive.namelist() else None
             info_payload = json.loads(archive.read("frame_info.json").decode("utf-8")) if "frame_info.json" in archive.namelist() else None
     except zipfile.BadZipFile as exc:
         raise ValueError("Invalid .vase project archive.") from exc
@@ -819,17 +863,20 @@ def read_project_archive(path: str | Path) -> VaseProject:
     expected_count = int(structure.get("frame_count", len(frames)))
     if expected_count != len(frames):
         raise ValueError("The .vase project frame count does not match its manifest.")
-    _restore_cell_origins(frames, structure.get("cell_origins"))
-    if labels_payload is not None:
-        _restore_labels(frames, labels_payload)
     if info_payload is not None:
         if not isinstance(info_payload, list) or len(info_payload) != len(frames):
             raise ValueError("The .vase project frame metadata does not match its frame count.")
         for frame, info in zip(frames, info_payload):
             if not isinstance(info, dict):
                 raise ValueError("Invalid frame metadata in .vase project.")
-            frame.info.clear()
             frame.info.update(info)
+    for frame in frames:
+        spacegroup = frame.info.get("spacegroup")
+        if isinstance(spacegroup, dict) and set(spacegroup) == {"number", "setting"}:
+            try:
+                frame.info["spacegroup"] = Spacegroup(spacegroup["number"], setting=spacegroup["setting"])
+            except (TypeError, ValueError, SpacegroupNotFoundError):
+                pass
     current_frame = max(0, min(int(structure.get("current_frame", 0)), len(frames) - 1))
     settings = normalize_visual_settings(manifest.get("settings") or {})
     # Older View projects store visible labels only in the settings. Restore

@@ -2,6 +2,7 @@ from filecmp import cmp
 from pathlib import Path
 import re
 import runpy
+import sys
 
 import numpy as np
 import pytest
@@ -470,6 +471,32 @@ def test_analysis_examples_show_signed_isosurfaces_and_a_flat_amorphous_rdf_tail
     assert result.total.max() > 1.4
 
 
+def test_downloads_keep_custom_labels_and_reproduce_scientific_curves():
+    examples = ROOT / "docs/assets/examples"
+    files = {
+        "cuzr-rdf": (1, {"Cu_glass", "Zr_glass"}),
+        "cu2o111_on_cu111_pairwise_bonds": (1, {"Cu_oxide", "Cu_substrate", "O_oxide"}),
+        "cu111_oxygen_add_atoms": (1, {"Cu_surface"}),
+        "layered_water_channel": (1, {f"{symbol}_GO_{side}" for symbol in "CHO" for side in ("lower", "upper")}),
+        "phosphorene_nanosheet": (1, {"P_lower", "P_upper"}),
+        "phosphorene_twist_13p85deg": (19, {"P_lower", "P_upper"}),
+        "stored-forces": (14, {"Cu_surface", "O_probe"}),
+    }
+    for name, (count, labels) in files.items():
+        frames = read(examples / f"{name}.extxyz", index=":")
+        assert len(frames) == count
+        assert all(set(atom_labels(frame)) == labels for frame in frames)
+    for actual, native in zip(read(examples / "stored-forces.extxyz", index=":"), make_atom_colorscale_trajectory()):
+        np.testing.assert_allclose(actual.get_forces(), native.get_forces(), rtol=0, atol=5.001e-9)
+    actual = calculate_rdf(read(examples / "cuzr-rdf.extxyz"), cutoff=11, bins=180, pair_mode="all")
+    expected = calculate_rdf(make_amorphous_cuzr_rdf_scene(), cutoff=11, bins=180, pair_mode="all")
+    np.testing.assert_array_equal(actual.radius, expected.radius)
+    np.testing.assert_array_equal(actual.total, expected.total)
+    assert set(actual.partial) == set(expected.partial)
+    for key in actual.partial:
+        np.testing.assert_array_equal(actual.partial[key], expected.partial[key])
+
+
 def test_brand_logo_is_native_high_resolution_transparent_png():
     docs_logo = ROOT / "docs" / "assets" / "v_ase-logo.png"
     static_logo = ROOT / "v_ase" / "static" / "v_ase-logo.png"
@@ -613,6 +640,18 @@ def test_phosphorene_capture_drives_the_production_selection_and_rotation_ui():
     assert "page.mouse.move(" in source
     assert "page.mouse.up(button=\"left\")" in source
     assert "selected != expected" in source
+
+
+def test_capture_refuses_a_different_release_version_before_writing(tmp_path, monkeypatch, capsys):
+    output = tmp_path / "assets"
+    monkeypatch.setenv("V_ASE_README_ASSET_DIR", str(output))
+    monkeypatch.setattr(sys, "argv", ["capture_readme_screenshots.py", "--expected-version", "0.0.0"])
+    capture = runpy.run_path(str(ROOT / "scripts/capture_readme_screenshots.py"))
+    with pytest.raises(SystemExit) as error:
+        capture["main"]()
+    assert error.value.code == 2
+    assert "expected 0.0.0" in capsys.readouterr().err
+    assert not output.exists()
 
 
 def test_full_readme_capture_does_not_repeat_the_analysis_group():

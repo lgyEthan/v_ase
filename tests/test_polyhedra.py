@@ -115,6 +115,40 @@ def test_duplicates_cutoff_endpoints_and_disabled_rules():
         calculate_polyhedra(atoms,[rule(centers={'indices':[300]})])
 
 
+def test_bonded_only_manual_polyhedron_uses_exact_partial_periodic_image():
+    cell = np.array([[4., 0, 0], [1., 5., 0], [25., 18., 6.]])
+    center = np.array([9., 3., -1.])
+    first_ligand = np.array([7., -4., -9.])
+    atoms = Atoms("TiO4", positions=[center, first_ligand, *(center + np.eye(3))],
+                  cell=cell, pbc=[True, True, False])
+    shifts = np.array(list(itertools.product(range(-10, 11), repeat=2)))
+    images = first_ligand - center + shifts @ cell[:2]
+    shift = shifts[np.argmin(np.linalg.norm(images, axis=1))]
+
+    result = calculate_polyhedra(atoms, [rule(maxDistance=9.)], bond_settings={
+        "bondMode": "manual", "showPeriodicBonds": True,
+        "manualBondPairs": [[0, i] for i in range(1, 5)],
+    })
+    hull = result["polyhedra"][0]
+    assert hull["neighborCount"] == 4
+    vertex = next(vertex for vertex in hull["vertices"] if vertex["index"] == 1)
+    assert vertex["cellOffset"] == [*shift.tolist(), 0]
+
+
+@pytest.mark.parametrize("key, expected", [('["A","B-C"]', 1), ("A-B-C", 0)])
+def test_bonded_only_polyhedron_uses_unambiguous_label_pairs(key, expected):
+    atoms = structure([[1., 0, 0], [0, 1., 0], [0, 0, 1.], [-1., 0, 0],
+                       [9., 9., 9.], [10., 10., 10.]])
+    result = calculate_polyhedra(
+        atoms, [rule()],
+        labels=["A", "B-C", "B-C", "B-C", "B-C", "A-B", "C"],
+        bond_settings={
+            "bondMode": "pairwise", "pairwiseBondRanges": {key: {"enabled": True, "max": 1.5}},
+        },
+    )
+    assert result["polyhedronCount"] == expected
+
+
 def test_tiny_cell_large_cutoff_is_bounded_before_image_allocation():
     atoms=Atoms('TiO',scaled_positions=[[0,0,0],[.5,.5,.5]],cell=[.01]*3,pbc=True)
     with pytest.raises(ValueError,match='work budget'):

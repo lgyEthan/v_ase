@@ -170,3 +170,43 @@ def test_repulsion_bond_theme_toolbar_and_add_atoms_history_are_independent():
             browser.close()
     finally:
         editor.close()
+
+
+def test_registry_and_repulsion_label_pairs_do_not_share_delimited_keys():
+    atoms = Atoms("H4", positions=[[0., 0., 0.], [1., 0., 0.], [0., 2., 0.], [1., 2., 0.]],
+                  cell=[6., 6., 6.], pbc=True)
+    set_atom_labels(atoms, ["A", "B|C", "A|B", "C"])
+    editor = view(atoms, notebook=True, open_browser=False, block=False, port=find_free_port(),
+                  close_on_disconnect=False, viz_only=False)
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1440, "height": 960})
+            page.goto(editor.url)
+            page.wait_for_function("window.__ASE_APP__?.collaborationReady")
+            keys = ['["A","B|C"]', '["A|B","C"]']
+            result = page.evaluate("""keys => {
+                const app = window.__ASE_APP__;
+                app.state.display.pairwiseBondCutoffs = {};
+                app.state.display.pairwiseBondRanges = {
+                    'A-B|C': { enabled: true, max: 1.15 },
+                    'A|B-C': { enabled: true, max: 1.35 }
+                };
+                const registry = app.registryPairCutoffs();
+                const legacy = { 'A|B|C': 1.9, 'B|C-A': 1.4 };
+                const labels = new Set(app.uniqueAtomLabels());
+                const historical = [app.repulsionPairValueFromSource(legacy, 'A', 'B|C', labels),
+                    app.repulsionPairValueFromSource(legacy, 'A|B', 'C', labels)];
+                app.hydrateRepulsionPairRanges({[keys[0]]: 1.2, [keys[1]]: 1.6});
+                app.renderRepulsionPairControls({ capture: false });
+                const rows = [...document.querySelectorAll('#repulsion-pair-list .repulsion-pair-row')];
+                return {registry: keys.map(key => registry[key]?.max), historical,
+                    displayed: keys.map(key => Number(rows.find(row => row.dataset.pairKey === key)
+                        ?.querySelector('.repulsion-pair-distance').value)),
+                    sent: keys.map(key => app.repulsionPairCutoffs()[key])};
+            }""", keys)
+            assert result == {"registry": [1.15, 1.35], "historical": [1.4, None],
+                              "displayed": [1.2, 1.6], "sent": [1.2, 1.6]}
+            browser.close()
+    finally:
+        editor.close()

@@ -168,6 +168,8 @@ def test_duplicate_frame_after_live_edit_then_append_and_undo(editing_page):
 
 def test_duplicate_visible_relaxation_image_from_timeline_menu(editing_page):
     page = editing_page
+    energy_request = "window.__ASE_APP__.api.request('/api/trajectory/energy/{session_id}')"
+    assert page.evaluate(energy_request)["values"] == [-3.5]
     session = sessions[page.evaluate("window.__ASE_APP__.sessionId")]
     session.push_history()
     session.relaxation_baseline = session.history[-1]
@@ -189,8 +191,16 @@ def test_duplicate_visible_relaxation_image_from_timeline_menu(editing_page):
     assert page.evaluate("window.__ASE_APP__.state.atoms.positions[1][1]") == pytest.approx(.6)
     assert session.trajectory_frames[0].positions[1, 1] == pytest.approx(1.2)
     assert not session.relaxation_mode_active
-    energies = page.evaluate("window.__ASE_APP__.api.request('/api/trajectory/energy/{session_id}')")
-    assert energies["values"] == [-3.5, None]
+    assert page.evaluate(energy_request)["values"] == [None, None]
+
+    page.evaluate("window.__ASE_APP__.performUndo()")
+    assert scene_state(page)["count"] == 1
+    assert session.working_atoms.positions[1, 1] == pytest.approx(1.2)
+    assert page.evaluate(energy_request)["values"] == [None]
+
+    page.evaluate("window.__ASE_APP__.performUndo()")
+    assert session.working_atoms.positions[1, 1] == pytest.approx(0)
+    assert page.evaluate(energy_request)["values"] == [-3.5]
 
 
 def test_bonds_apply_live_and_atom_layer_keeps_other_objects(editing_page):

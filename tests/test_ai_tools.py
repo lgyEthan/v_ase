@@ -47,6 +47,23 @@ def test_catalog_covers_every_operation_control_and_export_with_typed_parameters
         Draft202012Validator.check_schema(spec.input_schema)
 
 
+def test_to_new_cell_tool_distinguishes_default_precision_from_explicit_null():
+    from v_ase.function_schema import decode_strict, strict_schema
+
+    tool = tool_catalog()['vase_to_new_cell']
+    guards = {"expected_document_id": "structure", "expected_revision": 0}
+    validate = Draft202012Validator(tool.input_schema)
+    assert validate.is_valid(guards)
+    assert validate.is_valid({**guards, "decimals": 6})
+    assert validate.is_valid({**guards, "decimals": None})
+    assert not validate.is_valid({**guards, "decimals": 1.5})
+    assert not validate.is_valid({**guards, "decimals": True})
+    encoded = {key: None for key in strict_schema(tool.input_schema)["required"]}
+    assert "decimals" not in decode_strict({**encoded, **guards}, tool.input_schema)
+    decoded = decode_strict({**encoded, **guards, "decimals": {"value": None}}, tool.input_schema)
+    assert "decimals" in decoded and decoded["decimals"] is None
+
+
 @pytest.mark.parametrize('url', [
     'https://example.com/api/ai/command/session/test',
     'http://127.0.0.1:9/private', 'http://user:pass@localhost/api/ai/command/session/x',
@@ -349,12 +366,28 @@ def test_typed_display_roundtrip_volume_and_settings_restore(tmp_path):
             display={k:v for k,v in full['display'].items() if k in schema['properties']}
             apply('vase_set_display',{'display':snake_values(display,schema)})
             saved=tools.call('vase_export_settings',{})
-            apply('vase_set_display',{'display':{'show_cell':False}})
+            settings_path = Path(saved['artifact']['path'])
+            contents = json.loads(settings_path.read_text())
+            assert contents['settings']['documentSnapshot']['documentId'] == full['documentId']
+            foreign_settings = tmp_path / 'foreign-settings.json'
+            contents['settings']['documentSnapshot']['documentId'] = 'foreign-document'
+            foreign_settings.write_text(json.dumps(contents))
+            del contents['settings']['documentSnapshot']
+            legacy_settings = tmp_path / 'legacy-settings.json'
+            legacy_settings.write_text(json.dumps(contents))
+            apply('vase_set_display',{'display':{'show_cell':False,'volumetric_planes':[]}})
+            apply('vase_load_settings',{'path':foreign_settings.name})
+            assert tools.call('vase_describe',{'profile':'full'})['display']['volumetricPlanes'] == []
+            with pytest.raises(ToolError, match='different document or scientific structure'):
+                apply('vase_load_settings',{'path':foreign_settings.name,'same_document':True})
             apply('vase_load_settings',{'path':Path(saved['artifact']['path']).name})
             restored=tools.call('vase_describe',{'profile':'full'})
             np.testing.assert_allclose(restored['positions'],full['positions'])
             assert restored['display']['showCell']==full['display']['showCell']
             assert len(restored['display']['volumetricPlanes'])==1
+            apply('vase_set_display',{'display':{'volumetric_planes':[]}})
+            apply('vase_load_settings',{'path':legacy_settings.name,'same_document':True})
+            assert len(tools.call('vase_describe',{'profile':'full'})['display']['volumetricPlanes']) == 1
             wrong=tmp_path/'not-a-grid.extxyz';write(wrong,atoms)
             count=restored['frameCount']
             with pytest.raises(ToolError):apply('vase_load_volumetric',{'path':wrong.name})
@@ -399,3 +432,13 @@ def test_tool_annotations_distinguish_visual_changes_artifacts_and_physical_edit
     assert not catalog['vase_render'].definition()['annotations']['readOnlyHint']
     assert not catalog['vase_render'].definition()['annotations']['destructiveHint']
     assert catalog['vase_delete_selection'].definition()['annotations']['destructiveHint']
+
+
+@pytest.mark.parametrize("name", ["vase_render", "vase_export_image", "vase_export_html"])
+def test_typed_graph_option_accepts_snake_case_and_maps_to_browser(name):
+    from v_ase.ai_tools import _backend_arguments
+
+    spec = tool_catalog()[name]
+    arguments = {"options": {"include_graph": False}}
+    assert Draft202012Validator(spec.input_schema).is_valid(arguments)
+    assert _backend_arguments(arguments, spec.schema) == {"options": {"includeGraph": False}}

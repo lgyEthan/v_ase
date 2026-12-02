@@ -43,7 +43,8 @@ and rendered examples in sync.
    every toctree entry and internal link resolves and that excluded
    `docs/design/` artifacts are not published.
 7. When rendering or constraint visuals change, run
-   `scripts/capture_readme_screenshots.py` and replace every README image and
+   `python scripts/capture_readme_screenshots.py --expected-version X.Y.Z`
+   with the candidate version and replace every README image and
    animation in both `docs/assets/` and `docs/assets/github/`, plus the logo
    payload at `docs/_interactive/scenes/logo.json`.
    Run `python scripts/build_docs_walkthrough_assets.py --steps-only` to
@@ -76,7 +77,12 @@ and rendered examples in sync.
 9. Run the complete test suite, build wheel and source distribution, and run
    `twine check`. Inspect the sdist to confirm the Sphinx configuration,
    Markdown sources, selected documentation assets, and canonical Skill are
-   present.
+   present. The source README uses relative media paths. The Python package
+   description uses public links to `main` for a local candidate. When
+   preparing a public build, set the exact version's PyPI `repository-artifact`
+   in `CITATION.cff` before building. The package description then links to
+   that Git tag. Publish the matching source tag with its media before
+   uploading the package to PyPI.
 10. Push the release commit to GitHub and upload the same version to PyPI.
 11. Wait for Read the Docs to finish the tag build. Verify the release version
     and `latest` resolve to the intended commits, the search index is current,
@@ -97,5 +103,9 @@ and rendered examples in sync.
     verify every native component plus Gatekeeper. Publish checksums computed
     after stapling, public signing evidence, matching desktop source, and clear
     Mac/Windows installation instructions. Re-download and verify the actual
-    public assets. Keep Windows signing status separate. A sign-only refresh
+    public assets. Update the seven download links in `docs/desktop.md`
+    when the six binaries and their checksum file are available. For an offline
+    HTML manual, pass `-D desktop_bundle_dir=/path/to/release` to Sphinx and
+    write its HTML inside that release directory so that download links travel
+    with the files. Keep Windows signing status separate. A sign-only refresh
     must not replace or retag the already tested Python distribution.

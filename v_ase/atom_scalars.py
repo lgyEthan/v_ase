@@ -8,6 +8,9 @@ from urllib.parse import quote, unquote
 
 import numpy as np
 from ase.outputs import all_outputs
+from ase.units import fs
+
+from .results import cached_calculator_results, stored_result_array
 
 
 _EXCLUDED_ARRAYS = {"numbers", "positions", "forces", "v_ase_atom_type"}
@@ -22,6 +25,8 @@ _STANDARD_PROPERTY_ARRAYS = {
     "v_ase_atom_type",
 }
 _VECTOR_LABELS = ("x", "y", "z")
+_VOIGT_LABELS = ("xx", "yy", "zz", "yz", "xz", "xy")
+_VOIGT_NORM_SCALE = np.sqrt([1, 1, 1, 2, 2, 2])
 
 
 @dataclass(frozen=True)
@@ -46,10 +51,13 @@ def _encoded_field_id(source: str, name: str, reduction: str, component: int | N
     return "::".join(parts)
 
 
-def _field_unit(name: str, source: str) -> str:
+def _field_unit(name: str, source: str, atoms) -> str:
     normalized = str(name).strip().lower()
     if source == "position":
-        return "A"
+        return atoms.info.get("v_ase_position_unit", "A")
+    units = atoms.info.get("v_ase_array_units", {})
+    if source in {"array", "force"} and isinstance(units, Mapping) and normalized in units:
+        return str(units[normalized])
     if normalized in {"forces", "force"}:
         return "eV/A"
     if normalized in {"charges", "charge", "initial_charges"}:
@@ -61,9 +69,11 @@ def _field_unit(name: str, source: str) -> str:
         "initial_magmoms",
     }:
         return "mu_B"
-    if "energy" in normalized or normalized in {"energies", "free_energies"}:
+    if normalized == "energies":
         return "eV"
-    if normalized in {"momenta", "momentum"}:
+    if normalized == "stresses":
+        return "eV/A^3"
+    if normalized == "momenta":
         return "amu A/fs"
     if normalized in {"masses", "mass"}:
         return "amu"
@@ -77,17 +87,13 @@ def _numeric_per_atom_array(value, natoms: int) -> np.ndarray | None:
         return None
     if array.ndim < 1 or array.shape[0] != natoms:
         return None
-    if not (np.issubdtype(array.dtype, np.number) or np.issubdtype(array.dtype, np.bool_)):
-        return None
-    if np.iscomplexobj(array):
+    if array.dtype.kind not in "biuf":
         return None
     return array
 
 
 def _calculator_results(atoms) -> Mapping:
-    results = getattr(getattr(atoms, "calc", None), "results", None)
-    if not isinstance(results, Mapping):
-        return {}
+    results = cached_calculator_results(atoms)
     # ASE describes which leading dimensions count atoms. Global vectors and
     # tensors can accidentally have the same length as a small structure.
     # Unknown custom result names retain the existing per-atom shape discovery.
@@ -98,24 +104,21 @@ def _calculator_results(atoms) -> Mapping:
     }
 
 
-def _force_array(atoms) -> np.ndarray | None:
-    natoms = len(atoms)
-    array = _numeric_per_atom_array(atoms.arrays.get("forces"), natoms)
-    if array is None:
-        array = _numeric_per_atom_array(_calculator_results(atoms).get("forces"), natoms)
-    if array is None:
-        return None
-    flattened = np.asarray(array, dtype=np.float64).reshape(natoms, -1)
-    return flattened if flattened.shape[1] else None
-
-
 def atom_force_vectors(atoms) -> np.ndarray | None:
-    """Return stored Cartesian per-atom forces without evaluating a calculator."""
+    """Return raw stored Cartesian per-atom forces without applying constraints."""
+    array = _numeric_per_atom_array(stored_result_array(atoms, "forces"), len(atoms))
+    if array is None or array.shape != (len(atoms), 3):
+        array = _numeric_per_atom_array(cached_calculator_results(atoms).get("forces"), len(atoms))
+    if array is not None and array.shape == (len(atoms), 3):
+        return np.asarray(array, dtype=np.float64)
+    return None
 
-    array = _force_array(atoms)
-    if array is None or array.shape[1] < 3:
-        return None
-    return np.asarray(array[:, :3], dtype=np.float64)
+
+def atom_force_unit(atoms) -> str:
+    values = stored_result_array(atoms, "forces")
+    if values is not None and np.shape(values) == (len(atoms), 3):
+        return _field_unit("forces", "force", atoms)
+    return "eV/A"
 
 
 def _json_property_value(value):
@@ -144,7 +147,7 @@ def _json_property_value(value):
     return str(value)
 
 
-def _atom_property_entry(source: str, name: str, value, *, unit: str = "") -> dict:
+def _atom_property_entry(atoms, source: str, name: str, value, *, unit: str = "") -> dict:
     array = np.asarray(value)
     return {
         "source": source,
@@ -152,7 +155,7 @@ def _atom_property_entry(source: str, name: str, value, *, unit: str = "") -> di
         "value": _json_property_value(value),
         "shape": list(array.shape),
         "dtype": str(array.dtype),
-        "unit": unit or _field_unit(name, source),
+        "unit": unit or _field_unit(name, source, atoms),
     }
 
 
@@ -171,11 +174,12 @@ def atom_property_snapshot(atoms, atom_index: int) -> list[dict]:
         raise IndexError(f"Atom index {index} is out of range for {natoms} atoms.")
 
     standard = [
-        _atom_property_entry("ase", "atomic_number", atoms.numbers[index]),
-        _atom_property_entry("ase", "mass", atoms.get_masses()[index], unit="amu"),
-        _atom_property_entry("ase", "tag", atoms.get_tags()[index]),
-        _atom_property_entry("ase", "initial_charge", atoms.get_initial_charges()[index], unit="e"),
+        _atom_property_entry(atoms, "ase", "atomic_number", atoms.numbers[index]),
+        _atom_property_entry(atoms, "ase", "mass", atoms.get_masses()[index], unit=_field_unit("masses", "array", atoms)),
+        _atom_property_entry(atoms, "ase", "tag", atoms.get_tags()[index]),
+        _atom_property_entry(atoms, "ase", "initial_charge", atoms.get_initial_charges()[index], unit=_field_unit("initial_charges", "array", atoms)),
         _atom_property_entry(
+            atoms,
             "ase",
             "initial_magmom",
             atoms.get_initial_magnetic_moments()[index],
@@ -187,14 +191,17 @@ def atom_property_snapshot(atoms, atom_index: int) -> list[dict]:
     for name in sorted(atoms.arrays, key=str.casefold):
         if str(name) in _STANDARD_PROPERTY_ARRAYS:
             continue
-        values = atoms.arrays[name]
+        values = stored_result_array(atoms, name)
         try:
             array = np.asarray(values)
         except Exception:
             continue
         if array.ndim < 1 or array.shape[0] != natoms:
             continue
-        arrays.append(_atom_property_entry("array", str(name), array[index]))
+        value = array[index]
+        if name == "momenta":
+            value = value * fs
+        arrays.append(_atom_property_entry(atoms, "array", str(name), value))
 
     results = []
     calculator_results = _calculator_results(atoms)
@@ -206,23 +213,21 @@ def atom_property_snapshot(atoms, atom_index: int) -> list[dict]:
             continue
         if array.ndim < 1 or array.shape[0] != natoms:
             continue
-        results.append(_atom_property_entry("calculator", str(name), array[index]))
+        results.append(_atom_property_entry(atoms, "calculator", str(name), array[index]))
 
     return standard + arrays + results
 
 
-def _array_field_descriptors(source: str, name: str, value, natoms: int) -> list[AtomScalarField]:
+def _array_field_descriptors(atoms, source: str, name: str, value, natoms: int) -> list[AtomScalarField]:
     array = _numeric_per_atom_array(value, natoms)
     if array is None:
         return []
-    flattened = array.reshape(natoms, -1)
-    width = int(flattened.shape[1])
+    width = int(np.prod(array.shape[1:]))
     if width <= 0:
         return []
 
     group = "ASE arrays" if source == "array" else "Calculator results"
-    source_label = "ASE array" if source == "array" else "Calculator"
-    unit = _field_unit(name, source)
+    unit = _field_unit(name, source, atoms)
     if width == 1:
         return [
             AtomScalarField(
@@ -249,7 +254,8 @@ def _array_field_descriptors(source: str, name: str, value, natoms: int) -> list
     ]
     if width <= 9:
         for component in range(width):
-            suffix = _VECTOR_LABELS[component] if width == 3 else str(component)
+            labels = _VOIGT_LABELS if name == "stresses" and width == 6 else _VECTOR_LABELS if width == 3 else None
+            suffix = labels[component] if labels else str(component)
             fields.append(
                 AtomScalarField(
                     id=_encoded_field_id(source, name, "component", component),
@@ -267,27 +273,28 @@ def _array_field_descriptors(source: str, name: str, value, natoms: int) -> list
 
 def atom_scalar_catalog(atoms) -> list[dict]:
     """Return colorable per-atom fields without evaluating a calculator."""
+    position_unit = _field_unit("positions", "position", atoms)
     fields = [
-        AtomScalarField("position:x", "x coordinate", "Position", "position", "positions", "component", 0, "A"),
-        AtomScalarField("position:y", "y coordinate", "Position", "position", "positions", "component", 1, "A"),
-        AtomScalarField("position:z", "z coordinate", "Position", "position", "positions", "component", 2, "A"),
+        AtomScalarField("position:x", "x coordinate", "Position", "position", "positions", "component", 0, position_unit),
+        AtomScalarField("position:y", "y coordinate", "Position", "position", "positions", "component", 1, position_unit),
+        AtomScalarField("position:z", "z coordinate", "Position", "position", "positions", "component", 2, position_unit),
     ]
     if atom_force_vectors(atoms) is not None:
         fields.append(
-            AtomScalarField("force:norm", "Force |norm|", "Calculator results", "force", "forces", "norm", None, "eV/A")
+            AtomScalarField("force:norm", "Force |norm|", "Calculator results", "force", "forces", "norm", None, atom_force_unit(atoms))
         )
 
     natoms = len(atoms)
     for name in sorted(atoms.arrays, key=str.casefold):
         if str(name) in _EXCLUDED_ARRAYS:
             continue
-        fields.extend(_array_field_descriptors("array", str(name), atoms.arrays[name], natoms))
+        fields.extend(_array_field_descriptors(atoms, "array", str(name), stored_result_array(atoms, name), natoms))
     calculator_results = _calculator_results(atoms)
     for name in sorted(calculator_results, key=str.casefold):
         if str(name) in _EXCLUDED_RESULTS:
             continue
         fields.extend(
-            _array_field_descriptors("result", str(name), calculator_results[name], natoms)
+            _array_field_descriptors(atoms, "result", str(name), calculator_results[name], natoms)
         )
     return [field.payload() for field in fields]
 
@@ -312,22 +319,27 @@ def atom_scalar_values(atoms, field_id: str) -> np.ndarray:
         component = {"position:x": 0, "position:y": 1, "position:z": 2}[field_id]
         return np.asarray(atoms.positions[:, component], dtype=np.float64)
     if field_id == "force:norm":
-        array = _force_array(atoms)
+        array = atom_force_vectors(atoms)
         if array is None:
             raise ValueError("Force values are not available for this frame.")
         return np.linalg.norm(array, axis=1)
 
     source, name, reduction, component = _parse_encoded_field(field_id)
-    values = atoms.arrays.get(name) if source == "array" else _calculator_results(atoms).get(name)
+    values = stored_result_array(atoms, name) if source == "array" else _calculator_results(atoms).get(name)
     array = _numeric_per_atom_array(values, natoms)
     if array is None:
         raise ValueError(f"Per-atom field '{name}' is not available for this frame.")
-    flattened = np.asarray(array, dtype=np.float64).reshape(natoms, -1)
+    flattened = np.asarray(array, dtype=np.float64).reshape(natoms, int(np.prod(array.shape[1:])))
+    if source == "array" and name == "momenta":
+        flattened = flattened * fs
     if reduction == "scalar":
         if flattened.shape[1] != 1:
             raise ValueError(f"Per-atom field '{name}' is not scalar.")
         result = flattened[:, 0]
     elif reduction == "norm":
+        if name == "stresses" and flattened.shape[1] == 6:
+            # Off-diagonal terms occur twice in the full symmetric tensor.
+            flattened = flattened * _VOIGT_NORM_SCALE
         result = np.linalg.norm(flattened, axis=1)
     elif reduction == "component":
         if component is None or component < 0 or component >= flattened.shape[1]:

@@ -2,7 +2,9 @@ from fastapi.responses import FileResponse, Response
 from typing import Dict, Any, Callable
 from ase.io import write
 from ase.calculators.singlepoint import SinglePointCalculator
+from .label_pairs import bond_pair_value, pair_key_labels
 from .neighbors import find_mic
+from .results import cached_calculator_results, discard_stored_results, stored_results_current
 import base64
 import binascii
 import copy
@@ -443,13 +445,21 @@ def transcode_video_file(
     return target_path, config["filename"], config["media_type"]
 
 
-def _apply_payload_positions(session, payload: Dict[str, Any]):
-    if payload and "positions" in payload and not bool((session.config or {}).get("viz_only", False)):
-        session.working_atoms.set_positions(
-            np.array(payload["positions"]),
+def _export_atoms_snapshot(session, payload: Dict[str, Any]):
+    source = session.working_atoms
+    if payload and payload.get("positions") is not None and not bool((session.config or {}).get("viz_only", False)):
+        positions = np.asarray(payload["positions"], dtype=float)
+        if positions.shape != source.positions.shape or not np.all(np.isfinite(positions)):
+            raise ValueError("Export coordinates must contain one finite xyz row per atom.")
+        atoms = source.copy()
+        atoms.set_positions(
+            positions,
             apply_constraint=bool(payload.get("apply_constraint", True)),
         )
-    return session.working_atoms
+        if not np.array_equal(atoms.positions, source.positions):
+            discard_stored_results(atoms)
+            return atoms
+    return source
 
 
 def _atoms_for_vasp_export(atoms):
@@ -464,7 +474,7 @@ def _atoms_for_vasp_export(atoms):
 
 
 def export_poscar_response(session, payload: Dict[str, Any]):
-    atoms = _apply_payload_positions(session, payload)
+    atoms = _export_atoms_snapshot(session, payload)
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".vasp")
     tmp.close()
     try:
@@ -486,25 +496,18 @@ def atoms_for_pickle_export(atoms):
     """Return a portable ASE Atoms copy with valid single-point results only."""
     atoms_to_save = atoms.copy()
     atoms_to_save.calc = None
-    source_calculator = getattr(atoms, "calc", None)
-    if not isinstance(source_calculator, SinglePointCalculator):
-        return atoms_to_save
-    try:
-        if source_calculator.check_state(atoms):
-            return atoms_to_save
-    except Exception:
-        return atoms_to_save
-    results = {
-        name: copy.deepcopy(value)
-        for name, value in source_calculator.results.items()
-    }
-    if results:
-        atoms_to_save.calc = SinglePointCalculator(atoms_to_save, **results)
+    if not stored_results_current(atoms):
+        discard_stored_results(atoms_to_save)
+    if isinstance(atoms.calc, SinglePointCalculator):
+        results = cached_calculator_results(atoms)
+        if results:
+            atoms_to_save.calc = SinglePointCalculator(atoms_to_save)
+            atoms_to_save.calc.results = copy.deepcopy(results)
     return atoms_to_save
 
 
 def export_pickle_response(session, payload: Dict[str, Any]):
-    atoms = _apply_payload_positions(session, payload)
+    atoms = _export_atoms_snapshot(session, payload)
     atoms_to_save = atoms_for_pickle_export(atoms)
 
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".pkl")
@@ -514,28 +517,10 @@ def export_pickle_response(session, payload: Dict[str, Any]):
     return FileResponse(tmp.name, filename="atoms.pkl", media_type="application/octet-stream")
 
 
-_HTML_PARTICLE_ID_ARRAY_NAMES = ("lammps_id", "atom_id", "particle_id", "ids", "id")
-
-
-def _unique_html_particle_ids(atoms):
-    for name in _HTML_PARTICLE_ID_ARRAY_NAMES:
-        values = atoms.arrays.get(name)
-        if values is None or len(values) != len(atoms):
-            continue
-        normalized = []
-        for value in np.asarray(values).tolist():
-            if isinstance(value, list):
-                value = tuple(value)
-            normalized.append(value)
-        try:
-            if len(set(normalized)) == len(normalized):
-                return name, normalized
-        except TypeError:
-            continue
-    return None, None
-
-
 def _html_frame_displacement(frames, current_index, display):
+    from .trajectory_labels import common_particle_ids
+    from .trajectory_tools import displacement_length_unit
+
     if len(frames) <= 1:
         return None
     reference_mode = (
@@ -558,14 +543,13 @@ def _html_frame_displacement(frames, current_index, display):
 
     current = frames[current_index]
     reference = frames[reference_index]
-    current_id_name, current_ids = _unique_html_particle_ids(current)
-    reference_id_name, reference_ids = _unique_html_particle_ids(reference)
+    try:
+        units = displacement_length_unit(current, reference)
+    except ValueError:
+        return None
+    current_id_name, current_ids, reference_ids = common_particle_ids(current, reference)
     mapping = "index"
-    if (
-        current_ids is not None
-        and reference_ids is not None
-        and current_id_name == reference_id_name
-    ):
+    if current_id_name is not None:
         mapping = f"particle-id:{current_id_name}"
         lookup = {particle_id: index for index, particle_id in enumerate(reference_ids)}
         current_indices = [
@@ -585,6 +569,8 @@ def _html_frame_displacement(frames, current_index, display):
     current_positions = np.asarray(current.positions, dtype=float)[current_indices]
     reference_positions = np.asarray(reference.positions, dtype=float)[reference_indices]
     vectors = current_positions - reference_positions
+    if not np.all(np.isfinite(vectors)):
+        return None
     mic_requested = display.get("displacementMic", True) is not False
     mic_applied = False
     if mic_requested and np.asarray(current.pbc, dtype=bool).any():
@@ -600,6 +586,7 @@ def _html_frame_displacement(frames, current_index, display):
         "current_frame": current_index,
         "reference_frame": reference_index,
         "reference_mode": reference_mode,
+        "units": units,
         "mapping": mapping,
         "mic_requested": mic_requested,
         "mic_applied": mic_applied,
@@ -722,6 +709,8 @@ def _html_rdf_chart(graph: Any) -> Dict[str, Any] | None:
         "headerHeight": header if type(header) in (float, int) and 4 <= header <= 80 else 32,
         "frame": frame if type(frame) is int and frame >= 0 else 0,
         "source": "relax" if graph.get("source") == "relax" else "loaded",
+        "explicitActivePairs": graph.get("explicitActivePairs") is True,
+        "verifiedFrame": graph.get("verifiedFrame") is True,
         "resultMetadata": graph.get("resultMetadata") if isinstance(graph.get("resultMetadata"), dict) else {},
         "analysisOptions": analysis_options if isinstance(analysis_options, dict) else {},
         "seriesTheme": {key: theme[key] for key in ("teal", "amber", "blue")
@@ -753,10 +742,10 @@ def _html_rdf_frames(capture, atoms_frames, frame_labels, display):
             if not isinstance(uid, str) or not re.fullmatch(r"rdf_(?:[0-9a-f]{1,6}_)*[0-9a-f]{1,6}", uid):
                 continue
             try:
-                pair = "".join(chr(int(part, 16)) for part in uid[4:].split("_")).split("|")
+                pair = pair_key_labels("".join(chr(int(part, 16)) for part in uid[4:].split("_")))
             except ValueError:
                 continue
-            if len(pair) == 2 and all(pair):
+            if pair:
                 active_pairs.append(pair)
     bins = len(traces[0]["x"])
     saved_radius = np.asarray(traces[0]["x"])
@@ -1146,6 +1135,8 @@ def export_html_response(session, payload: Dict[str, Any]):
     modules = {
         "three-source": "vendor/three.module.js",
         "bsp-source": "polyhedra_bsp.js",
+        "trajectory-source": "trajectory.js",
+        "label-pairs-source": "label_pairs.js",
         "water-geometry": "water_geometry.js",
         "surface-refinement": "surface_refinement.js",
         "render-quality": "render_quality.js",
@@ -1217,6 +1208,21 @@ def _minimum_image_delta(delta, cell, pbc):
     except (ValueError, np.linalg.LinAlgError):
         return delta
     return np.asarray(vectors[0], dtype=float)
+
+
+def _set_blender_hookean_images(data):
+    positions = np.asarray(data.get("positions", []), dtype=float)
+    cell, pbc = data.get("cell"), data.get("pbc")
+    for spring in (data.get("constraints") or {}).get("hookean", []):
+        kind = spring.get("kind")
+        if kind == "two atoms":
+            i, j = spring["indices"]
+            start, end = positions[i], positions[j]
+        elif kind == "point":
+            start, end = positions[spring["index"]], np.asarray(spring["origin"], dtype=float)
+        else:
+            continue
+        spring["visible_end"] = (start + _minimum_image_delta(end - start, cell, pbc)).tolist()
 
 
 def _normalized_bond_mode(display: Dict[str, Any]) -> str:
@@ -1319,15 +1325,15 @@ def _display_bonds(data: Dict[str, Any], display: Dict[str, Any], explicit_pairs
     if len(covalent) < len(symbols):
         covalent.extend([0.75] * (len(symbols) - len(covalent)))
     bond_mode = _normalized_bond_mode(display)
+    if bond_mode != "manual" and (data.get("metadata") or {}).get("units", "angstrom") not in {"A", "angstrom", "Å"}:
+        return []
     pairwise_ranges = _pairwise_bond_ranges(display) if bond_mode == "pairwise" else {}
 
-    def pair_key(i, j):
-        return "-".join(sorted((str(labels[i]), str(labels[j]))))
+    known_labels = set(labels)
 
     def bond_range(i, j):
         if bond_mode == "pairwise":
-            key = pair_key(i, j)
-            source = pairwise_ranges.get(key)
+            source = bond_pair_value(pairwise_ranges, labels[i], labels[j], known_labels)
             if not isinstance(source, dict) or source.get("enabled") is False:
                 return 0.0, 0.0
             try:
@@ -1344,7 +1350,7 @@ def _display_bonds(data: Dict[str, Any], display: Dict[str, Any], explicit_pairs
         ) * scale
 
     raw_pairs = explicit_pairs
-    if not raw_pairs and bond_mode == "manual":
+    if raw_pairs is None and bond_mode == "manual":
         raw_pairs = display.get("manualBondPairs") or []
 
     pairs = []
@@ -1356,7 +1362,7 @@ def _display_bonds(data: Dict[str, Any], display: Dict[str, Any], explicit_pairs
             return _minimum_image_delta(direct, cell, pbc)
         return direct
 
-    if raw_pairs:
+    if raw_pairs is not None:
         for pair in raw_pairs:
             if not isinstance(pair, (list, tuple)) or len(pair) < 2:
                 continue
@@ -1587,9 +1593,7 @@ def _polyhedral_scene_meshes(atoms, display, *, labels=None):
 def _cad_scene_data(session, payload: Dict[str, Any]):
     """Normalize the current viewport into editable 3D geometry primitives."""
     payload = payload or {}
-    atoms = _apply_payload_positions(session, payload)
-    if getattr(session, "trajectory_frames", None):
-        session.sync_current_frame()
+    atoms = _export_atoms_snapshot(session, payload)
     data = atoms_to_json(atoms)
     display = payload.get("display") or {}
     repetitions, cell = _normalized_supercell(display, data)
@@ -1704,6 +1708,7 @@ def _cad_scene_data(session, payload: Dict[str, Any]):
     color_mode = display.get("bondColorMode", "split")
     custom_bond_color = _valid_hex_color(display.get("bondCustomColor"), "#c8ccd0")
     pair_bond_styles = display.get("pairwiseBondStyles") or {}
+    known_labels = set(labels)
     atom_bond_styles = display.get("atomBondStyles") or {}
     label_bond_styles = display.get("labelBondStyles") or {}
     try:
@@ -1726,8 +1731,7 @@ def _cad_scene_data(session, payload: Dict[str, Any]):
     def bond_appearance(i, j, endpoint=None):
         left = labels[i] if i < len(labels) else symbols[i]
         right = labels[j] if j < len(labels) else symbols[j]
-        pair_key = "-".join(sorted((str(left), str(right))))
-        pair = pair_bond_styles.get(pair_key)
+        pair = bond_pair_value(pair_bond_styles, str(left), str(right), known_labels)
         pair = pair if isinstance(pair, dict) else {}
         endpoint_style = atom_override(atom_bond_styles, endpoint,
             label_bond_styles.get(labels[endpoint], {})) if endpoint is not None else {}
@@ -3454,14 +3458,18 @@ def add_bond_groups(bonds):
                 "style": appearance["style"],
                 "thickness": appearance["thickness"],
             }})["segments"].append((piece_start, piece_end))
+    objects = []
     for group_index, item in enumerate(grouped.values()):
         name = f"bond_group_{{group_index:03d}}"
         if item["style"] == "flat":
-            add_flat_segments(name, item["segments"], item["thickness"], item["material"])
+            obj = add_flat_segments(name, item["segments"], item["thickness"], item["material"])
         else:
-            add_curve_segments(name, item["segments"], item["thickness"] * 0.5, item["material"])
+            obj = add_curve_segments(name, item["segments"], item["thickness"] * 0.5, item["material"])
+        if obj is not None:
+            objects.append(obj)
+    return objects
 
-def add_unit_cell(cell):
+def add_unit_cell(cell, origin):
     if not isinstance(cell, (list, tuple)) or len(cell) != 3:
         return
     try:
@@ -3485,9 +3493,10 @@ def add_unit_cell(cell):
         (3, 5), (3, 6),
         (4, 7), (5, 7), (6, 7),
     ]
-    add_curve_segments(
+    origin = Vector(origin)
+    return add_curve_segments(
         "unit_cell_edges",
-        [(corners[i], corners[j]) for i, j in edges],
+        [(origin + corners[i], origin + corners[j]) for i, j in edges],
         CELL_THICKNESS * 0.5,
         MAT_CELL,
     )
@@ -3830,20 +3839,56 @@ if "polyhedra_atoms" not in DATA and DISPLAY.get("showAtoms", True) and BLENDER_
 elif "polyhedra_atoms" not in DATA and DISPLAY.get("showAtoms", True):
     atom_groups = add_instanced_atoms(positions, symbols)
 
-if INCLUDE_CELL and "polyhedra_atoms" not in DATA:
-    add_unit_cell(CELL)
+def add_standard_geometry(bonds, cell, origin):
+    objects = []
+    if INCLUDE_CELL:
+        cell_object = add_unit_cell(cell, origin)
+        if cell_object is not None:
+            objects.append(cell_object)
+    if BLENDER_OBJECT_MODE == "objects":
+        for bond_index, bond in enumerate(bonds):
+            i = int(bond.get("i", 0)); j = int(bond.get("j", 0))
+            start = Vector(bond.get("start")); end = Vector(bond.get("end"))
+            name = f"bond_{{i}}_{{j}}_{{bond_index:04d}}"
+            pieces = bond_pieces(i, j, start, end)
+            for piece_index, (piece_start, piece_end, mat, appearance) in enumerate(pieces):
+                suffix = "" if len(pieces) == 1 else ("_start" if piece_index == 0 else "_end")
+                obj = add_bond_piece(name + suffix, piece_start, piece_end, mat, appearance)
+                if obj is not None:
+                    objects.append(obj)
+    else:
+        objects.extend(add_bond_groups(bonds))
+    return objects
 
-if "polyhedra_atoms" not in DATA and BLENDER_OBJECT_MODE == "objects":
-    for bond_index, bond in enumerate(BONDS):
-        i = int(bond.get("i", 0)); j = int(bond.get("j", 0))
-        start = Vector(bond.get("start")); end = Vector(bond.get("end"))
-        name = f"bond_{{i}}_{{j}}_{{bond_index:04d}}"
-        pieces = bond_pieces(i, j, start, end)
-        for piece_index, (piece_start, piece_end, mat, appearance) in enumerate(pieces):
-            suffix = "" if len(pieces) == 1 else ("_start" if piece_index == 0 else "_end")
-            add_bond_piece(name + suffix, piece_start, piece_end, mat, appearance)
-elif "polyhedra_atoms" not in DATA:
-    add_bond_groups(BONDS)
+STANDARD_GEOMETRY = []
+STANDARD_FRAME = None
+STANDARD_SCENE = scene
+STANDARD_COLLECTION = bpy.context.collection
+STANDARD_VIEW_LAYER = bpy.context.view_layer
+
+def update_standard_geometry(scene, *_):
+    global STANDARD_GEOMETRY, STANDARD_FRAME
+    if scene != STANDARD_SCENE:
+        return
+    index = max(0, min(len(FRAMES) - 1, scene.frame_current - 1))
+    if index == STANDARD_FRAME:
+        return
+    for obj in STANDARD_GEOMETRY:
+        geometry = obj.data
+        bpy.data.objects.remove(obj, do_unlink=True)
+        if not geometry.users:
+            if isinstance(geometry, bpy.types.Mesh):
+                bpy.data.meshes.remove(geometry)
+            elif isinstance(geometry, bpy.types.Curve):
+                bpy.data.curves.remove(geometry)
+    record = FRAMES[index]
+    with bpy.context.temp_override(
+        scene=scene, collection=STANDARD_COLLECTION, view_layer=STANDARD_VIEW_LAYER,
+    ):
+        STANDARD_GEOMETRY = add_standard_geometry(
+            record["bonds"], record["cell"], record.get("cell_origin", (0, 0, 0)),
+        )
+    STANDARD_FRAME = index
 
 def frame_topology_matches(frame_data):
     return (
@@ -3851,7 +3896,18 @@ def frame_topology_matches(frame_data):
         and len(frame_data.get("positions", [])) == len(symbols)
     )
 
-if "polyhedra_atoms" not in DATA and len(FRAMES) > 1 and all(frame_topology_matches(frame) for frame in FRAMES):
+animate_standard = (
+    "polyhedra_atoms" not in DATA and len(FRAMES) > 1
+    and all(frame_topology_matches(frame) for frame in FRAMES)
+)
+if "polyhedra_atoms" not in DATA:
+    if animate_standard and DATA.get("animate_standard_geometry"):
+        update_standard_geometry._v_ase_export = True
+        bpy.app.handlers.frame_change_post.append(update_standard_geometry)
+    else:
+        add_standard_geometry(BONDS, CELL, DATA.get("cell_origin", (0, 0, 0)))
+
+if animate_standard:
     if "polyhedra_atoms" not in DATA and BLENDER_OBJECT_MODE == "objects":
         bpy.context.scene.frame_start = 1
         bpy.context.scene.frame_end = len(FRAMES)
@@ -3891,7 +3947,7 @@ for item in constraints.get("hookean", []):
         add_hookean_spring(
             f"hookean_{{i}}_{{j}}",
             positions[i],
-            positions[j],
+            item.get("visible_end", positions[j]),
             threshold=item.get("threshold"),
             radius_start=get_atom_radius(i),
             radius_end=get_atom_radius(j),
@@ -3901,7 +3957,7 @@ for item in constraints.get("hookean", []):
         add_hookean_spring(
             f"hookean_{{idx}}_point",
             positions[idx],
-            item["origin"],
+            item.get("visible_end", item["origin"]),
             threshold=item.get("threshold"),
             radius_start=get_atom_radius(idx),
             radius_end=0.18,
@@ -3931,14 +3987,14 @@ show_camera_view()
 
 
 def export_blender_response(session, payload: Dict[str, Any]):
-    atoms = _apply_payload_positions(session, payload)
-    if getattr(session, "trajectory_frames", None):
-        session.sync_current_frame()
+    atoms = _export_atoms_snapshot(session, payload)
     data = atoms_to_json(atoms)
     data["current_frame"] = int(getattr(session, "current_frame", 0))
-    source_frames = getattr(session, "trajectory_frames", []) or []
+    source_frames = list(getattr(session, "trajectory_frames", []) or [])
     if len(source_frames) <= 1:
         source_frames = []
+    else:
+        source_frames[data["current_frame"]] = atoms
     frames = []
     display = {
         key: value for key, value in (payload.get("display") or {}).items()
@@ -3996,6 +4052,7 @@ def export_blender_response(session, payload: Dict[str, Any]):
             for frame, frame_atoms in zip(frames, source_frames):
                 frame["atom_radius_factors"] = atom_radius_factors_for_atoms(frame_atoms, radius_mapping).tolist()
     _translate_visual_frame(data, display)
+    _set_blender_hookean_images(data)
     for frame in frames:
         _translate_visual_frame(frame, display)
     lighting = payload.get("lighting") or {
@@ -4007,6 +4064,22 @@ def export_blender_response(session, payload: Dict[str, Any]):
     }
     data["lighting"] = lighting
     data["bonds"] = _display_bonds(data, display, payload.get("bond_pairs"))
+    if "polyhedra_atoms" not in data and frames:
+        mode = display.get("bondMode")
+        manual_pairs = payload.get("bond_pairs") if mode in (None, "manual") else None
+        for index, frame in enumerate(frames):
+            frame["bonds"] = (
+                data["bonds"] if index == data["current_frame"]
+                else _display_bonds(frame, display, manual_pairs)
+            )
+        data["animate_standard_geometry"] = any(
+            frame["bonds"] != data["bonds"]
+            or (
+                payload.get("include_cell", True)
+                and (frame["cell"] != data["cell"] or frame["cell_origin"] != data["cell_origin"])
+            )
+            for frame in frames
+        )
     if display.get("showPolyhedra") and display.get("polyhedraAtomMode") in ("none", "centers"):
         data["bonds"] = []
     data["include_cell"] = bool(payload.get("include_cell", True))

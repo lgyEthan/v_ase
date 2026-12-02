@@ -117,10 +117,16 @@ def live_scene(tmp_path, *, volume=False, stored_forces=False, edit=False):
             browser = pw.chromium.launch(headless=True)
             page = browser.new_page()
             page.goto(editor.url)
-            page.wait_for_function('window.v_aseAI')
-            app_frame = next((frame for frame in page.frames if 'session_id=' in frame.url
-                              and '/workspace' not in frame.url), page.main_frame)
-            app_frame.wait_for_function('window.__V_ASE_APP__')
+            if editor.workspace_id:
+                pane = page.locator(f'iframe.document-pane[data-session-id="{editor.session_id}"]')
+                pane.wait_for()
+                app_frame = pane.element_handle().content_frame()
+            else:
+                app_frame = page.main_frame
+            app_frame.wait_for_function('''() => {
+                const app = window.__V_ASE_APP__;
+                return app?.collaborationReady && app.workspaceRecoveryAcknowledged;
+            }''')
             def apply(name, **params):
                 state = client.call('vase_describe', {'profile':'summary'})
                 return client.call(name, {'expected_document_id':state['documentId'],

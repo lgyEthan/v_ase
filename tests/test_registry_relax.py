@@ -6,8 +6,10 @@ import time
 import threading
 
 import numpy as np
+import pytest
 from ase import Atoms
 from ase.calculators.calculator import Calculator, all_changes
+from ase.constraints import FixAtoms, FixedPlane, Hookean
 
 from v_ase.registry_relax import (
     _coordinates_for,
@@ -19,6 +21,34 @@ from v_ase.registry_relax import (
     start_registry_relaxation_mode,
 )
 from v_ase.session import EditorSession, copy_atoms_with_calc
+
+
+def test_registry_uses_hookean_energy_gradient_and_respects_fixed_host(monkeypatch):
+    monkeypatch.setattr("v_ase.registry_relax.ws_manager.broadcast_sync", lambda *_args, **_kwargs: None)
+    atoms = Atoms("H2", positions=[[0, 0, 0], [2, 0, 0]])
+    atoms.set_constraint([FixAtoms([0]), Hookean(0, 1, rt=1, k=2)])
+    atoms.calc = RigidTranslationWell(atoms.positions, [1], stiffness=0.0)
+    session = EditorSession("registry-hookean", atoms.copy(), atoms)
+
+    start_registry_relaxation_mode(session, [1], translation_space="cartesian")
+    run_registry_relaxation(session, {"fmax": 1e-8, "steps": 20})
+    wait_for_mode(session)
+
+    mode = session.registry_relaxation
+    assert mode.trials[0]["projected_force"] == pytest.approx(2.0)
+    assert mode.status == "converged"
+    assert mode.energy == pytest.approx(0.0)
+    np.testing.assert_array_equal(session.working_atoms.positions[0], [0, 0, 0])
+    assert session.working_atoms.get_distance(0, 1) <= 1.0
+
+
+def test_registry_accepts_a_fixed_plane_only_for_compatible_motion():
+    session, selected = make_registry_session()
+    session.working_atoms.set_constraint(FixedPlane(selected, [0, 0, 1]))
+    with pytest.raises(ValueError, match="conflicts with FixedPlane"):
+        start_registry_relaxation_mode(session, selected, translation_space="cartesian")
+    assert session.registry_relaxation is None
+    assert start_registry_relaxation_mode(session, selected)["degrees_of_freedom"] == 2
 
 
 class RigidTranslationWell(Calculator):

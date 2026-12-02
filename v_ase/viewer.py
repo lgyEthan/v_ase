@@ -14,7 +14,6 @@ from typing import Any, Optional, Sequence, Union
 from ase import Atoms
 
 from .io import read_fast_lammps_dump, read_structure_frames
-from .repulsion import copy_calculator, ensure_default_calculator
 from .session import (
     EditorSession,
     copy_atoms_with_calc,
@@ -318,16 +317,23 @@ class ASEEditor:
         return atoms.get_positions() if atoms is not None else None
 
     def set_atoms(self, atoms: Atoms):
-        if self.session_id in sessions:
-            session = sessions[self.session_id]
+        if self.session_id not in sessions:
+            return
+        if not isinstance(atoms, Atoms):
+            raise TypeError("set_atoms expects an ASE Atoms structure.")
+        session = sessions[self.session_id]
+        with session.mode_transition_lock:
+            if session.trajectory_source is not None:
+                raise ValueError("Open the indexed trajectory in Edit mode before replacing a frame.")
+            if session.relaxation_mode_active or session.atom_addition is not None or session.registry_relaxation is not None:
+                raise ValueError("Finish the current operation before replacing the frame.")
+            replacement = session._copy_atoms(atoms)
             session.push_history()
-            session.working_atoms = atoms.copy()
-            if atoms.calc:
-                session.working_atoms.calc = copy_calculator(atoms.calc)
-            else:
-                attach_default = not bool((session.config or {}).get("viz_only", False))
-                if attach_default:
-                    ensure_default_calculator(session.working_atoms)
+            session.working_atoms = replacement
+            session.sync_current_frame()
+            session.invalidate_trajectory_layout()
+            session.refresh_trajectory_identity()
+            session.invalidate_scientific_content()
 
     def close(self):
         with self._close_lock:
@@ -391,6 +397,7 @@ def view(
     stream_trajectory: bool = False,
     volumetric_datasets: Optional[Sequence[Any]] = None,
     volumetric_precision: str = "fp32",
+    lammps_units: str | None = None,
     _project_source_path: str | os.PathLike | None = None,
 ) -> Union[Atoms, ASEEditor, None]:
     """
@@ -432,7 +439,7 @@ def view(
             normalize_volumetric_precision,
             read_volumetric_file,
             resolve_volumetric_format,
-            volumetric_structure,
+            volumetric_structure_frames,
         )
 
         volumetric_format = resolve_volumetric_format(source_path)
@@ -449,7 +456,7 @@ def view(
             precision=normalized_precision,
         )
         volumetric_datasets = loaded_volumetric
-        atoms = [volumetric_structure(loaded_volumetric)]
+        atoms = volumetric_structure_frames(loaded_volumetric)
         settings = dict(initial_design_settings or {})
         display = dict(settings.get("display") or {})
         display["volumetricPrecision"] = normalized_precision
@@ -469,13 +476,17 @@ def view(
         suffix = os.path.splitext(source_path)[1].lower()
         if suffix in {".lammpstrj", ".dump"}:
             try:
-                fast = read_fast_lammps_dump(source_path, ":")
+                dump_options = {"units": lammps_units} if lammps_units is not None else {}
+                fast = read_fast_lammps_dump(source_path, ":", **dump_options)
             except ValueError:
                 pass
             else:
                 atoms = [fast.atoms]
                 trajectory_source = fast.trajectory
                 initial_frame = fast.initial_frame
+
+    if source_path and lammps_units is not None and isinstance(atoms, (str, os.PathLike)):
+        atoms = read_structure_frames(source_path, lammps_units=lammps_units)
 
     session_id = str(uuid.uuid4())
     attach_default = not viz_only
@@ -486,8 +497,12 @@ def view(
     original_frames = frames
     working_frames = [copy_atoms_with_calc(frame, attach_default=attach_default) for frame in frames]
     original_atoms = original_frames[0]
-    initial_frame = max(0, min(int(initial_frame), len(working_frames) - 1))
-    working_atoms = working_frames[initial_frame]
+    frame_count = trajectory_source.frame_count if trajectory_source is not None else len(working_frames)
+    initial_frame = max(0, min(int(initial_frame), frame_count - 1))
+    working_atoms = (
+        working_frames[initial_frame] if initial_frame < len(working_frames)
+        else copy_atoms_with_calc(trajectory_source.read_atoms(initial_frame), attach_default=attach_default)
+    )
         
     session = EditorSession(
         session_id=session_id,

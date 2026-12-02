@@ -117,17 +117,21 @@ appearance, selection, and label-pair rules.
   can become labels `Cu`, `O_1`, and `O_2` while both oxygen groups retain ASE
   element `O`.
 - Extended XYZ arrays and valid labels are retained when ASE exposes them.
-- LAMMPS integer types remain visible as labels. A mass can infer a chemical
-  element when the match is unambiguous.
-- Compatible LAMMPS dump columns such as id, molecule, charge, force, mass,
-  and scalar values are exposed as ASE arrays or colorable properties.
+  Use chemical symbols in `species` and the separate string column
+  `v_ase_atom_type` to declare display labels. The fallback for nonstandard
+  species names uses the same lattice-vector order as ASE.
+- LAMMPS integer types remain visible as labels. The reader can suggest an element
+  from the nearest tabulated atomic mass. Check the assignment for isotopes,
+  coarse-grained sites or elements with similar masses.
+- Both LAMMPS dump readers retain IDs, molecule IDs, charges, forces, masses
+  and supported custom numeric columns as per-atom data.
 
 Plain XYZ and many crystallographic formats cannot encode all of these fields.
 Choose an interchange format according to the preservation table below.
 
 ## LAMMPS dump geometry
 
-In the current source, orthogonal, restricted triclinic (`xy xz yz`) and general
+Orthogonal, restricted triclinic (`xy xz yz`) and general
 triclinic (`abc origin`) boxes preserve their cell vectors and source Cartesian
 origin. Scaled coordinates include that origin; Cartesian coordinates retain
 their input values. The ASE `celldisp`, JSON `cell_origin` and semantic
@@ -137,8 +141,19 @@ when a general-triclinic header omits them, PBC defaults to false.
 Fast View streams use FP32 for drawing and exact int64 particle/molecule IDs.
 Scientific ASE frames reread values in FP64. Changed IDs or types fail explicitly
 without switching the active frame. Reopen in **Edit** to read a trajectory whose
-atom types change through the safe parser. These changes are
-[unreleased after 0.3.3](scientific-source-audit.md).
+atom types change. Both readers prioritize the explicit `element` column and
+retain the numeric `type` as a label. Check the recorded element source before
+using mass estimates or provisional type-to-element assignments. Both readers
+preserve numeric per-atom columns.
+
+Declare the simulation's LAMMPS unit style with `ITEM: UNITS`, a matching
+**LAMMPS trajectory** reader in **File → Open**, a CLI override such as
+`v_ase gui dump.lammpstrj --lammps-units real`, or
+`view("dump.lammpstrj", lammps_units="real")` in Python. Known physical styles
+are converted to Å and eV/Å. A force of 1 (kcal/mol)/Å in `real` is about
+0.04336 eV/Å. Missing or unsupported units remain file-native, and `lj` uses
+reduced units. Å-based RDF requires known physical lengths.
+[LAMMPS unit styles](https://docs.lammps.org/units.html).
 
 ## Volumetric data
 
@@ -154,9 +169,9 @@ v_ase gui LOCPOT --volumetric-precision fp64
 ```
 
 FP32 is the lower-memory default. FP64 preserves double-precision grid values
-and uses approximately twice the grid memory. Combining datasets requires
-identical dimensions, cell vectors, origin, PBC, endpoint convention, and
-units; v_ase does not silently resample incompatible grids.
+and uses approximately twice the grid memory. Combining datasets checks dimensions, cell, origin, PBC, endpoint convention
+and unit strings. Check native scalar units yourself for Cube and XSF.
+[Field arithmetic tolerances and units](field-processing.md#combine-compatible-datasets).
 
 ## Structure and scientific-state output
 
@@ -215,7 +230,7 @@ trajectory playback but intentionally exposes no atom or style editing tools.
 | Export | File | Notes |
 | --- | --- | --- |
 | Image | `.png`, `.webp`, `.jpg`, `.pdf` | Uses the exact Render Area dimensions and camera |
-| Video | `.mov`, `.avi` | Constant-frame-rate output; interpolation inserts in-between frames |
+| Animation | `.mov`, `.avi`, `.gif` | Interpolation inserts in-between frames. GIF rounds frame durations to centiseconds. |
 | Blender | `v_ase_blender_scene.py` | Reconstructs optimized atoms, bonds, cell, camera and Sun in Blender |
 | OBJ | `v_ase_obj_scene.zip` | Contains OBJ/MTL scene data plus camera and metadata; no optional dependency |
 | Rhino | `v_ase_scene.3dm` | Instanced geometry, metadata and saved views; requires the `rhino` extra |

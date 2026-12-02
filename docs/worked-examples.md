@@ -1,9 +1,8 @@
 # Worked examples
 
-These source-checkout examples turn the general controls into reproducible
-atomistic workflows. They use the fixtures under
-`examples/readme_scene_assets/`; each command opens real scientific data rather
-than a prerecorded mock interface.
+Download the structure for your example from [Example inputs](example-inputs.md)
+and open it with **File → Open**. The terminal commands below assume a source
+checkout. If you downloaded a file separately, use its local path.
 
 :::{note}
 The fixtures demonstrate editing, visualization, and geometric analysis. The
@@ -41,12 +40,11 @@ explicit constraint when it must also remain fixed during later relaxation.
 Open the 5 × 6 armchair black-phosphorene sheet:
 
 ```bash
-v_ase gui examples/readme_scene_assets/phosphorene_nanosheet.cif --interactive
+v_ase gui docs/assets/examples/phosphorene_nanosheet.extxyz --interactive
 ```
 
-The model has 10 puckered ridges with 12 atoms per ridge. Green and purple can
-be used as visual labels for the upper and lower P sublayers; both remain ASE
-element phosphorus.
+The model has 10 puckered ridges with 12 atoms per ridge. In **Style → Atoms**, use green `#6faf68` for `P_upper` and purple
+`#8064a2` for `P_lower`. Both labels retain phosphorus as the chemical element.
 
 The 13.85° nanoribbon is created as a sequence of committed edits:
 
@@ -62,7 +60,7 @@ rotated by exactly 13.85 degrees. Orbit from above to below and confirm that
 both puckered sublayers form one continuous twist. Compare the result with:
 
 ```bash
-v_ase gui examples/readme_scene_assets/phosphorene_twist_13p85deg.traj
+v_ase gui docs/assets/examples/phosphorene_twist_13p85deg.extxyz
 v_ase gui examples/readme_scene_assets/phosphorene_twisted_nanoribbon_13p85deg.cif
 ```
 
@@ -74,7 +72,7 @@ geometry construction, not a final energy-minimized structure.
 ## Insert oxygen into a Cu(111) slab
 
 ```bash
-v_ase gui examples/readme_scene_assets/cu111_oxygen_add_atoms.traj --interactive
+v_ase gui docs/assets/examples/cu111_oxygen_add_atoms.extxyz --interactive
 ```
 
 The fixture is a five-layer Cu(111) slab. A reproducible staging workflow is:
@@ -100,7 +98,7 @@ sampling unless confinement is explicitly enabled.
 ## Fill two solvent chambers with rigid water
 
 ```bash
-v_ase gui examples/readme_scene_assets/layered_water_channel.traj --interactive
+v_ase gui docs/assets/examples/layered_water_channel.extxyz --interactive
 ```
 
 This periodic graphene-oxide fixture has an exact accessible solvent volume of
@@ -122,7 +120,7 @@ length while allowing whole-molecule translation and rotation.
 ## Style a Cu2O(111)/Cu(111) interface by pair
 
 ```bash
-v_ase gui examples/readme_scene_assets/cu2o111_on_cu111_pairwise_bonds.traj
+v_ase gui docs/assets/examples/cu2o111_on_cu111_pairwise_bonds.extxyz
 ```
 
 The fixture places a `6 x 6 Cu2O(111)` film on `7 x 7 Cu(111)`, with one
@@ -153,7 +151,9 @@ MoS2 guest spanning two rectangular conventional cells (area ratio 2).
 Both common-cell edges are 6.50855 Å with a 60° angle. The 0.3.3 search returned
 a doubled rectangular 14/4 match at the same strain; see the
 [source audit](scientific-source-audit.md#commensurate-cells).
-The fixtures also include a 192-atom Cu(111) slab for lateral neighbor shells.
+For the graphene/Cu(111) check, load the one-site triangular guest cell in
+`cu111_guest.extxyz`. With a 1% strain limit and an area ceiling of 16,
+the common cell contains 26 C and 12 Cu sites at a rotation of 16.1021°.
 
 1. Open **Build > Transform & cell match**.
 2. Load the guest without replacing the host.

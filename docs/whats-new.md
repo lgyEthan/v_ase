@@ -1,5 +1,34 @@
 # What is new
 
+(release-0-5-2)=
+## 0.5.2
+
+[Desktop downloads](desktop.md#choose-a-download) · [Python package](https://pypi.org/project/v-ase-gui/0.5.2/)
+
+- **Cell and trajectory tools.** Open the ruler or **Analyze → Measure** to
+  read the current frame’s cell lengths and angles. **Build → Cell matrix**
+  can align the ab plane with xy and the a axis with x. Use the trajectory
+  matching controls to establish atom correspondence before comparing frames.
+  [Measurements](selection.md) · [Cell tools](cell-tools.md) · [Trajectories](trajectories.md)
+- **Signed fields.** Choose **Analyze → Fields → Combine** to add or subtract
+  aligned grids and set a multiplier per input. Style the positive and negative
+  isosurfaces independently. Each configuration in a VASP charge-density file
+  keeps its own structure and grids. Combining a frame-specific grid with a
+  global grid keeps the result on that frame. [Field arithmetic](field-processing.md)
+- **Reusable appearance.** Open **Style → Visual presets** to save a JSON
+  preset or apply it to another tab. Undo on the destination restores its
+  previous style. [Visual presets](appearance.md#reusing-a-style)
+- **Scientific results.** Stored calculator results stay associated with the
+  geometry that produced them. Atom matching and bonded polyhedra use the
+  closest periodic image in oblique slabs. Displacements use the active
+  coordinates and display the source units. Periodic measurements, force-based
+  NEB fits, and supported restraints on repeated cells include corrections for
+  skewed cells and boundary crossings.
+  [Scientific methods and limits](scientific-validation.md)
+- **Desktop documents.** Opening several files from the OS or the Open dialog
+  can create separate tabs or a trajectory. On Windows, use **Edit → Preferences…**
+  to change the theme. [Opening files](desktop.md#open-your-files)
+
 (release-0-5-1)=
 ## 0.5.1
 

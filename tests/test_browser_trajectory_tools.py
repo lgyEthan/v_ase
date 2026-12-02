@@ -12,6 +12,7 @@ from ase.io import write
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
+from tests.ui_navigation import open_document_menu
 from v_ase._version import __version__
 from v_ase.session import sessions
 from v_ase.viewer import find_free_port, view
@@ -441,6 +442,54 @@ def test_match_button_uses_first_frame_and_remains_undoable(trajectory_workbench
     assert frame.locator("#frame-label").inner_text() == "2 / 3"
     frame.evaluate("window.__ASE_APP__.performUndo()")
     assert frame.evaluate("window.__ASE_APP__.state.atoms.chemical_symbols[0]") == "O"
+
+
+def test_trajectory_atom_matching_is_discoverable_without_applying_it(trajectory_workbench):
+    page, frame = trajectory_workbench
+    frame.locator('#btn-frame-next').click()
+    frame.wait_for_function("window.__ASE_APP__.state.atoms.chemical_symbols[0] === 'O'")
+    heading = frame.locator('#modal-content').get_by_role('heading', name='Match atom indices')
+    menu_name = 'Match trajectory atom indices…'
+    expect(frame.locator('#btn-match-trajectory')).to_have_text('Match atoms…')
+
+    open_document_menu(frame, 'Edit')
+    frame.get_by_role('menuitem', name=menu_name, exact=True).click()
+    expect(heading).to_be_visible()
+    frame.locator('#modal-close').click()
+
+    frame.locator('#frame-label').click(button='right')
+    frame.get_by_role('menuitem', name=menu_name, exact=True).click()
+    expect(heading).to_be_visible()
+    frame.locator('#modal-close').click()
+
+    for query in ('permutation', 'atom order', 'index matching', 'atom correspondence'):
+        frame.get_by_role('button', name='Find tools', exact=True).click()
+        search = frame.locator('#editor-command-search')
+        search.fill(query)
+        expect(frame.locator('#editor-navigator [data-command-action="match-trajectory"]')).to_be_visible()
+        search.press('Enter')
+        expect(heading).to_be_visible()
+        frame.locator('#modal-close').click()
+
+    for width, height, breakpoint in (
+        (320, 640, '(max-width: 375px)'),
+        (640, 420, '(min-width: 540px) and (max-width: 760px) and (max-height: 480px)'),
+    ):
+        page.set_viewport_size({'width': width, 'height': height})
+        frame.wait_for_function('''breakpoint => {
+            const button = document.getElementById('btn-match-trajectory').getBoundingClientRect();
+            const row = document.querySelector('.timeline-head').getBoundingClientRect();
+            return matchMedia(breakpoint).matches && button.width > 0 && button.right <= row.right + 1;
+        }''', arg=breakpoint)
+    page.set_viewport_size({'width': 1440, 'height': 900})
+
+    frame.locator('[data-runtime-mode="view"]').click()
+    expect(frame.locator('#btn-match-trajectory')).to_be_disabled()
+    open_document_menu(frame, 'Edit')
+    frame.get_by_role('menuitem', name=menu_name, exact=True).click()
+    expect(frame.get_by_text('Switch to Edit structure to match atom indices.', exact=True)).to_be_visible()
+    expect(heading).to_be_hidden()
+    assert frame.evaluate("window.__ASE_APP__.state.atoms.chemical_symbols[0]") == 'O'
 
 
 def test_drop_replace_structure_only_keeps_current_render_setup(trajectory_workbench, tmp_path):

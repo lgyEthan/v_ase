@@ -171,14 +171,34 @@ def test_public_docs_links_use_latest_until_stable_exists():
 
 def test_desktop_download_table_links_to_the_version_shown():
     guide = (DOCS / "desktop.md").read_text(encoding="utf-8")
-    downloads = "https://github.com/lgyEthan/v_ase/releases/download/"
-    rows = [line for line in guide.splitlines() if line.startswith("|") and downloads in line]
-    assert len(rows) == 3
-    for row, platform, installer in zip(rows, ("mac-arm64", "mac-x64", "win-x64"), ("dmg", "dmg", "exe")):
-        _, version, install_link, zip_link = (part.strip() for part in row.split("|")[1:-1])
-        base = f"{downloads}v{version}/v_ase-{version}-{platform}"
-        assert f"({base}.{installer})" in install_link
-        assert f"({base}.zip)" in zip_link
+    links = dict(re.findall(r"^\[([^\]]+)\]: (https://github.com/[^\s]+)$", guide, re.M))
+    assert set(links) == {"mac-arm64.dmg", "mac-arm64.zip", "mac-x64.dmg", "mac-x64.zip",
+                          "win-x64.exe", "win-x64.zip", "checksum"}
+    versions = set()
+    for asset, link in links.items():
+        assert f"][{asset}]" in guide
+        tag, filename = link.split("/download/")[1].split("/")
+        version = tag.removeprefix("v")
+        versions.add(version)
+        assert filename == ("desktop-SHA256SUMS.txt" if asset == "checksum"
+                            else f"v_ase-{version}-{asset}")
+    assert len(versions) == 1
+
+
+def test_bundled_desktop_links_follow_the_packaged_files(tmp_path):
+    pytest.importorskip("sphinx")
+    from runpy import run_path
+    from sphinx.errors import ConfigError
+    resolve = run_path(str(DOCS / "_ext/desktop_downloads.py"))["local_asset_url"]
+    folder = tmp_path / "Intel"
+    folder.mkdir()
+    name = "v_ase-1.2.3-mac-x64.zip"
+    (folder / name).touch()
+    (tmp_path / "SHA256SUMS.txt").touch()
+    assert resolve(tmp_path, "1.2.3", "mac-x64.zip", tmp_path / "docs") == f"../Intel/{name}"
+    assert resolve(tmp_path, "1.2.3", None, tmp_path) == "SHA256SUMS.txt"
+    with pytest.raises(ConfigError):
+        resolve(tmp_path, "1.2.4", "mac-x64.zip", tmp_path / "docs")
 
 
 def test_connection_diagram_has_a_pdf_compatible_fallback():

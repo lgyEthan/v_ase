@@ -99,7 +99,7 @@ def _backend_arguments(value, schema):
 
 DESTRUCTIVE_OPERATIONS = {
     "delete-selection", "set-identity", "set-constraints", "wrap", "translate-all",
-    "set-unit-cell", "build-bulk", "set-supercell", "make-supercell",
+    "set-unit-cell", "build-bulk", "set-supercell", "make-supercell", "to-new-cell",
     "move-selection", "rotate-selection", "scale-selection", "rotate-to-commensurate",
     "apply-commensurate-cell", "undo", "redo", "reset-coordinates",
     "start-relaxation", "relax-added-atoms", "run-registry-relaxation",
@@ -146,7 +146,7 @@ GUARD_REQUIRED = ["expectedRevision", "expectedDocumentId"]
 INTERRUPT_OPERATIONS = {"stop-relaxation", "stop-added-atoms", "stop-registry-relaxation"}
 CAMERA_SCHEMA = AI_CONTROL_SCHEMA["properties"]["renderArea"]["properties"]["camera"]
 RENDER_OPTIONS = _object({
-    **{k: BOOLEAN for k in ("transparentBackground", "includeGrid", "includeAxes", "includeCell", "includePlaneBorders")},
+    **{k: BOOLEAN for k in ("transparentBackground", "includeGrid", "includeAxes", "includeCell", "includePlaneBorders", "includeGraph")},
     "selectionAppearance": {"enum": ["publication", "interactive"], "default": "publication"},
     "backgroundColor": STRING, "scaleMode": {"enum": ["viewport", "physical"]},
     "pixelsPerAngstrom": {"type": "number", "exclusiveMinimum": 0},
@@ -235,10 +235,10 @@ def tool_catalog() -> dict[str, ToolSpec]:
                 props[key]["multipleOf"] = 2
             props["fps"].update(minimum=1, maximum=60)
             props["interpolationMultiplier"]["maximum"] = 64
+            props["options"]["properties"].pop("includeGraph", None)
         if fmt == "html":
             for key in ("width", "height"):
                 props[key]["minimum"] = 256
-            props["options"]["properties"]["includeGraph"] = BOOLEAN
         if fmt in {"video", "html"}:
             props["options"]["properties"]["transparentBackground"] = {"const": False}
         add(ToolSpec("vase_export_" + fmt.replace("-", "_"), f"Export {fmt} from the shared GUI to a unique local artifact. " + contract.get("notes", ""), _object(props), "export", export_format=fmt))

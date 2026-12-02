@@ -1,7 +1,7 @@
 """Navigate the real editor workbench in browser tests."""
 
 ROUTE_GROUPS = {
-    'style': ('appearance', 'bonding', 'cell-replication', 'polyhedra', 'water', 'isosurfaces', 'forces', 'view'),
+    'style': ('appearance', 'bonding', 'cell-replication', 'polyhedra', 'water', 'isosurfaces', 'forces', 'view', 'settings'),
     'build': ('add-atoms', 'transform', 'cell-transform', 'constraints',
               'build-match', 'scientific-tools', 'build-rigid'),
     'analyze': ('selection', 'rdf', 'displacement', 'volumetric', 'registry-map'),

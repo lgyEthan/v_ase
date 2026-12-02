@@ -11,8 +11,8 @@
 ## Current source and connection
 
 Choose matching runtime and Skill refs using
-[installation](cli-and-environments.md#installation). The 0.5.1 runtime
-uses the Skill's `v0.5.1` tag; a development checkout uses the same source ref.
+[installation](cli-and-environments.md#installation). A local installation uses
+the bundled Skill or the matching checkout. A published runtime uses its tag.
 Restart the GUI and adapter together after upgrading; their contracts must match.
 No model or model API key is required by v_ase itself.
 
@@ -38,7 +38,8 @@ Python environment and a foreground launcher; plugin installation alone cannot
 provision dependencies or start a process on the person's computer. The helper
 is included in v_ase 0.3.4 and newer. A packaged plugin carries a standalone copy.
 The local `configure --workspace DIRECTORY` setting determines the root for file
-discovery/loading. Restart after changing it. Do not work around a rejected path;
+discovery/loading. Pass the relative `path` returned by `vase_files` directly
+to `vase_load_structure`. Restart after changing the workspace. Do not work around a rejected path;
 have the person select the intended local structure workspace during setup.
 
 Use OpenAI's official Secure MCP Tunnel with the registered ChatGPT connection.

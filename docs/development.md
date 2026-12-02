@@ -1,7 +1,6 @@
 # Contributing to v_ase
 
-Architecture, scientific validation, performance notes, documentation policy,
-and the release contract for contributors and maintainers.
+Use this page to build from source, reproduce earlier evaluations or prepare a release.
 
 ## Work on the source
 
@@ -21,9 +20,9 @@ To install and use the released app, start with [Installation](installation.md).
 :maxdepth: 1
 
 features
-current_progress
 performance
-scientific-validation
+agent-material-evaluation
+numerical-audit-031
 scientific-source-audit
 unit_cell_aware_rotate
 commensurate_validation

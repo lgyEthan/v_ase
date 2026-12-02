@@ -43,7 +43,7 @@ selection remains aligned with visible atoms.
 The default is the smallest editable source of truth. It stores:
 
 - structure or trajectory frames, cell, PBC, labels, arrays, and constraints;
-- safe stored calculator results;
+- portable stored calculator results;
 - current frame and compatible analysis state;
 - camera, appearance, bonds, lighting, display, and Render Area settings;
 - validated volumetric datasets and their display definitions.
@@ -52,7 +52,10 @@ The archive is self-contained and does not reference the original input file.
 Volumetric arrays use validated compressed members; project loading does not
 execute an arbitrary pickle payload.
 
-The current source also stores per-frame cell origins in the `.vase` manifest.
+Recompute energy and forces after editing coordinates. A saved project can
+restore older results alongside the new geometry. [Save and share](save-projects.md).
+
+The archive stores per-frame cell origins in its manifest.
 ASE `.traj` alone does not preserve `celldisp`; use `.vase` or project HTML when
 the displaced cell guide must reopen exactly. Older projects without this
 optional field retain a zero origin.
@@ -88,6 +91,8 @@ editable v_ase document, and v_ase reports that distinction explicitly.
 The poster and live WebGL canvas use the same Render Area rectangle. Finder/
 Quick Look can display the poster without executing WebGL; in a browser the
 live scene replaces it after the first prepared frame.
+Scalar-field meshes and planes are visible in the poster only. To share an
+editable field, embed the project or save a `.vase` archive.
 
 ## Structure and data output
 
@@ -171,6 +176,14 @@ subdivision, repetitions, or export a shorter source trajectory. The scientific
 isovalue is not automatically altered. Water export uses existing NumPy/SciPy;
 Blender needs neither ASE nor a running v_ase server to run the generated file.
 
+For a field isosurface or planar section, use v_ase image export. The Blender
+script does not carry these scalar-field geometries. In a trajectory without
+water, polyhedra, displayed repetitions or explicit bond bridges, the standard
+Blender path animates atoms with matching labels and order. Bonds and unit-cell
+edges follow each saved frame in individual-object and instanced output.
+Constraint glyphs represent the frame active at export. Run the generated script
+again after reopening to restore the timeline handlers.
+
 ### OBJ/MTL
 
 OBJ export is a static scene packaged with MTL plus camera/metadata sidecar
@@ -187,11 +200,11 @@ python -m pip install "v_ase-gui[rhino]"
 
 ## Visual settings preset
 
-Export/Import Preset moves structure-independent presentation settings between
-documents or computers. It excludes coordinates, trajectory frames, cell
-contents, and absolute per-atom data. A personal visual default automatically
-applies compatible settings to new structures and tabs on the same user
-account/computer.
+**Style → Visual presets** exports and imports reusable presentation settings.
+**Apply to Open Tab…** sends the preset to a chosen destination in the same
+window. That tab keeps its structure and atom-specific settings. Use Undo in
+the destination to restore its previous appearance. A personal visual default
+automatically applies compatible settings to new structures and tabs.
 
 Use `.vase` when scientific document state must be exact; use a preset when
 only a reusable house style is intended.

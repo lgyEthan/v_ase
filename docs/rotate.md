@@ -18,13 +18,16 @@ These are separate choices.
 
 | Rotate pivot menu | Rotation center | Useful for |
 | --- | --- | --- |
-| Selection COM | Arithmetic mean of the selected editable atom coordinates | Turning a fragment around its own center |
+| Selection centroid | Arithmetic mean of the selected editable atom coordinates | Turning a fragment around its geometric center |
+| Center of mass | Mass-weighted mean of the selected editable atom coordinates | Turning around the physical center of mass |
 | Active atom (last selected) | Position of the last selected atom | Turning a ligand about a metal center |
 | Global origin | Cartesian `(0, 0, 0)` | A structure already centered on a known origin |
 | Unit-cell center | Geometric center of the defined cell | Turning a fragment around the cell center |
 
-**Current label detail:** “Selection COM” currently means the geometric centroid,
-not a mass-weighted center of mass. For a mixed-element selection, these can differ.
+Use the semantic pivot value `centroid` for **Selection centroid** and `com`
+for **Center of mass**. The GUI default is the centroid, and an omitted semantic
+pivot uses the center of mass. Choose the same explicit pivot when comparing
+GUI and automation results.
 An unavailable active atom or undefined cell falls back to the selection centroid
 with a message. Read the displayed pivot before committing.
 
@@ -113,9 +116,10 @@ not three successive committed structures.
 
 ## Example: cumulative phosphorene twist
 
-Download {download}`phosphorene_nanosheet.cif <assets/examples/phosphorene_nanosheet.cif>` and open it in Edit. This
+Download {download}`phosphorene_nanosheet.extxyz <assets/examples/phosphorene_nanosheet.extxyz>` and open it in Edit. This
 120-atom sheet has ten ridges of twelve atoms. The operation is about **global X**,
-using **Selection COM**, with **Commensurate atoms off**.
+using **Selection centroid**, with **Commensurate atoms off**. To reproduce the
+figure colors, set `P_upper` to `#6faf68` and `P_lower` to `#8064a2`.
 
 1. Select ridges 2–10 and rotate by **13.85 / 9 = 1.538888889°**.
 2. On the edited structure, select ridges 3–10 and apply the same angle.
@@ -138,7 +142,7 @@ Use Exact selection rotation about X, then advance the selection by one ridge.
 The cumulative twist after repeated tail selections and rotations.
 ```
 
-Compare against the provided {download}`reference trajectory <assets/examples/phosphorene_twist_13p85deg.traj>`.
+Compare against the provided {download}`reference trajectory <assets/examples/phosphorene_twist_13p85deg.extxyz>`.
 This is a geometric construction, not an energy-minimized twisted ribbon.
 [Example provenance](worked-examples.md#build-a-cumulative-phosphorene-twist).
 

@@ -14,9 +14,9 @@ as a context manager. `definitions(names=None)` returns MCP-shaped schemas;
 Execute with `call(name, arguments)` or
 `call_function(name, arguments, strict=True)`, respectively.
 
-Version 0.3.3 adds `initial_definitions()` for a small starting catalog
+Use `initial_definitions()` for a small starting catalog
 and `deferred_function_tools(namespace="vase", strict=True)` for a host with
-deferred tool search. See [scene workflows](ai-scene.md) for the new snapshot,
+deferred tool search. See [scene workflows](ai-scene.md) for the snapshot,
 transaction, guide and image-inspection tools.
 
 See [MCP/native setup](ai-tools.md) for lifecycle, strict optional/map semantics,
@@ -523,10 +523,12 @@ Endpoint groups:
 - semantic AI schema, operation/export parameter discovery, skill guide, and
   current-frame state.
 
-Mutable structure requests and structure/3D-scene exports carry `frame_index`. The
-server switches to that frame before applying browser coordinates or producing
-output, preventing a fast scrub from leaking the previous frame's cell,
-constraints, or coordinates into the operation.
+For direct structure edits and structure/3D-scene exports, pass the displayed
+frame as a **zero-based integer** in `frame_index`. The server switches to that
+frame before consuming the coordinates. Omission uses the current backend
+frame. Version 0.5.2 rejects fractional numbers, numeric strings and
+booleans. Validate this field when calling a 0.5.1 server, which coerces some
+invalid values to integers.
 
 Canonical atom identity update:
 

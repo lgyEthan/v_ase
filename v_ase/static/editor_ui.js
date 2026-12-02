@@ -1,8 +1,8 @@
-import { editorIcon } from './editor_interactions.js?v=0.5.1&ui=20261111.1';
+import { editorIcon } from './editor_interactions.js?v=0.5.2&ui=20261111.1';
 // The workbench is a presentation adapter. Route IDs and mounted scientific
 // controls belong to the editor; no project state is stored here.
 export const WORKBENCH_ROUTES = Object.freeze({
-    style: ['appearance', 'bonding', 'cell-replication', 'polyhedra', 'water', 'isosurfaces', 'forces', 'view'],
+    style: ['appearance', 'bonding', 'cell-replication', 'polyhedra', 'water', 'isosurfaces', 'forces', 'view', 'settings'],
     build: ['add-atoms', 'transform', 'cell-transform', 'constraints',
         'build-match', 'scientific-tools', 'build-rigid'],
     analyze: ['selection', 'rdf', 'displacement', 'volumetric', 'registry-map'],
@@ -12,6 +12,7 @@ export const WORKBENCH_ROUTES = Object.freeze({
 export const WORKBENCH_LABELS = Object.freeze({
     appearance: 'Atoms', bonding: 'Bonds', 'cell-replication': 'Cell',
     isosurfaces: 'Isosurfaces', water: 'Water', polyhedra: 'Polyhedra', view: 'Display & guides',
+    settings: 'Visual presets',
     'add-atoms': 'Add atoms', transform: 'Transform',
     'cell-transform': 'Cell matrix', constraints: 'Constraints',
     'build-match': 'Match cells', 'scientific-tools': 'Relax',
@@ -29,15 +30,16 @@ const descriptions = Object.freeze({
     isosurfaces: 'Create and style scalar-field isosurfaces and sections',
     water: 'Continuous water surface from H₂O coordinates',
     polyhedra: 'Coordination surfaces and edges', view: 'Camera, background and viewport guides',
+    settings: 'Export, import or apply a visual preset to an open tab',
     'add-atoms': 'Insert atoms, molecules or an ASE-built structure',
     transform: 'Move, rotate and scale a selection',
-    'cell-transform': 'Transform the physical cell with an integer matrix',
+    'cell-transform': 'Orient the cell and atoms or apply an integer matrix',
     constraints: 'Fixed, directional and spring constraints',
     'build-match': 'Match host and guest periodic cells',
     'scientific-tools': 'Optimize atom positions with a calculator',
     'build-rigid': 'Move or optimize a rigid component',
     selection: 'Inspect atom properties and measure ordered selections',
-    rdf: 'Pair, bond and angular distributions',
+    rdf: 'Pair distance distributions',
     displacement: 'Compare positions against a reference',
     'trajectory-energy': 'Appearance and presets for the trajectory energy overlay',
     forces: 'Inspect stored forces and their vectors',
@@ -138,7 +140,7 @@ export function mountWorkbenchTools() {
 export function workbenchForRoute(route) {
     if (route === 'trajectory-energy') return 'analyze';
     return Object.keys(WORKBENCH_ROUTES).find(group => WORKBENCH_ROUTES[group].includes(route))
-        || (['project','settings','save-guide'].includes(route) ? 'render' : 'style');
+        || (['project','save-guide'].includes(route) ? 'render' : 'style');
 }
 
 let routeAnimations = [];

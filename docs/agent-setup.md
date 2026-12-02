@@ -4,53 +4,39 @@ Install the scientific Skill so your agent knows how to use v_ase, then connect
 MCP so it can call the live tools. The Skill installer does not install the
 scientific Python runtime or register an MCP server.
 
-This guide describes the **0.5.1** Python and Skill release. Match your installed
-runtime to the Skill tag below. For a development snapshot, use its exact commit.
+The desktop app and Python package both include the instructions for their
+own version. An agent connected over MCP can read them with
+`vase_read_guide(topic="skill")`.
 
 ## Choose a matching runtime and Skill
 
-| Your runtime | Skill source |
+| Where you run v_ase | Where to find its Skill |
 | --- | --- |
-| Windows desktop app or PyPI **0.5.1** | `lgyEthan/v_ase@v0.5.1` |
-| Desktop app or PyPI **0.4.14** | `lgyEthan/v_ase@v0.4.14` |
-| Older desktop app or PyPI **0.4.13** | `lgyEthan/v_ase@v0.4.13` |
-| Current Python development source | The same commit or `lgyEthan/v_ase` for matching `main` |
-| A specific release tag or source commit | The same ref in `owner/repo@REF` |
-
-The commands below install the [0.5.1 release](https://github.com/lgyEthan/v_ase/releases/tag/v0.5.1).
-See [Desktop downloads](desktop.md) for the version bundled with each installer.
+| Desktop app | Use the bundled Python path under **Register MCP** below. |
+| Python or Jupyter | Use the Python environment where you installed v_ase. |
+| Source checkout | Use the `v_ase/skills` directory in that checkout. |
 
 ## Install the Skill with npx
 
 The optional installer needs Node.js **22.20 or newer**. v_ase itself runs
 without Node.js. Choose the coding clients you use; this example targets all
-three and makes the Skill available across projects:
+three and makes the Skill available across projects.
+
+Locate the Skill with your installation’s Python:
 
 ```bash
-npx skills@latest add lgyEthan/v_ase@v0.5.1 \
-  --skill visualizing-atomic-structures-with-v-ase \
-  -a claude-code codex cursor -g -y
+python -c "from importlib.resources import files; print(files('v_ase') / 'skills')"
 ```
 
-Remove agents you do not use. Omit `-g` to install for the current project;
-omit `-y` to review the installer choices. To inspect without installing:
+Paste the printed directory in place of `PATH_TO_SKILLS`. From a source
+checkout you can use `./v_ase/skills` directly.
 
 ```bash
-npx skills@latest add lgyEthan/v_ase --list
+npx skills@latest add "PATH_TO_SKILLS" --skill visualizing-atomic-structures-with-v-ase -a claude-code codex cursor -g -y
 ```
 
-The repository's `skills.sh.json` points to the canonical
-`v_ase/skills/visualizing-atomic-structures-with-v-ase/` directory. The installer
-includes `SKILL.md`, its `references/` and agent metadata together. There is no
-second, independently edited copy of the scientific guide.
-
-To install the current local checkout instead:
-
-```bash
-npx skills@latest add ./v_ase/skills \
-  --skill visualizing-atomic-structures-with-v-ase \
-  -a claude-code codex cursor -g -y
-```
+Omit any clients you do not use. Omit `-g` for a project-scoped installation
+or `-y` to review the installer’s choices.
 
 Update tracked global installations with `npx skills@latest update -g -y`.
 The installer’s [source formats, scopes and client options](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)
@@ -62,7 +48,7 @@ clients; ChatGPT web/app uses the [connected MCP/plugin workflow](chatgpt-local.
 For the release, use a Python environment with Python 3.10 or newer:
 
 ```bash
-python -m pip install "v_ase-gui[mcp]==0.5.1"
+python -m pip install "v_ase-gui[mcp]"
 v_ase --version
 ```
 
@@ -73,16 +59,9 @@ python -m pip install "v_ase-gui[mcp] @ git+https://github.com/lgyEthan/v_ase.gi
 ```
 
 An existing source checkout can use `python -m pip install '.[mcp]'`.
-For a different snapshot with the same version string, add `--force-reinstall`
-or use a fresh environment. Verify the imported source and live tool contract.
-The optional `rhino` extra adds Rhino export. A desktop app already contains
-its Python runtime and MCP adapter; it does not add `v_ase` to your terminal PATH.
-Use the bundled Python as explained below rather than modifying a separate
-Conda/Jupyter environment just to connect to the desktop app.
-The normal desktop packaging helper uses the published wheel; building the host
-from `main` does not by itself change its scientific runtime. For source
-development, set `VASE_DEV_PYTHON` to the Python environment installed from that
-source. [Desktop development](https://github.com/lgyEthan/v_ase/blob/main/desktop/README.md).
+The optional `rhino` extra adds Rhino export. The desktop app includes Python
+and the MCP adapter. For a desktop-only installation, use the bundled Python
+path below.
 
 ## Register MCP
 

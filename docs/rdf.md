@@ -63,8 +63,9 @@ requested sphere, including nonzero images of the same basis atom. A large
 cutoff is allowed and does not depend on displayed replication, but it samples
 repeated copies of this finite configuration rather than independent data.
 
-The automatic periodic cutoff is half the smallest height in the periodic
-lattice. For a finite structure it uses the diagonal of the atomic bounding box.
+The automatic periodic cutoff is half the smallest height of the periodic
+cell basis. In a skew basis this conservative choice can be smaller than
+half the shortest lattice translation. For a finite structure it uses the diagonal of the atomic bounding box.
 Increasing the bin count sharpens radial resolution
 while increasing noise. This is an instantaneous frame statistic; obtain an
 ensemble or time average separately if that is the desired observable.
@@ -73,21 +74,23 @@ ensemble or time average separately if that is the desired observable.
 
 ## Example: reproduce the Cu–Zr plot
 
-Download {download}`cuzr-rdf.traj <assets/examples/cuzr-rdf.traj>` and open it:
+Download {download}`cuzr-rdf.extxyz <assets/examples/cuzr-rdf.extxyz>` and open it:
 
 ```bash
-v_ase gui cuzr-rdf.traj
+v_ase gui cuzr-rdf.extxyz
 ```
 
 1. Open **Analyze > Distributions**.
 2. Set cutoff **11 Å**, bins **180**, and **All label pairs**.
-3. Click **Calculate & Plot**. Compare total, Cu–Cu, Cu–Zr and Zr–Zr curves.
+3. Click **Calculate & Plot**. Compare the total with the three partials for
+   `Cu_glass` and `Zr_glass`. The Extended XYZ file stores these labels.
 4. Check the label counts and volume before interpreting the normalization.
 5. Export CSV and verify its radius and partial-curve columns.
 
-This is the exact 900-atom, 28 Å cubic, seed-20260731 hard-core fixture used in
- the image above. It illustrates disordered pair statistics; it is not an
- equilibrated metallic glass or a fitted experimental RDF.
+The example is a generated 900-atom configuration in a 28 Å cubic cell
+(seed 20260731). It illustrates how a minimum separation affects the pair
+distribution. An equilibrium glass RDF requires representative structures
+from an appropriate simulation or experiment.
 
 ## Normalization and partial curves
 
@@ -103,7 +106,10 @@ g(r) = Σα cα² gαα(r) + 2 Σα<β cα cβ gαβ(r)
 `cα = Nα/N`. Same-label partials use `Nα²/V`, and mixed partials combine both
 directions and use `2NαNβ/V`. Thus concentration weighting reconstructs the
 total. Selected/active modes choose which label-pair curves appear; they do not
-restrict the population used for normalization.
+restrict the population used for normalization. In v0.5.2, partials keep
+labels containing `|` distinct. Check partial curves from v0.5.1 when labels
+contain that delimiter. The total curve counts distances independently of
+label names.
 
 For an independent finite-N periodic random configuration below the unique-image
 cutoff, the expected total is `(N−1)/N`, approaching one for large N. The dotted

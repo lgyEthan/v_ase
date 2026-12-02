@@ -29,15 +29,20 @@ from v_ase.volumetric import (
     normalize_volumetric_precision,
     read_volumetric_file,
     resolve_volumetric_format,
+    volumetric_frame_assignments,
 )
 from v_ase.project import (
     MAX_ARCHIVE_MEMBERS,
     read_project_archive,
+    replace_session_from_project,
     write_project_archive,
 )
 from v_ase.server import (
+    _append_session_from_file,
+    _replace_session_from_file,
     apply_supercell,
     create_volumetric_difference,
+    delete_volumetric_dataset,
     reset_coordinates,
     session_atoms_to_json,
     undo as undo_session,
@@ -163,7 +168,7 @@ def test_volumetric_plane_is_cell_clipped_and_trilinearly_sampled():
     )
 
     assert plane.width == 160 or plane.height == 160
-    assert plane.values.dtype == np.float32
+    assert plane.values.dtype == np.float64
     assert len(plane.polygon_vertices) == 4
     fractional_vertices = (plane.polygon_vertices - origin) @ np.linalg.inv(cell)
     assert np.all(fractional_vertices >= -1e-6)
@@ -381,10 +386,61 @@ def test_xsf_reader_supports_qe_pp_exchange_grid(tmp_path):
     assert dataset.source_format == "xsf"
 
 
+def test_multi_configuration_chg_uses_both_structures_and_grids_at_open(tmp_path, monkeypatch):
+    original = tmp_path / "CHG.md"
+    stored_upload = tmp_path / "random-upload.md"
+    atoms = [Atoms("H", positions=[[i * .2, 0, 0]], cell=[3 + i, 4, 5], pbc=True) for i in range(2)]
+    writer = VaspChargeDensity(None)
+    writer.atoms = atoms
+    writer.chg = [np.full((3, 3, 3), i + 1.) for i in range(2)]
+    writer.chgdiff = [np.full((3, 3, 3), -(i + 1.)) for i in range(2)]
+    writer.write(original, format="chg")
+    stored_upload.write_bytes(original.read_bytes())
+
+    expected = VaspChargeDensity(str(original))
+    assert len(expected.atoms) == 2
+    session = EditorSession("chg-open", Atoms(), Atoms())
+    asyncio.run(_replace_session_from_file(
+        session, stored_upload, original.name, None, ":", source_is_temporary=True,
+    ))
+
+    monkeypatch.setattr("v_ase.viewer.find_free_port", lambda: 54321)
+    monkeypatch.setattr("v_ase.viewer.acquire_local_server", lambda *_args: object())
+    monkeypatch.setattr("v_ase.viewer.release_local_server", lambda *_args, **_kwargs: None)
+    editor = view(original, block=False, open_browser=False)
+    try:
+        for loaded in (session, sessions[editor.session_id]):
+            assert loaded.frame_count == 2
+            for frame, expected_atoms in zip(loaded.trajectory_frames, expected.atoms):
+                np.testing.assert_allclose(frame.positions, expected_atoms.positions)
+                np.testing.assert_allclose(frame.cell, expected_atoms.cell)
+            fields = loaded.volumetric_datasets
+            assert [field.metadata["source_file"] for field in fields] == [original.name] * 4
+            assert [field.metadata["source_frame"] for field in fields] == [0, 0, 1, 1]
+            assert [field.metadata["trajectory_frame"] for field in fields] == [0, 0, 1, 1]
+            # Removing siblings cannot detach the remaining grid from its frame.
+            assert volumetric_frame_assignments([fields[-1].metadata]) == [1]
+            assert [field.component for field in fields] == ["total", "spin_difference"] * 2
+            np.testing.assert_allclose([field.mean for field in fields], [1., -1., 2., -2.])
+    finally:
+        editor.close()
+
+    append_to = EditorSession(
+        "chg-append", atoms[0].copy(), atoms[0].copy(),
+        trajectory_frames=[frame.copy() for frame in atoms],
+    )
+    asyncio.run(_append_session_from_file(append_to, stored_upload, original.name, None, ":"))
+    assert [field.metadata["trajectory_frame"] for field in append_to.volumetric_datasets] == [0, 0, 1, 1]
+    append_to.set_frame(1)
+    with pytest.raises(ValueError, match="more trajectory frames than remain"):
+        asyncio.run(_append_session_from_file(append_to, stored_upload, original.name, None, ":"))
+    assert len(append_to.volumetric_datasets) == 4
+
+
 def test_charge_density_difference_requires_matching_physical_grids():
     cell = np.diag([5.0, 6.0, 7.0])
-    first = VolumetricData("first", np.ones((8, 9, 10)), cell, units="1/angstrom^3")
-    second = VolumetricData("second", np.full((8, 9, 10), 0.25), cell, units="1/angstrom^3")
+    first = VolumetricData("first", np.ones((8, 9, 10)), cell, quantity="charge_density", units="1/angstrom^3")
+    second = VolumetricData("second", np.full((8, 9, 10), 0.25), cell, quantity="charge_density", units="1/angstrom^3")
 
     difference = combine_volumetric_datasets([first, second], [1.0, -1.0])
 
@@ -405,12 +461,14 @@ def test_volumetric_combination_promotes_to_highest_input_precision():
         np.ones((4, 4, 4)),
         cell,
         precision="fp32",
+        units="dimensionless",
     )
     second = VolumetricData(
         "fp64",
         np.full((4, 4, 4), 2.0 ** -30),
         cell,
         precision="fp64",
+        units="dimensionless",
     )
 
     promoted = combine_volumetric_datasets([first, second], [1.0, 1.0])
@@ -970,3 +1028,177 @@ def test_volumetric_api_exposes_metadata_difference_and_binary_mesh():
         )
     finally:
         sessions.pop(session.session_id, None)
+
+
+def test_xsf_read_preserves_multiple_named_grids_in_file_order(tmp_path):
+    path = tmp_path / "two-fields.xsf"
+    blocks = []
+    for name, value in (("first", 1), ("second", 9)):
+        blocks.append(
+            f"BEGIN_DATAGRID_3D_{name}\n2 2 2\n0 0 0\n1 0 0\n0 1 0\n0 0 1\n"
+            + " ".join([str(value)] * 8) + "\nEND_DATAGRID_3D\n"
+        )
+    path.write_text("BEGIN_BLOCK_DATAGRID_3D\nvolumes\n" + "".join(blocks) + "END_BLOCK_DATAGRID_3D\n")
+    grids = read_volumetric_file(path)
+    assert [(grid.component, grid.mean) for grid in grids] == [("first", 1.), ("second", 9.)]
+    assert grids[0].metadata["pbc_source"] == "assumed_nonperiodic"
+
+
+def test_cube_periodicity_is_a_declared_or_recorded_boundary_assumption(tmp_path):
+    atoms = Atoms("H", cell=np.eye(3) * 3)
+    path = tmp_path / "finite.cube"
+    with path.open("w") as handle:
+        write_cube(handle, atoms, data=np.ones((4, 4, 4)))
+    finite = read_volumetric_file(path)[0]
+    periodic = read_volumetric_file(path, pbc=[True, False, True])[0]
+    assert finite.pbc.tolist() == [False, False, False]
+    assert finite.metadata["pbc_source"] == "assumed_nonperiodic"
+    assert periodic.pbc.tolist() == [True, False, True]
+    assert periodic.atoms.pbc.tolist() == periodic.pbc.tolist()
+    assert periodic.metadata["pbc_source"] == "declared"
+
+
+def test_field_combination_requires_verified_compatibility_and_describes_the_quantity():
+    shape = (3, 3, 3)
+    cell = np.eye(3)
+    first = VolumetricData("unknown first", np.ones(shape), cell, source_format="cube")
+    second = VolumetricData("unknown second", np.full(shape, 2), cell, source_format="xsf")
+    with pytest.raises(ValueError, match="scalar units are unspecified"):
+        combine_volumetric_datasets([first, second], [1, -1])
+    combined = combine_volumetric_datasets([first, second], [1, -1], assume_compatible=True)
+    assert combined.quantity == "scalar_field"
+    assert combined.component == "difference"
+    assert combined.metadata["units_compatibility"] == "user_declared"
+    assert combined.mean == -1.
+
+    potential = VolumetricData("potential", np.ones(shape), cell, units="eV", quantity="electrostatic_potential")
+    orbital = VolumetricData("wrong quantity", np.ones(shape), cell, units="eV", quantity="orbital")
+    with pytest.raises(ValueError, match="same scalar quantity"):
+        combine_volumetric_datasets([potential, orbital], [1, -1], assume_compatible=True)
+    summed = combine_volumetric_datasets([potential, potential], [1, 1])
+    assert summed.quantity == "electrostatic_potential"
+    assert summed.component == "linear_combination"
+
+
+def test_volumetric_combination_resolves_binding_in_session_and_preserves_project_frame(tmp_path):
+    from fastapi import HTTPException
+
+    cell = np.eye(3) * 5.
+    frames = [Atoms("H", positions=[[i + 1., 0., 0.]], cell=cell, pbc=True) for i in range(2)]
+    session = EditorSession(
+        "field-binding", frames[0].copy(), frames[0].copy(),
+        trajectory_frames=[frame.copy() for frame in frames],
+    )
+
+    def grid(name, value, frame=None, **metadata):
+        return VolumetricData(
+            name, np.full((3, 3, 3), value), cell,
+            atoms=frames[frame] if frame is not None else None,
+            metadata=metadata, units="dimensionless",
+        )
+
+    global_1 = grid("global 1", 10, source_frame=0, source_file="single-config")
+    global_2 = grid("global 2", 4, source_frame=0, source_file="legacy", trajectory_frame=None)
+    legacy_0 = grid("legacy 0", 1, 0, source_frame=0, source_file="legacy")
+    legacy_1 = grid("legacy 1", 2, 1, source_frame=1, source_file="legacy")
+    # An appended file records its local index separately from the frame of
+    # the document onto which it was placed.
+    attached_1 = grid("attached 1", 3, 1, source_frame=0, trajectory_frame=1)
+    session.volumetric_datasets = [global_1, global_2, legacy_0, legacy_1, attached_1]
+    sessions[session.session_id] = session
+
+    def combine(*selected, coefficients=(1, -1)):
+        return asyncio.run(create_volumetric_difference(session.session_id, {
+            "dataset_ids": [dataset.dataset_id for dataset in selected],
+            "coefficients": list(coefficients),
+        }))["dataset"]
+
+    try:
+        unbound = combine(global_1, global_2)
+        assert "trajectory_frame" not in unbound["metadata"]
+        bound = combine(legacy_1, attached_1)
+        assert bound["metadata"]["trajectory_frame"] == 1
+        assert bound["mean"] == -1.
+        mixed = combine(global_1, legacy_1)
+        assert mixed["metadata"]["trajectory_frame"] == 1
+        assert mixed["mean"] == 8.
+        zero = combine(global_1, legacy_1, legacy_0, coefficients=(1, -1, 0))
+        assert zero["metadata"]["trajectory_frame"] == 1
+        count = len(session.volumetric_datasets)
+        with pytest.raises(HTTPException, match="different trajectory frames") as error:
+            combine(legacy_0, attached_1)
+        assert error.value.status_code == 400
+        assert len(session.volumetric_datasets) == count
+        assert session.current_frame == 0
+        session.set_frame(1)
+
+        path = tmp_path / "field-binding.vase"
+        write_project_archive(path, session, {"display": {"volumetricDatasetId": bound["id"]}})
+        reopened = read_project_archive(path)
+        datasets = {dataset.dataset_id: dataset for dataset in reopened.volumetric_datasets}
+        assert reopened.current_frame == 1
+        assert reopened.settings["display"]["volumetricDatasetId"] == bound["id"]
+        assert "trajectory_frame" not in datasets[unbound["id"]].metadata
+        assert datasets[global_2.dataset_id].metadata["trajectory_frame"] is None
+        assert "trajectory_frame" not in datasets[global_1.dataset_id].metadata
+        for dataset_id in (bound["id"], mixed["id"], attached_1.dataset_id, legacy_1.dataset_id):
+            dataset = datasets[dataset_id]
+            assert dataset.metadata["trajectory_frame"] == 1
+            np.testing.assert_allclose(dataset.atoms.positions, frames[1].positions)
+            assert volumetric_frame_assignments([dataset.metadata]) == [1]
+        np.testing.assert_array_equal(datasets[bound["id"]].values, np.full((3, 3, 3), -1.))
+        replace_session_from_project(session, reopened)
+        assert session.current_frame == 1
+        asyncio.run(delete_volumetric_dataset(session.session_id, {"dataset_id": legacy_0.dataset_id}))
+        metadata = [dataset.metadata for dataset in session.volumetric_datasets]
+        assignments = dict(zip(
+            (dataset.dataset_id for dataset in session.volumetric_datasets),
+            volumetric_frame_assignments(metadata),
+        ))
+        assert assignments[bound["id"]] == assignments[legacy_1.dataset_id] == 1
+        assert assignments[global_1.dataset_id] is assignments[global_2.dataset_id] is None
+    finally:
+        sessions.pop(session.session_id, None)
+
+
+def test_float64_plane_binary_preserves_one_unit_span_on_large_baseline():
+    import struct
+
+    axes = np.linspace(0., 1., 7)[:, None, None]
+    values = 1e8 + np.broadcast_to(axes, (7, 7, 7))
+    dataset = VolumetricData("precision", values, np.eye(3), pbc=False,
+                             precision="fp64", endpoint_inclusive=True)
+    plane = generate_volumetric_plane(dataset, [0, 0, 1], .5, resolution=48)
+    assert np.ptp(plane.values) == pytest.approx(1., abs=1e-7)
+    binary = plane.binary()
+    data_start = 12 + struct.unpack_from("<I", binary, 8)[0]
+    header = json.loads(binary[12:data_start])
+    assert header["value_dtype"] == "float64"
+    np.testing.assert_array_equal(np.frombuffer(binary, dtype="<f8", offset=data_start).reshape(plane.values.shape),
+                                  plane.values)
+
+
+def test_open_cube_reader_choice_and_attached_structure_boundaries(tmp_path, monkeypatch):
+    import asyncio
+
+    from v_ase.server import append_structure_path, load_structure_path
+    from v_ase.session import sessions
+
+    crystal = Atoms("H", cell=[4, 4, 4], pbc=True)
+    path = tmp_path / "chosen.cube"
+    with path.open("w") as handle:
+        write_cube(handle, crystal, data=np.ones((3, 3, 3)))
+    host = EditorSession("cube-host-boundary", crystal, crystal.copy(),
+                         config={"launch_directory": str(tmp_path)})
+    monkeypatch.setitem(sessions, host.session_id, host)
+    attached = asyncio.run(append_structure_path(host.session_id, {
+        "path": path.name, "expected_source_kind": "volumetric",
+    }))
+    assert attached["metadata"]["volumetric_datasets"][0]["pbc"] == [True, True, True]
+    assert attached["metadata"]["volumetric_datasets"][0]["metadata"]["pbc_source"] == "attached_structure"
+
+    opened = asyncio.run(load_structure_path(host.session_id, {
+        "path": path.name, "input_format": "cube:ppf", "runtime_mode": "view",
+    }))
+    assert opened["metadata"]["volumetric_datasets"][0]["pbc"] == [True, True, False]
+    assert opened["metadata"]["volumetric_datasets"][0]["metadata"]["pbc_source"] == "declared"

@@ -77,7 +77,10 @@ changing your scientific isovalue. Lower subdivision or reduce repetitions.
 The surface is an isosurface of Gaussian contributions centred on water oxygens.
 When the source contains positive integer molecule IDs (`mol`, `molecule_id`,
 `molecule_ids`, `molid` or `mol-id`), each water group must contain one O and two H
-within the O–H cutoff (default **1.25 Å**), including periodic neighbours.
+within the O–H cutoff (default **1.25 Å**). Periodic detection uses the
+independent vectors of the periodic axes. A slab or wire can have a zero
+vector in a finite direction. For v0.5.1, supply a finite vacuum vector with
+its PBC flag off or unwrap molecules across periodic boundaries before viewing.
 
 Without molecule IDs, detection assigns each H to its nearest O within that
 cutoff and looks for groups with exactly two H. This is a geometric heuristic:

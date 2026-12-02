@@ -18,7 +18,7 @@ controlled geometric changes to a fragment. **Edit mode is required.**
 ## Example: expand the upper ferrocene ring
 
 Download {download}`ferrocene.traj <assets/examples/ferrocene.traj>`. Open in Edit, select atoms **1–10**,
-and choose **Selection COM**. Use `S → 1.1 → Enter`.
+and choose **Selection centroid**. Use `S → 1.1 → Enter`.
 The ring center stays fixed and every unconstrained intraring distance grows by
 10%. Fe and the lower ring are unchanged. Undo to restore the original geometry.
 

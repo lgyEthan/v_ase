@@ -39,8 +39,10 @@ from v_ase import ASEEditor, view, view_edit, view_file
 - a `.vase` or project-embedded HTML path; or
 - a supported volumetric path.
 
-The original `Atoms` and frame sequence are never mutated. Returned objects are
-detached copies of current document state.
+v_ase copies the atom arrays into the session. If an input carries a live ASE
+calculator, loading a frame can request its energy and forces. For inspection
+without invoking a live calculator, pass a copy with no calculator or a
+`SinglePointCalculator` containing the results for that exact geometry.
 
 ### Session and mode arguments
 
@@ -95,6 +97,28 @@ For volumetric paths, `volumetric_precision` is `"fp32"` (default) or
 advanced embedding. `initial_design_settings` and `document_name` provide an
 initial visual state and tab label.
 
+(to-new-cell)=
+
+## `to_new_cell()`
+
+`to_new_cell(model, decimals=13)` returns a new ASE `Atoms` with cell vector
+**a** along +X and **b** in XY. Atom coordinates follow the aligned cell and wrap
+in periodic directions. Pass `decimals=None` to keep full cell precision.
+
+```python
+from ase import Atoms
+from v_ase import to_new_cell
+
+source = Atoms("Si", positions=[[1.0, 0.2, 0.4]],
+               cell=[[0, 4, 0], [-3, 1, 0], [0, 1, 5]], pbc=True)
+aligned = to_new_cell(source, decimals=None)
+```
+
+A left-handed cell is reflected to place **c** on the +Z side. A zero,
+nonperiodic **c** remains zero. The function transforms supported constraints
+and Cartesian momenta. It drops stored calculator results when the geometry
+changes. Retain `source` for any calculation results tied to its coordinates.
+
 ## Blocking edit example
 
 ```python
@@ -140,6 +164,11 @@ Public members:
 | `export_poscar(path)` | Write the current structure as VASP POSCAR |
 | `export_pickle(path)` | Write safe current ASE interchange data |
 | `close()` | Release document, workspace, temporary resources, and final server owner |
+
+`set_atoms()` replaces the active materialized trajectory frame. Navigate
+away and back to see the replacement, or undo it in the editor. Switch an
+indexed trajectory to Edit mode before replacing a frame. In 0.5.1, provide
+the updated sequence to `view()` to keep Python changes across navigation.
 
 Call `close()` when a non-blocking handle no longer needs its session. It is
 idempotent.

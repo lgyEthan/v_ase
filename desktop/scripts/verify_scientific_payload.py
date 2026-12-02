@@ -12,6 +12,56 @@ from urllib.request import urlopen
 from zipfile import ZipFile
 
 
+def wheel_package_files(wheel: ZipFile) -> dict[str, bytes]:
+    files = {
+        name.removeprefix("v_ase/"): wheel.read(name)
+        for name in wheel.namelist()
+        if name.startswith("v_ase/") and not name.endswith("/")
+    }
+    if "_version.py" not in files or "static/index.html" not in files:
+        raise ValueError("Incomplete scientific wheel payload")
+    return files
+
+
+def verify_package_files(
+    package: Path, expected: dict[str, bytes], *, include_caches: bool = False, source: str = "the selected wheel",
+) -> None:
+    paths = (path for path in package.rglob("*") if path.is_file())
+    if not include_caches:
+        paths = (path for path in paths if "__pycache__" not in path.parts and path.suffix != ".pyc")
+    actual = {path.relative_to(package).as_posix() for path in paths}
+    if actual != set(expected):
+        details = sorted((actual ^ set(expected)))[:8]
+        raise ValueError(f"Bundled scientific file list differs from {source}: {details}")
+    for name, data in expected.items():
+        path = package / name
+        if not path.resolve().is_relative_to(package.resolve()) or path.read_bytes() != data:
+            raise ValueError(f"Bundled scientific file differs from {source}: {name}")
+
+
+def verify_checkout_files(checkout: Path, expected: dict[str, bytes]) -> None:
+    import tomllib
+
+    source = checkout / "v_ase"
+    config = tomllib.loads((checkout / "pyproject.toml").read_text(encoding="utf-8"))
+    patterns = ["**/*.py", *config["tool"]["setuptools"]["package-data"]["v_ase"]]
+    actual = {
+        path.relative_to(source).as_posix()
+        for pattern in patterns for path in source.glob(pattern) if path.is_file()
+    }
+    if actual != set(expected):
+        details = sorted((actual ^ set(expected)))[:8]
+        raise ValueError(f"Checkout and wheel contain different scientific files: {details}")
+    for name, data in expected.items():
+        path = source / name
+        candidate = path.read_bytes()
+        if path.suffix in {".py", ".md", ".yaml", ".html", ".css", ".js", ".mjs"} or path.name.endswith("_LICENSE"):
+            candidate = candidate.replace(b"\r\n", b"\n")
+            data = data.replace(b"\r\n", b"\n")
+        if candidate != data:
+            raise ValueError(f"Checkout and wheel differ: {name}")
+
+
 def verify(app: Path, version: str) -> dict:
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError("Expected a release version")
@@ -22,6 +72,8 @@ def verify(app: Path, version: str) -> dict:
     if len(packages) != 1:
         raise ValueError("Expected one bundled scientific package")
     package = packages[0]
+    if not package.resolve().is_relative_to(runtime):
+        raise ValueError("The bundled scientific package resolves outside the app runtime")
     with urlopen(f"https://pypi.org/pypi/v-ase-gui/{version}/json", timeout=60) as response:
         metadata = json.load(response)
     filename = f"v_ase_gui-{version}-py3-none-any.whl"
@@ -34,24 +86,11 @@ def verify(app: Path, version: str) -> dict:
     digest = hashlib.sha256(payload).hexdigest()
     if digest != wheels[0]["digests"]["sha256"]:
         raise ValueError("Published wheel digest mismatch")
-    matched = 0
     with ZipFile(BytesIO(payload)) as wheel:
-        expected = {name.removeprefix("v_ase/"): wheel.read(name)
-                    for name in wheel.namelist()
-                    if name.startswith("v_ase/") and not name.endswith("/")}
-        actual = {path.relative_to(package).as_posix() for path in package.rglob("*")
-                  if path.is_file()}
-        if actual != set(expected):
-            raise ValueError("Bundled scientific file list differs from PyPI")
-        for name, data in expected.items():
-            path = package / name
-            if not path.resolve().is_relative_to(runtime) or path.read_bytes() != data:
-                raise ValueError(f"Bundled scientific file differs from PyPI: {name}")
-            matched += 1
-    if not matched or "_version.py" not in expected:
-        raise ValueError("Incomplete scientific payload")
+        expected = wheel_package_files(wheel)
+    verify_package_files(package, expected, include_caches=True, source="PyPI")
     return {"version": version, "wheel": filename, "wheelSha256": digest,
-            "scientificFilesMatched": matched, "payload": "identical to PyPI"}
+            "scientificFilesMatched": len(expected), "payload": "identical to PyPI"}
 
 
 if __name__ == "__main__":

@@ -1,12 +1,13 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lgyEthan/v_ase/main/docs/assets/v_ase-logo.png" width="720" alt="v_ase logo">
+  <img src="docs/assets/v_ase-logo.png" width="720" alt="v_ase logo">
 </p>
 
 # v_ase
 
-View, edit, analyze, and render atomic structures, trajectories, and volumetric
-data in an ASE-native workspace. Use v_ase as a desktop app, in your browser,
-or in Jupyter.
+v_ase is a desktop viewer and editor for atomistic simulations built on the
+Atomic Simulation Environment (ASE). Measure a bond in a crystal, follow
+atoms through a trajectory, or plot a charge-density difference. Save your
+work as an editable project, a figure, or an interactive HTML file.
 
 [![PyPI version](https://img.shields.io/pypi/v/v_ase-gui.svg)](https://pypi.org/project/v-ase-gui/)
 [![Documentation](https://readthedocs.org/projects/v-ase/badge/?version=latest)](https://v-ase.readthedocs.io/en/latest/)
@@ -14,12 +15,17 @@ or in Jupyter.
 
 ## Download and install
 
-**[Download v_ase 0.5.1 for macOS or Windows](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
+**[Download v_ase for macOS or Windows](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
 
-Choose the installer or ZIP for your computer. The desktop app includes Python.
-The workflow GIFs below were recorded in **v_ase 0.5.1**.
-[What's new in 0.5.1](https://v-ase.readthedocs.io/en/latest/whats-new.html#release-0-5-1) ·
-[Worked examples](https://v-ase.readthedocs.io/en/latest/worked-examples.html)
+In the viewport, select part of a phosphorene ribbon and rotate it. Repeat
+along the ribbon to turn a flat sheet into a twist.
+
+![Successive atom selections and rotations turn a flat phosphorene ribbon into a twist](docs/assets/github/readme_phosphorene_twist.gif)
+
+The desktop app includes Python and ASE. On a Mac, choose the Apple silicon or
+Intel build. On Windows 10/11, choose the x64 installer. On Linux or a remote
+workstation, use the Python package. To try the editor with a small structure,
+download the ethane CIF from [Example inputs](https://v-ase.readthedocs.io/en/latest/example-inputs.html).
 
 ### Python and Jupyter
 
@@ -53,26 +59,13 @@ view(molecule("H2O"))
    **Export HTML View** to share an interactive view or **Render → Image** to
    save a figure.
 
-Open several files in **Separate tabs** or combine them into **One trajectory**.
-Use **Replace structure only** to load new frames into the current tab while
-keeping its camera, appearance, and render settings.
-
-The inspector groups tools under **Style**, **Build**, **Analyze**, and
-**Render**. **Find tools…** (⌘F / Ctrl+F) searches across them.
-Choose a workspace palette under **Style → Display & guides → Palette**.
-Drag a tab below the tab bar to move it into its own window. Nearby v_ase
-windows align at their edges when you drag a window by its title bar.
+For a first measurement, open the ethane example and press **X** for a side
+view. Click one carbon and Shift-click the other. Their separation is **1.52 Å**.
+**Find tools…** (⌘F / Ctrl+F) locates commands in any panel.
 
 [Quick start](https://v-ase.readthedocs.io/en/latest/quickstart.html) ·
-[Example files](https://v-ase.readthedocs.io/en/latest/example-inputs.html) ·
-[Workspace controls](https://v-ase.readthedocs.io/en/latest/workspace.html) ·
+[Worked examples](https://v-ase.readthedocs.io/en/latest/worked-examples.html) ·
 [Keyboard shortcuts](https://v-ase.readthedocs.io/en/latest/shortcuts.html)
-
-**Shape a structure directly in the viewport.** Select successive parts of a
-phosphorene ribbon and rotate them into a twist. The camera stays in place
-while you edit the coordinates.
-
-![Successive atom selections and rotations turn a flat phosphorene ribbon into a twist](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_phosphorene_twist.gif)
 
 [Build and edit](#build-and-edit) · [Water and fields](#water-and-volumetric-fields) ·
 [Periodic interfaces](#periodic-cells-and-interfaces) · [Appearance](#atoms-bonds-and-coordination) ·
@@ -86,7 +79,7 @@ while you edit the coordinates.
 Create a cell, choose a composition and populate it with atoms. Build a crystal
 with ASE, or prepare a disordered starting structure and remove close contacts.
 
-![An empty workspace becomes a populated cell, followed by overlap relaxation](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_scratch_amorphous.gif)
+![An empty workspace becomes a populated cell, followed by overlap relaxation](docs/assets/github/readme_scratch_amorphous.gif)
 
 [Atomic distributions](https://v-ase.readthedocs.io/en/latest/atomic-distributions.html) ·
 [Crystal and atom builders](https://v-ase.readthedocs.io/en/latest/build-atoms.html)
@@ -96,7 +89,7 @@ with ASE, or prepare a disordered starting structure and remove close contacts.
 Define an insertion region and control composition, density and allowed space.
 Here, oxygen is added around an existing copper structure while the host remains in place.
 
-![Oxygen atoms placed within a chosen region around copper, then relaxed](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_add_atoms_allowed.gif)
+![Oxygen atoms placed within a chosen region around copper, then relaxed](docs/assets/github/readme_add_atoms_allowed.gif)
 
 [Insertion regions and placement](https://v-ase.readthedocs.io/en/latest/insertion-regions.html)
 
@@ -106,7 +99,7 @@ Insert rigid molecules into a selected region, set their number or density,
 and relax close contacts before keeping the result. This example places water
 around hydroxylated graphene-oxide layers.
 
-![Water molecules inserted and relaxed around a layered graphene-oxide structure](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_add_molecules.gif)
+![Water molecules inserted and relaxed around a layered graphene-oxide structure](docs/assets/github/readme_add_molecules.gif)
 
 [Molecular insertion](https://v-ase.readthedocs.io/en/latest/molecules.html)
 
@@ -121,7 +114,7 @@ fractional cell units in the current frame or every frame.
 Right-click a viewport object for its actions. When you have selected atoms,
 the menu also offers actions for that selection. Right-drag pans the view.
 
-![A selected ferrocene ring rotates about an explicit pivot and axis](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_ferrocene_pivot.gif)
+![A selected ferrocene ring rotates about an explicit pivot and axis](docs/assets/github/readme_ferrocene_pivot.gif)
 
 [Move](https://v-ase.readthedocs.io/en/latest/move.html) ·
 [Rotate and choose a pivot](https://v-ase.readthedocs.io/en/latest/rotate.html) ·
@@ -136,7 +129,7 @@ Turn H₂O coordinates into a translucent water envelope while keeping ions and
 solids visible. Adjust color, opacity, smoothing and lighting, and follow the
 surface through a trajectory.
 
-![An animated translucent water surface surrounds ions and an atomistic membrane](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/water-surface-experiment.gif)
+![An animated translucent water surface surrounds ions and an atomistic membrane](docs/assets/github/water-surface-experiment.gif)
 
 [Water surfaces](https://v-ase.readthedocs.io/en/latest/water-surface.html)
 
@@ -146,7 +139,11 @@ Display positive and negative isosurfaces, change the threshold, and control
 color and transparency. The example below changes the isovalue of a fixed
 signed field around a carbon structure.
 
-![Positive and negative isosurfaces expand and contract as the isovalue changes](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_volumetric.gif)
+Use **Analyze → Fields → Combine** to add or subtract compatible grids, such
+as A + B − C. Adjust the **Positive (+) color** and **Negative (−) color** for
+the selected dataset, including the combined result.
+
+![Positive and negative isosurfaces expand and contract as the isovalue changes](docs/assets/github/readme_volumetric.gif)
 
 [Isosurfaces](https://v-ase.readthedocs.io/en/latest/isosurfaces.html) ·
 [Import and combine fields](https://v-ase.readthedocs.io/en/latest/field-processing.html)
@@ -156,7 +153,7 @@ signed field around a carbon structure.
 Move a colored section through the data to inspect what lies inside. Choose
 Cartesian or crystallographic planes and keep the atomic structure in view.
 
-![A colored scalar-field plane sweeps through an atomic structure](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_volumetric_plane.gif)
+![A colored scalar-field plane sweeps through an atomic structure](docs/assets/github/readme_volumetric_plane.gif)
 
 [Field planes and cross-sections](https://v-ase.readthedocs.io/en/latest/field-planes.html)
 
@@ -167,10 +164,14 @@ Cartesian or crystallographic planes and keep the atomic structure in view.
 Explore relative rotations and compatible periodic cells within your strain
 and size limits. Preview candidates before creating the matched structure.
 Cell tools also provide supercells, wrapping and cell transformations.
+Supercell creation preserves supported restraints across periodic boundaries
+and checks whether the chosen transform can preserve the constraints.
+**Build → Cell matrix → Align a to +X, ab to XY** aligns
+the cell and coordinates of each editable frame.
 Press `A`, `B` or `C` for an upright view along that lattice vector. Press it
 again for the opposite side. `X`, `Y` and `Z` select Cartesian views.
 
-![Rotating a graphene and hBN bilayer reveals a compatible periodic cell](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_commensurate.gif)
+![Rotating a graphene and hBN bilayer reveals a compatible periodic cell](docs/assets/github/readme_commensurate.gif)
 
 [Commensurate rotation](https://v-ase.readthedocs.io/en/latest/commensurate.html#commensurate-same-lattice-rotation) ·
 [Cells and supercells](https://v-ase.readthedocs.io/en/latest/cell-tools.html)
@@ -180,7 +181,7 @@ again for the opposite side. `X`, `Y` and `Z` select Cartesian views.
 Load a second material, search possible common cells and compare the required
 strain. Here, graphene and MoS₂ are matched as separate host and guest structures.
 
-![Graphene and MoS2 host and guest lattices are searched for a common periodic cell](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_commensurate_host_guest.gif)
+![Graphene and MoS2 host and guest lattices are searched for a common periodic cell](docs/assets/github/readme_commensurate_host_guest.gif)
 
 [Host/guest matching](https://v-ase.readthedocs.io/en/latest/commensurate.html)
 
@@ -188,10 +189,11 @@ strain. Here, graphene and MoS₂ are matched as separate host and guest structu
 
 Scan lateral alignments or relax a whole selected fragment as one rigid body.
 Registry maps compare geometric contact or bond-strain scores while preserving
-the fragment's internal structure. Use **Finish** to keep the result or
+the fragment's internal structure. Rigid relaxation checks positional-constraint
+compatibility and includes Hookean forces in the gradient. Use **Finish** to keep the result or
 **Cancel** to restore the starting structure.
 
-![A selected layer translates rigidly over its host without deforming its internal structure](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_registry_relax.gif)
+![A selected layer translates rigidly over its host without deforming its internal structure](docs/assets/github/readme_registry_relax.gif)
 
 [Registry maps and rigid translation](https://v-ase.readthedocs.io/en/latest/registry.html)
 
@@ -199,40 +201,25 @@ the fragment's internal structure. Use **Finish** to keep the result or
 
 ### Give scientific groups their own appearance
 
-Separate substrate, surface, and adsorbate atoms into labels. Set each group's
-color, radius, opacity, and material. Choose which atom pairs form visible bonds.
-The **Atoms** eye in Scene hides just the atom glyphs and leaves bonds,
-constraint marks and the cell visible. Bond appearance updates live, including
-enabled label-pair overrides. The Bonds inspector indicates when overrides
-are active and offers **Use global appearance for all bonds**.
-The **Bonds** eye controls the drawing. The count stays visible and follows the
-current frame and bond definitions.
+Give substrate, surface and adsorbate atoms distinct labels. Set color, radius,
+material and visibility for each group, and choose which label pairs form
+bonds. The **Atoms** eye hides the spheres while keeping bonds and constraint
+guides visible. On a trajectory, apply a selection change to one frame or to
+compatible atom indices across frames.
 
-Use **Selected atoms → Apply to** to choose the current frame or all
-compatible frames.
-**⌘Shift+P / Ctrl+Shift+P** opens the label field for the selection.
-In **Per-label appearance**, a new label name applies across the trajectory.
-Renaming to an unused name updates the Distribution legend and retains its
-curves and axis limits.
-
-![Substrate copper is separated into a label and styled independently of the surface oxide](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_cu5o4_view_appearance.gif)
+![Substrate copper is separated into a label and styled independently of the surface oxide](docs/assets/github/readme_cu5o4_view_appearance.gif)
 
 [Atom appearance](https://v-ase.readthedocs.io/en/latest/appearance.html) ·
 [Pair-specific bonds](https://v-ase.readthedocs.io/en/latest/bonds.html)
 
 ### Reveal coordination polyhedra
 
-Open a CIF directly or choose **CIF crystal structure** in the reader list.
-Under **Style → Polyhedra**, turn on **Show polyhedra** to create editable
-initial distance rules. The circled **!** explains the radii criterion.
-Each rule lists its cutoff and observed coordination counts. Enable
-**Use bonded neighbors only** to limit the ligands to bonded atoms.
-For vermiculite this resolves both SiO₄ tetrahedra and MgO₆ octahedra.
+Open a CIF and enable **Style → Polyhedra → Show polyhedra**. Inspect the
+suggested center–ligand pairs, distance cutoffs and coordination counts before
+assigning a motif. Choose **Use bonded neighbors only** to restrict the ligand
+set to the configured bonds. Set face and edge styles for each center group.
 
-Show local coordination as faces, edges and ligand connectors. Give different
-center groups their own colors and transparency, in both 3D and flat 2D views.
-
-![Two groups of IrO2 coordination polyhedra receive independent colors and face opacity](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_polyhedra.gif)
+![Two groups of IrO2 coordination polyhedra receive independent colors and face opacity](docs/assets/github/readme_polyhedra.gif)
 
 [Coordination polyhedra](https://v-ase.readthedocs.io/en/latest/polyhedra.html)
 
@@ -244,7 +231,7 @@ Scrub or play a trajectory, color atoms by stored scalar data, and display force
 or displacement vectors. Keep a shared colorscale across frames for comparison.
 Atom radii can also follow a scalar such as charge or fractional existence.
 
-![Trajectory playback combines a force-magnitude colorscale with force vectors](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_atom_colorscale.gif)
+![Trajectory playback combines a force-magnitude colorscale with force vectors](docs/assets/github/readme_atom_colorscale.gif)
 
 [Trajectories](https://v-ase.readthedocs.io/en/latest/trajectories.html) ·
 [Colorscales](https://v-ase.readthedocs.io/en/latest/scalar-colors.html) ·
@@ -258,9 +245,12 @@ structure**, **⌘T / Ctrl+T** inserts a copy after the current frame. Add
 **Shift** to put the copy at the end. Right-click the timeline to duplicate
 or delete a frame. Undo restores a deleted frame and its saved data.
 
-Use **Match** on the timeline to align each frame's atom order to the first
-frame. Choose **Minimum image** (default), **Cartesian distance**, or
-**SOAP + translation**.
+In **Edit structure**, click **Match atoms…** on the timeline, choose
+**Edit → Match trajectory atom indices…** from the document menu, or search
+for `permutation` or `atom order` in **Find tools**. Choose **Minimum image**
+(default), **Cartesian distance**,
+or **SOAP + translation** to reorder atom indices against frame 1. Coordinates
+keep their stored values. Undo restores the previous order.
 
 [Trajectory tools](https://v-ase.readthedocs.io/en/latest/data-input.html#trajectory-tools) ·
 [Frame and label editing](https://v-ase.readthedocs.io/en/latest/trajectories.html#frame-identity-and-selection)
@@ -272,36 +262,32 @@ to a frame when you drag the marker. Click the graph or its Scene row to
 choose colors, line styles, markers, and axis limits. Export the graph as PNG
 or its data as CSV.
 
-In **NEB**, enable **Force-based fit** to fit a saved band with ASE. Enable
-**Force tangents** to show and style the tangent at each image. **Minimum
-image (PBC)** is on by default. Turn it off to fit the stored Cartesian
-coordinates after matching indices.
+For a saved nudged elastic band (NEB), plot stored energy samples, an ASE
+force-based fit, and tangents at the images. Verify atom correspondence and
+periodic wrapping before interpreting a fitted barrier. Periodic paths and
+force tangents use the same continuous image sequence.
 
 [Energy graph and NEB fits](https://v-ase.readthedocs.io/en/latest/data-input.html#neb-fits-and-force-tangents)
 
 ### Measure distances, angles and torsions
 
 Pick atoms in order to measure a distance, angle, or torsion. Drag to select
-a group for editing.
+a group for editing. Click the ruler or open **Analyze → Measure** to read
+the current cell lengths and angles without selecting atoms.
 
-![Ordered atom picks reveal a distance, angle and torsion](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_measurement.gif)
+![Ordered atom picks reveal a distance, angle and torsion](docs/assets/github/readme_measurement.gif)
 
 [Selection and measurements](https://v-ase.readthedocs.io/en/latest/selection.html)
 
 ### Compare local structure with pair distributions
 
-Plot bulk *g(r)* for 3D periodic cells, the neighbor density by distance for
-slabs and wires, or pair-distance probabilities for finite structures. **Use
-periodic boundaries (PBC)** is on by default. Float distribution graphs,
-registry maps or commensurate plots over the viewport and dock them below again.
-Drag a floating plot by its title. Drag its lower-right grip to snap the right
-or bottom edge to another floating graph. Click the graph to open **Graph
-settings**. Select **Data series** to set a curve's legend name, line and
-markers. Background, grid, fonts, tick labels and axis limits apply to the
-whole graph. Valid limits update as you type, and an empty limit stays
-automatic. Export the styled graph as PNG or the curves as CSV.
+Plot bulk *g(r)* for a 3D periodic cell, neighbors per atom per ångström for a
+periodic slab or wire, or a pair-distance probability density for a finite
+structure. Select label pairs to compare local environments. Float a graph
+over the structure or dock it below. Click it to set curve styles and axis
+limits, then export the data as CSV or the plot as PNG.
 
-![Total and label-resolved Cu-Zr radial distribution curves beside the atomic structure](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_rdf.png)
+![Total and label-resolved Cu-Zr radial distribution curves beside the atomic structure](docs/assets/github/readme_rdf.png)
 
 [Radial and pair distributions](https://v-ase.readthedocs.io/en/latest/rdf.html)
 
@@ -312,20 +298,15 @@ automatic. Export the styled graph as PNG or the curves as CSV.
 Keep atoms fixed, restrict motion to a line or plane, or constrain selected
 Cartesian or fractional directions. Visible guides make the allowed motion clear.
 
-**FixedLine** restricts the selected atoms to the guide line.
-The guide's length and thickness follow atom-size mappings immediately,
-including animated trajectories and saved projects.
+**FixedLine** restricts motion to a line. In this example a lithium atom moves
+along the nanotube axis.
 
-![FixedLine keeps selected atom motion on a visible guide line](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_fixedline.gif)
+![FixedLine keeps selected atom motion on a visible guide line](docs/assets/github/readme_fixedline.gif)
 
-**FixedPlane** lets you move an adsorbate while holding its height above a surface.
-A translucent pale cyan face fills each allowed plane, framed by narrow, darker inner and outer rims.
-Selecting or hovering reveals the blocked normal with a dashed line and X ends.
-Selection expands the ring around the yellow outline while preserving its face width.
-The ring and atom occlude one another at their actual 3D depth.
-Drag with the Orbit tool to inspect the plane from any angle. Shift-drag pans.
+**FixedPlane** lets an adsorbate move parallel to the surface at a fixed
+height. Select the guide to see the blocked normal.
 
-![FixedPlane lets a lithium adsorbate move within a plane above copper](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_fixedplane.gif)
+![FixedPlane lets a lithium adsorbate move within a plane above copper](docs/assets/github/readme_fixedplane.gif)
 
 [Fixed atoms, lines, planes and fractional constraints](https://v-ase.readthedocs.io/en/latest/constraints.html)
 
@@ -334,7 +315,7 @@ Drag with the Orbit tool to inspect the plane from any angle. Shift-drag pans.
 Use Hookean restraints between atoms or relative to a point or plane. The
 spring guide shows the relationship as the structure changes.
 
-![A Hookean restraint stretches as the selected atom is moved](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_hookean.gif)
+![A Hookean restraint stretches as the selected atom is moved](docs/assets/github/readme_hookean.gif)
 
 [Hookean restraints](https://v-ase.readthedocs.io/en/latest/constraints.html#hookean)
 
@@ -344,36 +325,23 @@ Remove close contacts with built-in repulsion, or optimize using a configured
 ASE calculator. Play the relaxation trajectory, keep a chosen frame, or restore
 the starting structure. The example shows repulsive overlap removal.
 
-![A crowded atomic cluster separates during repulsive relaxation](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_relaxation.gif)
+![A crowded atomic cluster separates during repulsive relaxation](docs/assets/github/readme_relaxation.gif)
 
 [Relaxation and calculators](https://v-ase.readthedocs.io/en/latest/relaxation.html)
 
 ## Work with an AI agent
 
-Ask an MCP-capable agent to prepare a structure or figure in the same document
-you have open. Watch its edits, inspect the result, and continue refining it by hand.
-For v_ase 0.5.1, install the matching Skill for Claude Code, Codex, or Cursor.
-
-```bash
-npx skills@latest add lgyEthan/v_ase@v0.5.1 \
-  --skill visualizing-atomic-structures-with-v-ase \
-  -a claude-code codex cursor -g -y
-```
-
-Choose the clients you use. Omit `-g` for a project installation. Connect the
-MCP server to give the agent access to the live document. For another runtime
-version, use its matching tag.
+Connect an MCP-capable agent to the open v_ase document to edit a structure or
+prepare a figure. You can inspect the changes and continue by hand. Install the
+Skill matching your v_ase version, then connect the MCP server.
 [Skill and MCP setup](https://v-ase.readthedocs.io/en/latest/agent-setup.html)
 
-You can also ask an agent to set up v_ase by reading
-[`llms.txt`](https://raw.githubusercontent.com/lgyEthan/v_ase/main/llms.txt).
-
-![A user and an AI agent exchange requests and refine one shared live v_ase document](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_ai_collaboration.gif)
+![A user and an AI agent exchange requests and refine one shared live v_ase document](docs/assets/github/readme_ai_collaboration.gif)
 
 For example, turn a selected graphene site into a pyridinic N₃ vacancy and place
 a Li atom above it. The resulting atoms remain editable in the GUI.
 
-![An agent creates a pyridinic N3 vacancy in graphene and places a lithium atom above it](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_ai_edit.gif)
+![An agent creates a pyridinic N3 vacancy in graphene and places a lithium atom above it](docs/assets/github/readme_ai_edit.gif)
 
 [MCP setup](https://v-ase.readthedocs.io/en/latest/ai-tools.html#install-and-connect-an-mcp-client) ·
 [Shared-document workflow](https://v-ase.readthedocs.io/en/latest/ai-agents.html#share-one-document) ·
@@ -384,24 +352,21 @@ a Li atom above it. The resulting atoms remain editable in the GUI.
 Compose editable figures from generated structures. The six examples below
 show three AuO₂ structures from CrystaLLM and three Li₄Fe₅CoO₁₂ structures from
 ALM Edit. Download the examples to inspect the structure files and how each
-figure was styled. [Model-output workflow](docs/model-output-figures.md) ·
+figure was styled. [Model-output workflow](https://v-ase.readthedocs.io/en/latest/model-output-figures.html) ·
 [Portable example](examples/model_output_figures/README.md)
 
 ![Materials-model outputs rendered in v_ase](docs/assets/github/model_output_figures.png)
 
-Choose flat 2D or shaded 3D, tune materials and lighting, and compose a render
-area independently of your editing view. Set the resolution, background, and
-physical scale in **Render → Image**, or export a selected trajectory range
-as a movie or GIF. On a selected render area, press **S** and then **X**, **Y**,
-or **Z** to resize along a projected axis. **Fix ratio** keeps it proportional.
-In **2D flat**, **Outline width** sets a shared stroke width for the atoms and
-bond ribbons. **Atom & bond segments** sets their rendering detail.
+Choose flat 2D or shaded 3D, adjust materials and lighting, and set a camera,
+output scale and resolution in **Render**. In flat 2D, **Outline width**
+controls the strokes on both atoms and bond ribbons. Select a frame range to
+export an animation.
 
-![Standard, Metal and Rubber materials compared on identical copper clusters](https://raw.githubusercontent.com/lgyEthan/v_ase/71725c7bc72b0c7d9308820014b60e8cd595fb54/docs/assets/github/readme_materials.png)
+![Standard, Metal and Rubber materials compared on identical copper clusters](docs/assets/github/readme_materials.png)
 
-Continue working in **Blender** with editable atoms, bonds and water-surface
-meshes, including trajectory animation. Blender opens with the exported camera,
-Sun and surface materials. Atom spheres use Shade Smooth in both export modes.
+Continue working in **Blender** with atom and bond geometry, water-surface
+meshes, camera and Sun settings. The generated script configures materials
+and smooth shading for atom spheres.
 Use **OBJ/MTL** or **Rhino 3DM** for additional geometry formats. Export
 ASE structure formats to reuse the coordinates and scientific data.
 
@@ -424,9 +389,13 @@ Distributions follow the trajectory. **Reset saved view** restores the camera,
 plot bounds, and legend visibility.
 
 Reopen an editable HTML project in v_ase to recover its saved views and plots.
-The editing view stays in place during export. v_ase compresses the embedded
-viewer and graph data when it makes the file smaller. Resave an older HTML
-project to refresh its Finder thumbnail on macOS.
+Use a project to hand off an editable scene and keep the original calculation
+files for energy and force analysis.
+
+Open **Style → Visual presets** to export or import a JSON preset. Choose
+**Apply to Open Tab…** to reuse the current style in another tab in the same
+window.
+
 [Saving projects](https://v-ase.readthedocs.io/en/latest/save-projects.html)
 
 ## Help and project information

@@ -1,6 +1,7 @@
 include README.md
 include AGENTS.md
 include CHANGELOG.md
+include CITATION.cff
 include skills.sh.json
 include llms.txt
 include LICENSE
@@ -19,6 +20,7 @@ recursive-include docs/_interactive *.html *.json
 recursive-include docs/_static *
 prune docs/_build
 prune docs/design
+exclude docs/current_progress.md
 prune local_notes
 prune docs/assets
 include docs/assets/readme_add_atoms.png
@@ -48,7 +50,7 @@ include docs/assets/render-lighting-controls.png
 recursive-include docs/assets/agent-evaluation *.png *.svg
 exclude docs/design/ai_collaboration_concepts.html
 exclude docs/design/ai_collaboration_recording.html
-recursive-include examples *.py *.traj *.extxyz *.cif *.json *.md *.txt
+recursive-include examples *.py *.traj *.extxyz *.cif *.vasp *.json *.md
 recursive-include scripts *.py
 exclude scripts/capture_ai_collaboration_concepts.py
 exclude scripts/plot_agent_guidance_evaluation.py

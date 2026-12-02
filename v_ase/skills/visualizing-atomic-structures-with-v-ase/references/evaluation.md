@@ -95,7 +95,7 @@ Current operation coverage:
   set-playback, apply-scene, duplicate-selection, configure-polyhedra,
   style-polyhedra, select-volumetric-planes;
 - wrap, translate-all, center-selection-at-origin, compose-view, set-unit-cell, build-bulk,
-  set-supercell, make-supercell;
+  set-supercell, make-supercell, to-new-cell;
 - add-atom, scatter-atoms, scatter-molecules, update-add-atoms-region,
   scale-add-atoms-regions, relax-added-atoms, stop-added-atoms,
   finish-add-atoms, cancel-add-atoms, delete-selection, set-visual-label,
@@ -636,7 +636,7 @@ Run all scenarios, not only static document checks:
 14. **README scientific examples**
     - verify the phosphorene media starts from a flat sheet and records the
       production left-drag marquee selecting ridge 2 through the tail;
-    - verify the Transform panel visibly contains Selection COM, X,
+    - verify the Transform panel visibly contains Selection centroid, X,
       `1.538889`, and **Rotate Selection**, then repeats with the box boundary
       advanced to ridge 3;
     - verify every actual browser selection matches the intended atom indices,

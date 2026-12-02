@@ -30,7 +30,7 @@ if str(ROOT) not in sys.path:
 
 from tests.ui_navigation import click_view_control
 from tests.manual_showcase import make_frames
-from v_ase import view
+from v_ase import __version__, view
 from v_ase.ai import ai_handshake
 from examples.readme_scenes import (
     make_atom_colorscale_trajectory,
@@ -1045,6 +1045,14 @@ def capture_animation(
     save_gif(frames, path, duration=duration)
 
 
+def verify_capture_version(page):
+    shown = page.locator('.document-version').first
+    shown.wait_for(state='attached')
+    actual = shown.text_content().strip()
+    if actual != __version__:
+        raise RuntimeError(f"Capture GUI showed v_ase {actual}, expected {__version__}.")
+
+
 def open_scene(browser, atoms_or_frames, *, show_bonds=False, viz_only=False):
     editor = view(
         atoms_or_frames,
@@ -1065,6 +1073,7 @@ def open_scene(browser, atoms_or_frames, *, show_bonds=False, viz_only=False):
     )
     page.goto(url)
     page.wait_for_function("window.__V_ASE_APP__?.collaborationReady && !document.body.dataset.busy")
+    verify_capture_version(page)
     return editor, page
 
 
@@ -2861,6 +2870,7 @@ def capture_ai_edit_media(browser) -> None:
     editor, page = open_scene(browser, source, show_bonds=True)
     try:
         page.wait_for_function("window.v_aseAI")
+        verify_capture_version(page)
         command_url = external_ai_command_url(editor)
         set_display(page, {
             "atomRadiusScale": 0.58,
@@ -5450,7 +5460,10 @@ def main() -> int:
         ),
         help="Regenerate one README scene group.",
     )
+    parser.add_argument("--expected-version", help="Require this v_ase version for release captures.")
     args = parser.parse_args()
+    if args.expected_version is not None and args.expected_version != __version__:
+        parser.error(f"Capture runtime is v_ase {__version__}, expected {args.expected_version}.")
     ASSET_DIR.mkdir(parents=True, exist_ok=True)
     import webbrowser
 

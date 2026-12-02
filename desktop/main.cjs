@@ -7,13 +7,24 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const readline = require('node:readline');
 const { FileVault } = require('./file-vault.cjs');
+const { argumentFiles, forwardedFiles } = require('./launch-files.cjs');
 const { attachWindowSnapping } = require('./window-snapping.cjs');
-const localBuildLabel = require('./package.json').localBuildLabel;
+const { localBuildLabel, localBuildWheelSha256 } = require('./package.json');
 app.setName('v_ase');
 
 const smoke = process.argv.includes('--smoke-test');
+if (!smoke && localBuildLabel) {
+    if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(localBuildLabel)) throw new Error('Invalid local desktop build label.');
+    // A candidate must start itself even while the public build is running.
+    // Its cookies, backend log and preferences belong to a separate profile.
+    const candidate = path.join(app.getPath('userData'), 'candidates', localBuildLabel);
+    fs.mkdirSync(candidate, { recursive: true });
+    app.setPath('userData', candidate);
+}
 if (smoke) {
-    app.setPath('userData', path.join(process.env.V_ASE_SMOKE_DIR || path.join(__dirname, 'smoke-output'), 'profile'));
+    const profile = path.resolve(process.env.V_ASE_SMOKE_DIR || path.join(__dirname, 'smoke-output'), 'profile');
+    fs.mkdirSync(profile, { recursive: true });
+    app.setPath('userData', profile);
     if (process.env.V_ASE_SOFTWARE_GL === '1') {
         app.commandLine.appendSwitch('use-gl', 'angle');
         app.commandLine.appendSwitch('use-angle', 'swiftshader');
@@ -31,16 +42,13 @@ let commands = {};
 const { OpenFileQueue } = require('./open-file-queue.cjs');
 const readyWindows = new Set();
 const openQueue = new OpenFileQueue(async filenames => {
-    const target = focusedWindow();
-    if (!target || !readyWindows.has(target)) return false;
-    const files = [], errors = [];
-    for (const filename of filenames) {
-        try { files.push(await describeOpenFile(filename, target)); }
-        catch (error) { errors.push(`${path.basename(filename)}: ${error.message}`); }
-    }
+    const focused = focusedWindow();
+    const target = focused && readyWindows.has(focused) ? focused
+        : [...readyWindows].find(window => !window.isDestroyed());
+    if (!target) return false;
+    const files = await describeSelectedFiles(filenames, target);
+    if (target.isDestroyed() || !readyWindows.has(target)) return false;
     if (files.length) target.webContents.send('vase:open-file', files);
-    if (errors.length) await dialog.showMessageBox(target, { type: 'error',
-        message: 'Some files could not be opened', detail: errors.join('\n') });
     return true;
 });
 
@@ -69,6 +77,17 @@ async function describeOpenFile(filename, target = focusedWindow()) {
     if (!info.isFile()) throw new Error('Choose an atomic structure or v_ase project file.');
     const grant = await vault.authorize(target.webContents.id, filename);
     return { ...grant, ...await vault.stat(target.webContents.id, grant.token) };
+}
+
+async function describeSelectedFiles(filenames, target) {
+    const files = [], errors = [];
+    for (const filename of filenames) {
+        try { files.push(await describeOpenFile(filename, target)); }
+        catch (error) { errors.push(`${path.basename(filename)}: ${error.message}`); }
+    }
+    if (errors.length && !target.isDestroyed()) await dialog.showMessageBox(target, { type: 'error',
+        message: 'Some files could not be opened', detail: errors.join('\n') });
+    return files;
 }
 
 function sendCommand(id, target = focusedWindow()) {
@@ -106,7 +125,9 @@ function createMenu(registry = {}) {
         { label: 'Edit', submenu: [edit('Undo', 'Z'), edit('Redo', 'Z', true), { type: 'separator' },
             edit('Cut', 'X'), edit('Copy', 'C'), edit('Paste', 'V'), edit('Select all', 'A'),
             { type: 'separator' }, item('duplicate-frame', 'Duplicate to next frame'), item('append-frame-copy', 'Duplicate frame to end'),
-            {type:'separator'},item('search','Find tools…')] },
+            {type:'separator'},item('search','Find tools…'),
+            ...(process.platform !== 'darwin' ? [{ label: 'Preferences…', accelerator: 'Ctrl+,',
+                click: () => sendCommand('preferences') }] : [])] },
         { label: 'View', submenu: [item('appearance', 'Atom properties'), item('bonding', 'Bonds'),
             item('supercell', 'Supercell'), item('cell-transform', 'Cell transformation'), item('renderer', 'Renderer'),
             { type: 'separator' }, { role: 'togglefullscreen' }] },
@@ -163,9 +184,8 @@ function registerIPC() {
             filters: [{ name: 'Structures and projects', extensions: ['vase', ...require('./file-formats.json').structureExtensions, ...require('./file-formats.json').projectImportExtensions] },
                       { name: 'All files', extensions: ['*'] }] });
         if (result.canceled) return null;
-        const files = [];
-        for (const filename of result.filePaths) files.push(await describeOpenFile(filename, target));
-        return files;
+        const files = await describeSelectedFiles(result.filePaths, target);
+        return files.length ? files : null;
     });
     ipcMain.handle('vase:save-dialog', async (event, options) => {
         const owner = authorized(event);
@@ -184,9 +204,18 @@ function registerIPC() {
 async function launchBackend() {
     const executable = pythonExecutable();
     if (!fs.existsSync(executable)) throw new Error('Bundled Python is missing. Build the runtime with desktop/scripts/prepare_runtime.py.');
+    if (app.isPackaged) {
+        const manifest = JSON.parse(await fsp.readFile(path.join(process.resourcesPath, 'python',
+            'v_ase-desktop-runtime.json'), 'utf8'));
+        if (manifest.v_ase !== app.getVersion()
+            || (localBuildWheelSha256 && manifest.wheel_sha256 !== localBuildWheelSha256)) {
+            throw new Error('Bundled scientific runtime does not match this desktop build. Extract or install a complete copy.');
+        }
+    }
     const log = fs.createWriteStream(path.join(app.getPath('userData'), 'backend.log'), { flags: 'a' });
     const environment = { ...process.env, PYTHONUTF8: '1', PYTHONUNBUFFERED: '1' };
     if (localBuildLabel) environment.V_ASE_BUILD_LABEL = localBuildLabel;
+    if (smoke || localBuildLabel) environment.V_ASE_CONFIG_DIR = path.join(app.getPath('userData'), 'preferences');
     for (const key of ['PYTHONHOME', 'PYTHONPATH', 'VIRTUAL_ENV', 'CONDA_PREFIX', 'CONDA_DEFAULT_ENV']) delete environment[key];
     // -I intentionally ignores PYTHON* environment variables; -X is required
     // so Windows reads the GUI's Unicode source in UTF-8 as macOS does.
@@ -327,6 +356,9 @@ async function createEditorWindow(url, { snapshot = null, sourceOwner = null, po
     attachWindowSnapping(win, windows, screen);
     win.on('close', event => { if (!exiting) { event.preventDefault(); closeWindowSafely(win); } });
     win.on('closed', () => { readyWindows.delete(win); windows.delete(win); });
+    win.webContents.on('did-start-navigation', event => {
+        if (event.isMainFrame && !event.isSameDocument) readyWindows.delete(win);
+    });
     win.webContents.on('will-navigate', event => { if (!localFrame(event.url)) event.preventDefault(); });
     win.webContents.on('will-frame-navigate', event => {
         if (!localFrame(event.url) && event.url !== 'about:blank') event.preventDefault();
@@ -439,18 +471,17 @@ async function createEditorWindow(url, { snapshot = null, sourceOwner = null, po
 }
 
 app.on('open-file', (event, filename) => { event.preventDefault(); openQueue.add([filename]); });
-if (!app.requestSingleInstanceLock()) app.quit();
+const launchFiles = argumentFiles(process.argv, { packaged: app.isPackaged });
+if (!app.requestSingleInstanceLock({ vaseDocumentPaths: launchFiles })) app.quit();
 else {
-    const argumentFiles = (argv, directory = process.cwd()) => argv.slice(app.isPackaged ? 1 : 2)
-        .filter(value => !value.startsWith('-'))
-        .map(value => path.resolve(directory, value)).filter(value => {
-            try { return fs.statSync(value).isFile(); } catch { return false; }
-        });
-    app.on('second-instance', (_event, argv, directory) => {
-        openQueue.add(argumentFiles(argv, directory));
-        focusedWindow()?.show(); focusedWindow()?.focus();
+    app.on('second-instance', (_event, argv, directory, additionalData) => {
+        openQueue.add(forwardedFiles(additionalData, argv, { packaged: app.isPackaged, directory }));
+        const target = focusedWindow();
+        if (target?.isMinimized()) target.restore();
+        target?.show();
+        target?.focus();
     });
-    openQueue.add(argumentFiles(process.argv));
+    openQueue.add(launchFiles);
     app.on('before-quit', event => { if (!exiting && windows.size) { event.preventDefault(); quitSafely(); } });
     app.on('window-all-closed', () => {
         // Explicit Quit owns its request after all windows have been released.

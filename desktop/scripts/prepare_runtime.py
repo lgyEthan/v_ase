@@ -1,6 +1,7 @@
 """Build a relocatable Python runtime; no user Python installation is required."""
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -12,6 +13,7 @@ import sys
 import tarfile
 from urllib.parse import urlsplit
 from urllib.request import urlopen
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = "20260901"
@@ -58,12 +60,27 @@ def published_wheel(root: Path) -> Path:
 
 
 def main():
+    from verify_scientific_payload import verify_checkout_files, verify_package_files, wheel_package_files
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--wheel", type=Path, help="Exact wheel built from this checkout for an unpublished candidate")
+    args = parser.parse_args()
     if sys.version_info < (3, 12):
         raise SystemExit('Run this build helper with Python 3.12 or newer (the bundled runtime is Python 3.11).')
     version = json.loads((ROOT / "package.json").read_text())["version"]
     key = (platform.system(), platform.machine())
     if key not in RUNTIMES:
         raise SystemExit(f"Build on the target OS and architecture: {key!r} is unsupported")
+    wheel = args.wheel.resolve(strict=True) if args.wheel else published_wheel(ROOT)
+    if wheel.name != f"v_ase_gui-{version}-py3-none-any.whl":
+        raise SystemExit("Scientific wheel filename does not match the desktop package version")
+    with ZipFile(wheel) as selected:
+        wheel_files = wheel_package_files(selected)
+    try:
+        verify_checkout_files(ROOT.parent, wheel_files)
+    except ValueError as exc:
+        raise SystemExit(f"{exc}. Use the matching release checkout or pass a fresh local --wheel.") from exc
+    wheel_digest = hashlib.sha256(wheel.read_bytes()).hexdigest()
     target, expected = RUNTIMES[key]
     name = f"cpython-{PYTHON}+{RELEASE}-{target}-install_only.tar.gz"
     archive = ROOT / ".cache" / name
@@ -77,6 +94,8 @@ def main():
         raise SystemExit("Python archive digest mismatch; remove the cached archive and investigate")
     runtime = ROOT / "runtime"
     runtime.mkdir(exist_ok=True)
+    manifest = runtime / "python" / "v_ase-desktop-runtime.json"
+    manifest.unlink(missing_ok=True)
     interpreter = runtime / "python" / ("python.exe" if key[0] == "Windows" else "bin/python3")
     if not interpreter.exists():
         with tarfile.open(archive) as source:
@@ -92,9 +111,13 @@ def main():
         environment.update(OPENSSL_STATIC="1", OPENSSL_DIR=openssl)
         options += ["--no-binary=cryptography"]
     subprocess.run([str(interpreter), "-I", "-m", "pip", "install", *options,
-                    "--disable-pip-version-check", str(published_wheel(ROOT)),
+                    "--disable-pip-version-check", str(wheel),
                     "-r", str(ROOT / "requirements-runtime.txt")],
                    check=True, env=environment)
+    # Pip may consider a cached installation current when the version is
+    # shared by a local candidate and the published wheel.
+    subprocess.run([str(interpreter), "-I", "-m", "pip", "install", "--disable-pip-version-check",
+                    "--force-reinstall", "--no-deps", str(wheel)], check=True, env=environment)
     subprocess.run([str(interpreter), "-I", "-m", "pip", "check"], check=True)
     subprocess.run([str(interpreter), "-I", "-c",
                     f"from v_ase._version import __version__; assert __version__ == {version!r}; "
@@ -106,24 +129,19 @@ def main():
         if "libcrypto" in links or "libssl" in links or "/usr/local/" in links or "/opt/homebrew/" in links:
             raise SystemExit(f"Cryptography must not require the build machine's libraries:\n{links}")
         print("Intel cryptography has no external OpenSSL dependency", flush=True)
-    # Preserve every published wheel byte, including its canonical Skill.
-    # Git checkouts can use CRLF on Windows, so compare source guide text
-    # without replacing the installed release resources.
-    package = Path(subprocess.check_output([str(interpreter), "-I", "-X", "utf8", "-c",
+    package = Path(subprocess.check_output([str(interpreter), "-I", "-B", "-X", "utf8", "-c",
         "import pathlib,v_ase; print(pathlib.Path(v_ase.__file__).parent)"], text=True).strip())
-    skill = "visualizing-atomic-structures-with-v-ase"
-    source_skill = ROOT.parent / "v_ase/skills" / skill
-    for source in source_skill.rglob("*"):
-        if source.is_file() and source.suffix in {".md", ".yaml"}:
-            installed = package / "skills" / skill / source.relative_to(source_skill)
-            if not installed.is_file() or installed.read_text(encoding="utf-8") != source.read_text(encoding="utf-8"):
-                raise SystemExit("Publish the matching canonical Skill before packaging the desktop app")
-    (runtime / "python" / "v_ase-desktop-runtime.json").write_text(json.dumps({
+    verify_package_files(package, wheel_files)
+    shutil.copy2(ROOT.parent / "LICENSE", ROOT / "LICENSE")
+    temporary = manifest.with_suffix(".tmp")
+    temporary.write_text(json.dumps({
         "v_ase": version, "python": PYTHON, "source": name, "sha256": expected,
         "platform": target,
+        "wheel_sha256": wheel_digest,
+        "wheel_source": "local" if args.wheel else "PyPI",
         "agent_documentation": "Canonical repository Skill with desktop connection guidance",
     }, indent=2) + "\n")
-    shutil.copy2(ROOT.parent / "LICENSE", ROOT / "LICENSE")
+    temporary.replace(manifest)
 
 
 if __name__ == "__main__":

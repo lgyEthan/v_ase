@@ -1,7 +1,7 @@
 # First steps
 
 Open a structure, explore it, make an edit and save your work.
-If you do not have an input file, download an [example structure](example-inputs.md).
+For a first measurement, download {download}`ethane_measurement.cif <assets/examples/ethane_measurement.cif>`. You can also use your own structure.
 
 ## 1. Open a structure
 
@@ -33,8 +33,9 @@ Click an atom to inspect it, or drag a box to select several atoms.
 atoms when the cursor is outside an input field.
 
 To measure a distance, angle or torsion, select two, three or four atoms
-individually in the intended order. Bulk box selection does not create an
-automatic measurement. Open **Analyze → Measure** for measurement controls.
+individually in the intended order. In the ethane example, press **X** to see
+both carbons side-on, click one carbon and Shift-click the other. The displayed C–C separation should be about
+**1.52 Å**. Open **Analyze → Measure** for measurement controls.
 
 ## 4. Choose a task
 
@@ -45,12 +46,12 @@ automatic measurement. Open **Analyze → Measure** for measurement controls.
 | **Analyze** | Measure geometry and explore trajectories, distributions, fields and interfaces. |
 | **Render** | Set a camera and export images, animations or 3D scenes. |
 
-Hover over a panel's icons to see the section names, or use the search button
-to find a control. **Objects** controls which scene objects are visible.
+Use **Find tools…** (⌘F / Ctrl+F) to locate a control. In the left **Scene**
+sidebar, click the eye beside an object to show or hide it.
 
 ## 5. Make an edit
 
-Switch the top bar to **Edit**, select the atoms to change, and click the canvas.
+Switch the top bar to **Edit structure** and select the atoms to change in the canvas.
 
 1. Press **G** to move, **R** to rotate, or **S** to scale their spacing.
 2. Optionally press **X**, **Y** or **Z** to constrain the axis.

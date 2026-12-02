@@ -232,7 +232,10 @@ function mountStandaloneRdf(host, capture, frames, initialFrame, style) {
         }, { responsive: true, displaylogo: false, scrollZoom: true, modeBarButtonsToRemove: ['lasso2d', 'select2d'] });
         drawnRevision = revision;
         drawnYLabel = yLabel;
-        panel.dataset.frame = String(index);
+        if (index === frameIndex) {
+            plot.style.visibility = '';
+            panel.dataset.frame = String(index);
+        }
     };
 
     const requestDraw = () => {
@@ -250,12 +253,17 @@ function mountStandaloneRdf(host, capture, frames, initialFrame, style) {
         }).finally(() => { rendering = null; });
         return rendering;
     };
-    const update = () => requestDraw().catch(error => console.warn('Could not draw the saved distribution.', error));
+    const update = () => requestDraw().catch(error => {
+        plot.style.visibility = 'hidden';
+        frame.textContent = `Unavailable · Frame ${frameIndex + 1}`;
+        console.warn('Could not draw the saved distribution.', error);
+    });
     const ready = update();
     new ResizeObserver(update).observe(host);
     return {
         ready,
         updateFrame(index) {
+            if (index !== frameIndex) plot.style.visibility = 'hidden';
             frameIndex = index;
             return update();
         },

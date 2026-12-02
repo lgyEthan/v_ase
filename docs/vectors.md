@@ -20,9 +20,15 @@ for the reference and periodic mapping options.
 4. Choose **3D arrow** or **2D flat arrow**.
 5. Adjust vector scale, thickness, and color.
 
-The backend prefers a common unique particle-ID array. Equal-size frames can
-fall back to atom index. Different-size frames without a valid mapping return
-an error rather than pairing unrelated atoms.
+When both frames have a common unique particle-ID array, v_ase compares
+matching IDs. Otherwise, equal-size frames are paired by row index, even
+when rows have been reordered or their elements differ. Verify identities
+before interpreting the arrows. With MIC enabled, the current frame's cell
+sets the distance metric. This is the displacement between two frames.
+Accumulated diffusion across several box lengths requires unwrapped positions
+or image counters from the simulation. The two frames must use the same length
+units. For LAMMPS data the reported units may be file-native or reduced
+Lennard-Jones units.
 
 Displacement vectors retain physical values. The renderer anchors them at
 current visible positions, repeats them with displayed supercells, and applies
@@ -33,18 +39,14 @@ not the stored displacement.
 
 ## Stored force vectors
 
-Stored SinglePointCalculator forces are retained when frames are copied for
-analysis. Semantic structure/full descriptions read the displayed frame's
-exact stored properties even when force arrows are hidden; compact descriptions
-return property counts, and `includeProperties:true` requests the arrays.
-
 Open **Style → Forces** and enable **Show vectors**. Choose 3D/2D style,
 length scale, thickness, and color.
 
 Force arrows use only values already stored on the active frame in an ASE
-array or calculator result. v_ase does not run an attached calculator merely
-to draw an arrow. If forces are missing or nonfinite, the feature remains
-unavailable rather than reusing another frame's buffer.
+array or calculator result. The layer does not recalculate forces when
+you edit coordinates. After a physical edit, use the original calculated
+frame or supply freshly calculated forces for the edited geometry. When using
+v0.5.1, check any saved forces against their original calculation.
 
 For stored Cartesian vector `F`, the displayed direction is exactly the
 direction of `F` and the arrow length is:
@@ -73,10 +75,10 @@ for measurement.
 
 ## Example: follow a probe above a Cu surface
 
-Download {download}`stored-forces.traj <assets/examples/stored-forces.traj>`. Open it with **File > Open**, or run this in the folder containing the download:
+Download {download}`stored-forces.extxyz <assets/examples/stored-forces.extxyz>`. Open it with **File > Open**, or run this in the folder containing the download:
 
 ```bash
-v_ase gui stored-forces.traj
+v_ase gui stored-forces.extxyz
 ```
 
 1. Choose **Stored forces** and show Cartesian force arrows.

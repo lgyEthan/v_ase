@@ -1588,6 +1588,30 @@ body.dragging-inspector #inspector-resizer::before {
     line-height: 1.48;
 }
 
+#inspector .lattice-parameter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px 10px;
+    margin: 4px 0 12px;
+}
+
+#inspector .lattice-parameter-grid > div {
+    display: flex;
+    gap: 4px;
+    justify-content: space-between;
+    min-width: 0;
+}
+
+#inspector .lattice-parameter-grid dt {
+    color: var(--muted);
+}
+
+#inspector .lattice-parameter-grid dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
 #inspector .prop-grid {
     display: grid;
     grid-template-columns: 116px minmax(0, 1fr);
@@ -2935,7 +2959,7 @@ body.inspector-wide #inspector .supercell-row {
 
 .volume-difference-term {
     display: grid;
-    grid-template-columns: 18px minmax(0, 1fr) 68px;
+    grid-template-columns: minmax(0, 1fr) minmax(102px, max-content) 54px;
     align-items: center;
     gap: 7px;
     min-width: 0;
@@ -2952,6 +2976,11 @@ body.inspector-wide #inspector .supercell-row {
 .volume-difference-term input[type="number"] {
     min-width: 0;
     width: 100%;
+}
+
+#volume-combination-expression {
+    display: block;
+    overflow-wrap: anywhere;
 }
 
 .analysis-drawer {

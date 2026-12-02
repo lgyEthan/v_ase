@@ -212,6 +212,12 @@ def test_analysis_separator_reports_visible_size_and_cancels_vertical_drag(inter
     p.click('#btn-rdf-calculate')
     drawer = p.locator('#analysis-drawer')
     drawer.wait_for(state='visible')
+    # The drawer appears before trajectory prefetch starts. Its busy state
+    # deliberately cancels active resizes, so wait for the cache to finish.
+    p.wait_for_function('''() => {
+        const app = window.__ASE_APP__;
+        return app.currentRdfPlot() && app.state.rdfFrameCacheComplete && !document.body.dataset.busy;
+    }''')
     handle = p.locator('#analysis-drawer-resizer')
     handle.focus()
     initial = drawer.bounding_box()['height']

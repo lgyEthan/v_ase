@@ -69,6 +69,16 @@ subdivision, repetitions, or export a shorter source trajectory. The scientific
 isovalue is not automatically altered. Blender needs neither ASE nor a running
 v_ase server to run the generated file.
 
+For a field isosurface or planar section, use v_ase image export. The Blender
+script does not carry these scalar-field geometries. In a trajectory without
+water, polyhedra, displayed repetitions or explicit bond bridges, the standard
+Blender path animates atoms with matching labels and order. Bonds and cell
+edges follow the saved frames. Constraint glyphs show the frame active at
+export. Run the generated script again after reopening to restore its timeline
+handlers. To export a scene
+with no bonds, turn off **Show Bonds**. An empty manual bond list with bonds
+visible can acquire distance-based bonds during 3D export.
+
 ### OBJ/MTL
 
 OBJ export is a static scene packaged with MTL plus camera/metadata sidecar

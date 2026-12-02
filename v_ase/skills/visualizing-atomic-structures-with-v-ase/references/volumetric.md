@@ -12,6 +12,9 @@ not automatically a signed wavefunction. Preserve units and provenance.
 
 GUI: Style → Isosurfaces owns the surface definition. Analyze → Fields owns
 import and combinations; Objects → Fields is a contextual view of the same state.
+Select a dataset to edit its **Positive (+) color** and **Negative (−) color**.
+Each dataset retains its color pair in a project. A one-sided field exposes
+only its applicable color, while a signed combination can show both.
 
 Use discovered show-volumetric tools with explicit level, signed/single mode,
 step size, smearing, smoothing, colors and opacity. Smearing is in voxel units;
@@ -40,12 +43,26 @@ the border. A scene patch can replace the explicit plane specification list.
 
 ## Combining fields
 
+GUI: **Analyze → Fields → Combine** or **Objects → Fields → Combine fields…**.
+Use **+ Add**, **− Subtract**, and **Exclude** per dataset. The **Scale**
+multiplier retains weighted terms such as `A + B − 0.5 × C`. Verify the
+expression and confirm equivalent quantities and units when unspecified.
+The new dataset is selected with a signed surface if its range crosses zero.
+
 `combine-volumetric` requires matching grid dimensions, cell, origin, PBC,
 quantity/units and endpoint conventions. Coefficients form a linear combination;
 `result_name` names the result. Accumulation uses float64 slabs; choose retained
 precision deliberately. A difference field is meaningful only with justified
-alignment and compatible physical definitions. Frame association must remain
-correct after combination or trajectory changes. Removing a dataset changes the
+alignment and compatible physical definitions. Combine frame-bound terms only
+when they belong to one trajectory frame. The result inherits that frame
+association and only displays on that frame. Frame-independent terms may
+participate. Opening a multi-configuration VASP CHG creates a trajectory.
+Appending it to an open trajectory attaches its configurations starting at
+the current frame, in order. Each target frame must exist and match cell and
+PBC. To compare fields from different configurations, first establish a
+common reference grid and open one reference structure in a separate tab.
+Import each single-configuration field individually into that single-frame
+document so its frame binding remains global. Removing a dataset changes the
 document; it is not necessary for a visual-only change.
 Origins must agree within an absolute 1e-6 Å tolerance, independent of a common
 translation; source precision and this alignment check are separate concerns.

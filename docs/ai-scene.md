@@ -1,8 +1,7 @@
 # Scene inspection and MCP workflows
 
 Use the same source channel for the GUI, MCP adapter and scientific Skill.
-Follow [agent setup](agent-setup.md) for current GitHub source or the published
-0.5.1 release; the live schema remains authoritative.
+Follow [agent setup](agent-setup.md) to connect to the installed version. Verify the live schema before applying an operation.
 
 ```{contents} On this page
 :local:
@@ -48,7 +47,9 @@ Add geometry only when the task needs identities or composition:
 
 Rows include base indices, periodic `cellOffset`, world coordinates including
 visual translation, output-pixel coordinates and renderer-resolved appearance.
-Bond segments resolve the actual global/pair/endpoint style precedence. Periodic
+Snapshot world coordinates are rounded to six decimal places and output-pixel
+coordinates to three. Use the ASE coordinates when reporting numerical
+measurements. Bond segments resolve the actual global/pair/endpoint style precedence. Periodic
 display bridge bonds are identified separately. The fallback style is not
 necessarily the style used for a drawn edge.
 `render.outputCamera` records the camera projection after physical-scale and
@@ -114,14 +115,14 @@ receipt values and change lists are explicitly marked as truncated.
 `vase_scene_readiness` reports pending frame, surface, plane, scalar-color and
 vector work, stale rendered data and errors. Set `wait=false` for a progress
 snapshot. The default wait is bounded to 15 seconds and can be set up to 30
-seconds. It does not start an interatomic calculator.
-`nonBlockingWork` reports independent or hidden analysis work; an RDF-panel
-failure does not by itself prevent capture of a ready 3D figure.
+seconds.
 
-Pause playback and relaxation before exact figure capture. A render waits for
-the mutation queue and tracked work; it reports `scene_not_ready` rather than
-quietly capturing stale requested overlays. Inspect the failing task instead
-of guessing field IDs or changing unrelated camera settings.
+Pause playback and relaxation before capture. A render waits for the mutation
+queue and the tracked 3D geometry. If a floating RDF is part of the figure,
+wait for the distribution panel to report completion for the chosen frame as
+well. RDF work appears under `nonBlockingWork` even while the panel is visible.
+On a cache miss the preceding curve stays on screen during calculation, and
+image export can capture it with the new structure.
 
 ## Selection and publication rendering
 
@@ -182,16 +183,7 @@ revision can be older than a new human edit; inspect current state before the
 next mutation. Physical operations retain their dedicated scientific semantics
 and do not become a general multi-operation physical transaction.
 
-## Implementation and verification
+## Related evaluation
 
-The implementation shares schemas between MCP, native functions and the
-CLI/HTTP bridge. Browser scene inspection uses the renderer's projection,
-appearance and periodic-image rules. The new short workflow guides replace
-mandatory loading of the legacy reference manuals.
-
-Regression cases cover discovery bounds, minimal display changes, map
-preservation, rollback, retry conflicts, selected-plane exports and effective
-styles. The [release checklist](release_checklist.md) requires the full suite,
-live MCP transports, regenerated rendering examples and package verification.
-The [material evaluation](agent-material-evaluation.md) reports actual agent
-results separately from implementation tests and explains their scope.
+See the [prepared-scene comparison](agent-material-evaluation.md) for the
+tasks, versions and completion criteria used to evaluate agent workflows.

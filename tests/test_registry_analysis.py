@@ -2,7 +2,9 @@ import numpy as np
 import pytest
 import asyncio
 from ase import Atoms
+from ase.data import covalent_radii
 
+from v_ase.io import set_atom_labels
 from v_ase.registry import calculate_registry_map, lattice_plane, normalized_hkl, registry_map_csv
 from v_ase.registry_relax import _validated_selection
 from v_ase.server import registry_analysis, registry_analysis_csv
@@ -60,6 +62,22 @@ def test_registry_bond_strain_requires_and_uses_enabled_interfacial_pairs():
 
     with pytest.raises(ValueError, match="enabled pairwise bond cutoff"):
         calculate_registry_map(atoms, [2], metric="bond-strain")
+
+
+def test_registry_bond_strain_reversibly_identifies_delimited_labels():
+    atoms = Atoms("H4", positions=[[0, 0, 0], [0, 0, 1.], [4, 4, 0], [4, 4, 1.5]],
+                  cell=[8, 8, 8], pbc=[True, True, False])
+    set_atom_labels(atoms, ["A", "B|C", "A|B", "C"])
+    for pair, distance in ((('A', 'B|C'), 1.), (('A|B', 'C'), 1.5)):
+        result = calculate_registry_map(
+            atoms, [0, 2], grid_x=4, grid_y=4, metric="bond-strain",
+            pair_cutoffs=[{"left": pair[0], "right": pair[1], "max": 2.}],
+        )
+        assert result.baseline_pair_count == 1
+        assert result.values[0, 0] == pytest.approx(abs(distance / (2 * covalent_radii[1]) - 1))
+
+    with pytest.raises(ValueError, match="enabled pairwise bond cutoff"):
+        calculate_registry_map(atoms, [0, 2], metric="bond-strain", pair_cutoffs={"A|B|C": 2.})
 
 
 def test_registry_map_rejects_an_empty_selection_and_exports_csv():

@@ -6,6 +6,35 @@ from .io import atom_labels
 from .project import project_frame_identity_labels
 
 
+PARTICLE_ID_ARRAY_NAMES = ("lammps_id", "atom_id", "atom_ids", "particle_id", "ids", "id")
+
+
+def _unique_ids(atoms, name):
+    values = atoms.arrays.get(name)
+    if values is None or values.ndim != 1 or len(values) != len(atoms):
+        return None
+    # Particle identifiers are scalar integer or string values. Reject
+    # ambiguous, duplicate, and nonfinite IDs before treating them as identity.
+    if values.dtype.kind == "f":
+        if not np.all(np.isfinite(values) & (np.abs(values) <= (1 << 53) - 1) & (np.floor(values) == values)):
+            return None
+        values = values.astype(np.int64)
+    elif values.dtype.kind not in "iuUS":
+        return None
+    identifiers = values.tolist()
+    return identifiers if all(identifier != "" and identifier != b"" for identifier in identifiers) and (
+        len(set(identifiers)) == len(identifiers)
+    ) else None
+
+
+def common_particle_ids(current, reference):
+    for name in PARTICLE_ID_ARRAY_NAMES:
+        left, right = _unique_ids(current, name), _unique_ids(reference, name)
+        if left is not None and right is not None:
+            return name, left, right
+    return None, None, None
+
+
 def effective_labels(frames, overrides=None):
     overrides_by_frame = project_frame_identity_labels(frames, {"viewIdentityOverrides": overrides})
     return [atom_labels(atoms) if saved is None else saved
@@ -24,11 +53,12 @@ def appearance_scope_reason(reference, reference_labels, frames_and_labels, indi
             return f"{pair} different element compositions."
         if not np.array_equal(atoms.numbers[indices], reference.numbers[indices]):
             return f"{pair} different elements at the selected indices."
-        for key in ("id", "atom_id", "atom_ids"):
+        for key in PARTICLE_ID_ARRAY_NAMES:
             left, right = reference.arrays.get(key), atoms.arrays.get(key)
             if left is None and right is None:
                 continue
-            if left is None or right is None or not np.array_equal(left[indices], right[indices]):
+            if (_unique_ids(reference, key) is None or _unique_ids(atoms, key) is None
+                    or not np.array_equal(left[indices], right[indices])):
                 return f"{pair} different atom IDs at the selected indices."
         if any(frame_labels[i] != reference_labels[i] for i in indices):
             return f"{pair} different labels at the selected indices."

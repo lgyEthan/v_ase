@@ -1,3 +1,4 @@
+import copy
 import os
 import hashlib
 import json
@@ -11,10 +12,13 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
 from ase import Atoms
+from ase.calculators.singlepoint import SinglePointCalculator
 import numpy as np
 
 from .io import atom_labels
-from .repulsion import copy_calculator, ensure_default_calculator, portable_repulsion_config
+from .repulsion import (copy_calculator, ensure_default_calculator,
+                        is_vase_repulsion_calculator, portable_repulsion_config)
+from .results import cached_calculator_results, record_stored_result_state
 
 
 def _content_value(value):
@@ -174,6 +178,8 @@ class EditorSession:
         return copy_atoms_with_calc(atoms, attach_default=self._attach_default_calculator())
 
     def __post_init__(self):
+        for frame in (self.original_atoms, self.working_atoms, *self.original_frames, *self.trajectory_frames):
+            record_stored_result_state(frame)
         self._ensure_session_calculator(self.original_atoms)
         if self.working_atoms.calc is None and self.original_atoms.calc:
             self.working_atoms.calc = copy_calculator(self.original_atoms.calc)
@@ -587,10 +593,12 @@ class EditorSession:
             # Reading can reject changed identity/species or malformed data.
             # Keep the previous frame intact until the new frame is valid.
             next_atoms = self.trajectory_source.read_atoms(frame_index)
-            if self.original_atoms.calc:
-                next_atoms.calc = copy_calculator(self.original_atoms.calc)
-            else:
-                self._ensure_session_calculator(next_atoms)
+            record_stored_result_state(next_atoms)
+            if next_atoms.calc is None:
+                if self.original_atoms.calc and not isinstance(self.original_atoms.calc, SinglePointCalculator):
+                    next_atoms.calc = copy_calculator(self.original_atoms.calc)
+                else:
+                    self._ensure_session_calculator(next_atoms)
             self.working_atoms = next_atoms
             self.current_frame = frame_index
             return self.working_atoms
@@ -946,8 +954,21 @@ def finalize_workspace(workspace_id: str, *, notify_host: bool = True) -> None:
 
 def copy_atoms_with_calc(atoms: Atoms, attach_default: bool = True) -> Atoms:
     copied = atoms.copy()
-    if atoms.calc:
+    record_stored_result_state(copied)
+    if isinstance(atoms.calc, SinglePointCalculator):
+        # Copy the original calculator snapshot, even when it is stale for this
+        # frame. Returning to its geometry can then recover the true results.
+        copied.calc = copy.copy(atoms.calc)
+        if atoms.calc.atoms is not None:
+            copied.calc.atoms = atoms.calc.atoms.copy()
+        copied.calc.results = copy.deepcopy(atoms.calc.results)
+    elif atoms.calc:
         copied.calc = copy_calculator(atoms.calc)
+        if is_vase_repulsion_calculator(atoms.calc):
+            results = cached_calculator_results(atoms)
+            if results:
+                copied.calc.atoms = atoms.calc.atoms.copy()
+                copied.calc.results = copy.deepcopy(results)
     elif attach_default:
         ensure_default_calculator(copied)
     return copied

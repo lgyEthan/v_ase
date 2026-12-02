@@ -14,6 +14,7 @@ from ase.data import covalent_radii
 from .neighbors import find_mic
 
 from .io import atom_labels
+from .label_pairs import pair_key, pair_key_labels
 
 
 MAX_REGISTRY_GRID = 160
@@ -152,13 +153,8 @@ def lattice_plane(cell: Sequence[Sequence[float]], pbc: Sequence[bool], hkl=(0, 
     )
 
 
-def _canonical_pair(left: str, right: str) -> str:
-    first, second = sorted((str(left), str(right)))
-    return f"{first}|{second}"
-
-
-def _pair_cutoff_table(values: Any) -> dict[str, float]:
-    table: dict[str, float] = {}
+def _pair_cutoff_table(values: Any, labels: set[str]) -> dict[tuple[str, str], float]:
+    table: dict[tuple[str, str], float] = {}
     if isinstance(values, dict):
         iterator = values.items()
     else:
@@ -168,7 +164,7 @@ def _pair_cutoff_table(values: Any) -> dict[str, float]:
                 left = item.get("left")
                 right = item.get("right")
                 if left is not None and right is not None:
-                    iterator.append((_canonical_pair(left, right), item))
+                    iterator.append((pair_key(left, right), item))
     for key, raw in iterator:
         if isinstance(raw, dict):
             enabled = raw.get("enabled", True) is not False
@@ -181,9 +177,9 @@ def _pair_cutoff_table(values: Any) -> dict[str, float]:
         except (TypeError, ValueError):
             continue
         if enabled and np.isfinite(cutoff) and cutoff > 0:
-            tokens = str(key).split("|", 1)
-            if len(tokens) == 2:
-                table[_canonical_pair(tokens[0], tokens[1])] = cutoff
+            pair = pair_key_labels(str(key), labels=labels)
+            if pair is not None:
+                table[pair] = cutoff
     return table
 
 
@@ -288,7 +284,7 @@ def calculate_registry_map(
     host_radii = covalent_radii[atomic_numbers[np.asarray(host)]][None, :]
     reference_lengths = np.maximum(selected_radii + host_radii, 0.2)
     labels = np.asarray(atom_labels(atoms), dtype=str)
-    cutoff_table = _pair_cutoff_table(pair_cutoffs)
+    cutoff_table = _pair_cutoff_table(pair_cutoffs, set(labels))
     baseline_mask = np.zeros_like(baseline_distances, dtype=bool)
     if mode == "bond-strain":
         if not cutoff_table:
@@ -297,7 +293,8 @@ def calculate_registry_map(
             )
         for selected_row, atom_index in enumerate(selected):
             for host_column, host_index in enumerate(host):
-                cutoff = cutoff_table.get(_canonical_pair(labels[atom_index], labels[host_index]), 0.0)
+                pair = tuple(sorted((labels[atom_index], labels[host_index])))
+                cutoff = cutoff_table.get(pair, 0.0)
                 baseline_mask[selected_row, host_column] = (
                     cutoff > 0 and baseline_distances[selected_row, host_column] <= cutoff
                 )

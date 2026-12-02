@@ -1,8 +1,8 @@
 import { energyCaptureScale, energyCsv, energyPalette, energyPanelRect, energyPlot, normalizeEnergyOverlay,
-    paintEnergyPanel, TrajectoryEnergyOverlay } from './trajectory_energy.js?v=0.5.1';
-import { graphCapturePlacement } from './graph_export.js?v=0.5.1';
-import { GraphSettingsInspector, installGraphActivation } from './graph_settings_ui.js?v=0.5.1';
-import { editorIcon } from './editor_interactions.js?v=0.5.1&ui=20261111.1';
+    paintEnergyPanel, TrajectoryEnergyOverlay } from './trajectory_energy.js?v=0.5.2';
+import { graphCapturePlacement } from './graph_export.js?v=0.5.2';
+import { GraphSettingsInspector, installGraphActivation } from './graph_settings_ui.js?v=0.5.2';
+import { editorIcon } from './editor_interactions.js?v=0.5.2&ui=20261111.1';
 
 const energyPath = '/api/trajectory/energy/{session_id}';
 const controlStyleFields = {
@@ -24,7 +24,7 @@ function canvasBlob(canvas) {
 export function installTrajectoryTools(App) {
     Object.assign(App.prototype, {
         setupTrajectoryTools() {
-            document.getElementById('btn-match-trajectory').onclick = () => this.showTrajectoryMatching();
+            document.getElementById('btn-match-trajectory').onclick = () => this.executeEditorCommand('match-trajectory');
             this.graphSettings = new GraphSettingsInspector(this);
             if (this.editorRoute === 'rdf' || this.editorRoute === 'trajectory-energy') {
                 this.graphSettings.show(this.editorRoute === 'rdf' ? 'rdf' : 'energy');
@@ -135,11 +135,9 @@ export function installTrajectoryTools(App) {
             const count = meta.frame_count || 1;
             const match = document.getElementById('btn-match-trajectory');
             match.hidden = count <= 1;
-            match.disabled = !meta.config?.trajectory_match_compatible
-                || this.state.vizOnly || this.state.isRelaxing || meta.relaxation?.active;
-            match.title = this.state.vizOnly ? 'Switch to Edit structure to match atom indices.'
-                : !meta.config?.trajectory_match_compatible ? 'All frames must have the same element counts.'
-                    : 'Match atom indices to the first frame';
+            const unavailable = this.trajectoryMatchingUnavailableReason();
+            match.disabled = Boolean(unavailable);
+            match.title = unavailable || 'Match atom indices to the first source frame.';
 
             const settings = this.state.display.energyOverlay;
             this.syncTrajectoryEnergyStatus();
@@ -222,7 +220,7 @@ export function installTrajectoryTools(App) {
             const error = request?.data?.nebError || request?.error?.message;
             const band = request?.data?.neb;
             const message = count < 2 ? 'Load a trajectory to fit an NEB band.' : error
-                || (band ? `ASE fit · frames ${band.start + 1}–${band.start + band.path.length}` : 'Reading and fitting saved forces…');
+                || (band ? `ASE fit · frames ${band.start + 1}–${band.start + band.path.length} · Stored energies and forces, without reapplying constraints.` : 'Reading and fitting saved forces…');
             status.hidden = !enabled;
             status.dataset.error = String(Boolean(error));
             if (enabled && status.textContent !== message) status.textContent = message;
@@ -286,9 +284,23 @@ export function installTrajectoryTools(App) {
             return await canvasBlob(canvas);
         },
 
+        trajectoryMatchingUnavailableReason() {
+            const meta = this.state.atoms?.metadata;
+            if (this.loadedFrameCount() < 2) return 'Load at least two source frames to match atom indices.';
+            if (this.state.vizOnly) return 'Switch to Edit structure to match atom indices.';
+            if (this.state.isRelaxing || meta?.relaxation?.active) return 'Finish the relaxation before matching atom indices.';
+            if (!meta?.config?.trajectory_match_compatible) return 'All source frames must have the same element counts.';
+            return '';
+        },
+
         showTrajectoryMatching() {
+            const unavailable = this.trajectoryMatchingUnavailableReason();
+            if (unavailable) {
+                this.toast(unavailable, 'warning');
+                return;
+            }
             this.showModal(`<h2>Match atom indices</h2>
-                <p class="modal-intro">Use the first source frame as the reference. Each element is matched separately. Coordinates stay in their original positions.</p>
+                <p class="modal-intro">Reorder the loaded source frames against frame 1. Each element is matched separately, and coordinates keep their stored values. Undo restores the previous atom order.</p>
                 <fieldset class="open-file-modes">
                     <legend>Matching method</legend>
                     <label class="open-file-mode"><input type="radio" name="trajectory-match" value="mic" checked>

@@ -1,3 +1,5 @@
+import { pairKeyLabels } from './label_pairs.js';
+
 // Trace IDs are shared by the editor and the offline viewer. Plotly uses them
 // in unescaped CSS selectors during image export.
 export function rdfTraceUid(key) {
@@ -19,7 +21,7 @@ export function rdfSeriesStyles(result, style = {}, theme = {}) {
         const custom = style.series?.[key] || {};
         const line = custom.line || (index === 0 && style.lineColor) || palette[index % palette.length];
         return {
-            key, name: key === 'total' ? 'Total' : key.replace('|', ' - '),
+            key, name: key === 'total' ? 'Total' : (pairKeyLabels(key)?.join(' - ') || key),
             dataMode: modes[style.mode] || 'line',
             lineStyle: style.lineStyle === 'dashdot' ? 'dash-dot' : style.lineStyle || 'solid',
             stroke: (style.lineWidth || 2.4) * (key === 'total' ? 1 : .625),

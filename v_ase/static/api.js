@@ -264,9 +264,11 @@ export class ASEApi {
             '/api/delete/',
             '/api/atom-identity/',
             '/api/constraints/',
+            '/api/cell/',
             '/api/build/bulk/apply/',
             '/api/supercell/apply/',
             '/api/supercell/matrix/',
+            '/api/to-new-cell/',
             '/api/commensurate/apply/',
             '/api/registry-relax/finish/',
             '/api/trajectory/match/',
@@ -1011,16 +1013,18 @@ export class ASEApi {
         let cell = null;
         let cell_origin = null;
         let pbc = null;
+        let units = null;
         try { cell = JSON.parse(res.headers.get('X-V-Ase-Cell') || 'null'); } catch { cell = null; }
         try { cell_origin = JSON.parse(res.headers.get('X-V-Ase-Cell-Origin') || 'null'); } catch { cell_origin = null; }
         try { pbc = JSON.parse(res.headers.get('X-V-Ase-Pbc') || 'null'); } catch { pbc = null; }
+        try { units = JSON.parse(res.headers.get('X-V-Ase-Length-Unit') || 'null'); } catch { units = null; }
         const buffer = await res.arrayBuffer();
         const values = res.headers.get('X-V-Ase-Dtype') === 'float64'
             ? new Float64Array(buffer) : new Float32Array(buffer);
         if (!atoms || values.length !== atoms * 3) {
             throw new Error('Frame position payload shape does not match the loaded structure.');
         }
-        return { frame, frames, atoms, values, cell, pbc, cell_origin };
+        return { frame, frames, atoms, values, cell, pbc, cell_origin, units };
     }
 
     async fetchActiveSession() {
@@ -1190,6 +1194,17 @@ export class ASEApi {
         return await this.jsonPost(
             `/api/supercell/matrix/{session_id}`,
             this.framePayload({ positions, matrix, apply_constraint: applyConstraint })
+        );
+    }
+
+    async toNewCell(positions, decimals, applyConstraint = true) {
+        return await this.jsonPost(
+            '/api/to-new-cell/{session_id}',
+            this.framePayload({
+                positions: positions?.length ? positions : undefined,
+                decimals,
+                apply_constraint: applyConstraint
+            })
         );
     }
 

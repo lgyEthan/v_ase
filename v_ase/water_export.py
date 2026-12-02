@@ -11,7 +11,9 @@ import re
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.spatial import cKDTree
-from ase.geometry import find_mic
+from ase.cell import Cell
+
+from .neighbors import find_mic
 
 DEFAULTS = dict(enabled=False, source='auto', indices=[], color='#65aaca',
                 opacity=.48, lighting=True, roughness=.18, hideMolecules=True,
@@ -43,9 +45,14 @@ def normalize_water(options):
 def detect_water(data, cfg):
     positions = np.asarray(data['positions'], dtype=float).reshape(-1, 3)
     elements = np.asarray(data.get('chemical_symbols') or data['symbols'])
-    cell = np.asarray(data['cell'], dtype=float)
+    cell = np.array(data['cell'], dtype=float, copy=True)
     pbc = np.asarray(data.get('pbc', [False]*3), dtype=bool)
-    periodic = abs(np.linalg.det(cell)) >= 1e-10
+    periodic = bool(np.any(pbc))
+    if periodic:
+        if np.linalg.matrix_rank(cell[pbc]) != int(pbc.sum()):
+            raise ValueError("Periodic water detection requires independent periodic vectors.")
+        cell[~pbc] = 0.0
+        cell = np.asarray(Cell(cell).complete())
     assigned, molecules = set(), []
     groups = {}
     ids = data.get('molecule_ids', [])
@@ -76,8 +83,7 @@ def detect_water(data, cfg):
         wrapped = positions.copy()
         if periodic:
             fractional = positions @ reciprocal
-            fractional[:,pbc] -= np.floor(fractional[:,pbc])
-            wrapped = fractional @ cell
+            wrapped -= np.floor(fractional[:, pbc]) @ cell[pbc]
         shifts = np.asarray(list(product(*(range(-r,r+1) for r in reach)))) @ cell
         images = (wrapped[oxygens,None,:] + shifts[None,:,:]).reshape(-1,3)
         distance, nearest = cKDTree(images).query(wrapped[hydrogens], distance_upper_bound=cfg['ohCutoff'])

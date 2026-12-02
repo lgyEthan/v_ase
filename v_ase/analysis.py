@@ -12,6 +12,7 @@ import numpy as np
 from ase import Atoms
 
 from .io import atom_labels
+from .label_pairs import legacy_pair_candidates, pair_key, pair_key_labels
 from .neighbors import neighbour_list
 
 
@@ -116,7 +117,7 @@ def _selected_label_pairs(
     mode = str(pair_mode or "active").lower()
     if mode not in {"active", "selected", "all", "none"}:
         raise ValueError("RDF pair mode must be active, selected, all, or none.")
-    selected_pairs = parse_pair_keys(active_pairs) if mode in {"active", "selected"} else set()
+    selected_pairs = parse_pair_keys(active_pairs, labels=set(labels.tolist())) if mode in {"active", "selected"} else set()
     # Total-only requests do not depend on labels. Avoid counting every label
     # and iterating their quadratic pair combinations when no partial is wanted.
     if mode != "all" and not selected_pairs:
@@ -157,15 +158,9 @@ def _finite_pair_distribution(
         pair_mode,
         active_pairs,
     )
-    # matscipy's compiled search uses a strict cutoff comparison. Allow the
-    # rounding accumulated while subtracting Cartesian coordinates so pairs
-    # mathematically on the public cutoff retain NumPy's inclusive final edge.
-    coordinate_scale = max(
-        1.0,
-        abs(float(requested)),
-        float(np.max(np.abs(np.asarray(atoms.positions, dtype=float)))),
-    )
-    cutoff_tolerance = 64.0 * np.finfo(float).eps * coordinate_scale
+    # The native search is strict. Permit only floating point roundoff
+    # relative to the cutoff itself, independent of the coordinate origin.
+    cutoff_tolerance = 64.0 * np.spacing(requested)
     search_cutoff = requested + cutoff_tolerance
     indices_i, indices_j, distances = neighbour_list(
         "ijd",
@@ -253,22 +248,19 @@ def _canonical_pair(left: str, right: str) -> tuple[str, str]:
     return (left, right) if left <= right else (right, left)
 
 
-def pair_key(left: str, right: str) -> str:
-    first, second = _canonical_pair(str(left), str(right))
-    return f"{first}|{second}"
-
-
-def parse_pair_keys(values: Iterable[Any] | None) -> set[tuple[str, str]]:
+def parse_pair_keys(values: Iterable[Any] | None, *, labels=None) -> set[tuple[str, str]]:
     parsed: set[tuple[str, str]] = set()
     for value in values or []:
         if isinstance(value, str):
-            tokens = value.split("|", 1)
+            pair = pair_key_labels(value, labels=labels)
+            if pair is None and len(legacy_pair_candidates(value, "|", labels)) > 1:
+                raise ValueError(f"Ambiguous RDF pair key {value!r}; supply the labels as a two-item array.")
         elif isinstance(value, Sequence) and len(value) == 2:
-            tokens = [str(value[0]), str(value[1])]
+            pair = _canonical_pair(str(value[0]), str(value[1]))
         else:
             continue
-        if len(tokens) == 2 and tokens[0] and tokens[1]:
-            parsed.add(_canonical_pair(tokens[0], tokens[1]))
+        if pair and all(pair):
+            parsed.add(pair)
     return parsed
 
 
@@ -287,6 +279,8 @@ def calculate_rdf(
     Bulk g(r) uses simulation-cell number density. Partial PBC uses the radial
     neighbor count per atom, and finite structures use unordered-pair probability.
     """
+    if atoms.info.get("v_ase_position_unit", "A") not in {"A", "angstrom", "Å"}:
+        raise ValueError("Pair distributions require coordinates in Å. Reopen the LAMMPS dump with its physical unit style.")
     if not isinstance(use_pbc, (bool, np.bool_)):
         raise ValueError("Use PBC must be true or false.")
     if not use_pbc and atoms.pbc.any():
@@ -323,11 +317,7 @@ def calculate_rdf(
     # The neighbor search enumerates shifts along the declared periodic axes.
     # With self_interaction=False it removes only the zero-shift i == j pair,
     # while retaining physically distinct copies of the same basis atom.
-    coordinate_scale = max(
-        1.0, effective, float(np.max(np.abs(atoms.positions))),
-        float(np.max(np.abs(atoms.cell.array))),
-    )
-    cutoff_tolerance = 64.0 * np.finfo(float).eps * coordinate_scale
+    cutoff_tolerance = 64.0 * np.spacing(effective)
     indices_i, indices_j, shifts, distances = neighbour_list(
         "ijSd",
         atoms,

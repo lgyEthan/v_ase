@@ -142,14 +142,18 @@
             }
         };
         try {
-            const [three, bsp, grid, waterGeometry, waterLayer, refinement, quality, renderer, energy, distribution, viewer] =
-                await Promise.all(['three-source', 'bsp-source', 'grid-source', 'water-geometry', 'water-layer',
+            const [three, bsp, grid, trajectory, labelPairs, waterGeometry, waterLayer, refinement, quality, renderer, energy, distribution, viewer] =
+                await Promise.all(['three-source', 'bsp-source', 'grid-source', 'trajectory-source', 'label-pairs-source', 'water-geometry', 'water-layer',
                     'surface-refinement', 'render-quality', 'renderer-source', 'energy-source', 'distribution-source',
                     'viewer-source'].map(id => unpack(`v-ase-${id}`)));
             const threeUrl = moduleUrl(three);
             const bspUrl = moduleUrl(bsp);
             const gridUrl = moduleUrl(grid.replace(/from\s+['"]three['"]/, `from '${threeUrl}'`));
-            const waterGeometryUrl = moduleUrl(waterGeometry);
+            const trajectoryUrl = moduleUrl(trajectory);
+            const labelPairsUrl = moduleUrl(labelPairs);
+            const labelPairsImport = /from\s+['"]\.\/label_pairs\.js['"]/;
+            const trajectoryImport = /from\s+['"]\.\/trajectory\.js(?:\?[^'"]*)?['"]/;
+            const waterGeometryUrl = moduleUrl(waterGeometry.replace(trajectoryImport, `from '${trajectoryUrl}'`));
             const waterLayerUrl = moduleUrl(waterLayer.replace(/from\s+['"]three['"]/, `from '${threeUrl}'`).replace(/from\s+['"]\.\/water_geometry\.js['"]/, `from '${waterGeometryUrl}'`));
             const refinementUrl = moduleUrl(refinement);
             const qualityUrl = moduleUrl(quality.replace(/from\s+['"]three['"]/, `from '${threeUrl}'`).replace(/from\s+['"]\.\/surface_refinement\.js['"]/, `from '${refinementUrl}'`));
@@ -158,9 +162,10 @@
                 `from '${threeUrl}'`
             ).replace(/from\s+['"]\.\/polyhedra_bsp\.js['"]/, `from '${bspUrl}'`)
                 .replace(/from\s+['"]\.\/viewport_grid\.js(?:\?[^'"]*)?['"]/, `from '${gridUrl}'`).replace(/from\s+['"]\.\/water_layer\.js['"]/, `from '${waterLayerUrl}'`).replace(/from\s+['"]\.\/render_quality\.js['"]/, `from '${qualityUrl}'`);
-            const rendererUrl = moduleUrl(rendererSource);
+            const rendererUrl = moduleUrl(rendererSource.replace(trajectoryImport, `from '${trajectoryUrl}'`)
+                .replace(labelPairsImport, `from '${labelPairsUrl}'`));
             const energyUrl = moduleUrl(energy);
-            const distributionUrl = moduleUrl(distribution);
+            const distributionUrl = moduleUrl(distribution.replace(labelPairsImport, `from '${labelPairsUrl}'`));
             const viewerSource = viewer
                 .replace(/from\s+['"]three['"]/, `from '${threeUrl}'`)
                 .replace(/from\s+['"]\.\/trajectory_energy\.js['"]/, `from '${energyUrl}'`)

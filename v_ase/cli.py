@@ -96,6 +96,11 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     gui.add_argument(
+        "--lammps-units",
+        metavar="STYLE",
+        help="LAMMPS dump unit style (for example metal or real). Overrides ITEM: UNITS.",
+    )
+    gui.add_argument(
         "--volumetric-precision",
         choices=("fp32", "fp64"),
         default="fp32",
@@ -605,6 +610,8 @@ def run_gui(args: argparse.Namespace) -> int:
 
         from v_ase.io import (
             infer_input_format,
+            lammps_units_from_format,
+            resolve_input_format,
             read_fast_lammps_dump,
             read_indexed_trajectory,
             read_structure_frames,
@@ -617,7 +624,7 @@ def run_gui(args: argparse.Namespace) -> int:
     if path is not None and not path.exists():
         raise SystemExit(f"v_ase: file not found: {path}")
 
-    resolved_format = infer_input_format(path, args.format)
+    resolved_format = resolve_input_format(infer_input_format(path, args.format))
     suffix = path.suffix.lower() if path is not None else ""
     trajectory_source = None
     initial_frame = 0
@@ -631,6 +638,11 @@ def run_gui(args: argparse.Namespace) -> int:
     is_lammps_dump = resolved_format == "lammps-dump-text" or (
         args.format is None and suffix in {".lammpstrj", ".dump"}
     )
+    if args.lammps_units is not None and not is_lammps_dump:
+        raise SystemExit("v_ase: --lammps-units applies to LAMMPS text dumps.")
+    dump_units = args.lammps_units or lammps_units_from_format(args.format)
+    dump_options = {"units": dump_units} if dump_units is not None else {}
+    structure_options = {"lammps_units": args.lammps_units} if args.lammps_units is not None else {}
     # A filename-free launch is a scratch workspace.  Start it in Edit mode so
     # the user can define a cell and build atoms without an extra mode switch.
     viz_only = False if path is None else not args.interactive
@@ -655,7 +667,7 @@ def run_gui(args: argparse.Namespace) -> int:
         from v_ase.volumetric import (
             read_volumetric_file,
             resolve_volumetric_format,
-            volumetric_structure,
+            volumetric_structure_frames,
         )
 
         volumetric_format = resolve_volumetric_format(
@@ -666,14 +678,14 @@ def run_gui(args: argparse.Namespace) -> int:
             try:
                 volumetric_datasets = read_volumetric_file(
                     path,
-                    volumetric_format,
+                    args.format or volumetric_format,
                     precision=args.volumetric_precision,
                 )
             except (OSError, TypeError, ValueError) as exc:
                 raise SystemExit(
                     f"v_ase: could not open volumetric data: {exc}"
                 ) from exc
-            frames = [volumetric_structure(volumetric_datasets)]
+            frames = volumetric_structure_frames(volumetric_datasets)
             first_dataset = volumetric_datasets[0]
             minimum = float(first_dataset.minimum)
             maximum = float(first_dataset.maximum)
@@ -704,7 +716,7 @@ def run_gui(args: argparse.Namespace) -> int:
             }
         elif viz_only and is_lammps_dump:
             try:
-                fast = read_fast_lammps_dump(path, args.index)
+                fast = read_fast_lammps_dump(path, args.index, **dump_options)
                 frames = [fast.atoms]
                 trajectory_source = fast.trajectory
                 initial_frame = fast.initial_frame
@@ -714,7 +726,7 @@ def run_gui(args: argparse.Namespace) -> int:
                     "falling back to the compatible loader.",
                     file=sys.stderr,
                 )
-                frames = read_structure_frames(path, args.index, args.format)
+                frames = read_structure_frames(path, args.index, args.format, **structure_options)
         elif viz_only and args.stream_frames:
             try:
                 indexed = read_indexed_trajectory(path, args.index, args.format)
@@ -726,13 +738,13 @@ def run_gui(args: argparse.Namespace) -> int:
                 )
                 indexed = None
             if indexed is None:
-                frames = read_structure_frames(path, args.index, args.format)
+                frames = read_structure_frames(path, args.index, args.format, **structure_options)
             else:
                 frames = [indexed.atoms]
                 trajectory_source = indexed.trajectory
                 initial_frame = indexed.initial_frame
         else:
-            frames = read_structure_frames(path, args.index, args.format)
+            frames = read_structure_frames(path, args.index, args.format, **structure_options)
     if not frames:
         raise SystemExit(f"v_ase: no frames found in {path}")
 

@@ -9,9 +9,10 @@ import uuid
 from typing import Any, Sequence
 
 import numpy as np
+from ase.constraints import FixAtoms, FixCartesian, FixedLine, FixedPlane, FixScaled, Hookean
 from scipy.optimize import minimize
 
-from .repulsion import ensure_default_calculator
+from .repulsion import VAseRepulsionCalculator, ensure_default_calculator
 from .registry import lattice_plane, validated_registry_indices
 from .session import copy_atoms_with_calc
 from .websocket_manager import ws_manager
@@ -128,6 +129,43 @@ def _validated_selection(natoms: int, indices: Sequence[int]) -> list[int]:
     return selected
 
 
+def _validate_rigid_translation(atoms, selected, basis) -> None:
+    calculator = atoms.calc
+    if isinstance(calculator, VAseRepulsionCalculator) and (
+        calculator.max_force_norm is not None
+        or (not calculator.work_on_relax_atoms_too and np.any(atoms.get_tags()[selected] != 3))
+    ):
+        raise ValueError(
+            "Rigid translation requires energy-consistent forces. Turn off the repulsion "
+            "force limit and force masking for the selected atoms."
+        )
+    linear_constraints = {FixAtoms, FixCartesian, FixedLine, FixedPlane, FixScaled}
+    if not atoms.constraints:
+        return
+    # Linear position constraints act on displacements independently of the origin.
+    reference = atoms.copy()
+    reference.positions[:] = 0
+    for constraint in atoms.constraints:
+        if type(constraint) is Hookean:
+            continue
+        name = type(constraint).__name__
+        if type(constraint) not in linear_constraints:
+            raise ValueError(
+                f"Rigid translation cannot verify the {name} constraint. "
+                "Use regular constrained relaxation or remove that constraint."
+            )
+        for vector in basis:
+            direction = vector / np.linalg.norm(vector)
+            proposed = reference.positions.copy()
+            proposed[selected] = direction
+            constraint.adjust_positions(reference, proposed)
+            if not np.allclose(proposed[selected], direction, atol=1e-10, rtol=0.0):
+                raise ValueError(
+                    f"The selected rigid translation conflicts with {name}. "
+                    "Select compatible atoms or a plane that respects the constraint."
+                )
+
+
 def start_registry_relaxation_mode(
     session: Any,
     selected_indices: Sequence[int],
@@ -173,6 +211,7 @@ def start_registry_relaxation_mode(
         translation_basis = plane.translation_basis
         translation_basis_2d = plane.translation_basis_2d
         current_coordinates = np.zeros(2, dtype=float)
+    _validate_rigid_translation(baseline, selected, plane_basis)
     mode = RegistryRelaxationSession(
         session_id=str(uuid.uuid4()),
         baseline_atoms=baseline,
@@ -294,7 +333,12 @@ def _run_registry_relaxation(
             return cache["energy"], cache["gradient"]
         atoms.set_positions(_coordinates_for(mode, values), apply_constraint=False)
         energy = float(atoms.get_potential_energy())
-        forces = np.asarray(atoms.get_forces(apply_constraint=False), dtype=float)
+        forces = np.array(atoms.get_forces(apply_constraint=False), dtype=float, copy=True)
+        # Energy includes Hookean terms. Hard constraints have already been
+        # satisfied by the rigid basis; their force projections are unnecessary.
+        for constraint in atoms.constraints:
+            if type(constraint) is Hookean:
+                constraint.adjust_forces(atoms, forces)
         gradient, projected_force = _rigid_translation_derivatives(mode, forces)
         cache.update({
             "coordinates": values.copy(),

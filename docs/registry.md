@@ -36,9 +36,13 @@ metrics include current short-contact and bond-strain screens. The result keeps
 the exact plane basis and Cartesian translations so a point can be reproduced
 or exported to CSV.
 
-These maps are geometric screens, not potential-energy surfaces. Their meaning
-depends on the selected component, plane, pair cutoffs, reference bonds, and
-grid resolution.
+At each grid point, the short-contact score sums `exp(−(d/r₀)⁶)` over
+selected–host index pairs and divides by the selected atom count. Here `d`
+is the minimum-image distance and `r₀` is the ASE covalent-radius sum
+with a 0.2 Å floor. Bond strain uses only pairs within their enabled cutoffs
+at the starting registry. It reports `sqrt(mean((d/r₀ − 1)²))` for those
+same indices at each translation. Its value at zero translation can already
+be nonzero. Both scores are dimensionless.
 
 ## Rigid registry relaxation
 
@@ -51,9 +55,16 @@ translation in either:
 All selected atoms preserve internal geometry. The optimization timeline can
 be scrubbed before Finish or Cancel. Run again to start another optimization
 in the same mode. The controls follow the current run as soon as it starts.
-Plane and Cartesian modes have explicit
-bounds; invariant-geometry and finite-difference checks protect the rigid
-contract.
+The optimizer limits each plane coefficient to ±0.5, or each Cartesian
+component to the chosen displacement bound. It reports the norm of the selected
+group’s net force in its allowed translation space.
+
+Use a group and translation space compatible with every positional
+constraint. The optimizer checks the allowed rigid directions before
+starting. Hookean restraints contribute to both energy and the gradient.
+Use ordinary constrained relaxation when the group needs individual
+positional adjustments. A repulsion force limit and force masking on
+selected atoms are incompatible with this optimizer.
 
 Use **Finish** to commit the selected result. **Cancel** restores the exact
 pre-workflow structure. Stopping leaves the workspace and current result open

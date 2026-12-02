@@ -31,6 +31,32 @@ STILLS = {
 }
 
 
+def write_labeled_examples(examples):
+    """Write scientific fixtures that need per-atom label arrays."""
+    from ase.io import write
+    from examples import readme_scenes as scenes
+
+    phosphorene, _, twist, _ = scenes.make_phosphorene_twist_scene()
+    oxide, _ = scenes.make_copper_oxide_bond_scene()
+    channel, _ = scenes.make_layered_water_channel_scene()
+    copper, _ = scenes.make_random_addition_scene()
+    forces = scenes.make_atom_colorscale_trajectory()
+    for frame in forces:
+        # The calculator already stores the same forces. Extended XYZ has one
+        # forces column and ASE cannot export it twice.
+        frame.set_array("forces", None)
+    for filename, structures in (
+        ("cuzr-rdf.extxyz", scenes.make_amorphous_cuzr_rdf_scene()),
+        ("cu2o111_on_cu111_pairwise_bonds.extxyz", oxide),
+        ("layered_water_channel.extxyz", channel),
+        ("cu111_oxygen_add_atoms.extxyz", copper),
+        ("phosphorene_nanosheet.extxyz", phosphorene),
+        ("phosphorene_twist_13p85deg.extxyz", twist),
+        ("stored-forces.extxyz", forces),
+    ):
+        write(examples / filename, structures)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--steps-only", action="store_true",
@@ -81,8 +107,7 @@ def main():
         (examples / filename).write_text(json.dumps(settings, indent=2,
             default=lambda value: value.tolist()) + "\n")
     write(examples / "stored-forces.traj", scenes.make_atom_colorscale_trajectory())
-    rdf_atoms = scenes.make_amorphous_cuzr_rdf_scene()
-    write(examples / "cuzr-rdf.traj", rdf_atoms)
+    write_labeled_examples(examples)
     atoms, values = scenes.make_graphene_pi_volumetric_scene()
     # Cube uses atomic units for grid vectors. ASE handles that conversion.
     write(examples / "graphene-pi.cube", atoms, data=values)

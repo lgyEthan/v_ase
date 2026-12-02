@@ -57,8 +57,13 @@ required = ("nativeControlA", "verticalCutoffTab", "droppedFileGrant", "detached
             "detachedSave", "transferRollback", "openNewWindow", "independentWindowClose",
             "nativeKeyInput", "nativeSave", "scientificProject", "openNewTab",
             "quitCancellation", "nodeIsolation", "lastDocumentClosesWindow",
-            "emptyLastWindowRequestsQuit", "multiFileOpen", "osOpenBatch", "cellAxisShortcuts")
-if (report.get("version") != expected_version or report.get("geometryRoutes") != 75
+            "emptyLastWindowRequestsQuit", "multiFileOpen", "osOpenBatch", "realSecondInstance",
+            "unavailableFileIsolated", "cellAxisShortcuts", "nativeTabClicks", "documentNavigationShortcuts")
+system = platform.system()
+expected_platform = {"Darwin": "darwin", "Windows": "win32"}[system]
+expected_arch = {"arm64": "arm64", "amd64": "x64", "x86_64": "x64"}[platform.machine().lower()]
+if (report.get("version") != expected_version or report.get("platform") != expected_platform
+        or report.get("architecture") != expected_arch or report.get("geometryRoutes") != 75
         or report.get("commands") != 10 or report.get("oxygenPixels", 0) <= 100
         or any(report.get(key) is not True for key in required)):
     raise SystemExit("The packaged application did not complete every required regression check")

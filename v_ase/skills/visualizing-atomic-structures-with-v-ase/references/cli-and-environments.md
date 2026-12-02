@@ -14,10 +14,7 @@ installer (Windows 10/11). Mac users copy the app to Applications. Windows users
 complete the installer and launch from Start. ZIPs require full
 extraction; the Windows ZIP does not install file associations. Check the
 guide and release notes for the current platform-specific signing status and
-checksums. Apple Developer ID signing and notarization apply to the Mac app;
-they do not sign the Windows installer. Explain any documented first-launch
-prompts without disabling OS protection globally. A successful notarization
-credentials check alone does not mean an app has been notarized.
+checksums. Check the signing status for the specific installer before explaining a first-launch prompt.
 
 `.vase` is declared in the app/installer, but existing OS defaults may remain.
 The user can choose v_ase through Mac Get Info → Open with → Change All or
@@ -47,12 +44,10 @@ receiving tab's settings, mode, cameras, and save destination.
 
 ## Installation
 
-Match the runtime, MCP adapter and Skill to the same version. For released
-0.5.1, install its runtime and select `lgyEthan/v_ase@v0.5.1` in the Skill
-installer:
+Match the runtime, MCP adapter and Skill to the same version. To install the runtime and MCP adapter from PyPI:
 
 ```bash
-python -m pip install "v_ase-gui[mcp]==0.5.1"
+python -m pip install "v_ase-gui[mcp]"
 ```
 
 For current GitHub source, use a fresh Python environment and the same Skill ref:
@@ -61,16 +56,17 @@ For current GitHub source, use a fresh Python environment and the same Skill ref
 python -m pip install "v_ase-gui[mcp] @ git+https://github.com/lgyEthan/v_ase.git@main"
 ```
 
-For a local packaging candidate, install its wheel and use the canonical
-Skill from that checkout or the matching desktop bundle.
+To run from a local build, install its wheel or use
+`python -m pip install '.[mcp]'` from its checkout. Load the canonical Skill
+from the same checkout or the bundled runtime.
 
 If replacing a snapshot with the same version string, use a fresh environment
 or `--force-reinstall`. Inspect the live tool contract and source origin.
 
-Optional Rhino export for the release:
+To include Rhino export:
 
 ```bash
-python -m pip install "v_ase-gui[mcp,rhino]==0.5.1"
+python -m pip install "v_ase-gui[mcp,rhino]"
 ```
 
 Runtime dependencies are ASE, matscipy, FastAPI, Uvicorn, NumPy, SciPy,
@@ -87,7 +83,7 @@ the complete environment with the same interpreter instead of replacing NumPy
 alone:
 
 ```bash
-python -m pip install --upgrade --force-reinstall "v_ase-gui[mcp]==0.5.1"
+python -m pip install --upgrade --force-reinstall "v_ase-gui[mcp]"
 ```
 
 v_ase uses the `AGPL-3.0-or-later` license. Preserve the license and source
@@ -291,6 +287,11 @@ v_ase gui INPUT --format lammps-data
 v_ase gui GRID --format CHGCAR
 v_ase gui charge.dat --format qe-cube
 ```
+
+For a LAMMPS dump, set `--lammps-units real` (or the actual simulation style)
+when there is no usable `ITEM: UNITS` declaration. The CLI value overrides the
+header. In Python the equivalent is `lammps_units="real"`. Report file-native
+or reduced values with their corresponding units.
 
 For semantic `load-volumetric`, relative paths are resolved inside the
 directory where `v_ase gui` was launched. This keeps an agent inside the same

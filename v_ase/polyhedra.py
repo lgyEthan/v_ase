@@ -13,7 +13,8 @@ import numpy as np
 from scipy.spatial import ConvexHull, QhullError, cKDTree
 
 from .io import atom_labels
-from .neighbors import _partial_periodic_search_geometry, _nonperiodic_search_geometry
+from .label_pairs import bond_pair_value
+from .neighbors import _partial_periodic_search_geometry, _nonperiodic_search_geometry, find_mic
 
 MAX_CENTERS = 5000
 MAX_VERTICES = 100000
@@ -46,12 +47,12 @@ def _bond_neighbor_filter(atoms, labels, settings):
     direct/minimum-image connections. No bond mesh or calculator is consulted.
     """
     from ase.data import covalent_radii
-    from ase.geometry import find_mic
     from .export import _automatic_bond_cutoff, _normalized_bond_mode, _pairwise_bond_ranges
     mode = _normalized_bond_mode(settings)
     symbols = atoms.get_chemical_symbols()
     radii = covalent_radii[atoms.numbers]
     ranges = _pairwise_bond_ranges(settings) if mode == 'pairwise' else {}
+    label_set = set(labels)
     manual = {tuple(sorted(map(int, pair))) for pair in settings.get('manualBondPairs', [])}
     excluded = {tuple(sorted(map(int, constraint.indices))) for constraint in atoms.constraints
                 if type(constraint).__name__=='Hookean' and getattr(constraint,'_type',None)=='two atoms'}
@@ -71,7 +72,7 @@ def _bond_neighbor_filter(atoms, labels, settings):
             _, minimum = find_mic(atoms.positions[neighbor] - atoms.positions[center], atoms.cell, atoms.pbc)
             return abs(distance - float(minimum)) < 1e-8
         if mode == 'pairwise':
-            pair = ranges.get('-'.join(sorted((labels[center], labels[neighbor]))), {})
+            pair = bond_pair_value(ranges, labels[center], labels[neighbor], label_set) or {}
             maximum = float(pair.get('max', 0)) if pair.get('enabled') is not False else 0
         else:
             maximum = _automatic_bond_cutoff(symbols[center], symbols[neighbor], radii[center], radii[neighbor]) * scale

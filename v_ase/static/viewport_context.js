@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { editorShortcutLabel } from './editor_commands.js?v=0.5.1';
+import { editorShortcutLabel } from './editor_commands.js?v=0.5.2';
 
 function atomReference(renderer, index, offset) {
     if (!Number.isInteger(index)) return null;
@@ -218,6 +218,8 @@ function contextItems(app, target, timeline = false) {
             editorShortcutLabel('duplicate-frame', app.shortcutPlatform)),
         item('Duplicate frame to end', () => app.duplicateTrajectoryFrame('end'), !canDuplicate,
             editorShortcutLabel('append-frame-copy', app.shortcutPlatform)),
+        ...(timeline && app.loadedFrameCount() > 1 ? [item('Match trajectory atom indices…',
+            () => app.executeEditorCommand('match-trajectory'), Boolean(app.trajectoryMatchingUnavailableReason()))] : []),
         ...(app.loadedFrameCount() > 1 ? [item('Delete current frame',
             () => app.deleteCurrentTrajectoryFrame(), !canDuplicate || app.state.atoms?.metadata?.relaxation?.active)] : [])
     ]);

@@ -17,6 +17,7 @@ def test_duplicate_preserves_exact_coordinates_arrays_labels_and_constraints():
     set_atom_labels(atoms, ["H_tip", "O_site", "C_bulk"])
     atoms.set_array("uncertainty", np.asarray([0.1, 0.2, 0.3]))
     atoms.set_tags([4, 5, 6])
+    atoms.set_initial_charges([0.5, -0.25, -0.25])
     atoms.set_constraint([
         FixAtoms(indices=[0]),
         FixedLine(indices=[1], direction=[0, 0, 1]),
@@ -38,6 +39,7 @@ def test_duplicate_preserves_exact_coordinates_arrays_labels_and_constraints():
     np.testing.assert_allclose(duplicated.positions[3:], atoms.positions[:2])
     np.testing.assert_allclose(duplicated.arrays["uncertainty"], [0.1, 0.2, 0.3, 0.1, 0.2])
     np.testing.assert_array_equal(duplicated.get_tags(), [4, 5, 6, 4, 5])
+    np.testing.assert_array_equal(duplicated.get_initial_charges(), [0.5, -0.25, -0.25, 0.5, -0.25])
     assert duplicated.arrays[ATOM_LABEL_ARRAY].tolist() == [
         "H_tip", "O_site", "C_bulk", "H_tip", "O_site"
     ]
@@ -54,13 +56,7 @@ def test_duplicate_preserves_exact_coordinates_arrays_labels_and_constraints():
     assert len(copied_pairs) == 1
     copied_points = [constraint for constraint in springs if constraint._type == "point" and int(constraint.index) == 4]
     assert len(copied_points) == 1
-    assert duplicated.calc is not None
-    np.testing.assert_allclose(
-        duplicated.calc.results["forces"],
-        np.concatenate([source_forces, source_forces[:2]], axis=0),
-    )
-    np.testing.assert_allclose(
-        duplicated.calc.results["charges"],
-        [-0.1, -0.2, 0.3, -0.1, -0.2],
-    )
-    assert "energy" not in duplicated.calc.results
+    assert duplicated.calc is None
+    assert atoms.get_potential_energy(apply_constraint=False) == -1.0
+    np.testing.assert_array_equal(atoms.get_forces(apply_constraint=False), source_forces)
+    np.testing.assert_array_equal(atoms.get_charges(), [-0.1, -0.2, 0.3])

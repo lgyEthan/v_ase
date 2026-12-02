@@ -1335,7 +1335,6 @@ def test_blender_export_includes_bonds_unit_cell_smooth_atoms_and_camera_project
     assert "def bond_pieces(i, j, start, end):" in script
     assert 'DISPLAY_PAIR_BOND_STYLES = DISPLAY.get("pairwiseBondStyles", {})' in script
     assert 'DISPLAY_ATOM_BOND_STYLES = DISPLAY.get("atomBondStyles", {})' in script
-    assert "add_unit_cell(CELL)" in script
     assert "ATOM_MESHES" in script
     assert "bpy.data.objects.new" in script
     assert "polygon.use_smooth = True" in script
@@ -1356,7 +1355,6 @@ def test_blender_export_includes_bonds_unit_cell_smooth_atoms_and_camera_project
     assert 'BLENDER_OBJECT_MODE = DISPLAY.get("blenderExportMode", "instanced")' in script
     assert 'GeometryNodeInstanceOnPoints' in script
     assert 'atom_index = mesh.attributes.new("atom_index", "INT", "POINT")' in script
-    assert 'add_bond_groups(BONDS)' in script
     assert 'mat.use_nodes = True' in script
     assert 'bsdf.inputs.get("Base Color")' in script
     assert 'base_color.default_value = rgba' in script
@@ -1382,9 +1380,13 @@ def test_blender_export_includes_bonds_unit_cell_smooth_atoms_and_camera_project
         atoms.positions + np.asarray([1.0, -0.5, 0.25]),
     )
     np.testing.assert_allclose(exported_data["cell"], atoms.cell.array)
+    assert exported_data["include_cell"] is True
+    bond, = exported_data["bonds"]
+    assert (bond["i"], bond["j"]) == (0, 1)
+    np.testing.assert_allclose([bond["start"], bond["end"]], exported_data["positions"])
+    assert bond["length"] == pytest.approx(atoms.get_distance(0, 1))
     assert 'scene.render.engine = render_engine' in script
     assert 'INCLUDE_CELL = bool(DATA.get("include_cell", True))' in script
-    assert 'if INCLUDE_CELL and "polyhedra_atoms" not in DATA:\n    add_unit_cell(CELL)' in script
     assert 'polyhedra_atoms' not in exported_data
     compile(script, "v_ase_blender_scene.py", "exec")
 

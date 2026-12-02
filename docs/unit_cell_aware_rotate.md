@@ -7,7 +7,7 @@ different periodic meanings:
 2. `Cell Transform` constructs a new periodic cell with an integer matrix and
    ASE `make_supercell`.
 
-The selected-coordinate operation supports Selection COM, the last selected
+The selected-coordinate operation supports Selection centroid, the last selected
 active atom, the global origin, the unit-cell center, or an explicit vector
 through the semantic API. An active atom remains unchanged because its
 coordinate is the rotation pivot.

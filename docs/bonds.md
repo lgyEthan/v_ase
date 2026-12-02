@@ -6,10 +6,10 @@ Choose which contacts to draw and style each label pair separately. Open
 
 ## Example: show an oxide network above a Cu support
 
-Download {download}`cu2o111_on_cu111_pairwise_bonds.traj <assets/examples/cu2o111_on_cu111_pairwise_bonds.traj>`. Open it with **File > Open**, or run this in the folder containing the download:
+Download {download}`cu2o111_on_cu111_pairwise_bonds.extxyz <assets/examples/cu2o111_on_cu111_pairwise_bonds.extxyz>`. Open it with **File > Open**, or run this in the folder containing the download:
 
 ```bash
-v_ase gui cu2o111_on_cu111_pairwise_bonds.traj
+v_ase gui cu2o111_on_cu111_pairwise_bonds.extxyz
 ```
 
 1. Open **Style → Bonds**; Pair specifications is selected by default.
@@ -28,14 +28,6 @@ Cu2O(111) on Cu(111), with label-pair bond controls.
 ```
 
 
-## Bonds
-
-```{figure} assets/readme_bonds.png
-:alt: Pair-specific bond settings on a copper oxide film over copper.
-
-Inspect the exact pairs and effective style in Style → Bonds.
-```
-
 Bond visibility and bond appearance are separate from physical constraints or
 calculator connectivity.
 The **Bonds** eye in Scene hides the drawing. Its count tracks the current
@@ -51,11 +43,15 @@ drawing is hidden.
 
 Legacy automatic settings are converted to editable pair specifications using
 their saved cutoff scale. Ctrl+A selects an entire cutoff value, including on
-Mac; Tab/Shift+Tab moves directly to the next/previous cutoff.
+Mac. Tab/Shift+Tab moves directly to the next/previous cutoff. Label pairs
+remain distinct when a label contains a hyphen. Review any ambiguous pair
+settings flagged when opening a project from v0.5.1.
 
-Periodic bonds can be shown across cell boundaries. Export uses the same
-minimum-image topology and, for skewed cells, ASE's exact minimum-image
-resolution rather than component-wise fractional rounding.
+**Periodic image bonds** can connect atoms across cell boundaries. The
+viewport finds the closest periodic image even in a skew cell. The rendered
+bond graph also depends on your label rules, manual pairs and visibility
+settings. For quantitative neighbor counts, use the distance search in
+[Polyhedra](polyhedra.md) or the [pair distribution](rdf.md).
 
 ### Appearance
 

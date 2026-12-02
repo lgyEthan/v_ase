@@ -1,3 +1,5 @@
+import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.5.2';
+
 // Defaults give an isolated Gaussian footprint of 1.92 Å, comparable to the
 // sphere-equivalent molecular volume of ambient liquid water (~30 Å³). This
 // sets a visual length scale, not a calibrated liquid density boundary.
@@ -21,19 +23,11 @@ export function normalizeWater(value={}) {
     return v;
 }
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
-export function periodicBasis(cell,pbc) {
-    if(!cell?.every(row=>row?.length===3&&row.every(Number.isFinite)))return null;
-    const det=dot(cell[0],cross(cell[1],cell[2]));
-    if(Math.abs(det)<1e-10)return null;
-    return {cell, reciprocal:[cross(cell[1],cell[2]),cross(cell[2],cell[0]),cross(cell[0],cell[1])].map(v=>v.map(x=>x/det)),pbc:pbc||[false,false,false]};
-}
 function wrap(p,basis) {
     if(!basis)return [...p];
-    const f=basis.reciprocal.map(v=>dot(p,v));
-    basis.pbc.forEach((yes,i)=>{if(yes)f[i]-=Math.floor(f[i]);});
-    return [0,1,2].map(k=>f.reduce((s,x,i)=>s+x*basis.cell[i][k],0));
+    const shift = basis.reciprocal.map((v, i) => basis.pbc[i] ? Math.floor(dot(p, v)) : 0);
+    return p.map((value, k) => value - shift.reduce((sum, n, i) => sum + n * basis.cell[i][k], 0));
 }
 // Spatial bins and periodic images avoid quadratic all-O/all-H searches.
 // A H belongs to its nearest O inside the independent chemical cutoff; only
@@ -41,28 +35,16 @@ function wrap(p,basis) {
 export function detectWater(atoms, options={}) {
     const cfg=normalizeWater(options), pos=atoms?.positions||[];
     const elements=atoms?.chemical_symbols || atoms?.symbols || [];
-    const basis=periodicBasis(atoms?.cell,atoms?.pbc);
+    const basis = periodicCellBasis(atoms?.cell, atoms?.pbc);
+    const closest = basis ? periodicImageSearch(basis.cell, basis.pbc) : null;
     const assigned=new Set(),explicit=[],ids=atoms?.molecule_ids;
-    const close=(a,b)=>{
-        const delta=sub(a,b);
-        if(!basis)return dot(delta,delta)<cfg.ohCutoff**2;
-        const f=basis.reciprocal.map(v=>dot(delta,v));
-        // Reciprocal-vector norms bound every lattice image inside the cutoff,
-        // including skew cells; do not assume +/- one image is sufficient.
-        const nearest=f.map((v,d)=>basis.pbc[d]?Math.round(v):0);
-        const candidate=delta.map((v,k)=>v-nearest.reduce((sum,n,d)=>sum+n*basis.cell[d][k],0));
-        if(dot(candidate,candidate)<cfg.ohCutoff**2)return true;
-        const ranges=f.map((v,d)=>{
-            if(!basis.pbc[d])return [0,0];
-            const margin=cfg.ohCutoff*Math.hypot(...basis.reciprocal[d])+1e-9;
-            return [Math.ceil(v-margin),Math.floor(v+margin)];
-        });
-        if(ranges.reduce((n,[lo,hi])=>n*Math.max(0,hi-lo+1),1)>4096)throw new Error('Periodic cell is too skew or too small for bounded water neighbour validation. Reduce the cell basis first.');
-        for(let a=ranges[0][0];a<=ranges[0][1];a++)for(let b=ranges[1][0];b<=ranges[1][1];b++)for(let c=ranges[2][0];c<=ranges[2][1];c++){
-            const q=delta.map((v,k)=>v-a*basis.cell[0][k]-b*basis.cell[1][k]-c*basis.cell[2][k]);
-            if(dot(q,q)<cfg.ohCutoff**2)return true;
-        }
-        return false;
+    const close = (a, b) => {
+        const delta = sub(a, b);
+        const shift = closest?.(delta);
+        const image = shift
+            ? delta.map((value, k) => value - shift.reduce((sum, n, i) => sum + n * basis.cell[i][k], 0))
+            : delta;
+        return dot(image, image) < cfg.ohCutoff ** 2;
     };
     if(Array.isArray(ids)&&ids.length===elements.length){
         const groups=new Map();

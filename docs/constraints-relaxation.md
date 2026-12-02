@@ -123,8 +123,9 @@ restoring-force magnitude after activation is:
 
 v_ase reads `rt` and `k` from the live constraint. The 3D helix appears only
 when the displayed distance is beyond the threshold and follows every
-trajectory frame. It adds no numerical annotation that could obscure a dense
-structure and does not modify ASE's force calculation.
+trajectory frame. The viewport uses the nearest image for pairs and fixed
+points, including in skewed cells. When you report restraint forces, verify
+the restraint and its effective separation in ASE.
 
 ![Hookean threshold and active spring](assets/readme_hookean.png)
 
@@ -201,17 +202,19 @@ parallel work. Torch is optional; without it the calculator uses NumPy. CUDA
 is available only when torch reports a working CUDA runtime. An unavailable
 CUDA request falls back to CPU and the effective device is reported in state.
 
-The compiled matscipy neighbor engine filters candidate label pairs. This is
-an acceleration detail only: it does not alter cutoff values, minimum-image
-semantics, pair energy, or forces.
+With periodic interactions enabled, the calculator includes each distinct pair
+image inside the cutoff, including nonzero translations of the same basis atom.
+At coincident positions the radial direction is undefined and an index-based
+direction separates the atoms. When using the calculator directly from Python,
+call `atoms.calc.reset()` after changing only labels or tags that affect the model.
 
 ## Run an ordinary relaxation
 
 1. Confirm the active structure/frame and attached calculator.
-2. Review **Apply constraints**.
+2. Inspect stored ASE constraints. **Apply constraints** controls a submitted coordinate edit. The ordinary optimizer itself uses the stored ASE constraints.
 3. Configure calculator/contact settings where the built-in calculator is
    active.
-4. Enter positive `fmax` and an integer step limit.
+4. Enter a positive force tolerance in eV/Å and an integer step limit. Ordinary relaxation uses ASE `QuasiNewton` (`BFGSLineSearch`) at fixed cell. Its criterion is the largest norm of an atom’s constrained force. [ASE optimizer reference](https://docs.ase-lib.org/ase/optimize.html).
 5. Choose **Start Relaxation**.
 6. Follow the dedicated Relaxation timeline and energy/force status.
 7. Stop, restart, clear the movie, or exit deliberately.

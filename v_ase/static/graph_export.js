@@ -1,5 +1,6 @@
-import { energyCaptureScale, floatingPanelRect } from './trajectory_energy.js?v=0.5.1';
-import { rdfTraceKey } from './distribution_plot.js?v=0.5.1';
+import { energyCaptureScale, floatingPanelRect } from './trajectory_energy.js?v=0.5.2';
+import { pairKeyLabels } from './label_pairs.js';
+import { rdfTraceKey } from './distribution_plot.js?v=0.5.2';
 
 const rdfMetadataKeys = [
     'requested_cutoff', 'cutoff', 'unique_mic_cutoff', 'safe_cutoff', 'pair_mode', 'warnings',
@@ -22,7 +23,7 @@ export function savedRdfGraph(capture, options) {
     const legendHidden = new Set();
     for (const trace of data) {
         const key = rdfTraceKey(trace?.uid);
-        if (!key || (key !== 'total' && !key.includes('|')) || curves.has(key)
+        if (!key || (key !== 'total' && !pairKeyLabels(key)) || curves.has(key)
             || !Array.isArray(trace.x) || trace.x.length !== radius.length
             || !trace.x.every((value, index) => value === radius[index])
             || !Array.isArray(trace.y) || trace.y.length !== radius.length || !trace.y.every(Number.isFinite)) return null;
@@ -91,17 +92,28 @@ export function graphCapturePlacement(renderer, contract, panel) {
 }
 
 export function floatingRdfGraphPresent(app) {
-    return app.state.activeAnalysisPlot === 'rdf' && Boolean(app.state.rdfResult)
+    return app.state.activeAnalysisPlot === 'rdf'
         && app.state.display.analysisPlots.rdf.placement === 'viewport'
-        && !document.getElementById('analysis-floating').hidden;
+        && document.getElementById('analysis-floating')?.hidden === false;
 }
 
 export async function captureFloatingRdf(app, contract) {
     if (!floatingRdfGraphPresent(app)) return null;
+    const result = app.state.rdfResult;
+    const token = app.state.rdfRequestToken;
+    const verifyCurrent = () => {
+        if (!app.currentRdfPlot() || !floatingRdfGraphPresent(app)
+            || result !== app.state.rdfResult || token !== app.state.rdfRequestToken) {
+            throw new Error('The displayed distribution changed during capture. Retry on the current frame.');
+        }
+    };
+    verifyCurrent();
     const panel = document.getElementById('analysis-floating');
     const title = document.getElementById('analysis-floating-title');
     const plot = app.analysisPlotElement('rdf');
-    if (!plot?._fullLayout || !plot.clientWidth || !plot.clientHeight) return null;
+    if (!plot?._fullLayout || !plot.clientWidth || !plot.clientHeight) {
+        throw new Error('The displayed distribution could not be captured.');
+    }
     const placement = graphCapturePlacement(app.renderer, contract, {
         left: panel.offsetLeft, top: panel.offsetTop,
         width: panel.offsetWidth, height: panel.offsetHeight,
@@ -114,7 +126,6 @@ export async function captureFloatingRdf(app, contract) {
     }
     delete chartLayout.width;
     delete chartLayout.height;
-    const result = app.state.rdfResult;
     const capture = {
         ...placement,
         title: title.textContent,
@@ -129,6 +140,8 @@ export async function captureFloatingRdf(app, contract) {
     if (contract.kind === 'html') {
         const { cutoff, use_pbc, active_pairs } = app.rdfOptions({ includePositions: false });
         const { teal, amber, blue } = app.plotTheme();
+        capture.verifiedFrame = true;
+        capture.explicitActivePairs = Array.isArray(app.state.rdfActivePairsOverride);
         capture.analysisOptions = {
             cutoff, use_pbc, active_pairs,
             bins: result.bins, pair_mode: result.pair_mode,
@@ -140,7 +153,8 @@ export async function captureFloatingRdf(app, contract) {
         format: 'png', width: plot.clientWidth, height: plot.clientHeight, scale: 2,
     });
     await image.decode();
-    return { capture, image };
+    verifyCurrent();
+    return { capture, image, verifyCurrent };
 }
 
 export async function composeFloatingRdf(blob, width, height, { capture, image }) {

@@ -1,15 +1,18 @@
 import asyncio
 import uuid
+from itertools import product
 
 import numpy as np
 import pytest
 from ase import Atoms
 from ase.calculators.singlepoint import SinglePointCalculator
-from ase.constraints import FixAtoms
-from ase.utils.forcecurve import fit_images
+from ase.constraints import FixAtoms, Hookean
+from ase.utils.forcecurve import fit_images, fit_raw
+from fastapi import HTTPException
 
 from v_ase.io import atom_labels, set_atom_labels
 from v_ase.project import read_project_archive, replace_session_from_project, write_project_archive
+from v_ase.results import stored_result_array, stored_result_info
 from v_ase.server import apply_positions, match_loaded_trajectory, redo, switch_session_mode, undo
 from v_ase.session import EditorSession, copy_atoms_with_calc, sessions
 from v_ase.trajectory_tools import match_trajectory_indices, trajectory_energy_series
@@ -62,6 +65,53 @@ def test_mic_and_cartesian_matching_preserve_arrays_constraints_and_calculator(r
     assert atom_labels(session.trajectory_frames[1]) == atom_labels(moving)
     asyncio.run(redo(session.session_id))
     assert atom_labels(session.trajectory_frames[1]) == atom_labels(ordered)
+
+
+def test_matching_preserves_current_imported_results_without_reviving_stale_results(registered_trajectory):
+    reference = Atoms('CuO', positions=[[0., 0., 0.], [3., 0., 0.]])
+    forces = np.array([[1., 2., 3.], [4., 5., 6.]])
+    reference.info.update(energy=-3., forces=forces.copy())
+    reference.set_array('forces', forces.copy())
+    reference.set_array('ids', np.array([11, 12]))
+    current = reference[[1, 0]]
+    current.info.update(energy=-2., forces=forces[[1, 0]])
+    session = registered_trajectory([reference, current, reference.copy()])
+
+    # Change the last frame's rows without its saved data. Matching returns
+    # the geometry to the original fingerprint, but its provenance is stale.
+    stale = session.trajectory_frames[2]
+    stale.numbers[:] = stale.numbers[[1, 0]]
+    stale.positions[:] = stale.positions[[1, 0]]
+    assert trajectory_energy_series(session.trajectory_frames)['values'] == [-3., -2., None]
+    assert stored_result_array(stale, 'forces') is None
+
+    asyncio.run(match_loaded_trajectory(session.session_id, {'mode': 'cartesian'}))
+    _, ordered, reordered_stale = session.trajectory_frames
+    assert trajectory_energy_series(session.trajectory_frames)['values'] == [-3., -2., None]
+    np.testing.assert_array_equal(ordered.positions, reference.positions)
+    np.testing.assert_array_equal(stored_result_array(ordered, 'forces'), forces)
+    np.testing.assert_array_equal(stored_result_info(ordered, 'forces'), forces)
+    np.testing.assert_array_equal(reordered_stale.positions, reference.positions)
+    assert stored_result_array(reordered_stale, 'forces') is None
+    assert stored_result_info(reordered_stale, 'forces') is None
+    np.testing.assert_array_equal(reordered_stale.arrays['ids'], [12, 11])
+
+
+@pytest.mark.parametrize("finite_row", [[25., 18., 6.], [0., 0., 0.]])
+def test_mic_match_finds_assignment_in_periodic_plane(finite_row):
+    cell = np.array([[4., 0., 0.], [1., 5., 0.], finite_row])
+    reference = Atoms("Cu2", positions=[[9, 3, -1], [6, 2, 6]],
+                      cell=cell, pbc=[True, True, False])
+    moving = Atoms("Cu2", positions=[[7, -4, -9], [-1, -6, -4]],
+                   cell=cell, pbc=reference.pbc)
+    # Enumerate periodic translations without using the production MIC code.
+    shifts = np.array(list(product(range(-10, 11), repeat=2))) @ cell[:2]
+    vectors = moving.positions[None, :, :] - reference.positions[:, None, :]
+    distances = np.linalg.norm(vectors[:, :, None, :] + shifts, axis=-1).min(axis=-1)
+    assert distances[0, 1] + distances[1, 0] < distances[0, 0] + distances[1, 1]
+
+    ordered = match_trajectory_indices([reference, moving], "mic")[1]
+    np.testing.assert_array_equal(ordered.positions, moving.positions[[1, 0]])
 
 
 def test_soap_translation_matches_wrapped_and_shuffled_positions():
@@ -160,13 +210,117 @@ def test_neb_cartesian_fit_uses_stored_coordinates_after_periodic_index_matching
     minimum_image = trajectory_energy_series(ordered, neb_images=0)["neb"]
     cartesian = trajectory_energy_series(ordered, neb_images=0, neb_mic=False)["neb"]
     np.testing.assert_allclose(minimum_image["path"], [0, .25, .50])
-    np.testing.assert_allclose(minimum_image["fitEnergies"], fit_images(ordered).fit_energies)
+    unwrapped = [frame.positions.copy() for frame in ordered]
+    unwrapped[1][1, 0] += 8
+    unwrapped[2][1, 0] += 8
+    energies = [frame.calc.results["energy"] for frame in ordered]
+    forces = [frame.calc.results["forces"] for frame in ordered]
+    np.testing.assert_allclose(minimum_image["fitEnergies"], fit_raw(energies, forces, unwrapped).fit_energies)
+    np.testing.assert_allclose(cartesian["fitEnergies"], fit_raw(energies, forces, before).fit_energies)
     np.testing.assert_allclose(cartesian["path"], [0, 7.75, 8.])
-    # ASE uses the raw displacement direction for the force projection in both
-    # cases. The tangent spans are measured on the selected path axis.
-    assert minimum_image["tangents"][0] == pytest.approx({"slope": .2, "halfWidth": .125})
+    assert minimum_image["tangents"][0] == pytest.approx({"slope": -.2, "halfWidth": .125})
     assert cartesian["tangents"][0] == pytest.approx({"slope": .2, "halfWidth": 3.875})
     for atoms, positions in zip(ordered, before):
         np.testing.assert_array_equal(atoms.positions, positions)
         assert atoms.pbc.tolist() == [True, False, False]
         assert not atoms.calc.check_state(atoms)
+
+
+def test_periodic_neb_fit_is_invariant_to_wrapping_and_keeps_raw_samples():
+    def band(coordinates):
+        frames = []
+        for x, energy in zip(coordinates, (0., 1., 2.)):
+            atoms = Atoms("H", positions=[[x, 0, 0]], cell=[10, 10, 0], pbc=[True, True, False])
+            atoms.calc = SinglePointCalculator(atoms, energy=energy, forces=[[-1., 0., 0.]])
+            frames.append(atoms)
+        return trajectory_energy_series(frames, neb_images=0)["neb"]
+
+    unwrapped = band([9., 10., 11.])
+    wrapped = band([9., 0., 1.])
+    assert wrapped["path"] == pytest.approx([0., 1., 2.])
+    assert [tangent["slope"] for tangent in wrapped["tangents"]] == pytest.approx([1., 1., 1.])
+    np.testing.assert_allclose(wrapped["fitEnergies"], unwrapped["fitEnergies"], atol=1e-14)
+    assert wrapped["fitEnergies"][5] == pytest.approx(.25)
+
+    frames = []
+    for distance in (1., 2., 3.):
+        atoms = Atoms("H2", positions=[[0, 0, 0], [distance, 0, 0]])
+        atoms.set_constraint(Hookean(0, 1, k=2, rt=1))
+        atoms.calc = SinglePointCalculator(atoms, energy=0., forces=np.zeros((2, 3)))
+        frames.append(atoms)
+    assert [atoms.get_potential_energy() for atoms in frames] == [0., 1., 4.]
+    result = trajectory_energy_series(frames, neb_images=0)
+    assert result["neb"]["values"] == result["values"] == [0., 0., 0.]
+    assert result["neb"]["fitEnergies"] == [0.] * 41
+
+
+@pytest.mark.parametrize("name", ["lammps_id", "atom_id", "atom_ids", "particle_id", "ids", "id"])
+def test_appearance_and_displacements_share_particle_id_aliases(name, registered_trajectory):
+    from v_ase.export import _html_frame_displacement
+    from v_ase.server import calculate_displacements
+    from v_ase.trajectory_labels import appearance_scope_reason
+
+    reference = Atoms("Cu2", positions=[[0., 0., 0.], [2., 0., 0.]])
+    reference.set_array(name, np.array([5, 7]))
+    current = reference[[1, 0]]
+    labels = atom_labels(reference)
+    reason = appearance_scope_reason(reference, labels, [(current, labels)], [0, 1], 0)
+    assert "different atom IDs" in reason
+
+    frames = [reference, current]
+    session = registered_trajectory(frames)
+    live = calculate_displacements(session, {"frame_index": 1, "mic": False})
+    html = _html_frame_displacement(frames, 1, {"displacementMic": False})
+    assert live["mapping"] == html["mapping"] == f"particle-id:{name}"
+    assert live["reference_indices"] == [1, 0]
+    np.testing.assert_array_equal(live["vectors"], np.zeros((2, 3)))
+    np.testing.assert_array_equal(html["vectors"], np.zeros((2, 3)))
+
+
+def test_displacement_uses_working_frame_and_reports_native_units(registered_trajectory):
+    from v_ase.export import _html_frame_displacement
+    from v_ase.server import displacement_analysis
+
+    reference = Atoms("H", positions=[[1., 0., 0.]])
+    reference.info["v_ase_position_unit"] = "dimensionless (lj)"
+    moving = reference.copy()
+    moving.positions[0, 0] = 2.
+    session = registered_trajectory([reference, moving])
+    session.set_frame(1)
+    session.working_atoms.positions[0, 0] = 4.
+
+    live = asyncio.run(displacement_analysis(session.session_id, {}))
+    html = _html_frame_displacement([reference, session.working_atoms], 1, {})
+    assert live["units"] == html["units"] == "dimensionless (lj)"
+    assert live["starts"] == html["starts"] == [[4., 0., 0.]]
+    assert live["magnitudes"] == html["magnitudes"] == [3.]
+    assert live["stats"] == {"mean": 3., "rms": 3., "max": 3.}
+    assert session.current_frame == 1
+
+    session.working_atoms.info["v_ase_position_unit"] = "angstrom"
+    with pytest.raises(HTTPException, match="matching coordinate units") as error:
+        asyncio.run(displacement_analysis(session.session_id, {}))
+    assert error.value.status_code == 400
+    assert _html_frame_displacement([reference, session.working_atoms], 1, {}) is None
+
+
+@pytest.mark.parametrize(("payload", "detail"), [
+    ({"frame_index": 1.5}, "frame_index must be an integer"),
+    ({"frame_index": 3}, "out of range"),
+    ({"reference_frame": True}, "reference_frame must be an integer"),
+    ({"reference_frame": 0.5}, "reference_frame must be an integer"),
+    ({"positions": [[2., 3.]]}, "finite xyz row"),
+    ({"mic": "false"}, "MIC must be true or false"),
+])
+def test_displacement_endpoint_rejects_ambiguous_parameters(registered_trajectory, payload, detail):
+    from v_ase.server import displacement_analysis
+
+    reference = Atoms("H", positions=[[1., 0., 0.]])
+    moving = Atoms("H", positions=[[2., 0., 0.]])
+    session = registered_trajectory([reference, moving])
+    with pytest.raises(HTTPException, match=detail) as error:
+        asyncio.run(displacement_analysis(session.session_id, {
+            "frame_index": 1, "reference_mode": "frame", **payload,
+        }))
+    assert error.value.status_code == 400
+    assert session.current_frame == 0

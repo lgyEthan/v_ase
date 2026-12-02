@@ -72,13 +72,31 @@ If appended frames introduce new labels, v_ase registers them without
 discarding existing appearance. A variable atom count or changed element order
 is allowed for inspection but limits identity propagation and some analysis.
 
+### Match atom indices across source frames
+
+Load at least two source frames with the same element counts and switch to
+**Edit structure**. Click **Match atoms…** beside the frame counter, right-click
+the timeline, or open the document menu and choose **Edit → Match trajectory
+atom indices…**. In **Find tools**, search for `permutation`, `atom order`,
+`atom correspondence`, or `index matching`.
+
+Choose **Minimum image**, **Cartesian distance**, or **SOAP + translation**,
+then click **Match indices**. The command automatically matches atoms within
+each element against frame 1 and reorders the working source frames. Coordinates
+keep their stored values, and Undo restores the previous order. Verify particle
+IDs or known correspondences if equivalent atoms can exchange places. [Matching
+methods](data-input.md#trajectory-tools)
+
 ## Frame identity and selection
 
 In **Selected atoms**, **Apply to → All frames** follows the selected indices.
 It is the default when each frame has the same atom count and element
-composition, and each selected index has the same element, effective label
-and any available atom ID. Label differences at unselected indices are
-allowed. v_ase shows the first incompatible frame and updates eligibility
+composition, and each selected index has the same element and effective
+label. The scope check compares stored ID arrays named `id`, `atom_id` or
+`atom_ids` when present. Other ID names and equal labels on exchanged atoms
+can leave a reordered trajectory eligible. Before applying to all frames,
+verify that the same particle occupies each selected row. Label differences
+at unselected indices are allowed. v_ase shows the first incompatible frame and updates eligibility
 after frame deletion, Undo, Redo and selection changes. A deliberately
 chosen **Current frame only** remains selected.
 
@@ -122,6 +140,14 @@ v_ase gui crowded_c60_relaxation.traj
 A saved relaxation sequence used as a trajectory playback example.
 ```
 
+
+## Energy and structural analysis
+
+Turn on **Overlays → Energy graph** for recorded energies, or use
+**Analyze → Distributions** for the current frame's pair statistics. For a
+reaction path, first check the atom correspondence and how the coordinates
+are wrapped. [Energy profiles and NEB fits](data-input.md#neb-fits-and-force-tangents)
+· [Pair distributions](rdf.md)
 
 ## Analysis frame synchronization
 

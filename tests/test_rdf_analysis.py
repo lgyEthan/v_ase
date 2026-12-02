@@ -388,6 +388,25 @@ def test_rdf_http_contract_returns_plot_payload_and_matching_csv():
     assert header == "r_angstrom,total_g_r,Cu_surface|O_ads"
 
 
+@pytest.mark.parametrize("endpoint", [radial_distribution_analysis, radial_distribution_csv])
+@pytest.mark.parametrize(("payload", "detail"), [
+    ({"bins": 8.5}, "RDF bins must be an integer"),
+    ({"frame_index": 1}, "out of range"),
+])
+def test_rdf_http_contract_rejects_invalid_bins_and_frame(endpoint, payload, detail):
+    from fastapi import HTTPException
+
+    atoms = Atoms("H2", positions=[[0, 0, 0], [1, 0, 0]], pbc=False)
+    session = EditorSession("rdf-invalid", atoms.copy(), atoms.copy())
+    sessions[session.session_id] = session
+    try:
+        with pytest.raises(HTTPException, match=detail) as error:
+            asyncio.run(endpoint(session.session_id, payload))
+        assert error.value.status_code == 400
+    finally:
+        sessions.pop(session.session_id, None)
+
+
 def test_rdf_http_contract_uses_displayed_positions_without_mutating_session():
     atoms = Atoms("H2", positions=[[0, 0, 0], [10, 0, 0]], pbc=False)
     baseline = atoms.positions.copy()
@@ -433,3 +452,30 @@ def test_rdf_prefetches_another_trajectory_frame_without_moving_live_session():
     assert result["frame_index"] == 1
     assert session.current_frame == 0
     np.testing.assert_allclose(session.working_atoms.positions, baseline)
+
+
+def test_delimited_rdf_pairs_are_independent_and_ambiguous_legacy_input_is_rejected():
+    atoms = Atoms("Cu4", positions=[[0., 0., 0.], [1., 0., 0.], [0., 5., 0.], [2., 5., 0.]])
+    set_atom_labels(atoms, ["A|B", "C", "A", "B|C"])
+    result = calculate_rdf(atoms, cutoff=8., bins=80, pair_mode="all")
+    key_ab_c, key_a_bc = '["A|B","C"]', '["A","B|C"]'
+    assert len(result.partial) == 10
+    assert result.radius[np.argmax(result.partial[key_ab_c])] == pytest.approx(1.05)
+    assert result.radius[np.argmax(result.partial[key_a_bc])] == pytest.approx(2.05)
+    assert np.sum(result.total) * .1 == pytest.approx(1.)
+    for active in ([["A|B", "C"]], [key_ab_c]):
+        selected = calculate_rdf(atoms, cutoff=8., bins=80, pair_mode="selected", active_pairs=active)
+        assert set(selected.partial) == {key_ab_c}
+    with pytest.raises(ValueError, match="Ambiguous RDF pair"):
+        calculate_rdf(atoms, cutoff=8., bins=80, pair_mode="selected", active_pairs=["A|B|C"])
+
+
+@pytest.mark.parametrize("pbc", [False, [True, False, False], True])
+@pytest.mark.parametrize("separation, has_pair", [(1.01, False), (1.0, True)])
+def test_rdf_hard_cutoff_is_independent_of_large_translation(pbc, separation, has_pair):
+    atoms = Atoms("H2", positions=[[0., 0., 0.], [separation, 0., 0.]], cell=[16., 16., 16.], pbc=pbc)
+    result = calculate_rdf(atoms, cutoff=1., bins=10, pair_mode="none")
+    atoms.translate([1e12, 1e12, 1e12])
+    moved = calculate_rdf(atoms, cutoff=1., bins=10, pair_mode="none")
+    assert bool(np.count_nonzero(result.total)) == has_pair
+    np.testing.assert_array_equal(moved.total, result.total)

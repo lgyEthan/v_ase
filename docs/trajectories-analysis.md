@@ -102,7 +102,7 @@ Select atoms in the intended order:
 
 - one atom leads with element and label, then shows displayed
   Cartesian/fractional position and lazy per-atom properties;
-- two show direct and minimum-image distances where applicable;
+- two show direct and shortest periodic distances [Measurement conventions](selection.md#ordered-geometry-through-a-trajectory);
 - three show the `a1-a2-a3` angle at `a2`;
 - four show the signed `a1-a2-a3-a4` torsion; and
 - larger selections show total and per-label counts.
@@ -124,9 +124,9 @@ Open **Analysis > Displacement** and enable **Show vectors**.
 4. Choose **3D arrow** or **2D flat arrow**.
 5. Adjust vector scale, thickness, and color.
 
-The backend prefers a common unique particle-ID array. Equal-size frames can
-fall back to atom index. Different-size frames without a valid mapping return
-an error rather than pairing unrelated atoms.
+The backend prefers a common unique particle-ID array. Equal-size frames
+without matching IDs fall back to row index, even after element reordering.
+[Choosing a displacement reference and checking identities](vectors.md#displacement-analysis)
 
 Displacement vectors retain physical values. The renderer anchors them at
 current visible positions, repeats them with displayed supercells, and applies
@@ -145,10 +145,9 @@ return property counts, and `includeProperties:true` requests the arrays.
 Open **Style → Forces** and enable **Show vectors**. Choose 3D/2D style,
 length scale, thickness, and color.
 
-Force arrows use only values already stored on the active frame in an ASE
-array or calculator result. v_ase does not run an attached calculator merely
-to draw an arrow. If forces are missing or nonfinite, the feature remains
-unavailable rather than reusing another frame's buffer.
+Force arrows use results stored for the active geometry. After a coordinate
+edit, calculate new forces before reporting an arrow or magnitude.
+[Checking forces after geometry edits](vectors.md#stored-force-vectors)
 
 For stored Cartesian vector `F`, the displayed direction is exactly the
 direction of `F` and the arrow length is:
@@ -275,8 +274,8 @@ Choose:
 - **Total only**.
 
 The total curve is always present. Selected mode changes only the pair filter;
-partial curves retain full-structure normalization. Labels are exact complete
-user-facing identifiers.
+partial curves retain full-structure normalization. Use labels without a vertical bar for partial curves, as described in the
+[RDF guide](rdf.md#normalization-and-partial-curves).
 
 Set a cutoff and 8–5000 bins, then choose **Calculate & Plot**. The graph
 follows the displayed source/optimizer frame and committed coordinate edits.
