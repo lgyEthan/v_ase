@@ -161,10 +161,10 @@ If a log is requested, `backend.log` is in:
 
 Check logs for private paths before sharing them.
 
-[mac-arm64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-mac-arm64.dmg
-[mac-arm64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-mac-arm64.zip
-[mac-x64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-mac-x64.dmg
-[mac-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-mac-x64.zip
-[win-x64.exe]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-win-x64.exe
-[win-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/v_ase-0.5.1-win-x64.zip
-[checksum]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.1/desktop-SHA256SUMS.txt
+[mac-arm64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.2/v_ase-0.5.2-mac-arm64.dmg
+[mac-arm64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.2/v_ase-0.5.2-mac-arm64.zip
+[mac-x64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.2/v_ase-0.5.2-mac-x64.dmg
+[mac-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.2/v_ase-0.5.2-mac-x64.zip
+[win-x64.exe]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.2/v_ase-0.5.2-win-x64.exe
+[win-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.2/v_ase-0.5.2-win-x64.zip
+[checksum]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.2/desktop-SHA256SUMS.txt
