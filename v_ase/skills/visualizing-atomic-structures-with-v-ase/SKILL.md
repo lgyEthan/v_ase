@@ -99,8 +99,9 @@ destination when importing frames. Saved View labels restore to compatible
 frames on project reopen, including when the document is opened in Edit mode.
 For a `newDocument` readiness timeout in a controlled browser, use the
 document-preserving GUI fallback in `references/collaboration.md`.
-Desktop Command/Ctrl+W closes the last tab's window
-and quits only after the last window, with normal dirty-document guards.
+Desktop Command/Ctrl+W closes the active document. The last document leaves
+an empty tab. Use Command/Ctrl+W from that tab to close its window. Unsaved
+changes still open the save decision.
 Use **Delete frame** beside the source-frame counter in Edit mode.
 The **Selected atoms** inspector scopes label and appearance changes to
 compatible indices across all frames or to the current frame, with a

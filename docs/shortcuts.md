@@ -247,10 +247,11 @@ the move is confirmed or canceled.
   radii together; a disabled pair or `0 Å` distance remains inactive.
 - Torch is optional; NumPy fallback is used when torch is not installed.
 
-On desktop, **⌘W / Ctrl+W** closes the current document; the last document closes
-its window, and the last window quits. An empty window also closes. Dirty
-documents still offer Save, Discard and Cancel. Browser/notebook windows keep
-a blank internal document. When the output camera is selected, **G/R/S** apply
+On desktop, **⌘W / Ctrl+W** closes the current document. Closing the last
+document leaves an empty tab. Press the shortcut again from that tab to close
+the window. Closing the last window quits the app. Unsaved documents offer
+**Save**, **Discard** or **Cancel**. Browser and notebook workspaces keep their
+empty internal tab. When the output camera is selected, **G/R/S** apply
 to its position, orientation and frame scale; **Enter/Escape** commit/cancel.
 
 **Command/Ctrl+F** opens command and control search across all workspaces.

@@ -55,9 +55,9 @@ metadata transformations rather than assuming every arbitrary tensor is handled.
 `to-new-cell` aligns each editable frame's **a** along +X and **b** in XY,
 with positive Y. It wraps atom coordinates along periodic directions, reflects
 left-handed cells to place **c** on +Z, and retains a missing, nonperiodic **c**.
-One Undo restores the pre-alignment trajectory. Omit `decimals` to round
-cell entries to 13 decimal places. Use explicit `decimals: null` for full
-precision. The GUI control is **Build → Cell matrix → Align a to +X, ab to XY**.
+One Undo restores the pre-alignment trajectory. Omit `decimals` to round cell
+entries to 13 decimal places. Use `decimals: null` for full precision. Use
+**Align a with +X and ab with XY** in **Style → Cell** or **Build → Cell matrix**.
 Loaded fields, active relaxation, and unsupported constraints can block the
 operation. Check alignment in the returned structure state.
 

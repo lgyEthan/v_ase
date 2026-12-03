@@ -533,9 +533,10 @@ replacement/append prompt. Extensionless POSCAR/CONTCAR remain available via Ope
 Saved `.vase` projects open immediately using their stored Edit/View mode and
 presentation, in a new internal tab if needed. Generic JSON/XML/HTML/MD/log
 extensions are not OS document associations; import compatible content with
-File → Open instead. Desktop Command/Ctrl+W closes the last tab's window, and
-the last window quits, after Save/Discard/Cancel guards. Browser/notebook use
-keeps its internal blank tab.
+File → Open instead. Desktop Command/Ctrl+W closes the active document. The
+last document leaves an empty tab. Press Command/Ctrl+W again to close its
+window. Unsaved documents offer Save, Discard or Cancel. Browser and notebook
+workspaces keep their internal empty tab.
 
 
 ### Multiple files in the GUI
