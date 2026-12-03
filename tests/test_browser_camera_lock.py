@@ -41,15 +41,17 @@ def test_axis_immediately_preserves_frame_and_camera_button_state(page, projecti
           return {aligned:a.renderer.lastExportPreview.aligned,hidden:document.getElementById('export-preview-frame').classList.contains('hidden'),
           pressed:document.getElementById('btn-render-area-from-view').getAttribute('aria-pressed')};}''', axis)
         assert result == dict(aligned=True, hidden=False, pressed='true'), (axis, result)
-    page.evaluate('''()=>{const a=window.__ASE_APP__;a.setRenderCameraNavigation(false);a.renderer.controls.pan(4,3);
-        a.renderer.controls.doZoom(10);}''')
-    assert page.get_attribute('#btn-render-area-from-view', 'aria-pressed') == 'true'
+    page.evaluate('''()=>{const a=window.__ASE_APP__;a.setRenderCameraNavigation(false);
+        a.viewOutputCamera();a.renderer.controls.pan(4,3);a.renderer.controls.doZoom(10);}''')
+    assert page.get_attribute('#btn-render-area-from-view', 'aria-pressed') == 'false'
+    assert page.get_attribute('#btn-preview-image', 'aria-pressed') == 'true'
+    assert page.locator('#export-preview-frame').evaluate("el => el.classList.contains('world-view')")
     page.evaluate('window.__ASE_APP__.renderer.controls.rotate(80,30)')
     assert page.get_attribute('#btn-render-area-from-view', 'data-aligned') == 'false'
     click_view_control(page, '#btn-render-area-from-view')
-    assert page.get_attribute('#btn-render-area-from-view', 'aria-pressed') == 'false'
-    click_view_control(page, '#btn-render-area-from-view')
     assert page.get_attribute('#btn-render-area-from-view', 'aria-pressed') == 'true'
+    click_view_control(page, '#btn-render-area-from-view')
+    assert page.get_attribute('#btn-render-area-from-view', 'aria-pressed') == 'false'
     assert not page.evaluate('window.__ASE_APP__.state.exportPreviewFollowViewport')
 
 

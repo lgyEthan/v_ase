@@ -34,7 +34,7 @@ edit. **Duplicate frame to end** appends instead. The copy becomes active.
 The desktop shortcuts are Command/Ctrl+T and Command/Ctrl+Shift+T. These are
 editor controls for changing the loaded trajectory.
 
-**Delete current frame** in the same menu removes a source frame in Edit
+**Delete frame** beside the frame counter removes a source frame in Edit
 mode. The next frame becomes active, or the preceding frame if the removed
 one was last. The final remaining frame stays open as a single structure.
 Undo restores the removed frame with its arrays and saved calculator data.
@@ -63,10 +63,11 @@ by element against the first source frame. Every frame must have the same
 element multiplicities. **Minimum image** uses the reference cell and its
 PBC mask. **Cartesian distance** uses direct distances. **SOAP + translation**
 uses DScribe environments to propose translation candidates and ranks their
-minimum-image assignments by species-balanced RMS. Matching only reorders the atoms;
-no translations or rotations are applied. Coordinate arrays, per-atom
-properties, constraints, and cached results follow the permutation. One Undo
-restores the original order. DScribe is bundled on desktop and available as the
+minimum-image assignments by species-balanced RMS, then applies the chosen
+shift and permutation. Minimum image and Cartesian distance preserve stored
+coordinates and results under permutation. The SOAP method clears
+geometry-dependent results for translated frames. One Undo restores the original
+geometry, atom order and results. DScribe is bundled on desktop and available as the
 `soap` extra in Python.
 
 **Overlays → Energy graph** uses stored energy in eV, with the saved NEB path
@@ -178,7 +179,7 @@ a roundtrip when validating a scientific workflow. A selected scalar field is
 retained if one frame omits it: missing values use the base appearance, while the
 field and locked range remain available for subsequent frames.
 
-Stored-force visualization lives in **Style → Forces** (visibility, arrow style,
+Stored-force visualization lives in **Style → Vector layers** (visibility, arrow style,
 scale, thickness, color and frame-specific availability). It only reads stored
 values; it never runs a calculator. **Analyze → Displacements** retains reference
 comparison, MIC and statistics because those derive data from frame pairs.

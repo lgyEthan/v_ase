@@ -1,49 +1,49 @@
 import * as THREE from 'three';
-import { ASEApi } from './api.js?v=0.5.2';
-import { ASERenderer, atomAppearanceOverride } from './renderer.js?v=0.5.2&ui=20261111.1';
-import { ASESelection } from './selection.js?v=0.5.2';
-import { ASETransform } from './transform.js?v=0.5.2';
-import { SelectedAppearanceEditor } from './selected_appearance.js?v=0.5.2';
-import { installActivityIndicators } from './ui_activity.js?v=0.5.2';
+import { ASEApi } from './api.js?v=0.5.3';
+import { ASERenderer, atomAppearanceOverride } from './renderer.js?v=0.5.3&ui=20261111.1';
+import { ASESelection } from './selection.js?v=0.5.3';
+import { ASETransform } from './transform.js?v=0.5.3';
+import { SelectedAppearanceEditor } from './selected_appearance.js?v=0.5.3';
+import { installActivityIndicators } from './ui_activity.js?v=0.5.3';
 
-import { installPolyhedra } from './polyhedra.js?v=0.5.2&ui=20261111.1';
+import { installPolyhedra } from './polyhedra.js?v=0.5.3&ui=20261111.1';
 import { installWaterUI } from './water_ui.js';
-import { normalizeEnergyOverlay } from './trajectory_energy.js?v=0.5.2';
-import { plotlyAxisBounds } from './graph_axes_ui.js?v=0.5.2';
-import { captureFloatingRdf, composeFloatingRdf, floatingRdfGraphPresent, savedRdfGraph } from './graph_export.js?v=0.5.2';
+import { normalizeEnergyOverlay } from './trajectory_energy.js?v=0.5.3';
+import { plotlyAxisBounds } from './graph_axes_ui.js?v=0.5.3';
+import { captureFloatingRdf, composeFloatingRdf, floatingRdfGraphPresent, savedRdfGraph } from './graph_export.js?v=0.5.3';
 import { bondPairValue, legacyPairCandidates, pairKey, pairKeyLabels } from './label_pairs.js';
-import { rdfPlotlyTrace } from './distribution_plot.js?v=0.5.2';
-import { installTrajectoryTools } from './trajectory_tools_ui.js?v=0.5.2';
-import { installAnalysisPlots, normalizeAnalysisPlots } from './analysis_plots.js?v=0.5.2';
-import { installViewportContextMenu } from './viewport_context.js?v=0.5.2';
-import { installAIScene } from './ai_scene.js?v=0.5.2';
-import { AtomScalarStore } from './atom_properties.js?v=0.5.2';
-import { DirectWorkspace } from './direct_workspace.js?v=0.5.2&ui=20261111.1';
-import { documentTitle } from './workspace_ai.js?v=0.5.2';
-import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.5.2';
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.5.2';
-import { installShortcutCapture } from './shortcut_capture.js?v=0.5.2';
-import { openFileInWindow } from './workspace_windows.js?v=0.5.2';
-import { installEditorInteractions } from './editor_interactions.js?v=0.5.2&ui=20261111.1';
-import { WORKBENCH_ROUTES, WORKBENCH_LABELS, mountWorkbenchTools, syncWorkbenchRoute } from './editor_ui.js?v=0.5.2&ui=20261111.1';
-import { renderSceneNavigator } from './scene_navigator.js?v=0.5.2&ui=20261111.1';
-import { installResizeHandle, refreshRangeFills, updateRangeFill, syncModalIsolation, syncBusyIsolation, hideInterfaceTooltip, syncPanelToggle } from './interface.js?v=0.5.2&ui=20261111.1';
+import { rdfPlotlyTrace } from './distribution_plot.js?v=0.5.3';
+import { installTrajectoryTools } from './trajectory_tools_ui.js?v=0.5.3';
+import { installAnalysisPlots, normalizeAnalysisPlots } from './analysis_plots.js?v=0.5.3';
+import { installViewportContextMenu } from './viewport_context.js?v=0.5.3';
+import { installAIScene } from './ai_scene.js?v=0.5.3';
+import { AtomScalarStore } from './atom_properties.js?v=0.5.3';
+import { DirectWorkspace } from './direct_workspace.js?v=0.5.3&ui=20261111.1';
+import { documentTitle } from './workspace_ai.js?v=0.5.3';
+import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.5.3';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.5.3';
+import { installShortcutCapture } from './shortcut_capture.js?v=0.5.3';
+import { openFileInWindow } from './workspace_windows.js?v=0.5.3';
+import { installEditorInteractions } from './editor_interactions.js?v=0.5.3&ui=20261111.1';
+import { WORKBENCH_ROUTES, WORKBENCH_LABELS, mountWorkbenchTools, syncWorkbenchRoute } from './editor_ui.js?v=0.5.3&ui=20261111.1';
+import { renderSceneNavigator } from './scene_navigator.js?v=0.5.3&ui=20261111.1';
+import { installResizeHandle, refreshRangeFills, updateRangeFill, syncModalIsolation, syncBusyIsolation, hideInterfaceTooltip, syncPanelToggle } from './interface.js?v=0.5.3&ui=20261111.1';
 import {
     EDITOR_COMMANDS, commandIdForEvent, resolveShortcutPlatform,
     editorShortcutLabel, editorAriaShortcut, editorShortcutSearchTerms,
     viewportNavigationForEvent, DOCUMENT_COMMANDS, documentCommandIdForEvent, documentShortcutLabel
-} from './editor_commands.js?v=0.5.2&ui=20261111.1';
+} from './editor_commands.js?v=0.5.3&ui=20261111.1';
 import {
     DEFAULT_ATOM_RADIUS_MAPPING,
     atomRadiusFactors,
     normalizeAtomRadiusMapping,
     radiusMappingPreset
-} from './radius_mapping.js?v=0.5.2';
+} from './radius_mapping.js?v=0.5.3';
 import {
     interpolateTrajectoryFrames,
     interpolatedFrameCount,
     normalizeInterpolationMultiplier
-} from './trajectory.js?v=0.5.2';
+} from './trajectory.js?v=0.5.3';
 
 const EDITOR_ROUTES = Object.freeze({
     'structure-info': { group: 'inspect', category: 'scene', title: 'Scene overview' },
@@ -54,7 +54,7 @@ const EDITOR_ROUTES = Object.freeze({
     polyhedra: { group: 'structure', category: 'scene', title: 'Coordination polyhedra' },
     water: { group: 'structure', category: 'scene', title: 'Water surface' },
     'scene-fields': { group: 'analysis', category: 'scene', title: 'Scene fields', target: '#scene-field-list' },
-    'scene-vectors': { group: 'analysis', category: 'scene', title: 'Vector layers', target: '#scene-displacement-visible' },
+    'scene-vectors': { group: 'analysis', category: 'style', title: 'Vector layers', target: '#scene-displacement-visible' },
     view: { group: 'view', category: 'scene', title: 'Display & guides' },
     'add-atoms': { group: 'structure', category: 'build', title: 'Add atoms & molecules' },
     transform: { group: 'structure', category: 'build', title: 'Transform selection', target: '#rotate-pivot' },
@@ -81,15 +81,19 @@ const EDITOR_ROUTES = Object.freeze({
 });
 const EDITOR_SEARCH = Object.freeze({
     selection: [['lattice parameters cell lengths unit cell edges angles alpha beta gamma', '#lattice-parameters']],
-    view: [['theme appearance palette graphite slate stone moss interface', '#ui-palette']],
+    view: [['theme appearance palette graphite slate stone moss interface', '#ui-palette'],
+        ['axes lattice xyz abc cartesian', '#lattice-axes-mode']],
     appearance: [['atom radius size scale', '#atom-radius-scale-number'],
         ['radius mapping property scalar color mapping', '#atom-radius-mapping-field'],
-        ['material opacity', '#atom-radius-scale-number']],
+        ['material opacity', '#atom-radius-scale-number'],
+        ['atom index labels number annotation', '#atom-index-label-mode'],
+        ['atom index color mapping colorscale', '#atom-colorscale-field']],
     bonding: [['periodic bridges manual pairwise cutoff topology', '#bond-mode']],
-    'cell-replication': [['supercell repeat replication lattice abc', '#super-x']],
+    'cell-replication': [['supercell repeat replication lattice abc', '#super-x'],
+        ['unit cell replication', '.lattice-parameter-grid']],
     'cell-transform': [
         ['matrix determinant make supercell physical cell', '#matrix-00'],
-        ['to_new_cell to-new-cell orient rotate align cell +x xy plane decimals precision', '#to-new-cell-decimals']
+        ['to_new_cell to-new-cell orient rotate align cell +x xy plane decimals precision', '#btn-to-new-cell']
     ],
     transform: [['pivot rotate snap move selection', '#rotate-pivot']],
     'build-match': [['commensurate guest strain periodic matching', '#chk-commensurate-guide']],
@@ -102,6 +106,10 @@ const EDITOR_SEARCH = Object.freeze({
     displacement: [['motion vectors reference minimum image', '#displacement-reference-mode']],
     'trajectory-energy': [['neb md trajectory energy plot graph line preset', '#energy-reference']],
     forces: [['stored forces vectors', '#chk-force-vectors']],
+    'scene-vectors': [
+        ['displacements displacement vectors styling', '#scene-displacement-visible'],
+        ['stored forces force vectors arrows styling', '#scene-force-visible'],
+    ],
     export: [['renderer lighting sun', '#renderer-lighting-mode'],
         ['scale px/å pixels per angstrom physical framing', '#renderer-pixels-per-angstrom'],
         ['antialias quality smoothness', '#renderer-sphere-quality'],
@@ -116,6 +124,10 @@ const EDITOR_SEARCH = Object.freeze({
         ['copy transfer apply to another open tab visual visualization options settings preset', '#btn-apply-preset-tab']
     ]
 });
+
+function defaultAtomIndexNumbering(labelMode) {
+    return labelMode === 'symbol' ? 'element' : 'ase';
+}
 
 const TAB_LOCAL_DISPLAY = new Set([
     'atomRadiusScales', 'atomColors', 'atomOpacities', 'atomMaterials', 'atomBondStyles',
@@ -302,9 +314,24 @@ class VAseApp {
         this.renderer.onFrame = () => {
             this.updateOrientationWidget();
             this.updateSelectionMeasurementOverlay();
+            this.updateStructureAnnotations();
         };
         this.renderer.onCameraChange = event => {
             const rendererScaleEdit = event?.source === 'renderer-output-scale';
+            const canNavigateCamera = this.collaborationReady && !this.restoringDesignSettings &&
+                !this.aligningRenderCamera && !this.state.exportPreviewFollowViewport;
+            const cameraView = this.cameraViewPose;
+            const navigated = cameraView && (
+                cameraView.zoom !== this.renderer.camera.zoom ||
+                cameraView.position.distanceToSquared(this.renderer.camera.position) > 1e-12 ||
+                cameraView.orientation.angleTo(this.renderer.camera.quaternion) > 1e-6
+            );
+            if (canNavigateCamera && this.cameraViewActive && navigated &&
+                ![undefined, 'resize', 'renderer-output-scale', 'scale-input'].includes(event?.source)) {
+                this.cameraViewActive = false;
+                this.cameraViewPose = null;
+                document.getElementById('export-preview-frame')?.classList.add('world-view');
+            }
             this.syncAtomicScaleFromCamera({
                 forceInput: event?.source !== 'scale-input',
                 syncPreview: !rendererScaleEdit
@@ -324,6 +351,11 @@ class VAseApp {
             this.captureRenderAreaCamera({syncPreview: false});
         };
         this.renderer.controls.onGestureStart = () => this.flushVisualHistoryCommit();
+        this.renderer.controls.allowPointerDrag = () => {
+            if (!this.measureToolArmed) return true;
+            this.toast('Use Select atoms to drag in the viewport.', 'info');
+            return false;
+        };
         this.renderer.controls.onGestureEnd = () => {
             this.syncAtomicScaleFromCamera({ forceInput: true });
             this.adoptCameraViewWithoutHistory();
@@ -365,6 +397,9 @@ class VAseApp {
                 showBonds: true,
                 showCell: true,
                 showAxes: true,
+                latticeAxes: 'auto',
+                atomIndexLabels: 'off',
+                atomIndexNumbering: 'ase',
                 showGrid: true,
                 showAtoms: true,
                 showOverlays: true,
@@ -5270,7 +5305,6 @@ class VAseApp {
             document.dispatchEvent(new Event('v_ase:close-category-tools'));
         }
         this.rehomeLightingWidget?.();
-        this.scheduleCameraRotationLayout?.();
         const button = document.getElementById('btn-inspector-collapse');
         if (button) {
             button.setAttribute('aria-expanded', next ? 'false' : 'true');
@@ -5588,15 +5622,6 @@ class VAseApp {
             });
         });
         const cameraTools = document.getElementById('viewport-camera-tools');
-        const cameraMore = document.querySelector('#camera-more-content .camera-rotation-inner');
-        ['view-toolbar'].forEach(id => {
-            const element = document.getElementById(id);
-            if (element && cameraMore) cameraMore.appendChild(element);
-        });
-        ['btn-grid-toggle', 'lighting-widget'].forEach(id => {
-            const element = document.getElementById(id);
-            if (element && cameraTools) cameraTools.appendChild(element);
-        });
         cameraTools?.querySelectorAll('[data-camera-preset]').forEach(button => {
             button.addEventListener('click', () => {
                 const preset = button.dataset.cameraPreset;
@@ -5610,12 +5635,12 @@ class VAseApp {
                 } else this.setAIAxisView(preset === 'top' ? '+Z' : '-Y');
             });
         });
-        this.rehomeLightingWidget();
         this.setupCameraRotationDisclosure();
-        window.addEventListener('resize', () => this.rehomeLightingWidget());
         const viewport = document.getElementById('app-viewport');
-        const orientation = document.getElementById('orientation-widget');
-        if (viewport && orientation) viewport.appendChild(orientation);
+        for (const id of ['orientation-widget', 'structure-annotation-overlay', 'lattice-angle-action']) {
+            const element = document.getElementById(id);
+            if (viewport && element) viewport.appendChild(element);
+        }
         const welcome = document.getElementById('empty-workspace');
         if (viewport && welcome) viewport.appendChild(welcome);
         const scalarLegend = document.getElementById('atom-colorscale-legend');
@@ -5923,114 +5948,31 @@ class VAseApp {
     }
 
     setupCameraRotationDisclosure() {
-        const tools = document.getElementById('viewport-camera-tools');
-        const group = document.getElementById('camera-more');
+        const group = document.getElementById('viewport-camera-tools');
         const content = document.getElementById('camera-more-content');
         const button = document.getElementById('camera-rotation-toggle');
-        const toolbar = document.getElementById('view-toolbar');
-        if (!tools || !group || !content || !button || !toolbar) return;
         const inner = content.querySelector('.camera-rotation-inner');
-        if (inner) {
-            const presets = tools.querySelector('.camera-presets');
-            if (presets) inner.prepend(presets);
-            for (const id of ['btn-render-area-from-view', 'btn-grid-toggle', 'lighting-widget']) {
-                const control = document.getElementById(id);
-                if (control) inner.appendChild(control);
-            }
+        for (const control of [
+            group.querySelector('.camera-presets'),
+            ...['view-toolbar', 'btn-grid-toggle', 'lighting-widget'].map(id => document.getElementById(id))
+        ]) {
+            if (control) inner.appendChild(control);
         }
-        button.innerHTML = '<span>Camera</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="m2 2 4 4 4-4"/></svg>';
         const setExpanded = expanded => {
-            group.classList.toggle('expanded', expanded);
             button.setAttribute('aria-expanded', String(expanded));
-            button.setAttribute('aria-label', `${expanded ? 'Hide' : 'Show'} Camera controls`);
+            button.setAttribute('aria-label', expanded ? 'Collapse camera controls' : 'Expand camera controls');
             button.title = button.getAttribute('aria-label');
-            content.inert = group.classList.contains('compact') && !expanded;
-            // Position before the first visible animation frame.
-            this.layoutCameraRotation?.();
+            content.inert = !expanded;
         };
-        button.addEventListener('click', () => setExpanded(!group.classList.contains('expanded')));
+        button.addEventListener('click', () => setExpanded(content.inert));
         group.addEventListener('keydown', event => {
-            if (event.key !== 'Escape' || !group.classList.contains('compact') || !group.classList.contains('expanded')) return;
-            event.preventDefault(); event.stopPropagation();
-            setExpanded(false); button.focus();
+            if (event.key !== 'Escape' || content.inert) return;
+            event.preventDefault();
+            event.stopPropagation();
+            setExpanded(false);
+            button.focus();
         });
-        const update = () => {
-            const viewport = this.renderer.container.getBoundingClientRect();
-            const compact = true;
-            if (compact !== group.classList.contains('compact')) {
-                const hadFocus = content.contains(document.activeElement);
-                group.classList.toggle('compact', compact);
-                // Resizing must not hide a field the user is still editing.
-                setExpanded(!compact || hadFocus);
-            }
-            if (compact) {
-                const gap = 12, margin = 12;
-                const gizmo = document.getElementById('orientation-widget')?.getBoundingClientRect();
-                const anchor = group.getBoundingClientRect();
-                const leftLimit = viewport.left + margin, rightLimit = viewport.right - margin;
-                content.style.maxWidth = `${Math.max(1, viewport.width - margin * 2)}px`;
-                const reserveLeft=gizmo?Math.min(gizmo.left,anchor.left):anchor.left;
-                const beside = gizmo && reserveLeft - gap - leftLimit;
-                if (beside >= 150) content.style.maxWidth = `${Math.min(290,beside)}px`;
-                content.style.maxHeight = `${Math.max(1, viewport.height - margin * 2)}px`;
-                const popupWidth = content.getBoundingClientRect().width;
-                let left = Math.max(leftLimit, Math.min(anchor.right - popupWidth, rightLimit - popupWidth));
-                let top = anchor.bottom + 7;
-                if (gizmo && gizmo.width && reserveLeft - gap - popupWidth >= leftLimit - 1) {
-                    // Keep the axis target stable. The popup occupies a
-                    // separate column, including throughout its reveal motion.
-                    left = reserveLeft - gap - popupWidth;
-                    if (top + content.getBoundingClientRect().height > viewport.bottom - margin) {
-                        // A short stage can use the entire separate column;
-                        // keeping the popup below its button needlessly clips
-                        // camera actions even though the axis column is free.
-                        top = viewport.top + margin;
-                    }
-                } else if (gizmo && left < gizmo.right && left + popupWidth > gizmo.left) {
-                    top = Math.max(top, gizmo.bottom + gap);
-                }
-                const bottom = viewport.bottom - margin;
-                // Short stages can fit the popup above the axis reserve;
-                // otherwise retain a scrollable popup below it.
-                if (top + 80 > bottom && gizmo && gizmo.top - gap - viewport.top > 80) {
-                    top = viewport.top + margin;
-                    content.style.maxHeight = `${gizmo.top - gap - top}px`;
-                } else content.style.maxHeight = `${Math.max(1, bottom - top)}px`;
-                content.style.right = `${anchor.right - left - popupWidth}px`;
-                content.style.top = `${top - anchor.top}px`;
-            } else {
-                content.style.removeProperty('max-width');
-                content.style.removeProperty('right');
-            }
-        };
-        this.layoutCameraRotation = update;
-        let pending = null;
-        this.scheduleCameraRotationLayout = () => {
-            if (pending !== null) return;
-            pending = requestAnimationFrame(() => { pending = null; if (!this.disposed) update(); });
-        };
-        this.cameraRotationObserver = new ResizeObserver(this.scheduleCameraRotationLayout);
-        [this.renderer.container, document.getElementById('inspector'),
-            document.getElementById('orientation-widget'), toolbar, inner].filter(Boolean)
-            .forEach(element => this.cameraRotationObserver.observe(element));
-        const afterPanelMotion = event => {
-            if (event.target === document.body && event.propertyName === '--ui-inspector-open') {
-                this.scheduleCameraRotationLayout();
-            }
-        };
-        document.body.addEventListener('transitionend', afterPanelMotion);
-        this.cleanupCallbacks.push(() => document.body.removeEventListener('transitionend', afterPanelMotion));
-        group.classList.add('compact');
-        setExpanded(false);
-        this.scheduleCameraRotationLayout();
-        const dismissView = event => {
-            // Lighting belongs to View even though its floating card is
-            // mounted at body level to avoid clipping by the menu surface.
-            if (!group.contains(event.target)
-                && !document.getElementById('lighting-card')?.contains(event.target)) setExpanded(false);
-        };
-        document.addEventListener('pointerdown', dismissView);
-        this.cleanupCallbacks.push(() => document.removeEventListener('pointerdown', dismissView));
+        setExpanded(true);
     }
 
     rehomeLightingWidget() {
@@ -6237,7 +6179,7 @@ class VAseApp {
         const caption = document.getElementById('viewport-scene-caption');
         if (caption) caption.textContent = `${[...new Set(this.state.atoms.symbols || [])].slice(0, 4).join(' · ')} · ${this.state.atoms.positions.length} atoms`;
         const entries = [
-            { id: 'atoms', label: `Atoms · ${this.state.atoms.positions.length}`, route: 'structure-info', focus: '#prop-natoms',
+            { id: 'atoms', label: `Atoms · ${this.state.atoms.positions.length}`, route: 'appearance', focus: '#atom-radius-scale-number',
                 checked: () => this.state.display.showAtoms !== false,
                 setVisibility: checked => this.setAtomsVisibility(checked) }
         ];
@@ -6250,7 +6192,7 @@ class VAseApp {
                 this.scheduleVisualHistoryCommit('constraint-visibility');
             } },
             {id: 'grid', label: 'Grid', route: 'view', visibility: 'chk-grid'},
-            {id: 'axes', label: 'Axes', route: 'view', visibility: 'chk-axes'});
+            {id: 'axes', label: 'Axes', route: 'view', focus: '#lattice-axes-mode', visibility: 'chk-axes'});
         const bondCount = this.renderer.baseBondCount;
         entries.push({
             id: 'bonds', label: `Bonds · ${bondCount}`, route: 'bonding',
@@ -6827,13 +6769,14 @@ class VAseApp {
         this.orbitToolActive = false;
         this.measureToolArmed = true;
         const keys = this.selectionEntries().map(reference => reference.key);
-        if (keys.length >= 2 && keys.length <= 4) {
-            this.state.measurementIntent = { kind: 'ordered', keys };
-            this.updateSelectionVisuals();
+        if (this.state.measurementIntent.kind !== 'path') {
+            this.state.measurementIntent = { kind: 'path', keys };
         }
+        this.updateSelectionVisuals();
+        this.updateUI();
         this.updateToolState();
         this.openEditorRoute('selection');
-        this.toast('Click atoms in order. Click empty space to start a new measurement; Esc returns to Select.', 'info');
+        this.toast('Measure mode: click atoms in order. Click empty space to clear the path. Escape returns to Select.', 'info');
     }
 
     fitEditorView() {
@@ -12398,12 +12341,12 @@ class VAseApp {
             if (!card || !trigger || card.classList.contains('hidden')) return;
             const margin = 10;
             const button = trigger.getBoundingClientRect();
-            const header = document.getElementById('top-bar')?.getBoundingClientRect();
+            const toolbar = trigger.closest('#viewport-camera-tools')?.getBoundingClientRect();
             card.style.maxWidth=`${Math.max(1,window.innerWidth-margin*2)}px`;
             const width = card.getBoundingClientRect().width;
             const gizmo=document.getElementById('orientation-widget')?.getBoundingClientRect();
             let left = Math.max(margin, Math.min(button.right - width, window.innerWidth-width-margin));
-            let top = Math.min((header?.bottom ?? button.bottom) + 8, Math.max(margin, window.innerHeight - 80));
+            let top = Math.min((toolbar?.bottom ?? button.bottom) + 6, Math.max(margin, window.innerHeight - 80));
             if(gizmo&&left+width>gizmo.left&&left<gizmo.right) {
                 const rightSpace=window.innerWidth-margin-gizmo.right-12;
                 if(gizmo.left-width-12>=margin)left=gizmo.left-width-12;
@@ -12589,7 +12532,9 @@ class VAseApp {
         const unit = this.structureLengthUnit();
         const label = { A: 'Å', 'file-native': 'file-native units',
             'dimensionless (lj)': 'reduced Lennard-Jones units' }[unit] || unit;
-        document.getElementById('lattice-length-units').textContent = `Lengths in ${label}`;
+        for (const element of document.querySelectorAll('#lattice-length-units, [data-lattice-length-units]')) {
+            element.textContent = `Lengths in ${label}`;
+        }
         const cell = this.state.atoms?.cell;
         const axes = [0, 1, 2].map(index => {
             const row = cell?.[index];
@@ -12607,10 +12552,11 @@ class VAseApp {
             angle(axes[2], axes[0]), angle(axes[0], axes[1])];
         for (const [index, field] of ['a', 'b', 'c', 'alpha', 'beta', 'gamma'].entries()) {
             const value = values[index];
-            const element = document.getElementById(`lattice-parameter-${field}`);
             const unavailable = !Number.isFinite(value);
-            element.textContent = unavailable ? '—' : `${this.formatScalarValue(value)}${index < 3 ? '' : '°'}`;
-            element.title = unavailable ? 'Undefined without the required cell vector' : value === 0 && index < 3 ? 'Zero cell vector' : '';
+            for (const element of document.querySelectorAll(`#lattice-parameter-${field}, [data-lattice-parameter="${field}"]`)) {
+                element.textContent = unavailable ? '—' : `${this.formatScalarValue(value)}${index < 3 ? '' : '°'}`;
+                element.title = unavailable ? 'Undefined without the required cell vector' : value === 0 && index < 3 ? 'Zero cell vector' : '';
+            }
         }
     }
 
@@ -14247,9 +14193,9 @@ class VAseApp {
             if (!this.replicaReferenceIsSelectable(reference)) this.state.replicaSelected.delete(key);
         });
         const intent = this.state.measurementIntent;
-        if (intent?.kind === 'ordered') {
+        if (['ordered', 'path'].includes(intent?.kind)) {
             const keys = new Set(this.selectionEntries().map(reference => reference.key));
-            if (keys.size !== intent.keys.length || intent.keys.some(key => !keys.has(key))) {
+            if (keys.size !== new Set(intent.keys).size || intent.keys.some(key => !keys.has(key))) {
                 this.state.measurementIntent = { kind: 'none', keys: [] };
             }
         }
@@ -14935,11 +14881,18 @@ class VAseApp {
     syncCameraViewIndicator() {
         const visible = Boolean(this.state.exportPreviewEnabled);
         const aligned = this.isLookingThroughCamera();
+        const inCameraView = visible && Boolean(this.cameraViewActive || this.state.exportPreviewFollowViewport);
         document.querySelectorAll('[data-render-camera-toggle]').forEach(button => {
-            button.setAttribute('aria-pressed', String(visible));
-            button.classList.toggle('active', visible);
+            const viewToggle = button.id === 'btn-render-area-from-view';
+            const active = viewToggle ? inCameraView : visible;
+            button.setAttribute('aria-pressed', String(active));
+            button.classList.toggle('active', active);
             button.dataset.aligned = String(aligned);
-            button.title = visible ? 'Deactivate camera / render area' : 'Show camera view and render area';
+            if (viewToggle) {
+                button.title = active ? 'Exit camera view' : 'Enter camera view';
+            } else {
+                button.title = visible ? 'Hide render area' : 'Show render area';
+            }
             button.disabled = !this.state.atoms?.positions?.length;
         });
     }
@@ -14947,6 +14900,11 @@ class VAseApp {
     setRenderAreaVisible(visible, { enterView = false } = {}) {
         if (this.state.transformSubject === 'render-area' && this.transform.mode !== 'IDLE') this.cancelTransform();
         this.state.exportPreviewEnabled = Boolean(visible);
+        document.getElementById('export-preview-frame')?.classList.remove('world-view');
+        if (!visible) {
+            this.cameraViewActive = false;
+            this.cameraViewPose = null;
+        }
         this.state.exportPreviewProfile = null;
         if (!visible) {
             this.state.exportPreviewFollowViewport = false;
@@ -14965,7 +14923,10 @@ class VAseApp {
         if (!this.state.exportPreviewCamera) this.captureRenderAreaCamera({syncPreview: false});
         const wasVisible = this.state.exportPreviewEnabled;
         this.state.exportPreviewFollowViewport = Boolean(follow);
-        if (follow) this.state.exportPreviewEnabled = true;
+        if (follow) {
+            this.state.exportPreviewEnabled = true;
+            document.getElementById('export-preview-frame')?.classList.remove('world-view');
+        }
         // Locking to the viewport enters the saved view, without replacing its
         // pose or physical scale. Switching to World leaves everything in place.
         if (follow && (!wasVisible || !this.isLookingThroughCamera())) this.viewOutputCamera({force: true});
@@ -14976,6 +14937,8 @@ class VAseApp {
     }
 
     viewOutputCamera({ force = false } = {}) {
+        this.cameraViewActive = true;
+        document.getElementById('export-preview-frame')?.classList.remove('world-view');
         if (!force && this.state.exportPreviewFollowViewport && this.isLookingThroughCamera()) return;
         if (!this.state.exportPreviewCamera) this.captureRenderAreaCamera({ syncPreview: false });
         this.state.exportPreviewEnabled = true;
@@ -14992,6 +14955,11 @@ class VAseApp {
         this.renderer.camera.zoom *= fit;
         this.renderer.camera.updateProjectionMatrix();
         this.renderer.camera.updateMatrixWorld(true);
+        this.cameraViewPose = {
+            zoom: this.renderer.camera.zoom,
+            position: this.renderer.camera.position.clone(),
+            orientation: this.renderer.camera.quaternion.clone()
+        };
         this.renderAreaPreviousView = this.currentCameraForExport();
         this.syncAtomicScaleFromCamera({ forceInput: true });
         this.syncImageExportPreview();
@@ -15251,20 +15219,34 @@ class VAseApp {
         this.updateUI();
     }
 
+    appendMeasurementPoint(picked) {
+        if (picked === null) {
+            this.clearAtomSelection();
+        } else {
+            const reference = this.editableSelectionReference(picked);
+            if (!reference || !this.isSelectionReferenceVisible(reference)) return;
+            const keys = this.state.measurementIntent.kind === 'path'
+                ? this.state.measurementIntent.keys : this.selectionEntries().map(entry => entry.key);
+            if (!this.addSelectionReference(reference)) return;
+            this.state.measurementIntent = { kind: 'path', keys: [...keys, reference.key] };
+        }
+        this.updateSelectionVisuals();
+        this.updateUI();
+    }
+
     measurementReferences(selectedReferences = this.selectionEntries()) {
-        if (selectedReferences.length <= 1) return selectedReferences;
         const intent = this.state.measurementIntent;
-        if (intent?.kind !== 'ordered' || selectedReferences.length > 4) return [];
+        if (intent?.kind !== 'path') {
+            if (selectedReferences.length <= 1) return selectedReferences;
+            if (intent?.kind !== 'ordered' || selectedReferences.length > 4 ||
+                intent.keys.length !== selectedReferences.length) return [];
+        }
         const references = new Map(selectedReferences.map(reference => [reference.key, reference]));
-        if (intent.keys.length !== selectedReferences.length ||
-            !intent.keys.every(key => references.has(key))) return [];
-        return intent.keys.map(key => references.get(key));
+        return intent.keys.every(key => references.has(key)) ? intent.keys.map(key => references.get(key)) : [];
     }
 
     canShowAutomaticGeometry(selectedReferences = this.selectionEntries()) {
-        return selectedReferences.length >= 2
-            && selectedReferences.length <= 4
-            && this.measurementReferences(selectedReferences).length === selectedReferences.length;
+        return this.measurementReferences(selectedReferences).length >= 2;
     }
 
     replicaReferenceIsSelectable(reference) {
@@ -15467,10 +15449,36 @@ class VAseApp {
         ));
     }
 
-    selectionMeasurementMap(selectedReferences) {
+    selectionMeasurementMap(selectedReferences, names = null) {
         return selectedReferences.map((reference, index) => (
-            `a${index + 1}=#${this.selectionReferenceLabel(reference)} ${this.selectionReferenceSymbol(reference)}`
+            `${names?.[index] || `a${index + 1}`}=#${this.selectionReferenceLabel(reference)} ${this.selectionReferenceSymbol(reference)}`
         )).join(', ');
+    }
+
+    measurementPointNames(references) {
+        const labels = new Map();
+        return references.map(reference => {
+            if (!labels.has(reference.key)) labels.set(reference.key, `a${labels.size + 1}`);
+            return labels.get(reference.key);
+        });
+    }
+
+    measurementPathValues(references) {
+        const values = [];
+        const unit = this.structureLengthUnit() === 'A' ? 'Å' : this.structureLengthUnit();
+        for (let index = 0; index < references.length - 1; index++) {
+            const value = this.selectionDistance(...references.slice(index, index + 2), {mic: false});
+            values.push({kind: 'Distance', index, value: `${this.formatNumber(value, 3)} ${unit}`});
+        }
+        for (let index = 0; index < references.length - 2; index++) {
+            const value = this.selectionAngle(...references.slice(index, index + 3), {mic: false});
+            values.push({kind: 'Angle', index, value: Number.isFinite(value) ? `${this.formatNumber(value, 1)}°` : 'Undefined'});
+        }
+        if (references.length === 4) {
+            const value = this.selectionTorsion(...references, {mic: false});
+            values.push({kind: 'Torsion', index: 0, value: Number.isFinite(value) ? `${this.formatNumber(value, 1)}°` : 'Undefined'});
+        }
+        return values;
     }
 
     formatMeasurePropertyScalar(value) {
@@ -15575,18 +15583,28 @@ class VAseApp {
 
     getSelectionMeasureText(selectedReferences = this.selectionEntries()) {
         if (!this.state.atoms || selectedReferences.length === 0) return '-';
+        if (this.state.measurementIntent?.kind === 'path' && this.canShowAutomaticGeometry(selectedReferences)) {
+            const references = this.measurementReferences(selectedReferences);
+            const names = this.measurementPointNames(references);
+            const values = this.measurementPathValues(references);
+            const lines = [this.selectionMeasurementMap(references, names)];
+            for (const {kind, index, value} of values) {
+                const site = names.slice(index, index + (kind === 'Distance' ? 2 : kind === 'Angle' ? 3 : 4)).join('–');
+                lines.push(`${kind} ${site} · ${value}`);
+            }
+            return lines.join('\n');
+        }
         if (selectedReferences.length > 1) {
             if (!this.canShowAutomaticGeometry(selectedReferences)) return this.selectionCountText(selectedReferences);
             selectedReferences = this.measurementReferences(selectedReferences);
         }
-        const referenceMap = this.selectionMeasurementMap(selectedReferences);
         if (selectedReferences.length === 1) {
             return [
-                referenceMap,
                 ...this.singleSelectionPositionLines(selectedReferences[0]),
                 ...this.singleSelectionPropertyLines(selectedReferences[0])
             ].join('\n');
         }
+        const referenceMap = this.selectionMeasurementMap(selectedReferences);
         if (selectedReferences.length === 2) {
             const [i, j] = selectedReferences;
             const direct = this.selectionDistance(i, j, { mic: false });
@@ -15631,6 +15649,12 @@ class VAseApp {
 
     getSelectionMeasureSummary(selectedReferences = this.selectionEntries()) {
         if (!this.state.atoms || selectedReferences.length === 0) return '-';
+        if (this.state.measurementIntent?.kind === 'path' && this.canShowAutomaticGeometry(selectedReferences)) {
+            const points = this.measurementReferences(selectedReferences).length;
+            return `${points} points · ${points - 1} distances`
+                + (points >= 3 ? ` · ${points - 2} angles` : '')
+                + (points === 4 ? ' · Torsion' : '');
+        }
         if (selectedReferences.length > 1) {
             if (!this.canShowAutomaticGeometry(selectedReferences)) return this.selectionCountText(selectedReferences);
             selectedReferences = this.measurementReferences(selectedReferences);
@@ -15687,30 +15711,296 @@ class VAseApp {
         );
     }
 
-    updateSelectionMeasurementOverlay(selectedReferences = this.selectionEntries()) {
-        const overlay = document.getElementById('measurement-overlay');
+    structureAnnotationProjection(camera, width, height) {
+        camera.updateMatrixWorld(true);
+        const point = new THREE.Vector3();
+        return world => {
+            point.copy(world).project(camera);
+            if (![point.x, point.y, point.z].every(Number.isFinite) || Math.abs(point.z) > 1) return null;
+            return [(point.x + 1) * width / 2, (1 - point.y) * height / 2];
+        };
+    }
+
+    hitLatticeAnnotation(event) {
+        if (event.target?.closest('#lattice-angle-action')) return true;
+        const compass = document.querySelector('#structure-annotation-overlay [data-lattice-compass]');
+        if (!compass) return false;
+        const bounds = compass.getBoundingClientRect();
+        return event.clientX >= bounds.left && event.clientX <= bounds.right
+            && event.clientY >= bounds.top && event.clientY <= bounds.bottom;
+    }
+
+    latticeAxisState(cell = this.state.atoms?.cell) {
+        const vectors = cell?.map(row => new THREE.Vector3(...row)) || [];
+        const [a, b] = vectors;
+        const normal = a && b ? a.clone().cross(b) : null;
+        const validPlane = normal?.lengthSq() > 0;
+        const angle = validPlane ? THREE.MathUtils.radToDeg(Math.atan2(Math.hypot(a.y, a.z), a.x)) : NaN;
+        const tiltedPlane = validPlane && Math.abs(normal.normalize().z) < 1 - 1e-8;
+        const mode = this.state.display.latticeAxes;
+        const mismatch = validPlane && (angle > 0.01 || tiltedPlane);
+        const show = vectors.some(vector => vector.lengthSq() > 0) && (mode === 'on' || (mode !== 'off' && mismatch));
+        return {vectors, angle, show};
+    }
+
+    showAxesForExport() {
+        return this.state.display.showAxes !== false || this.latticeAxisState().show;
+    }
+
+    updateStructureAnnotations(projection = null) {
+        const overlay = projection?.overlay || document.getElementById('structure-annotation-overlay');
+        const action = document.getElementById('lattice-angle-action');
+        const display = this.state?.display;
+        const atoms = this.renderer.atomsData;
+        const size = projection || this.renderer.containerSize();
+        const {width, height} = size;
+        overlay.replaceChildren();
+        overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        overlay.setAttribute('width', width);
+        overlay.setAttribute('height', height);
+        const camera = projection?.camera || this.renderer.camera;
+        const project = this.structureAnnotationProjection(camera, width, height);
+        const append = (tag, className, attrs, text) => {
+            const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+            node.setAttribute('class', className);
+            for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+            if (text !== undefined) node.textContent = text;
+            overlay.appendChild(node);
+        };
+        const inside = point => point && point[0] >= 0 && point[0] <= width && point[1] >= 0 && point[1] <= height;
+        if (!projection) action.hidden = true;
+        if (!display || !atoms) return;
+        const {vectors, angle, show} = this.latticeAxisState(atoms.cell);
+        if (!projection) {
+            document.querySelector('[data-panel="view"] [data-align-cell]').hidden = !Number.isFinite(angle);
+        }
+        if (projection?.includeAxes !== false && show) {
+            const compass = this.drawLatticeCompass(append, camera, size, vectors, angle, Boolean(projection));
+            if (!projection && compass.anglePosition) {
+                action.style.left = `${compass.anglePosition[0]}px`;
+                action.style.top = `${compass.anglePosition[1]}px`;
+                action.querySelector('output').textContent = `${angle.toFixed(1)}°`;
+                action.setAttribute('aria-label', `Angle between a and +X: ${angle.toFixed(1)}°. Align a with +X and the ab plane with XY.`);
+                action.hidden = false;
+            }
+        }
+        if (display.showAtoms === false || !['index', 'symbol'].includes(display.atomIndexLabels)) return;
+        const counts = new Map();
+        const scratch = new THREE.Vector3();
+        const labelText = atoms.positions.map((_, index) => {
+            const element = atoms.chemical_symbols?.[index] || this.baseElementForLabel(atoms.symbols?.[index]);
+            const withinElement = counts.get(element) || 0;
+            counts.set(element, withinElement + 1);
+            const number = display.atomIndexNumbering === 'element' ? withinElement : index;
+            return display.atomIndexLabels === 'symbol' ? `${element} ${number}` : String(number);
+        });
+        const labelAtom = (index, offset = null) => {
+            if (!this.renderer.atomGlyphVisible(index, offset)) return;
+            const base = this.renderer.atomMeshByIndex.get(index)?.position;
+            if (!base) return;
+            scratch.copy(base);
+            if (offset) scratch.add(this.renderer.cellOffsetVector(offset));
+            const point = project(scratch);
+            if (!inside(point)) return;
+            append('text', 'atom-index-annotation', {
+                x: point[0], y: point[1], 'data-atom-index': index,
+                ...(offset ? {'data-cell-offset': offset.join(',')} : {})
+            }, labelText[index]);
+        };
+        atoms.positions.forEach((_, index) => labelAtom(index));
+        if (this.renderer.supercellGroup.children.length) {
+            for (const reference of this.renderer.supercellSelectionReferences()) {
+                labelAtom(reference.index, reference.cellOffset);
+            }
+        }
+    }
+
+    drawLatticeCompass(append, camera, {width, height}, vectors, angle, exporting) {
+        const compact = width < 540 || height < 430;
+        const panelWidth = compact ? 138 : 158;
+        const panelHeight = compact ? 119 : 137;
+        const left = !exporting && compact && width >= panelWidth + 78 ? 64 : 14;
+        const top = height - panelHeight - 14;
+        if (width < left + panelWidth || top < 45) return {};
+        const centerX = left + panelWidth / 2;
+        const centerY = top + panelHeight / 2 + 7;
+        const inverse = camera.quaternion.clone().invert();
+        const project = (vector, radius) => {
+            const direction = vector.clone().applyQuaternion(inverse);
+            return [centerX + direction.x * radius, centerY - direction.y * radius];
+        };
+        append('rect', 'lattice-compass-panel', {
+            x: left, y: top, width: panelWidth, height: panelHeight, rx: 9, 'data-lattice-compass': ''
+        });
+        append('text', 'lattice-compass-title', { x: left + 10, y: top + 15 }, 'Lattice axes');
+
+        const x = new THREE.Vector3(1, 0, 0);
+        const directions = vectors.map((vector, index) => ({
+            vector: vector.clone().normalize(), label: ['a', 'b', 'c'][index], axis: ['a', 'b', 'c'][index],
+        }));
+        if (Number.isFinite(angle)) directions.unshift({ vector: x, label: '+X', axis: 'x' });
+        const radius = compact ? 33 : 40;
+        const anchorRadius = radius + 11;
+        const labels = [];
+        const xClamp = value => Math.max(left + 14, Math.min(left + panelWidth - 14, value));
+        const yClamp = value => Math.max(top + 26, Math.min(top + panelHeight - 12, value));
+
+        for (const {vector, label, axis} of directions) {
+            if (!vector.lengthSq()) continue;
+            const [endX, endY] = project(vector, radius);
+            const dx = endX - centerX, dy = endY - centerY;
+            const distance = Math.hypot(dx, dy);
+            const attrs = {'data-lattice-axis': axis};
+            if (distance > 4) {
+                append('line', 'lattice-annotation-axis', {
+                    x1: centerX, y1: centerY, x2: endX, y2: endY, ...attrs
+                });
+                const arrowX = 5 * dx / distance, arrowY = 5 * dy / distance;
+                append('path', 'lattice-annotation-axis', {
+                    d: `M ${endX - arrowX - arrowY * 0.7} ${endY - arrowY + arrowX * 0.7} L ${endX} ${endY} L ${endX - arrowX + arrowY * 0.7} ${endY - arrowY - arrowX * 0.7}`, ...attrs
+                });
+            } else {
+                append('circle', 'lattice-axis-end-on', {cx: endX, cy: endY, r: 3, ...attrs});
+            }
+
+            let [labelX, labelY] = project(vector, anchorRadius);
+            if (distance < 12) {
+                labelX = centerX + (axis === 'c' ? -14 : 14);
+                labelY = centerY + 12;
+            }
+            labelX = xClamp(labelX);
+            labelY = yClamp(labelY);
+            for (const shift of [0, 15, -15, 30, -30]) {
+                const y = yClamp(labelY + shift);
+                if (labels.every(([x, otherY]) => Math.abs(x - labelX) >= 19 || Math.abs(otherY - y) >= 14)) {
+                    labelY = y;
+                    break;
+                }
+            }
+            labels.push([labelX, labelY]);
+            append('text', 'lattice-annotation-label', {x: labelX, y: labelY, ...attrs}, label);
+        }
+
+        if (!Number.isFinite(angle)) return {};
+        const a = vectors[0].clone().normalize();
+        let normal = a.clone().addScaledVector(x, -a.x);
+        if (normal.lengthSq() < 1e-20) {
+            normal = vectors[1].clone().addScaledVector(x, -vectors[1].x);
+        }
+        normal.normalize();
+        const theta = THREE.MathUtils.degToRad(angle);
+        const arcPoint = (radians, radius) => project(x.clone().multiplyScalar(Math.cos(radians))
+            .addScaledVector(normal, Math.sin(radians)), radius);
+        const points = Array.from({length: 25}, (_, index) => arcPoint(theta * index / 24, radius * 0.69));
+        append('path', 'lattice-angle-arc', {
+            d: points.map((point, index) => `${index ? 'L' : 'M'} ${point.join(' ')}`).join(' '),
+            'data-angle-degrees': angle
+        });
+        const [arcX, arcY] = arcPoint(theta / 2, radius * 0.69);
+        const radialX = arcX - centerX, radialY = arcY - centerY;
+        const radialDistance = Math.hypot(radialX, radialY);
+        const labelRadius = radius + 5;
+        const labelX = Math.max(left + 28, Math.min(left + panelWidth - 28,
+            centerX + (radialDistance > 5 ? radialX * labelRadius / radialDistance : 0)));
+        let labelY = yClamp(centerY + (radialDistance > 5 ? radialY * labelRadius / radialDistance : 27));
+        for (const shift of [0, 17, -17, 31, -31]) {
+            const y = yClamp(labelY + shift);
+            if (labels.every(([x, otherY]) => Math.abs(x - labelX) >= 25 || Math.abs(otherY - y) >= 15)) {
+                labelY = y;
+                break;
+            }
+        }
+        append('line', 'lattice-angle-leader', { x1: arcX, y1: arcY, x2: labelX, y2: labelY });
+        if (exporting) {
+            append('rect', 'lattice-angle-badge', { x: labelX - 22, y: labelY - 9, width: 44, height: 18, rx: 5 });
+            append('text', 'lattice-angle-value', { x: labelX, y: labelY }, `${angle.toFixed(1)}°`);
+        }
+        return { anglePosition: [labelX, labelY] };
+    }
+
+    async compositeStructureAnnotations(image, exportView, options = {}) {
+        const display = this.state.display;
+        const hasLabels = display.showAtoms !== false && ['index', 'symbol'].includes(display.atomIndexLabels);
+        const mayHaveAxes = options.includeAxes !== false && this.latticeAxisState().show;
+        const hasMeasurement = display.showOverlays !== false && this.canShowAutomaticGeometry();
+        if (!hasLabels && !mayHaveAxes && !hasMeasurement) return image;
+        const {camera, renderWidth, renderHeight, outputWidth, outputHeight, offsetX, offsetY} = exportView;
+        const namespace = 'http://www.w3.org/2000/svg';
+        const viewport = document.getElementById('app-viewport');
+        const layers = [document.createElementNS(namespace, 'svg'), document.createElementNS(namespace, 'svg')];
+        const projection = {camera, width: renderWidth, height: renderHeight, includeAxes: options.includeAxes};
+        layers.forEach(layer => {
+            layer.setAttribute('class', 'measurement-overlay');
+            layer.style.visibility = 'hidden';
+            viewport.appendChild(layer);
+        });
+        let svg;
+        try {
+            this.updateStructureAnnotations({...projection, overlay: layers[0]});
+            this.updateSelectionMeasurementOverlay(this.selectionEntries(), {...projection, overlay: layers[1]});
+            if (layers.every(layer => !layer.childElementCount)) return image;
+            svg = document.createElementNS(namespace, 'svg');
+            svg.setAttribute('width', outputWidth);
+            svg.setAttribute('height', outputHeight);
+            for (const layer of layers) {
+                for (const node of layer.querySelectorAll('line,path,rect,circle,text')) {
+                    const computed = getComputedStyle(node);
+                    for (const key of ['fill','stroke','stroke-width','stroke-linecap','stroke-dasharray','font-family',
+                        'font-size','font-style','font-weight','text-anchor','dominant-baseline','paint-order','stroke-linejoin']) {
+                        node.style.setProperty(key, computed.getPropertyValue(key));
+                    }
+                }
+                const copy = layer.cloneNode(true);
+                copy.removeAttribute('style');
+                copy.setAttribute('x', offsetX);
+                copy.setAttribute('y', outputHeight - renderHeight - offsetY);
+                svg.appendChild(copy);
+            }
+        } finally {
+            layers.forEach(layer => layer.remove());
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = outputWidth;
+        canvas.height = outputHeight;
+        const context = canvas.getContext('2d');
+        const bitmap = await createImageBitmap(image);
+        context.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        const drawing = new Image();
+        const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], {type: 'image/svg+xml'}));
+        try {
+            drawing.src = url;
+            await drawing.decode();
+            context.drawImage(drawing, 0, 0);
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+        return await new Promise((resolve, reject) => canvas.toBlob(
+            blob => blob ? resolve(blob) : reject(new Error('Could not encode rendered annotations.')), 'image/png'));
+    }
+
+    updateSelectionMeasurementOverlay(selectedReferences = this.selectionEntries(), viewportProjection = null) {
+        const overlay = viewportProjection?.overlay || document.getElementById('measurement-overlay');
         if (!overlay) return;
         const viewport = document.getElementById('app-viewport');
-        if (overlay.parentElement !== viewport) viewport?.appendChild(overlay);
+        if (!viewportProjection && overlay.parentElement !== viewport) viewport?.appendChild(overlay);
+        const path = this.state.measurementIntent?.kind === 'path';
+        selectedReferences = this.measurementReferences(selectedReferences);
         const count = selectedReferences.length;
-        const enabled = this.state.display.showOverlays !== false &&
-            !this.state.exportPreviewEnabled &&
-            count > 0 && count <= 4 &&
-            (count === 1 || this.canShowAutomaticGeometry(selectedReferences));
-        if (count > 1 && enabled) selectedReferences = this.measurementReferences(selectedReferences);
+        const enabled = this.state.display.showOverlays !== false && count >= 2;
         overlay.replaceChildren();
         overlay.classList.toggle('hidden', !enabled);
         overlay.dataset.measureCount = enabled ? String(count) : '0';
         overlay.dataset.measureKind = enabled
-            ? (count === 1 ? 'point' : count === 2 ? 'distance' : count === 3 ? 'angle' : 'torsion')
+            ? (count === 2 ? 'distance' : count === 3 ? 'angle' : count === 4 ? 'torsion' : 'path')
             : 'none';
         if (!enabled) return;
 
-        const { width, height } = this.renderer.containerSize();
+        const { width, height } = viewportProjection || this.renderer.containerSize();
         overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
         overlay.setAttribute('width', `${width}`);
         overlay.setAttribute('height', `${height}`);
-        const camera = this.renderer.camera;
+        const camera = viewportProjection?.camera || this.renderer.camera;
         camera.updateMatrixWorld(true);
         const points = selectedReferences.map((reference, index) => {
             const position = this.selectionReferencePosition(reference);
@@ -15763,12 +16053,41 @@ class VAseApp {
                 class: className
             });
         };
-        const appendValueBadge = (x, y, text) => {
+        const occupied = points.map(point => [point.x - 30, point.y - 25, point.x + 30, point.y + 25]);
+        const appendValueBadge = (x, y, text, kind = '') => {
+            const badgeWidth = Math.max(kind ? 58 : 76, Math.min(340, text.length * 7.1 + 18));
+            if (kind) {
+                const anchor = {x, y};
+                const halfWidth = badgeWidth / 2;
+                const avoidOverlap = (left, top, right, bottom) => occupied.every(
+                    ([l, t, r, b]) => right + 3 < l || left - 3 > r || bottom + 3 < t || top - 3 > b
+                );
+                const candidates = [[0, 0]];
+                for (const offset of [24, 42, 62, 84, 108, 135]) {
+                    for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+                        candidates.push([dx * offset, dy * offset]);
+                    }
+                }
+                for (const [dx, dy] of candidates) {
+                    const cx = x + dx, cy = y + dy;
+                    const bounds = [cx - halfWidth, cy - 13, cx + halfWidth, cy + 13];
+                    if (bounds[0] < 1 || bounds[1] < 1 || bounds[2] > width - 1 || bounds[3] > height - 1
+                        || !avoidOverlap(...bounds)) continue;
+                    x = cx; y = cy;
+                    occupied.push(bounds);
+                    break;
+                }
+                if (Math.hypot(x - anchor.x, y - anchor.y) > 20) {
+                    appendSvg('line', {class: 'measure-label-leader', x1: anchor.x, y1: anchor.y, x2: x, y2: y});
+                }
+            }
+            x = Math.max(badgeWidth / 2, Math.min(width - badgeWidth / 2, x));
+            y = Math.max(15, Math.min(height - 15, y));
             const group = appendSvg('g', {
                 class: 'measure-value-badge',
+                'data-measure-value': kind.toLowerCase(),
                 transform: `translate(${x.toFixed(2)} ${y.toFixed(2)})`
             });
-            const badgeWidth = Math.max(76, Math.min(340, text.length * 7.3 + 20));
             appendSvg('rect', {
                 x: (-badgeWidth / 2).toFixed(2),
                 y: -13,
@@ -15787,7 +16106,38 @@ class VAseApp {
             appendLine(points[index], points[index + 1], className);
         }
 
-        if (count === 2) {
+        if (path) {
+            const offsetFromEdge = (start, end, offset) => {
+                const dx = end.x - start.x, dy = end.y - start.y;
+                const length = Math.hypot(dx, dy);
+                return length < 1
+                    ? [(start.x + end.x) / 2, (start.y + end.y) / 2 - offset]
+                    : [(start.x + end.x) / 2 - dy / length * offset, (start.y + end.y) / 2 + dx / length * offset];
+            };
+            for (const {kind, index, value} of this.measurementPathValues(selectedReferences)) {
+                const start = points[index], center = points[index + 1];
+                if (kind === 'Distance') {
+                    appendValueBadge(...offsetFromEdge(start, center, 16), value, kind);
+                } else if (kind === 'Torsion') {
+                    appendValueBadge(...offsetFromEdge(center, points[index + 2], -30), `Torsion ${value}`, kind);
+                } else {
+                    const end = points[index + 2];
+                    const first = Math.atan2(start.y - center.y, start.x - center.x);
+                    const last = Math.atan2(end.y - center.y, end.x - center.x);
+                    const sweep = Math.atan2(Math.sin(last - first), Math.cos(last - first));
+                    const radius = 23;
+                    const polar = (angle, distance) => [center.x + Math.cos(angle) * distance,
+                        center.y + Math.sin(angle) * distance];
+                    const [x1, y1] = polar(first, radius);
+                    const [x2, y2] = polar(first + sweep, radius);
+                    if (value !== 'Undefined' && Math.abs(sweep) > 0.001) {
+                        appendSvg('path', {class: 'measure-angle-arc',
+                            d: `M ${x1} ${y1} A ${radius} ${radius} 0 0 ${sweep >= 0 ? 1 : 0} ${x2} ${y2}`});
+                    }
+                    appendValueBadge(...polar(first + sweep / 2, 43), value, kind);
+                }
+            }
+        } else if (count === 2) {
             const center = {
                 x: (points[0].x + points[1].x) / 2,
                 y: (points[0].y + points[1].y) / 2
@@ -15867,7 +16217,11 @@ class VAseApp {
             (sum, point) => ({ x: sum.x + point.x / count, y: sum.y + point.y / count }),
             { x: 0, y: 0 }
         );
+        const names = path ? this.measurementPointNames(selectedReferences) : null;
+        const marked = new Set();
         points.forEach((point, index) => {
+            if (marked.has(point.reference.key)) return;
+            marked.add(point.reference.key);
             let dx = point.x - centroid.x;
             let dy = point.y - centroid.y;
             let length = Math.hypot(dx, dy);
@@ -15896,7 +16250,7 @@ class VAseApp {
             });
             appendSvg('rect', { x: -17, y: -11, width: 34, height: 22, rx: 6 }, group);
             const text = appendSvg('text', { x: 0, y: 0.7 }, group);
-            text.textContent = `a${point.order}`;
+            text.textContent = names?.[index] || `a${point.order}`;
         });
     }
 
@@ -17310,6 +17664,7 @@ class VAseApp {
         const tool = this.transform.mode !== 'IDLE' ? this.transform.mode.toLowerCase()
             : this.orbitToolActive ? 'orbit' : this.measureToolArmed ? 'measure' : 'select';
         this.activeViewportTool = tool;
+        this.renderer.domElement.dataset.viewportTool = tool;
         if (this.transform.mode === 'IDLE') {
             this.pointerTransformGesture = null;
             const id = this.pointerTransformPointerId;
@@ -23750,7 +24105,10 @@ class VAseApp {
         const graph = options.includeGraph !== false ? captureFloatingRdf(this, { width, height, options }) : null;
         const [image, rdf] = await Promise.all([this.renderer.exportPNGBlob(width, height, options), graph]);
         rdf?.verifyCurrent();
-        const source = rdf ? await composeFloatingRdf(image, width, height, rdf) : image;
+        const annotated = await this.compositeStructureAnnotations(
+            image, this.renderer.exportCameraSetup(width, height, options), options
+        );
+        const source = rdf ? await composeFloatingRdf(annotated, width, height, rdf) : annotated;
         onProgress?.({ phase: 'capture', ratio: 1, bytes: source.size });
         return await this.api.encodeImage(source, format, onProgress);
     }
@@ -24254,7 +24612,7 @@ class VAseApp {
         const saved = settings?.presentation;
         if (!saved || typeof saved !== 'object') return;
         this.applySelectionAction({ references: Array.isArray(saved.selection) ? saved.selection : [], origin: 'project' });
-        if (saved.measurementIntent?.kind === 'ordered' && Array.isArray(saved.measurementIntent.keys)) {
+        if (['ordered', 'path'].includes(saved.measurementIntent?.kind) && Array.isArray(saved.measurementIntent.keys)) {
             this.state.measurementIntent = this.clonePlain(saved.measurementIntent);
             this.updateSelectionVisuals();
             this.updateUI();
@@ -24366,6 +24724,11 @@ class VAseApp {
             ? display.cellMaterial
             : 'unlit');
         setChecked('chk-axes', display.showAxes);
+        for (const [id, value] of [
+            ['lattice-axes-mode', display.latticeAxes || 'auto'],
+            ['atom-index-label-mode', display.atomIndexLabels || 'off'],
+            ['atom-index-numbering', display.atomIndexNumbering || defaultAtomIndexNumbering(display.atomIndexLabels)]
+        ]) document.getElementById(id).value = value;
         setChecked('chk-grid', display.showGrid);
         setChecked('chk-overlays', display.showOverlays !== false);
         setChecked('chk-periodic-bonds', display.showPeriodicBonds);
@@ -24444,6 +24807,9 @@ class VAseApp {
 
     reconcileDesignDisplay(nextDisplay = {}) {
         const migratedDisplay = { ...this.clonePlain(nextDisplay) };
+        if ('atomIndexLabels' in migratedDisplay && !['ase', 'element'].includes(migratedDisplay.atomIndexNumbering)) {
+            migratedDisplay.atomIndexNumbering = defaultAtomIndexNumbering(migratedDisplay.atomIndexLabels);
+        }
         if (
             !Object.prototype.hasOwnProperty.call(migratedDisplay, 'pairwiseBondCutoffs')
             && Object.prototype.hasOwnProperty.call(migratedDisplay, LEGACY_PAIRWISE_CUTOFF_KEY)
@@ -25681,6 +26047,20 @@ class VAseApp {
         } catch (err) {
             this.toast(`make_supercell failed: ${err.message}`, 'error');
         }
+    }
+
+    async confirmCellAlignment() {
+        if (!this.canEditAtoms()) {
+            this.openEditorRoute('cell-transform');
+            return this.editOnlyToast();
+        }
+        const confirmed = await this.showConfirmModal({
+            title: 'Align a with +X and the ab plane with XY?',
+            intro: 'Align lattice vector <i>a</i> with +X and the <i>ab</i> plane with XY. The cell and atoms in all source frames follow the alignment.',
+            confirmText: 'Align cell',
+            cancelText: 'Cancel'
+        });
+        if (confirmed) await this.applyToNewCell();
     }
 
     async applyToNewCell() {
@@ -27529,6 +27909,9 @@ class VAseApp {
             if (previewCache?.blob === preview) delete previewCache.key;
             throw error;
         }
+        blob = await this.compositeStructureAnnotations(
+            blob, this.renderer.exportCameraSetup(width, height, options), options
+        );
         if (energy) {
             contract.energyGraph = energy.capture;
             blob = await this.compositeHtmlEnergyGraph(blob, width, height, energy);
@@ -28093,7 +28476,7 @@ class VAseApp {
     }
 
     async showOpenFilesModal(entries, options = {}) {
-        const { queueFileOpen } = await import('./file_open_batch.js?v=0.5.2&ui=20261111.2');
+        const { queueFileOpen } = await import('./file_open_batch.js?v=0.5.3&ui=20261111.2');
         return queueFileOpen(this, entries, options);
     }
 
@@ -28669,7 +29052,7 @@ class VAseApp {
             transparentBackground: false,
             backgroundColor: '#ffffff',
             includeGrid: this.state.display.showGrid !== false,
-            includeAxes: this.state.display.showAxes !== false,
+            includeAxes: this.showAxesForExport(),
             includeCell: this.state.display.showCell !== false,
             selectionAppearance: 'publication',
             includePlaneBorders: true,
@@ -28745,15 +29128,22 @@ class VAseApp {
     currentImageExportProfile() {
         const profile = this.normalizedImageExportProfile(this.state.imageExportProfile);
         profile.options.includeGrid = this.state.display.showGrid !== false;
-        profile.options.includeAxes = this.state.display.showAxes !== false;
+        profile.options.includeAxes = this.showAxesForExport();
         profile.options.includeCell = this.state.display.showCell !== false;
         this.state.imageExportProfile = profile;
         return profile;
     }
 
     commitExportObjectVisibility(options) {
-        for (const [field, control, key] of [['showGrid', 'chk-grid', 'includeGrid'],
-            ['showAxes', 'chk-axes', 'includeAxes'], ['showCell', 'chk-cell', 'includeCell']]) {
+        if (options.includeAxes === false) {
+            this.state.display.showAxes = false;
+            document.getElementById('chk-axes').checked = false;
+            if (this.latticeAxisState().show) {
+                this.state.display.latticeAxes = 'off';
+                document.getElementById('lattice-axes-mode').value = 'off';
+            }
+        }
+        for (const [field, control, key] of [['showGrid', 'chk-grid', 'includeGrid'], ['showCell', 'chk-cell', 'includeCell']]) {
             this.state.display[field] = options[key] !== false;
             const input = document.getElementById(control);
             if (input) input.checked = this.state.display[field];
@@ -28852,7 +29242,7 @@ class VAseApp {
                 </label>
                 <label class="check-row" for="export-axes">
                     <span>Include axes</span>
-                    <input type="checkbox" id="export-axes" ${imageOptions.includeAxes ? 'checked' : ''} ${this.state.display.showAxes === false ? 'disabled title="Enable Axes in Objects first"' : ''}>
+                    <input type="checkbox" id="export-axes" ${imageOptions.includeAxes ? 'checked' : ''} ${!this.showAxesForExport() ? 'disabled title="Enable axes in Display & guides first"' : ''}>
                 </label>
                 <label class="check-row" for="export-cell">
                     <span>Include unit cell</span>
@@ -28939,7 +29329,7 @@ class VAseApp {
                     transparentBackground: Boolean(document.getElementById('export-transparent')?.checked),
                     backgroundColor: '#ffffff',
                     includeGrid: this.state.display.showGrid !== false && Boolean(document.getElementById('export-grid')?.checked),
-                    includeAxes: this.state.display.showAxes !== false && Boolean(document.getElementById('export-axes')?.checked),
+                    includeAxes: this.showAxesForExport() && Boolean(document.getElementById('export-axes')?.checked),
                     includeCell: this.state.display.showCell !== false && Boolean(document.getElementById('export-cell')?.checked),
                     scaleMode: document.getElementById('export-framing-mode')?.value === 'physical'
                         ? 'physical'
@@ -29246,7 +29636,7 @@ class VAseApp {
                     </label>
                     <label class="check-row" for="video-axes">
                         <span>Include axes</span>
-                        <input type="checkbox" id="video-axes" ${this.state.display.showAxes ? 'checked' : ''} ${this.state.display.showAxes === false ? 'disabled title="Enable Axes in Objects first"' : ''}>
+                        <input type="checkbox" id="video-axes" ${this.showAxesForExport() ? 'checked' : ''} ${!this.showAxesForExport() ? 'disabled title="Enable axes in Display & guides first"' : ''}>
                     </label>
                     <label class="check-row" for="video-cell">
                         <span>Include unit cell</span>
@@ -29347,7 +29737,7 @@ class VAseApp {
                 transparentBackground: false,
                 backgroundColor: '#ffffff',
                 includeGrid: this.state.display.showGrid !== false && Boolean(document.getElementById('video-grid')?.checked),
-                includeAxes: this.state.display.showAxes !== false && Boolean(document.getElementById('video-axes')?.checked),
+                includeAxes: this.showAxesForExport() && Boolean(document.getElementById('video-axes')?.checked),
                 includeCell: this.state.display.showCell !== false && Boolean(document.getElementById('video-cell')?.checked),
                 scaleMode: document.getElementById('video-framing-mode')?.value === 'physical'
                     ? 'physical'
@@ -29644,7 +30034,8 @@ class VAseApp {
         const png = await new Promise((resolve, reject) => {
             this.renderer.domElement.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not capture a PNG video frame.')), 'image/png');
         });
-        await this.api.appendVideoFrame(sequence.export_id, outputIndex - 1, png);
+        const annotated = await this.compositeStructureAnnotations(png, capture.exportView, capture.options);
+        await this.api.appendVideoFrame(sequence.export_id, outputIndex - 1, annotated);
         const elapsedSeconds = Math.max(0.001, (performance.now() - startedAt) / 1000);
         const secondsPerFrame = elapsedSeconds / Math.max(1, outputIndex);
         this.setBusyProgress(3 + (outputIndex / outputCount) * 90, {
@@ -30366,12 +30757,6 @@ class VAseApp {
         });
         document.getElementById('btn-apply-constraint')?.addEventListener('click', () => this.applySelectedDirectionalConstraint());
         document.getElementById('btn-clear-directional-constraint')?.addEventListener('click', () => this.clearSelectedDirectionalConstraint());
-        document.getElementById('btn-undo').onclick = () => {
-            this.performUndo().catch(err => this.toast(`Undo failed: ${err.message}`, 'error'));
-        };
-        document.getElementById('btn-redo').onclick = () => {
-            this.performRedo().catch(err => this.toast(`Redo failed: ${err.message}`, 'error'));
-        };
         document.getElementById('btn-export-poscar').onclick = async () => {
             try {
                 const saved = await this.saveBlobFromAction(
@@ -30468,7 +30853,7 @@ class VAseApp {
         };
         document.querySelectorAll('[data-render-camera-toggle]').forEach(button => {
             button.addEventListener('click', () => this.setRenderAreaVisible(
-                !this.state.exportPreviewEnabled, { enterView: true }));
+                button.getAttribute('aria-pressed') !== 'true', { enterView: true }));
         });
         document.getElementById('btn-camera-lock-viewport')?.addEventListener('click', () => {
             this.setRenderCameraNavigation(!this.state.exportPreviewFollowViewport);
@@ -30521,6 +30906,13 @@ class VAseApp {
             await this.loadStructureFile(file, '', ':');
         };
         document.getElementById('btn-set-visual-default').onclick = async () => {
+            const confirmed = await this.showConfirmModal({
+                title: 'Save personal defaults?',
+                intro: 'Use this tab’s current appearance, lighting and framing for new documents.',
+                confirmText: 'Save defaults',
+                cancelText: 'Cancel'
+            });
+            if (!confirmed) return;
             try {
                 await this.setCurrentVisualDefaults();
             } catch (err) {
@@ -30861,6 +31253,26 @@ class VAseApp {
         document.getElementById('btn-set-supercell').onclick = () => this.setSupercellAsCell();
         document.getElementById('btn-apply-supercell-matrix').onclick = () => this.applyMakeSupercellMatrix();
         document.getElementById('btn-to-new-cell').onclick = () => this.applyToNewCell();
+        for (const [id, field] of [
+            ['lattice-axes-mode', 'latticeAxes'],
+            ['atom-index-label-mode', 'atomIndexLabels'],
+            ['atom-index-numbering', 'atomIndexNumbering']
+        ]) {
+            document.getElementById(id).addEventListener('change', event => {
+                this.state.display[field] = event.target.value;
+                if (field === 'atomIndexLabels') {
+                    const numbering = defaultAtomIndexNumbering(event.target.value);
+                    this.state.display.atomIndexNumbering = numbering;
+                    document.getElementById('atom-index-numbering').value = numbering;
+                }
+                this.renderer.setDisplayOptions(this.state.display, { rebuild: false });
+                this.renderer.requestRender();
+                this.scheduleVisualHistoryCommit(field);
+            });
+        }
+        document.querySelectorAll('[data-align-cell]').forEach(button => {
+            button.onclick = () => this.confirmCellAlignment();
+        });
         document.getElementById('btn-cell-transform-switch-edit')?.addEventListener('click', () => {
             this.switchRuntimeMode(false).catch(error => this.toast(`Mode change failed: ${error.message}`, 'error'));
         });
@@ -30906,6 +31318,7 @@ class VAseApp {
         });
         document.getElementById('btn-frame-prev').onclick = () => this.requestFrameStep(-1).catch(err => this.toast(err.message, 'error'));
         document.getElementById('btn-frame-next').onclick = () => this.requestFrameStep(1).catch(err => this.toast(err.message, 'error'));
+        document.getElementById('btn-delete-trajectory-frame').onclick = () => this.deleteCurrentTrajectoryFrame();
         document.getElementById('btn-play').onclick = () => this.togglePlayback().catch(err => this.toast(`Movie playback failed: ${err.message}`, 'error'));
         document.getElementById('frame-slider').oninput = (e) => {
             this.queueFrameLoad(e.target.value, this.primaryTimelineSource());
@@ -31179,7 +31592,7 @@ class VAseApp {
                 return;
             }
             
-            if (this.canViewportSelectAtoms() && this.state.isDragging) {
+            if (this.canViewportSelectAtoms() && this.state.isDragging && !this.measureToolArmed) {
                 const left = Math.min(this.selection.startPoint.x, e.clientX);
                 const top = Math.min(this.selection.startPoint.y, e.clientY);
                 const width = Math.abs(e.clientX - this.selection.startPoint.x);
@@ -31228,7 +31641,11 @@ class VAseApp {
             const clickDuration = performance.now() - this.state.pointerDownTime;
             const dist = Math.hypot(e.clientX - this.selection.startPoint.x, e.clientY - this.selection.startPoint.y);
 
-            if (clickDuration < 300 && dist < 5) {
+            if (this.measureToolArmed && dist >= 5) {
+                this.toast('Use Select atoms to drag in the viewport.', 'info');
+                return;
+            }
+            if ((this.measureToolArmed || clickDuration < 300) && dist < 5) {
                 // Single Click
                 const picked = this.selection.pick(
                     e,
@@ -31236,6 +31653,10 @@ class VAseApp {
                     this.renderer.supercellGroup,
                     true
                 );
+                if (this.measureToolArmed) {
+                    this.appendMeasurementPoint(picked);
+                    return;
+                }
                 const pickedPlane = picked === null
                     ? this.renderer.pickVolumetricPlane?.(e)
                     : null;
@@ -31251,9 +31672,7 @@ class VAseApp {
                 }
                 this.applySelectionAction({
                     references: picked === null ? [] : [picked],
-                    mode: this.measureToolArmed
-                        ? (picked !== null && this.selectionCount() < 4 && this.selectionCount() ? 'add' : 'replace')
-                        : e.shiftKey ? 'toggle' : 'replace',
+                    mode: e.shiftKey && picked !== null ? 'toggle' : 'replace',
                     origin: 'pointer-single',
                     measurement: 'ordered'
                 });
@@ -31567,7 +31986,6 @@ class VAseApp {
     dispose() {
         if (this.disposed) return;
         this.disposed = true;
-        this.cameraRotationObserver?.disconnect();
         if (this.projectDirtyTimer !== null) {
             clearTimeout(this.projectDirtyTimer);
             this.projectDirtyTimer = null;

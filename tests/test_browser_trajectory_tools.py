@@ -477,9 +477,12 @@ def test_trajectory_atom_matching_is_discoverable_without_applying_it(trajectory
     ):
         page.set_viewport_size({'width': width, 'height': height})
         frame.wait_for_function('''breakpoint => {
-            const button = document.getElementById('btn-match-trajectory').getBoundingClientRect();
             const row = document.querySelector('.timeline-head').getBoundingClientRect();
-            return matchMedia(breakpoint).matches && button.width > 0 && button.right <= row.right + 1;
+            const actions = ['btn-match-trajectory', 'btn-delete-trajectory-frame'];
+            return matchMedia(breakpoint).matches && actions.every(id => {
+                const button = document.getElementById(id).getBoundingClientRect();
+                return button.width > 0 && button.right <= row.right + 1;
+            });
         }''', arg=breakpoint)
     page.set_viewport_size({'width': 1440, 'height': 900})
 

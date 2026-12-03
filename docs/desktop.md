@@ -6,13 +6,13 @@ the scientific tools and uses your system's file dialogs and keyboard shortcuts.
 ## Choose a download
 
 Choose the installer for your processor, or use the ZIP to run a copy from a
-folder you own. You can also browse the [desktop releases on GitHub](https://github.com/lgyEthan/v_ase/releases/latest).
+folder you own. You can also browse the [desktop releases on GitHub](https://github.com/lgyEthan/v_ase/releases).
 
-| Your computer | Installer | ZIP |
-| --- | --- | --- |
-| Apple silicon Mac (M-series), macOS 15+ | [DMG][mac-arm64.dmg] | [ZIP][mac-arm64.zip] |
-| Intel Mac, macOS 15+ | [DMG][mac-x64.dmg] | [ZIP][mac-x64.zip] |
-| Windows 10/11, Intel or AMD 64-bit | [EXE][win-x64.exe] | [ZIP][win-x64.zip] |
+| Your computer | Version | Installer | ZIP |
+| --- | --- | --- | --- |
+| Apple silicon Mac (M-series), macOS 15+ | v0.5.2 | [DMG][mac-arm64.dmg] | [ZIP][mac-arm64.zip] |
+| Intel Mac, macOS 15+ | v0.5.2 | [DMG][mac-x64.dmg] | [ZIP][mac-x64.zip] |
+| Windows 10/11, Intel or AMD 64-bit | v0.5.2 | [EXE][win-x64.exe] | [ZIP][win-x64.zip] |
 
 On a Mac, **Apple menu → About This Mac** shows your chip or processor.
 Windows users can check **Settings → System → About → System type**.

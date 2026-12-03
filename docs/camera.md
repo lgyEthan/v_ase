@@ -20,7 +20,12 @@ Orthographic projection gives the same pixels per Å at every depth. In perspect
 optical zoom in perspective. With v0.5.1, switch to orthographic before fitting
 if atoms remain cropped after fitting a zoomed perspective view.
 
-Grid, axes, cell and background have independent display controls. Camera motion is outside Undo/Redo history.
+Grid, Cartesian axes, lattice axes, cell and background have independent
+display controls. The viewport camera toolbar starts open in a single row. Use
+the right-hand chevron to fold it. The camera icon button fills with the accent
+color when you look through the Render Area camera.
+Navigating returns to the regular view. Enable
+**Lock camera to viewport** to update the stored camera as you navigate.
 
 ## Example: show a surface from the side
 

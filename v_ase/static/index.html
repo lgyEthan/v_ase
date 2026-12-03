@@ -61,16 +61,16 @@
     } catch {}
 })();
     </script>
-    <link id="app-style" rel="stylesheet" href="static/style.css?v=0.5.2&ui=20261111.2">
-    <link id="editor-style" rel="stylesheet" href="static/editor.css?v=0.5.2">
-    <link id="direct-workspace-style" rel="stylesheet" href="static/direct_workspace.css?v=0.5.2">
-    <link id="interface-style" rel="stylesheet" href="static/interface.css?v=0.5.2&ui=20261111.1">
-    <link id="workspace-layout-style" rel="stylesheet" href="static/workspace_layout.css?v=0.5.2&ui=20261111.1">
+    <link id="app-style" rel="stylesheet" href="static/style.css?v=0.5.3&ui=20261111.2">
+    <link id="editor-style" rel="stylesheet" href="static/editor.css?v=0.5.3">
+    <link id="direct-workspace-style" rel="stylesheet" href="static/direct_workspace.css?v=0.5.3">
+    <link id="interface-style" rel="stylesheet" href="static/interface.css?v=0.5.3&ui=20261111.1">
+    <link id="workspace-layout-style" rel="stylesheet" href="static/workspace_layout.css?v=0.5.3&ui=20261111.1">
     <script>
         window.__V_ASE_MOCK__ = new URLSearchParams(window.location.search).has('v_ase_mock');
         const threeModulePath = window.location.protocol === 'file:'
             ? './vendor/three.module.js'
-            : '/static/vendor/three.module.js?v=0.5.2';
+            : '/static/vendor/three.module.js?v=0.5.3';
         const importMap = document.createElement('script');
         importMap.type = 'importmap';
         importMap.textContent = JSON.stringify({
@@ -88,8 +88,8 @@
             document.getElementById('ui-palettes-style').href = './ui_palettes.css';
         }
     </script>
-    <link id="ui-palettes-style" rel="stylesheet" href="/static/ui_palettes.css?v=0.5.2&ui=20261111.1">
-    <link rel="stylesheet" href="/static/trajectory_energy.css?v=0.5.2">
+    <link id="ui-palettes-style" rel="stylesheet" href="/static/ui_palettes.css?v=0.5.3&ui=20261111.1">
+    <link rel="stylesheet" href="/static/trajectory_energy.css?v=0.5.3">
 </head>
 <body class="editor-shell" data-viewport-background="white">
     <header id="editor-document-strip" class="document-strip" aria-label="Documents">
@@ -152,21 +152,19 @@
             <button id="analysis-floating-resize" class="energy-overlay-resize" type="button" aria-label="Resize analysis graph" title="Resize analysis graph"></button>
         </section>
         <button id="btn-fit-view" type="button" title="Fit structure to view (F)">Fit view</button>
-        <div id="viewport-camera-tools" class="viewport-camera-tools" aria-label="Camera and lighting controls">
+        <div id="viewport-camera-tools" class="viewport-camera-tools" role="group" aria-label="Camera and lighting controls">
             <div class="camera-presets" role="group" aria-label="Camera direction">
                 <button type="button" data-camera-preset="top">Top</button>
                 <button type="button" data-camera-preset="front">Front</button>
                 <button type="button" data-camera-preset="3d">3D</button>
             </div>
-            <button id="btn-render-area-from-view" type="button" class="camera-view-toggle" data-render-camera-toggle aria-label="Camera view / render area" aria-pressed="false" title="Show camera view and render area">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h12v14H4z M16 9l5-3v12l-5-3 M7 8h6v8H7z"/></svg>
+            <div id="camera-more-content" inert><div class="camera-rotation-inner"></div></div>
+            <button id="btn-render-area-from-view" type="button" class="camera-view-toggle" data-render-camera-toggle aria-label="Camera view" aria-controls="export-preview-frame" aria-pressed="false" title="Enter camera view">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
             </button>
-            <div id="camera-more" class="camera-rotation-tools">
-                <button id="camera-rotation-toggle" type="button" aria-label="Expand rotation controls" aria-expanded="false" aria-controls="camera-more-content" title="Expand rotation controls">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                </button>
-                <div id="camera-more-content"><div class="camera-rotation-inner"></div></div>
-            </div>
+            <button id="camera-rotation-toggle" type="button" aria-label="Expand camera controls" aria-expanded="false" aria-controls="camera-more-content" title="Expand camera controls">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+            </button>
         </div>
         <div id="export-preview-frame" class="export-preview-frame hidden" aria-hidden="true">
             <div class="export-preview-caption">
@@ -541,6 +539,10 @@
         </svg>
     </div>
     <svg id="measurement-overlay" class="measurement-overlay hidden" aria-hidden="true"></svg>
+    <svg id="structure-annotation-overlay" class="measurement-overlay structure-annotation-overlay" aria-hidden="true"></svg>
+    <button id="lattice-angle-action" type="button" class="btn lattice-angle-action" data-align-cell hidden>
+        <output></output>
+    </button>
     <aside id="atom-colorscale-legend" class="atom-colorscale-legend hidden" aria-live="polite">
         <div class="atom-colorscale-legend-head">
             <strong id="atom-colorscale-legend-label">z coordinate</strong>
@@ -1426,31 +1428,17 @@
             </div>
             <p id="atomic-scale-span" class="atomic-scale-span">Viewport span: -- Å × -- Å</p>
             <div class="prop-row">
-                <label for="chk-cell">Unit Cell</label>
-                <input type="checkbox" id="chk-cell" checked>
-            </div>
-            <div class="cell-style-card" aria-label="Unit cell appearance">
-                <label class="cell-style-field" for="cell-color">
-                    <span>Color</span>
-                    <input type="color" id="cell-color" value="#d6bd67">
-                </label>
-                <label class="cell-style-field" for="cell-thickness">
-                    <span>Thickness / Å</span>
-                    <input type="number" id="cell-thickness" value="0.04" min="0.01" max="0.30" step="0.01">
-                </label>
-                <label class="cell-style-field cell-material-field" for="cell-material">
-                    <span>Material</span>
-                    <select id="cell-material">
-                        <option value="unlit" selected>Unlit</option>
-                        <option value="standard">Standard</option>
-                        <option value="metal">Metal</option>
-                    </select>
-                </label>
-            </div>
-            <div class="prop-row">
-                <label for="chk-axes">Axes</label>
+                <label for="chk-axes">Cartesian axes <span class="axes-cartesian-label">X Y Z</span></label>
                 <input type="checkbox" id="chk-axes" checked>
             </div>
+            <div class="prop-row">
+                <label for="lattice-axes-mode">Lattice axes <i class="cell-vector">a b c</i></label>
+                <select id="lattice-axes-mode">
+                    <option value="auto">Auto</option><option value="on">Show</option><option value="off">Hide</option>
+                </select>
+            </div>
+            <button type="button" class="btn-block cell-route" data-align-cell hidden>Align <i class="cell-vector">a</i> with <span class="cartesian-x">+X</span> and <i class="cell-vector">ab</i> with <span class="cartesian-xy">XY</span>…</button>
+            <button type="button" class="btn-block cell-route" data-editor-route="cell-replication">Unit cell &amp; replication…</button>
             <div class="prop-row">
                 <label for="chk-grid">Grid</label>
                 <input type="checkbox" id="chk-grid" checked>
@@ -1475,6 +1463,15 @@
                     <span class="unit-input"><input type="number" id="atom-radius-scale-number" value="0.6" min="0.25" max="2.5" step="0.01" aria-label="Global atom size multiplier"><span>×</span></span>
                 </div>
             </div>
+</section>
+<section class="settings-group">
+            <h3 class="appearance-section-heading">Atom indices</h3>
+            <div class="prop-row"><label for="atom-index-label-mode">Viewport labels</label>
+                <select id="atom-index-label-mode"><option value="off">Hide</option><option value="index">Index</option>
+                    <option value="symbol">Element + index</option></select></div>
+            <div class="prop-row"><label for="atom-index-numbering">Numbering</label>
+                <select id="atom-index-numbering"><option value="ase">ASE order · from 0</option>
+                    <option value="element">Per element · from 0</option></select></div>
 </section>
 <section class="settings-group">
             <h3 class="appearance-section-heading">Per-label appearance</h3>
@@ -1678,6 +1675,34 @@
 
         <details class="panel-section" open data-panel="cell-replication" data-panel-group="structure">
             <summary class="section-header">Cell &amp; Replication</summary>
+            <div class="panel-subhead">Lattice parameters</div>
+            <p class="panel-note compact-note" data-lattice-length-units>Lengths in Å</p>
+            <dl class="lattice-parameter-grid"><div><dt><i>a</i></dt><dd data-lattice-parameter="a">—</dd></div><div><dt><i>b</i></dt><dd data-lattice-parameter="b">—</dd></div><div><dt><i>c</i></dt><dd data-lattice-parameter="c">—</dd></div><div><dt><i>α</i></dt><dd data-lattice-parameter="alpha">—</dd></div><div><dt><i>β</i></dt><dd data-lattice-parameter="beta">—</dd></div><div><dt><i>γ</i></dt><dd data-lattice-parameter="gamma">—</dd></div></dl>
+            <button type="button" class="btn-block cell-route" data-align-cell>Align <i class="cell-vector">a</i> with <span class="cartesian-x">+X</span> and <i class="cell-vector">ab</i> with <span class="cartesian-xy">XY</span>…</button>
+            <div class="prop-row">
+                <label for="chk-cell">Show unit cell</label>
+                <input type="checkbox" id="chk-cell" checked>
+            </div>
+            <div class="cell-style-card" aria-label="Unit cell appearance">
+                <label class="cell-style-field" for="cell-color">
+                    <span>Color</span>
+                    <input type="color" id="cell-color" value="#d6bd67">
+                </label>
+                <label class="cell-style-field" for="cell-thickness">
+                    <span>Thickness / Å</span>
+                    <input type="number" id="cell-thickness" value="0.04" min="0.01" max="0.30" step="0.01">
+                </label>
+                <label class="cell-style-field cell-material-field" for="cell-material">
+                    <span>Material</span>
+                    <select id="cell-material">
+                        <option value="unlit" selected>Unlit</option>
+                        <option value="standard">Standard</option>
+                        <option value="metal">Metal</option>
+                    </select>
+                </label>
+            </div>
+            <div class="panel-subhead">Unit cell &amp; replication</div>
+            <button type="button" class="btn-block cell-route" data-editor-route="cell-transform">Advanced cell matrix…</button>
             <div class="cell-matrix-editor" data-edit-only>
                 <div class="panel-subhead">Unit cell matrix / Å</div>
                 <div class="matrix-grid" id="unit-cell-matrix" aria-label="Cartesian unit cell matrix in angstrom">
@@ -1729,6 +1754,18 @@
 
         <details class="panel-section" open data-panel="cell-transform" data-panel-group="structure">
             <summary class="section-header">Cell Transform</summary>
+            <button type="button" class="btn-block cell-route" data-editor-route="cell-replication">Unit cell &amp; replication…</button>
+            <div class="panel-subhead">Cell orientation</div>
+            <button id="btn-to-new-cell" class="btn-block align-cell-card" type="button"
+                title="Align the cell and atoms in every source frame">
+                <strong>Align <i class="cell-vector">a</i> with <span class="cartesian-x">+X</span> and <i class="cell-vector">ab</i> with <span class="cartesian-xy">XY</span></strong>
+                <span>Rotate the cell and atoms in all source frames.</span>
+            </button>
+            <div class="prop-row">
+                <label for="to-new-cell-decimals">Decimal places</label>
+                <input type="number" id="to-new-cell-decimals" value="13" step="1" placeholder="Full precision">
+            </div>
+            <div class="panel-subhead">Supercell transformation</div>
             <button type="button" data-editor-route="build-rigid" class="btn-block">Translate coordinates…</button>
             <p class="panel-note compact-note">Move atoms without changing the cell or running relaxation.</p>
             <p id="cell-transform-view-note" class="panel-note">Switch to Edit to apply a physical cell transformation.</p>
@@ -1745,15 +1782,6 @@
                 <input type="number" id="matrix-22" value="1" step="1">
             </div>
             <button id="btn-apply-supercell-matrix" class="btn-block">Apply make_supercell Matrix</button>
-            <div class="panel-subhead">Cell orientation</div>
-            <div class="prop-row">
-                <label for="to-new-cell-decimals">Decimal places</label>
-                <input type="number" id="to-new-cell-decimals" value="13" step="1"
-                    placeholder="Full precision" aria-describedby="to-new-cell-precision-note">
-            </div>
-            <p id="to-new-cell-precision-note" class="panel-note compact-note">Leave blank for full precision.</p>
-            <button id="btn-to-new-cell" class="btn-block" type="button"
-                title="Align the cell and atom coordinates in each editable frame">Align a to +X, ab to XY</button>
         </details>
 
         <section class="panel-section" data-panel="scene-fields" data-panel-group="analysis">
@@ -2249,9 +2277,9 @@
                     </div>
                 </div>
                 <div class="bond-pair-style-actions">
-                    <button id="btn-bond-pair-apply" type="button">Apply Pair</button>
-                    <button id="btn-bond-pair-apply-all" type="button">Apply All</button>
-                    <button id="btn-bond-pair-reset" type="button">Use Global</button>
+                    <button id="btn-bond-pair-apply" type="button" class="btn primary">Apply to this pair</button>
+                    <button id="btn-bond-pair-apply-all" type="button" class="btn">Apply to all pairs</button>
+                    <button id="btn-bond-pair-reset" type="button" class="btn bond-pair-reset">Use global style</button>
                 </div>
             </details>
         </details>
@@ -2535,10 +2563,7 @@
                 <button id="btn-set-visual-default">Set Current as Default</button>
                 <button id="btn-restore-visual-default" class="danger-outline">Restore App Defaults</button>
             </div>
-            <div class="btn-stack-row">
-                <button id="btn-undo">↺</button>
-                <button id="btn-redo">↻</button>
-            </div>
+
         </section>
         <section class="panel-section save-format-guide" data-panel="save-guide" data-panel-group="export" aria-label="Save format guide">
             <div>
@@ -2627,6 +2652,10 @@
                 <button id="btn-frame-next" title="Next frame (Alt/Option+→)">›</button>
                 <span id="frame-label">1 / 1</span>
                 <button id="btn-match-trajectory" type="button" aria-label="Match trajectory atom indices" hidden>Match atoms…</button>
+                <button id="btn-delete-trajectory-frame" type="button" aria-label="Delete current frame" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg>
+                    <span>Delete frame</span>
+                </button>
             </div>
             <input type="range" id="frame-slider" min="0" max="0" value="0">
             <div class="timeline-fps">
@@ -2738,7 +2767,7 @@
         }
         const modulePath = (window.location.protocol === 'file:' || window.location.pathname.endsWith('/static/index.html'))
             ? './main.js'
-            : './static/main.js?v=0.5.2&ui=20261111.2';
+            : './static/main.js?v=0.5.3&ui=20261111.2';
         import(modulePath).catch(error => {
             console.error('v_ase failed to initialize:', error?.stack || error);
         });

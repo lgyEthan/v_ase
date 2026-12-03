@@ -1,13 +1,13 @@
-import { restoreWindowDocument } from './workspace_windows.js?v=0.5.2';
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.5.2';
-import { captureDocumentRecovery, restoreDocumentRecovery } from './workspace_recovery.js?v=0.5.2';
-import { createWorkspaceAIBridge, handleWorkspaceAICommand } from './workspace_ai.js?v=0.5.2';
-import { installShortcutCapture } from './shortcut_capture.js?v=0.5.2';
-import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.5.2';
-import { installInterfaceControls } from './interface.js?v=0.5.2&ui=20261111.1';
-import { renderSceneNavigator } from './scene_navigator.js?v=0.5.2&ui=20261111.1';
+import { restoreWindowDocument } from './workspace_windows.js?v=0.5.3';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.5.3';
+import { captureDocumentRecovery, restoreDocumentRecovery } from './workspace_recovery.js?v=0.5.3';
+import { createWorkspaceAIBridge, handleWorkspaceAICommand } from './workspace_ai.js?v=0.5.3';
+import { installShortcutCapture } from './shortcut_capture.js?v=0.5.3';
+import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.5.3';
+import { installInterfaceControls } from './interface.js?v=0.5.3&ui=20261111.1';
+import { renderSceneNavigator } from './scene_navigator.js?v=0.5.3&ui=20261111.1';
 import { commandIdForEvent, editorAriaShortcut, editorShortcutLabel, resolveShortcutPlatform,
-    viewportNavigationForEvent, documentCommandIdForEvent } from './editor_commands.js?v=0.5.2&ui=20261111.1';
+    viewportNavigationForEvent, documentCommandIdForEvent } from './editor_commands.js?v=0.5.3&ui=20261111.1';
 
 class VAseWorkspace {
     constructor() {
@@ -515,14 +515,18 @@ class VAseWorkspace {
         }
     }
 
-    async closeDocument(sessionId) {
-        if (!this.tabs.has(sessionId)) return;
-        if (this.tabs.size === 1 && this.closeLastDocument) return this.closeLastDocument();
+    async closeDocument(sessionId, { closeEmptyWindow = false } = {}) {
+        const entry = this.tabs.get(sessionId);
+        if (!entry || entry.closing) return;
+        const app = entry.pane.contentWindow?.__ASE_APP__;
+        if (this.tabs.size === 1 && this.closeLastDocument && app?.collaborationReady
+            && !app.hasScratchContent() && !app.projectFile.filename && !app.projectFile.dirty) {
+            if (closeEmptyWindow) return this.closeLastDocument();
+            return;
+        }
         const ordered = [...this.tabs.keys()];
         const index = ordered.indexOf(sessionId);
         const fallback = ordered[index + 1] || ordered[index - 1];
-        const entry = this.tabs.get(sessionId);
-        if (entry.closing) return;
         entry.closing = true;
         entry.close.disabled = true;
         try {
@@ -681,7 +685,7 @@ class VAseWorkspace {
                 }
             }
             if (message.command === 'new') this.createDocument();
-            else if (message.command === 'close') this.closeDocument(message.sessionId);
+            else if (message.command === 'close') this.closeDocument(message.sessionId, { closeEmptyWindow: true });
             return;
         }
         if (['v_ase:document-title', 'v_ase:document-ready', 'v_ase:document-dirty', 'v_ase:document-state']

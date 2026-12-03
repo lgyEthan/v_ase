@@ -106,30 +106,31 @@ def test_named_tool_search_escape_and_repeated_route_refresh(desktop_design_page
     assert p.evaluate('document.activeElement.id')==opener
 
 
-def test_view_popup_keeps_controls_inside_its_surface_during_reveal(desktop_design_page):
-    p = desktop_design_page
-    result = p.evaluate('''async () => {
-        const a=window.__ASE_APP__, popup=document.getElementById('camera-more-content');
-        const camera=JSON.stringify(a.cameraSettingsSnapshot()), samples=[];
-        document.getElementById('camera-rotation-toggle').click();
-        const started=performance.now();
-        do {
-            const r=popup.getBoundingClientRect();
-            const outside=[...popup.querySelectorAll('button,input,select')].filter(e=>{
-                const b=e.getBoundingClientRect();
-                return b.width && b.height && getComputedStyle(e).visibility!=='hidden'
-                    && (b.left<r.left-1 || b.right>r.right+1 || b.top<r.top-1 || b.bottom>r.bottom+1);
-            }).map(e=>e.id);
-            samples.push({height:r.height,outside});
-            await new Promise(requestAnimationFrame);
-        } while(performance.now()-started<230);
-        return {samples,cameraUnchanged:camera===JSON.stringify(a.cameraSettingsSnapshot())};
+def test_camera_toolbar_collapses_sideways_without_moving_the_view(desktop_design_page):
+    page = desktop_design_page
+    result = page.evaluate('''async () => {
+        const app = window.__ASE_APP__;
+        const content = document.getElementById('camera-more-content');
+        const trigger = document.getElementById('camera-rotation-toggle');
+        const camera = JSON.stringify(app.cameraSettingsSnapshot());
+        const right = trigger.getBoundingClientRect().right;
+        const expanded = content.getBoundingClientRect();
+        trigger.click();
+        await new Promise(resolve => setTimeout(resolve, 250));
+        const collapsed = content.getBoundingClientRect();
+        const inert = content.inert;
+        trigger.click();
+        await new Promise(resolve => setTimeout(resolve, 250));
+        const reopened = content.getBoundingClientRect();
+        return {width: expanded.width, collapsed: collapsed.width, inert,
+            height: reopened.height, equal: Math.abs(reopened.width - expanded.width) < 1,
+            right: trigger.getBoundingClientRect().right === right,
+            cameraUnchanged: camera === JSON.stringify(app.cameraSettingsSnapshot())};
     }''')
-    heights = [s['height'] for s in result['samples']]
-    assert min(heights) > 100
-    assert max(heights) - min(heights) < 1
-    assert not [s for s in result['samples'] if s['outside']]
-    assert result['cameraUnchanged']
+    assert result['width'] > 150
+    assert result['collapsed'] < 1
+    assert result['inert'] and result['equal'] and result['right'] and result['cameraUnchanged']
+    assert result['height'] < 80
 
 
 def test_appearance_disclosure_retains_fields_focus_and_text_draft(desktop_design_page):

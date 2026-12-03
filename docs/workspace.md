@@ -29,7 +29,7 @@ Scene leaves the top tabs and v_ase logo available.
 | Native menu / browser **…** | File, Edit, View, Preferences and Help commands; the desktop avoids a duplicate in-app menu. |
 | Canvas palette | Select, measure, move, rotate, scale, orbit and add. |
 | Scene sidebar | Actual scene objects, visibility, guides and optional overlays. |
-| **Style** | Atoms, bonds, cell, polyhedra, water, isosurfaces, forces and Display & guides. |
+| **Style** | Atoms, Bonds, Cell, Polyhedra, Water, Isosurfaces, Vector layers, Display & guides, and Visual presets. |
 | **Build** | Add atoms/molecules, transform, edit cells, constrain and relax. |
 | **Analyze** | Measurements, distributions, displacements, fields and interfaces. |
 | **Render** | Renderer, Image, Video, Interactive HTML and Geometry. |
@@ -133,8 +133,8 @@ Opening a project restores its saved structure and presentation. Adding its
 frames to an existing trajectory keeps the receiving document's visual settings.
 Closing an unsaved document offers **Save**, **Discard** or **Cancel**.
 
-In the desktop app, closing the last tab closes its window, and closing the last
-window exits the app. A browser workspace keeps an empty tab instead.
+Closing the last document leaves an empty tab. In the desktop app, press
+**Command/Ctrl+W** again from that empty tab to close the window.
 [Opening files](data-input.md) · [Saving projects](save-projects.md).
 
 ## Agent-created tabs in a controlled browser

@@ -183,6 +183,13 @@ def test_desktop_download_table_links_to_the_version_shown():
         assert filename == ("desktop-SHA256SUMS.txt" if asset == "checksum"
                             else f"v_ase-{version}-{asset}")
     assert len(versions) == 1
+    rows = [line for line in guide.splitlines() if line.startswith("| ") and "[ZIP]" in line]
+    assert len(rows) == 3
+    for row in rows:
+        shown = row.split("|")[2].strip()
+        row_assets = re.findall(r"\]\[([^\]]+)\]", row)
+        assert len(row_assets) == 2
+        assert all(f"/download/{shown}/" in links[asset] for asset in row_assets)
 
 
 def test_bundled_desktop_links_follow_the_packaged_files(tmp_path):

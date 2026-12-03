@@ -158,6 +158,8 @@ for key in ("translation", "sunPosition", "sunTarget", "commensurateGuestOffset"
 DISPLAY_PROPERTIES["supercell"] = {**_VECTOR, "items": {"type": "integer", "minimum": 1, "maximum": 64}}
 DISPLAY_PROPERTIES["registryHkl"] = {**_VECTOR, "items": {"type": "integer"}}
 _ENUMS = {
+    "latticeAxes": ["auto", "on", "off"], "atomIndexLabels": ["off", "index", "symbol"],
+    "atomIndexNumbering": ["ase", "element"],
     "bondMode": ["auto", "pairwise", "manual"], "bondStyle": ["cylinder", "flat"],
     "bondColorMode": ["split", "custom"], "translationMode": ["cartesian", "fractional"],
     "projectionMode": ["orthographic", "perspective"], "atomDisplayMode": ["2d", "3d"],

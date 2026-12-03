@@ -164,10 +164,10 @@ Five or more atoms show the selected total followed by stable per-label
 counts.
 Box selection uses a deterministic visible order. The separate Hover HUD
 continues to update atom metadata as the pointer moves.
-Click **Measure** with an existing ordered selection of two to four atoms to
-show its geometry. With no qualifying selection, Measure arms ordered picking:
-click up to four atoms in sequence. Ordinary bulk/box selection shows counts
-without unexpectedly adding measurement lines.
+Click **Measure** to switch to the ruler cursor. Click atoms in sequence,
+including repeat visits. Each segment shows a distance, every interior point
+shows an angle, and a four-point path also shows a signed torsion. Click empty
+space to clear the path. Use **Select atoms** for box selection.
 
 Move and rotate snapping can be set in the right-side Transform section. A zero
 increment keeps motion continuous; non-zero increments make mouse transforms step

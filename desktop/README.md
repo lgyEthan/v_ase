@@ -268,7 +268,7 @@ Do not sign an installed/running app. Run the following from `desktop/` for
 ```sh
 VASE_APP=/absolute/staging/mac-arm64/v_ase.app
 VASE_ARCH=arm64
-VASE_TAG=v0.5.2
+VASE_TAG=v0.5.3
 VASE_VERSION=${VASE_TAG#v}
 VASE_OUTPUT=/absolute/staging/release
 VASE_IDENTITY='Developer ID Application: YOUR_NAME (YOUR_TEAM_ID)'

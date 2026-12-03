@@ -14,7 +14,8 @@ def test_numeric_quality_surface_cancel_capture_and_restore(tmp_path):
                 p=np.array([x*2.7,y*2.7,z*2.7]);positions.extend([p,p+[.95,0,0],p+[-.24,.93,0]])
     atoms=Atoms('OH2'*108,positions=positions,cell=[20,20,15])
     atoms.new_array('mol',np.repeat(np.arange(1,109),3))
-    port=find_free_port();editor=view(atoms,notebook=True,block=False,port=port,viz_only=True,close_on_disconnect=False)
+    port=find_free_port();editor=view(atoms,notebook=True,block=False,port=port,viz_only=True,close_on_disconnect=False,
+        initial_design_settings={'display': {'waterInterpolation': 0, 'waterMeshSmoothing': 0}})
     try:
         with sync_playwright() as p:
             browser=p.chromium.launch(headless=True);page=browser.new_page(viewport={'width':1280,'height':900})
@@ -36,15 +37,16 @@ def test_numeric_quality_surface_cancel_capture_and_restore(tmp_path):
             expect(page.locator('#workbench-tabs [data-workbench="style"]')).to_have_attribute('aria-selected','true')
             # Stored data visualization is under Style; physical calculations stay in Build.
             page.locator('#inspector-tool-trigger').click()
-            expect(page.locator('#workbench-route-forces')).to_be_visible()
-            page.locator('#workbench-route-forces').click()
-            expect(page.locator('#chk-force-vectors')).to_be_visible()
+            expect(page.locator('#workbench-route-scene-vectors')).to_be_visible()
+            page.locator('#workbench-route-scene-vectors').click()
+            expect(page.locator('#scene-force-visible')).to_be_visible()
             expect(page.locator('#force-vector-scale')).to_be_visible()
             page.locator('#workbench-tabs [data-workbench="analyze"]').click()
             page.locator('#editor-search-toggle').click()
             page.locator('#editor-command-search').fill('forces')
-            expect(page.locator('#editor-navigator [data-editor-route="forces"]')).to_be_visible()
-            assert 'Style' in page.locator('#editor-navigator [data-editor-route="forces"]').inner_text()
+            vector_result = page.locator('#editor-navigator [data-editor-route="scene-vectors"]')
+            expect(vector_result).to_be_visible()
+            assert 'Style' in vector_result.inner_text()
             page.locator('#editor-command-search').press('Escape')
             page.evaluate("window.__ASE_APP__.openEditorRoute('export')")
             page.evaluate("()=>{const a=window.__ASE_APP__,p=a.currentImageExportProfile();p.options.sphereQuality='ultra';p.options.sphereQualityScale=1.5;a.setImageExportProfile(p);}")
@@ -63,12 +65,12 @@ def test_numeric_quality_surface_cancel_capture_and_restore(tmp_path):
             assert page.evaluate('window.__ASE_APP__.currentImageExportProfile().options.sphereQuality')=='ultra'
             assert page.evaluate('window.__ASE_APP__.currentImageExportProfile().options.sphereQualityScale')==1.5
             # Source geometry remains valid while an asynchronously refined mesh is prepared.
-            page.evaluate("window.__ASE_APP__.state.display.waterSurface={enabled:true};window.__ASE_APP__.renderer.setDisplayOptions({waterSurface:{enabled:true}})")
+            page.evaluate("window.__ASE_APP__.openEditorRoute('water')")
+            page.locator('#water-enabled').check()
+            page.evaluate("window.__ASE_APP__.openEditorRoute('export')")
             page.wait_for_function('window.__ASE_APP__.renderer.waterLayer.report.molecules===108')
-            base=page.evaluate('window.__ASE_APP__.renderer.waterLayer.mesh.geometry.index.count')
+            base=page.evaluate('window.__ASE_APP__.renderer.waterLayer.mesh._surfaceQuality.base.index.count')
             field=page.locator('#renderer-water-interpolation');field.fill('1');field.dispatch_event('change')
-            # UI has a single source of truth, so keep water enabled in the app state too.
-            page.evaluate('window.__ASE_APP__.state.display.waterSurface={enabled:true};window.__ASE_APP__.renderer.setDisplayOptions({waterSurface:{enabled:true}})')
             page.evaluate('window.__ASE_APP__.renderer.prepareSurfaceCapture()')
             assert page.evaluate('window.__ASE_APP__.renderer.waterLayer.mesh.geometry.index.count')==base*4
             expect(page.locator('#renderer-water-smoothing')).to_be_enabled()

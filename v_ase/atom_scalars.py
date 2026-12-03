@@ -278,6 +278,7 @@ def atom_scalar_catalog(atoms) -> list[dict]:
         AtomScalarField("position:x", "x coordinate", "Position", "position", "positions", "component", 0, position_unit),
         AtomScalarField("position:y", "y coordinate", "Position", "position", "positions", "component", 1, position_unit),
         AtomScalarField("position:z", "z coordinate", "Position", "position", "positions", "component", 2, position_unit),
+        AtomScalarField("index", "Atom index", "Identity", "index", "index", "scalar"),
     ]
     if atom_force_vectors(atoms) is not None:
         fields.append(
@@ -315,6 +316,8 @@ def _parse_encoded_field(field_id: str) -> tuple[str, str, str, int | None]:
 def atom_scalar_values(atoms, field_id: str) -> np.ndarray:
     """Extract one scalar per atom without triggering calculator evaluation."""
     natoms = len(atoms)
+    if field_id == "index":
+        return np.arange(natoms, dtype=np.float64)
     if field_id in {"position:x", "position:y", "position:z"}:
         component = {"position:x": 0, "position:y": 1, "position:z": 2}[field_id]
         return np.asarray(atoms.positions[:, component], dtype=np.float64)

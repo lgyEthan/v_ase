@@ -55,7 +55,7 @@ geometries. Copying a displayed image from a stopped relaxation keeps the
 committed geometry on its source frame and opens the image as a new loaded
 frame. A duplication can be undone.
 
-Use **Delete current frame** from the same menu to remove a source image.
+Switch to **Edit structure**, then use **Delete frame** beside the frame counter to remove a source image.
 Undo restores the image with its stored labels, properties, energy and forces.
 
 In **Edit structure**, use **Match atoms…** on the timeline or
@@ -69,8 +69,10 @@ and selects the assignment with the lowest species-balanced minimum-image RMS.
 The score selects among the translations and assignments tried. Symmetry or
 exchange of equivalent atoms can make particle identity ambiguous. Verify
 particle IDs or known correspondences before using the reordered frames for
-an energy path or displacement. Matching reorders atoms without unwrapping
-their stored coordinates. One Undo restores the original ordering.
+an energy path or displacement. The SOAP method applies the chosen rigid shift to each moving frame and keeps
+each atom in its resulting image. Stored energies, forces and saved path values
+are cleared for translated frames. One Undo restores the original geometry,
+order and stored results.
 The desktop includes DScribe. In a Python installation, install
 `v_ase-gui[soap]` to enable SOAP matching.
 [DScribe SOAP reference](https://singroup.github.io/dscribe/latest/tutorials/descriptors/soap.html).

@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.3
+
+Released 2026-12-03.
+
+- Use an icon-only camera toggle in a single collapsible viewport toolbar.
+  Orbit or zoom to leave camera view while preserving the saved composition.
+- Measure a continuous path with repeated atom picks. Show every distance and
+  interior angle, plus the signed torsion for a four-point path. Include
+  visible measurements in renders, including in camera view.
+- Read lattice parameters and align **a** with **+X** and the **ab** plane
+  with **XY** from Cell or Axes. The lower-left compass shows the lattice
+  axes and the angle between **a** and **+X**.
+- Center atom labels by their current index. **Index** defaults to ASE order
+  and **Element + Index** counts each element from zero. Matching a trajectory
+  updates the labels after the new order is applied.
+- Delete a source frame from the timeline. Closing the last desktop document
+  leaves an empty tab. Close again from that tab to close the window.
+- Apply a rigid coordinate shift as well as an atom permutation when using
+  **SOAP + translation**. Clear stored results on shifted geometries.
+- Split bond colors halfway between the visible atom surfaces. The split
+  follows changes to atom radii in the viewport and supported 3D exports.
+- Open Atoms, Cell and Vector layers directly from Scene. Confirm before
+  replacing the personal default visual preset.
+
 ## 0.5.2
 
 Released 2026-12-03.

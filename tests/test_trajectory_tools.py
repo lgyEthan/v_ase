@@ -11,6 +11,7 @@ from ase.utils.forcecurve import fit_images, fit_raw
 from fastapi import HTTPException
 
 from v_ase.io import atom_labels, set_atom_labels
+from v_ase.neighbors import find_mic
 from v_ase.project import read_project_archive, replace_session_from_project, write_project_archive
 from v_ase.results import stored_result_array, stored_result_info
 from v_ase.server import apply_positions, match_loaded_trajectory, redo, switch_session_mode, undo
@@ -127,8 +128,29 @@ def test_soap_translation_matches_wrapped_and_shuffled_positions():
         match_trajectory_indices([reference, moving[order]], "mic")[1].positions, moving.positions,
     )
     result = match_trajectory_indices([reference, moving[order]], "soap-translation")
-    np.testing.assert_array_equal(result[1].positions, moving.positions)
+    shifts = result[1].positions - moving.positions
+    np.testing.assert_allclose(shifts, np.broadcast_to(shifts[0], shifts.shape), atol=1e-10)
+    _, distances = find_mic(result[1].positions - reference.positions, reference.cell, reference.pbc)
+    np.testing.assert_allclose(distances, 0, atol=1e-10)
     np.testing.assert_array_equal(result[0].positions, reference.positions)
+
+
+def test_soap_translation_commits_a_single_shift_and_updates_absolute_restraint():
+    pytest.importorskip("dscribe")
+    reference = Atoms("CuOH", positions=[[1, 2, 3], [3, 2, 4], [3, 3, 4]])
+    moving = reference[[2, 0, 1]]
+    shift = [2.5, -1.25, 0.75]
+    moving.translate(shift)
+    moving.set_constraint(Hookean(1, np.array([1.0, 1.0, 3.0]) + shift, k=2.0, rt=1.0))
+    moving.info["path_length_A"] = 4.3
+    moving.calc = SinglePointCalculator(moving, energy=-5.0, forces=np.zeros((3, 3)))
+    result = match_trajectory_indices([reference, moving], "soap-translation")[1]
+    np.testing.assert_allclose(result.positions, reference.positions, atol=1e-10)
+    assert result.constraints[0].index == 0
+    np.testing.assert_allclose(result.constraints[0].origin, [1.0, 1.0, 3.0])
+    assert result.calc is None
+    assert "path_length_A" not in result.info
+    assert moving.get_potential_energy() == -5.0
 
 
 def test_legacy_view_labels_become_editable_frame_labels(tmp_path, registered_trajectory):

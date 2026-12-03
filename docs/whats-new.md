@@ -1,5 +1,26 @@
 # What is new
 
+(release-0-5-3)=
+## 0.5.3
+
+[Desktop downloads](desktop.md#choose-a-download) · [Python package](https://pypi.org/project/v-ase-gui/0.5.3/)
+
+- **Camera and measurements.** The camera icon fills in camera view. Orbit or
+  zoom to return to the regular view. Use the ruler to trace a path, click an
+  atom again to close a loop, and include the measurement in a rendered figure.
+  [Camera](camera.md) · [Measure a path](selection.md#measure-a-path)
+- **Lattice and atom indices.** Read cell lengths and angles in **Style → Cell**
+  or **Analyze → Measure**. Use **Align a with +X and ab with XY** to align *a* with +X and
+  the *ab* plane with XY. The lower-left lattice compass shows the angle
+  between *a* and +X. Center atom labels using ASE order or per-element indices.
+  [Unit cell](cell-tools.md) · [Atom appearance](appearance.md)
+- **Frames and tabs.** Use **Delete frame** beside the source-frame counter in
+  Edit. Closing the last desktop document leaves an empty tab.
+  [Trajectory controls](data-input.md#trajectory-tools) · [Workspace](workspace.md)
+- **Trajectory matching and bonds.** **SOAP + translation** applies the winning
+  rigid shift and reorders atoms. Split-color bonds follow the midpoint of the
+  visible gap as atom radii change. [Trajectories](trajectories.md) · [Bonds](bonds.md)
+
 (release-0-5-2)=
 ## 0.5.2
 

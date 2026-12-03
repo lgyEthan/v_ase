@@ -1,8 +1,8 @@
 import { energyCaptureScale, energyCsv, energyPalette, energyPanelRect, energyPlot, normalizeEnergyOverlay,
-    paintEnergyPanel, TrajectoryEnergyOverlay } from './trajectory_energy.js?v=0.5.2';
-import { graphCapturePlacement } from './graph_export.js?v=0.5.2';
-import { GraphSettingsInspector, installGraphActivation } from './graph_settings_ui.js?v=0.5.2';
-import { editorIcon } from './editor_interactions.js?v=0.5.2&ui=20261111.1';
+    paintEnergyPanel, TrajectoryEnergyOverlay } from './trajectory_energy.js?v=0.5.3';
+import { graphCapturePlacement } from './graph_export.js?v=0.5.3';
+import { GraphSettingsInspector, installGraphActivation } from './graph_settings_ui.js?v=0.5.3';
+import { editorIcon } from './editor_interactions.js?v=0.5.3&ui=20261111.1';
 
 const energyPath = '/api/trajectory/energy/{session_id}';
 const controlStyleFields = {
@@ -138,6 +138,11 @@ export function installTrajectoryTools(App) {
             const unavailable = this.trajectoryMatchingUnavailableReason();
             match.disabled = Boolean(unavailable);
             match.title = unavailable || 'Match atom indices to the first source frame.';
+            const remove = document.getElementById('btn-delete-trajectory-frame');
+            const deletionReason = this.trajectoryFrameDeletionReason();
+            remove.hidden = count < 2;
+            remove.disabled = Boolean(deletionReason && !this.state.vizOnly);
+            remove.title = deletionReason || 'Delete the current source frame';
 
             const settings = this.state.display.energyOverlay;
             this.syncTrajectoryEnergyStatus();
@@ -300,7 +305,7 @@ export function installTrajectoryTools(App) {
                 return;
             }
             this.showModal(`<h2>Match atom indices</h2>
-                <p class="modal-intro">Reorder the loaded source frames against frame 1. Each element is matched separately, and coordinates keep their stored values. Undo restores the previous atom order.</p>
+                <p class="modal-intro">Reorder the loaded source frames against frame 1. Each element is matched separately. With SOAP + translation, the whole frame moves. Undo restores the previous coordinates and atom order.</p>
                 <fieldset class="open-file-modes">
                     <legend>Matching method</legend>
                     <label class="open-file-mode"><input type="radio" name="trajectory-match" value="mic" checked>
@@ -308,7 +313,7 @@ export function installTrajectoryTools(App) {
                     <label class="open-file-mode"><input type="radio" name="trajectory-match" value="cartesian">
                         <span><strong>Cartesian distance</strong><small>Match the coordinates as stored.</small></span></label>
                     <label class="open-file-mode"><input type="radio" name="trajectory-match" value="soap-translation">
-                        <span><strong>SOAP + translation</strong><small>Use local environments to estimate translation, then match with minimum-image distances.</small></span></label>
+                        <span><strong>SOAP + translation</strong><small>Translate each frame using SOAP environments and minimum-image distances. Stored results are cleared for moved frames.</small></span></label>
                 </fieldset>`,
             '<button id="modal-close" class="btn">Cancel</button><button id="trajectory-match-apply" class="btn primary">Match indices</button>');
             document.getElementById('trajectory-match-apply').onclick = async () => {
@@ -326,8 +331,19 @@ export function installTrajectoryTools(App) {
             };
         },
 
+        trajectoryFrameDeletionReason() {
+            if (this.loadedFrameCount() < 2) return 'Open a trajectory with at least two source frames.';
+            if (this.primaryTimelineSource() !== 'loaded') return 'Select Source frames to delete a frame.';
+            if (this.state.atoms?.metadata?.relaxation?.active || !this.state.vizOnly && !this.canEditAtoms()) {
+                return 'Finish the active editing operation before deleting a frame.';
+            }
+            if (this.state.vizOnly) return 'Switch to Edit structure to delete a frame.';
+            return '';
+        },
+
         async deleteCurrentTrajectoryFrame() {
-            if (!this.canEditAtoms() || this.loadedFrameCount() < 2 || this.state.atoms?.metadata?.relaxation?.active) return;
+            const reason = this.trajectoryFrameDeletionReason();
+            if (reason) return this.toast(reason, 'info');
             try {
                 await this.stopPlayback();
                 await this.frameCommitTask;

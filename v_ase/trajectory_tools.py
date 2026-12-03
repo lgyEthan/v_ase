@@ -5,14 +5,16 @@ import re
 
 import numpy as np
 from ase.calculators.singlepoint import SinglePointCalculator
+from ase.constraints import Hookean
 from ase.utils.forcecurve import fit_raw
 from scipy.optimize import linear_sum_assignment
 from scipy.spatial.distance import cdist
 
 from .atom_scalars import atom_force_vectors
+from .cell_transform import _aligned_constraints
 from .neighbors import find_mic
 from .repulsion import is_vase_repulsion_calculator
-from .results import cached_calculator_results, reindex_stored_results, stored_result_array, stored_result_info
+from .results import cached_calculator_results, discard_stored_results, reindex_stored_results, stored_result_array, stored_result_info
 
 MATCH_MODES = ("mic", "cartesian", "soap-translation")
 PER_ATOM_RESULTS = {"forces", "charges", "magmoms", "energies", "stresses", "born_effective_charges"}
@@ -77,7 +79,7 @@ def _translation_seeds(reference, moving, descriptor, vectors, groups, mic):
 
 
 def match_trajectory_indices(frames, mode="mic"):
-    """Reorder each frame to frame 0, without moving any atom in space."""
+    """Reorder frames to frame 0, committing a rigid shift in SOAP mode."""
     if mode not in MATCH_MODES:
         raise ValueError("Choose minimum image, Cartesian, or SOAP + translation matching.")
     if not trajectory_match_compatible(frames):
@@ -124,7 +126,8 @@ def match_trajectory_indices(frames, mode="mic"):
                 return distances ** 2 if mode == "soap-translation" else distances
             return _species_assignment(groups, distances, len(reference))
 
-        order = assign(np.zeros(3))
+        best_shift = np.zeros(3)
+        order = assign(best_shift)
         if descriptor is not None:
             def mean_by_species(values):
                 return np.mean([values[indices].mean(axis=0) for indices, _ in groups], axis=0)
@@ -143,14 +146,34 @@ def match_trajectory_indices(frames, mode="mic"):
                     candidate = assign(shift)
                     residual = mic(reference.positions - frame.positions[candidate] - shift)
                     distance = score(residual)
-                    if distance < best_distance - 1e-10:
-                        order, best_distance = candidate, distance
+                    if distance < best_distance * (1 - 1e-12):
+                        order, best_distance, best_shift = candidate, distance, shift
                     adjustment = mean_by_species(residual)
                     if np.linalg.norm(adjustment) < 1e-8:
                         break
                     shift = shift + adjustment
-        output.append(_reorder_atoms(frame, order))
+        reordered = _reorder_atoms(frame, order)
+        if np.linalg.norm(best_shift) > 1e-10:
+            reordered = _translate_matched_frame(reordered, best_shift)
+        output.append(reordered)
     return output
+
+
+def _translate_matched_frame(atoms, shift):
+    translated = atoms.copy()
+    translated.translate(shift)
+    # Preserve constraints relative to the translated structure, including
+    # absolute Hookean anchors. Reject unknown coordinate-sensitive constraints.
+    constraints = _aligned_constraints(
+        atoms, np.eye(3), np.broadcast_to(shift, atoms.positions.shape)
+    )
+    for constraint in constraints:
+        if isinstance(constraint, Hookean) and constraint._type == "point":
+            constraint.origin += shift
+    translated.set_constraint(constraints)
+    # Imported observables can depend on an external field or absolute geometry.
+    discard_stored_results(translated)
+    return translated
 
 
 def _reorder_atoms(atoms, order):

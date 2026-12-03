@@ -126,8 +126,9 @@ def test_visual_preset_exports_imports_and_applies_only_to_chosen_tab(tmp_path, 
             page.get_by_role('tab', name='Destination.vase', exact=False).click()
             target = page.frame_locator(f"{pane_selector}:not([hidden])")
             open_editor_route(target, "settings")
-            assert target.locator('#btn-undo').is_enabled()
-            target.locator('#btn-undo').click()
+            canvas = target.locator('#app-viewport canvas[data-viewport-tool]')
+            shortcut = page.evaluate("window.presetTarget.shortcutPlatform")
+            canvas.press('Meta+z' if shortcut == 'mac' else 'Control+z')
             page.wait_for_function("window.presetTarget.state.display.viewportBackground === 'white'")
             with page.expect_file_chooser() as file_picker:
                 target.get_by_role('button', name='Import Preset').click()

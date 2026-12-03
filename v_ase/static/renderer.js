@@ -4,7 +4,7 @@ import { createViewportGrid } from './viewport_grid.js?ui=20261111.1';
 import { installWaterRenderer } from './water_layer.js';
 import { installRenderQuality, normalizeSegments } from './render_quality.js';
 import { bondPairValue, pairKey } from './label_pairs.js';
-import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.5.2';
+import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.5.3';
 
 export function atomAppearanceOverride(atoms, overrides, index) {
     return atoms?.label_appearance?.[index] ? undefined : overrides?.[index];
@@ -278,6 +278,10 @@ class BlenderTumbleControls {
         event.preventDefault();
         const dx = event.clientX - this.lastPointer.x;
         const dy = event.clientY - this.lastPointer.y;
+        if (Math.hypot(dx, dy) >= 5 && this.allowPointerDrag?.() === false) {
+            this.endGesture(event, {force: true});
+            return;
+        }
         if (this.state === 'pending-pan') {
             if (Math.hypot(dx, dy) < 5) return;
             this.state = 'pan';
@@ -285,6 +289,7 @@ class BlenderTumbleControls {
         }
         this.lastPointer.set(event.clientX, event.clientY);
         if (dx === 0 && dy === 0) return;
+        if (this.domElement.dataset.viewportTool === 'measure') return;
         if (this.state === 'rotate') {
             this.rotate(dx, dy);
         } else if (this.state === 'pan') {
@@ -1596,6 +1601,7 @@ export class ASERenderer {
         this.atomRadiusFactorGeneration = generation;
         if (this.atomsData) {
             this.refreshAtomAppearance();
+            this.updateBondPositions();
             if (this.supercellGroup?.children?.length) this.updateSupercellPositions();
             this.refreshPolyhedraExtraAtomSizes();
             this.syncSelectionOutlines();
@@ -4187,6 +4193,10 @@ export class ASERenderer {
             if (this.axesHelper) this.axesHelper.visible = this.displayOptions.showAxes;
             if (this.gridGroup) this.gridGroup.visible = this.displayOptions.showGrid;
             this.applyOverlayVisibility();
+            if (previous.showAtoms !== this.displayOptions.showAtoms) {
+                this.updateBondPositions();
+                this.updateSupercellPositions();
+            }
             this.requestRender();
             return;
         }
@@ -4211,6 +4221,7 @@ export class ASERenderer {
         }
         if ((radiusChanged || colorChanged) && this.atomsData) {
             this.refreshAtomAppearance();
+            if (radiusChanged) this.updateBondPositions();
             if ((this.displayOptions.supercell || [1, 1, 1]).some(value => value > 1)) {
                 this.rebuildSupercell();
             }
@@ -7185,6 +7196,15 @@ export class ASERenderer {
         };
     }
 
+    bondColorSplit(i, j, length, startOffset = null, endOffset = null) {
+        if (length < 1e-8) return 0.5;
+        const radius = (index, offset) => this.displayOptions.showAtoms !== false && this.atomGlyphVisible(index, offset)
+            ? this.atomVisualRadius(index) : 0;
+        return THREE.MathUtils.clamp(
+            (length + radius(i, startOffset) - radius(j, endOffset)) / (2 * length), 0, 1
+        );
+    }
+
     bondSegmentsForPair(i, j) {
         const base = this.bondAppearance(i, j);
         const leftAppearance = this.bondAppearance(i, j, i);
@@ -7422,6 +7442,11 @@ export class ASERenderer {
             imageOffset
         );
         const fullLength = fullDelta.length();
+        if (t0 === 0.5 || t1 === 0.5) {
+            const split = this.bondColorSplit(i, j, fullLength, startCellReference, endCellReference);
+            if (t0 === 0.5) t0 = split;
+            if (t1 === 0.5) t1 = split;
+        }
         const length = fullLength * Math.abs(t1 - t0);
         if (!Number.isFinite(length) || length < 1e-6) {
             this.hideBondInstance(mesh, instanceId);
@@ -9477,8 +9502,11 @@ ASERenderer.prototype.drawPolyhedraAtomsAndBonds = function (offsets) {
                 if(segment.appearance.opacity<=0)continue;
                 const groupKey=this.bondAppearanceKey(segment),appearance=segment.appearance;
                 if(!bondGroups.has(groupKey))bondGroups.set(groupKey,{appearance,color:this.bondSegmentColor(segment),segments:[]});
-                bondGroups.get(groupKey).segments.push({start:start.clone().addScaledVector(delta,segment.t0),
-                    end:start.clone().addScaledVector(delta,segment.t1)});
+                const split = this.bondColorSplit(center, vertex.index, delta.length());
+                const t0 = segment.t0 === 0.5 ? split : segment.t0;
+                const t1 = segment.t1 === 0.5 ? split : segment.t1;
+                bondGroups.get(groupKey).segments.push({start:start.clone().addScaledVector(delta,t0),
+                    end:start.clone().addScaledVector(delta,t1)});
             }
         }
     }

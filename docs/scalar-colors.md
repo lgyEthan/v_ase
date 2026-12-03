@@ -5,6 +5,8 @@ Use **Style > Atoms > Atom Colorscale**. Fix a common range when comparing frame
 so a given color keeps the same numerical meaning.
 
 
+Choose **Atom index** to map the active frame’s zero-based ASE order to color.
+
 ## Example: compare stored Cu forces across frames
 
 Download {download}`stored-forces.extxyz <assets/examples/stored-forces.extxyz>`. Open it with **File > Open**, or run this in the folder containing the download:

@@ -64,17 +64,15 @@ def test_enter_camera_view_fits_open_panel_work_area_without_changing_output(pag
     assert result['pose'] == result['afterPanel']
 
 
-def test_view_controls_remain_compact_bounded_and_preserve_focus_on_resize(page):
+def test_camera_toolbar_starts_expanded_and_preserves_focus_on_resize(page):
     page.set_viewport_size(dict(width=1800, height=960))
-    page.wait_for_function("document.getElementById('camera-more').classList.contains('compact')")
+    assert page.get_attribute('#camera-rotation-toggle', 'aria-expanded') == 'true'
     assert page.locator('#camera-rotation-toggle').is_visible()
-    page.click('#camera-rotation-toggle')
     assert page.locator('[data-view-rotate="left"]').is_visible()
     page.fill('#view-rotate-step', '30')
     page.locator('#view-rotate-step').press('Enter')
     page.click('#camera-rotation-toggle')
     page.set_viewport_size(dict(width=1000, height=800))
-    page.wait_for_function("document.getElementById('camera-more').classList.contains('compact')")
     assert page.get_attribute('#camera-rotation-toggle', 'aria-expanded') == 'false'
     assert page.evaluate("document.getElementById('camera-more-content').inert")
     page.click('#camera-rotation-toggle')
@@ -92,13 +90,11 @@ def test_view_controls_remain_compact_bounded_and_preserve_focus_on_resize(page)
     assert page.get_attribute('#camera-rotation-toggle', 'aria-expanded') == 'false'
     assert page.evaluate("document.activeElement.id") == 'camera-rotation-toggle'
     page.set_viewport_size(dict(width=1800, height=960))
-    page.wait_for_function("document.getElementById('camera-more').classList.contains('compact')")
     assert page.evaluate("document.getElementById('camera-more-content').inert")
     page.click('#camera-rotation-toggle')
     assert page.input_value('#view-rotate-step') == '30'
     page.locator('#view-rotate-step').focus()
     page.set_viewport_size(dict(width=1000, height=800))
-    page.wait_for_function("document.getElementById('camera-more').classList.contains('compact')")
     assert page.evaluate('document.activeElement.id') == 'view-rotate-step'
     assert page.get_attribute('#camera-rotation-toggle', 'aria-expanded') == 'true'
 

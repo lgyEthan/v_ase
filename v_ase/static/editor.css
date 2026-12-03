@@ -153,33 +153,11 @@ body.editor-shell #inspector-content [data-panel="appearance"] > .appearance-sec
 body.editor-shell #inspector-content .atom-radius-mapping-card,
 body.editor-shell #inspector-content .atom-colorscale-card,
 body.editor-shell #inspector-content .selected-appearance { border-radius: 0; border-width: 0 0 1px; box-shadow: none; padding-left: 0; padding-right: 0; }
-.camera-presets { display: flex; gap: 2px; border: 1px solid var(--line); padding: 3px; border-radius: 5px; background: var(--panel); }
-.camera-presets button { min-height: 25px; padding: 0 9px; border: 0; border-radius: 3px; background: transparent; color: var(--text); font: 11px var(--font-ui); cursor: pointer; }
-.camera-presets button:hover { background: var(--teal-soft); }
 .viewport-more-tools { position: relative; }
 .viewport-more-tools > summary { list-style: none; cursor: pointer; padding: 5px 8px; color: var(--text); font: 12px var(--font-ui); }
 .viewport-more-tools > summary::-webkit-details-marker { display: none; }
-.camera-rotation-tools { position: relative; flex: none; }
-#camera-rotation-toggle { display: none; width: 34px; height: 34px; padding: 6px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel); color: var(--text); cursor: pointer; }
-#camera-rotation-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; transition: transform 200ms ease; }
-.camera-rotation-tools.compact #camera-rotation-toggle { display: grid; place-items: center; }
-.camera-rotation-tools.expanded #camera-rotation-toggle svg { transform: rotate(180deg); }
-#camera-more-content { display: grid; grid-template-rows: 1fr; }
-.camera-rotation-inner { min-height: 0; }
-.camera-rotation-tools.compact #camera-more-content {
-    position: absolute; z-index: 400; right: 0; top: 40px; width: max-content;
-    grid-template-rows: 0fr; opacity: 0; pointer-events: none;
-    transform: translateY(-5px);
-    transition: grid-template-rows 200ms ease, opacity 160ms ease, transform 200ms ease;
-}
-.camera-rotation-tools.compact .camera-rotation-inner { overflow: hidden; }
-.camera-rotation-tools.compact.expanded #camera-more-content {
-    grid-template-rows: 1fr; opacity: 1; pointer-events: auto; transform: translateY(0);
-}
-.camera-rotation-tools.compact .view-toolbar { background: var(--panel); }
 body.editor-shell #app-viewport .orientation-widget { translate:0 0; }
 @media (prefers-reduced-motion: reduce) {
-    #camera-rotation-toggle svg, .camera-rotation-tools.compact #camera-more-content,
     body.editor-shell #app-viewport .orientation-widget { transition: none; }
 }
 .viewport-more-menu { position: absolute; z-index: 400; bottom: 33px; right: 0; display: grid; gap: 2px; min-width: 130px; padding: 5px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; box-shadow: var(--shadow-md); }

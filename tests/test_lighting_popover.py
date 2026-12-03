@@ -16,7 +16,6 @@ def test_lighting_popover_is_clickable_outside_scrolling_toolbar(width, height):
             page.on('pageerror',lambda error:errors.append(str(error)))
             page.goto(f'http://127.0.0.1:{port}/?session_id={editor.session_id}')
             page.wait_for_function('window.__ASE_APP__?.collaborationReady')
-            page.locator('#camera-rotation-toggle').click()
             trigger=page.locator('#btn-lighting-toggle')
             trigger.click()
             assert trigger.get_attribute('aria-expanded')=='true'

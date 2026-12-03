@@ -404,20 +404,14 @@ body.editor-shell .viewport-tools button:disabled[data-disabled-tooltip] { curso
 body.editor-shell .viewport-tools button[aria-pressed="true"] { color: var(--ui-accent); background: var(--ui-accent-wash); }
 body.editor-shell .viewport-tools button.active::before { display: none; }
 body.editor-shell .viewport-tools button:active:not(:disabled) { background: var(--ui-pressed); }
-body.editor-shell :is(.viewport-object-access button, #btn-fit-view, .camera-presets, .camera-view-toggle, #camera-rotation-toggle, .view-toolbar, #btn-grid-toggle, #btn-lighting-toggle) { border: 1px solid var(--ui-line); border-radius: 8px; background: var(--ui-surface); color: var(--ui-ink); box-shadow: var(--ui-shadow-control); }
+body.editor-shell :is(.viewport-object-access button, #btn-fit-view, .view-toolbar) { border: 1px solid var(--ui-line); border-radius: 8px; background: var(--ui-surface); color: var(--ui-ink); box-shadow: var(--ui-shadow-control); }
 body.editor-shell .viewport-object-access { top: 14px; left: 14px; gap: 10px; }
 body.editor-shell .viewport-object-access button, body.editor-shell #btn-fit-view { min-height: 30px; padding: 5px 10px; font-size: 12px; }
 body.editor-shell #viewport-scene-caption { color: var(--ui-secondary); padding: 3px 6px; border-radius: 5px; background: var(--ui-surface); }
-body.editor-shell .camera-presets { padding: 3px; gap: 1px; }
-body.editor-shell .camera-presets button { min-height: 26px; padding: 0 9px; border-radius: 5px; font: 500 11px var(--ui-font); }
-body.editor-shell .camera-presets button:hover { background: var(--ui-hover); }
-body.editor-shell .viewport-camera-tools { gap: 5px; }
 body.editor-shell .view-toolbar { padding: 3px; gap: 2px; }
-body.editor-shell .camera-rotation-tools.compact #camera-more-content { overflow-x: auto; }
 body.editor-shell .view-toolbar button { width: 26px; height: 26px; min-height: 26px; padding: 4px; background: transparent; color: var(--ui-secondary); border: 0; border-radius: 5px; filter: none; }
 body.editor-shell .view-toolbar button:hover { background: var(--ui-hover); color: var(--ui-ink); }
 body.editor-shell .view-toolbar .interface-camera-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; filter: none; }
-body.editor-shell #view-rotate-step { height: 25px; min-height: 25px; background: var(--ui-field); border: 1px solid var(--ui-line); color: var(--ui-ink); border-radius: 5px; font: 12px var(--ui-font); }
 body.editor-shell .viewport-transform-context { border-radius: 9px; background: var(--ui-surface); border-color: var(--ui-line); box-shadow: var(--ui-shadow-popover); }
 body.editor-shell #inspector #btn-inspector-collapse { width: 18px; height: 38px; border: 1px solid var(--ui-line); border-right: 0; border-radius: 7px 0 0 7px; background: var(--ui-surface); color: var(--ui-secondary); opacity: 1; transform: translateY(-50%); }
 body.editor-shell #inspector-resizer { width: 12px; left: -6px; cursor: col-resize; touch-action: none; }
@@ -773,3 +767,236 @@ body.editor-shell .empty-workspace .btn.primary { background: #315fbe; color: #f
 .viewport-context-menu kbd { color: var(--ui-secondary); font: 11px var(--ui-font); white-space: nowrap; }
 @keyframes viewport-context-enter { from { opacity: .6; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .viewport-context-menu { animation: none; } }
+
+/* Cell vectors use mathematical italics. Cartesian axes retain the gizmo palette. */
+.cell-vector { font-family: Georgia, serif; font-size: 1.12em; }
+.cartesian-x { color: var(--cell-x, #b84240); font-weight: 700; }
+.cartesian-xy, .axes-cartesian-label { color: var(--ui-muted); font-weight: 600; letter-spacing: .035em; }
+html[data-ui-theme="dark"] { --cell-x: var(--axis-x); }
+body.editor-shell #inspector .align-cell-card {
+    display: grid;
+    gap: .3rem;
+    padding: .65rem .75rem;
+    text-align: left;
+}
+.align-cell-card span { font-size: .94em; }
+body.editor-shell #inspector .bond-pair-style-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding-block: 10px 2px;
+}
+body.editor-shell #inspector .bond-pair-style-actions button { min-width: 0; white-space: normal; }
+body.editor-shell #inspector .bond-pair-reset { grid-column: 1 / -1; }
+body.editor-shell #inspector .bond-pair-style-actions .primary {
+    color: var(--ui-accent-contrast, white);
+    background: var(--ui-accent);
+    border-color: var(--ui-accent);
+}
+body.editor-shell .viewport-camera-tools {
+    box-sizing: border-box;
+    max-inline-size: calc(100% - 102px);
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--ui-border);
+    border-radius: 9px;
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-control);
+    z-index: 335;
+}
+body.editor-shell #viewport-camera-tools .camera-rotation-inner {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    inline-size: max-content;
+    direction: ltr;
+}
+body.editor-shell #viewport-camera-tools #camera-more-content {
+    display: block;
+    min-inline-size: 0;
+    max-inline-size: 440px;
+    opacity: 1;
+    overflow: auto hidden;
+    scrollbar-width: none;
+    direction: rtl;
+    transition: opacity var(--ui-fast) ease, max-inline-size var(--ui-reveal) var(--ui-ease);
+}
+body.editor-shell #viewport-camera-tools #camera-more-content[inert] {
+    max-inline-size: 0;
+    opacity: 0;
+}
+body.editor-shell #viewport-camera-tools :is(.camera-presets, #view-toolbar) {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    height: 26px;
+    min-height: 0;
+    padding: 0 3px 0 0;
+    border: 0;
+    border-inline-end: 1px solid var(--ui-line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+body.editor-shell #viewport-camera-tools button {
+    box-sizing: border-box;
+    height: 26px;
+    min-height: 26px;
+    flex: none;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ui-secondary);
+}
+body.editor-shell #viewport-camera-tools button:not(:disabled) { cursor: pointer; }
+body.editor-shell #viewport-camera-tools button:hover:not(:disabled) {
+    background: var(--ui-hover);
+    color: var(--ui-ink);
+}
+body.editor-shell #viewport-camera-tools button:focus-visible { outline-offset: -2px; }
+body.editor-shell #viewport-camera-tools .view-step-compact {
+    height: 26px;
+    margin-inline: 2px;
+    border-color: var(--ui-line);
+    border-radius: 5px;
+}
+body.editor-shell #viewport-camera-tools .view-step-compact:focus-within { border-color: var(--ui-ring); }
+body.editor-shell #viewport-camera-tools .camera-presets button {
+    padding-inline: 7px;
+    font: 500 11px var(--ui-font);
+}
+body.editor-shell #viewport-camera-tools :is(#btn-grid-toggle, #btn-lighting-toggle) {
+    width: 29px;
+}
+body.editor-shell #viewport-camera-tools :is(#btn-grid-toggle[aria-pressed="true"], #btn-lighting-toggle[aria-expanded="true"]) {
+    background: var(--ui-accent-wash);
+    color: var(--ui-accent);
+}
+body.editor-shell #viewport-camera-tools .render-light-icon { width: 24px; height: 22px; }
+body.editor-shell #viewport-camera-tools #btn-render-area-from-view {
+    width: 29px;
+    min-width: 29px;
+    padding: 0;
+}
+body.editor-shell #viewport-camera-tools #btn-render-area-from-view[aria-pressed="true"] {
+    background: var(--ui-accent);
+    color: var(--ui-on-accent);
+}
+body.editor-shell #viewport-camera-tools #btn-render-area-from-view[aria-pressed="true"]:hover {
+    background: var(--ui-accent-hover);
+}
+body.editor-shell #viewport-camera-tools #btn-render-area-from-view svg { width: 17px; height: 17px; }
+body.editor-shell #viewport-camera-tools #camera-rotation-toggle {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    padding: 0;
+}
+body.editor-shell #viewport-camera-tools #camera-rotation-toggle svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform var(--ui-reveal) var(--ui-ease);
+}
+body.editor-shell #viewport-camera-tools #camera-rotation-toggle[aria-expanded="false"] svg { transform: rotate(180deg); }
+body.editor-shell :is(#btn-preview-image, #render-area-eye)[aria-pressed="true"] {
+    border-color: var(--ui-accent);
+    background: var(--ui-accent);
+    color: var(--ui-on-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+    body.editor-shell #viewport-camera-tools :is(#camera-more-content, #camera-rotation-toggle svg) { transition: none; }
+}
+body.editor-shell .structure-annotation-overlay { z-index: 305; pointer-events: none; }
+.lattice-angle-action {
+    position: absolute;
+    z-index: 307;
+    translate: -50% -50%;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 5px;
+    min-height: 20px;
+    border-color: var(--ui-accent);
+    color: var(--ui-accent);
+    font: 650 11px var(--ui-font);
+    white-space: nowrap;
+}
+.lattice-angle-action[hidden] { display: none; }
+
+.measurement-overlay .lattice-compass-panel { fill: var(--ui-surface); stroke: var(--ui-border); }
+.measurement-overlay .lattice-compass-title { fill: var(--ui-ink); font: 650 11px var(--ui-font); }
+.measurement-overlay [data-lattice-axis="a"] { --compass-axis: #9b4d0e; }
+.measurement-overlay [data-lattice-axis="b"] { --compass-axis: #08766b; }
+.measurement-overlay [data-lattice-axis="c"] { --compass-axis: #654bb2; }
+.measurement-overlay [data-lattice-axis="x"] { --compass-axis: #b83032; }
+html[data-ui-theme="dark"] .measurement-overlay [data-lattice-axis="a"] { --compass-axis: #edac72; }
+html[data-ui-theme="dark"] .measurement-overlay [data-lattice-axis="b"] { --compass-axis: #7bd5c6; }
+html[data-ui-theme="dark"] .measurement-overlay [data-lattice-axis="c"] { --compass-axis: #c1aeff; }
+html[data-ui-theme="dark"] .measurement-overlay [data-lattice-axis="x"] { --compass-axis: #ff9092; }
+.measurement-overlay .lattice-annotation-axis,
+.measurement-overlay .lattice-angle-arc,
+.measurement-overlay .lattice-angle-leader {
+    stroke: var(--compass-axis, var(--ui-accent));
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    fill: none;
+}
+.measurement-overlay .lattice-angle-leader { stroke-width: 1; }
+.measurement-overlay .lattice-axis-end-on { stroke: var(--compass-axis); fill: var(--ui-surface); stroke-width: 2; }
+.measurement-overlay .lattice-angle-badge { fill: var(--ui-surface); stroke: var(--ui-accent); }
+.measurement-overlay .lattice-angle-value { fill: var(--ui-accent); font: 650 11px var(--ui-font); }
+.measurement-overlay .lattice-annotation-label,
+.measurement-overlay .lattice-angle-value,
+.measurement-overlay .atom-index-annotation { text-anchor: middle; dominant-baseline: central; }
+.measurement-overlay .lattice-annotation-label {
+    fill: var(--compass-axis);
+    font: italic bold 15px Georgia, serif;
+    stroke: var(--ui-surface);
+    stroke-width: 2;
+    paint-order: stroke fill;
+}
+.measurement-overlay .lattice-annotation-label[data-lattice-axis="x"] { font: 700 12px var(--ui-font); }
+.measurement-overlay .atom-index-annotation {
+    fill: #fff;
+    stroke: #21262c;
+    stroke-width: 2.3;
+    stroke-linejoin: round;
+    paint-order: stroke fill;
+    font: 700 12px var(--font-mono);
+}
+
+body.editor-shell #trajectory-panel .timeline-head { display: flex; align-items: center; }
+body.editor-shell #trajectory-panel .timeline-source-select { flex: 1 1 auto; min-width: 60px; }
+body.editor-shell #trajectory-panel .timeline-head button { flex: none; }
+body.editor-shell #btn-delete-trajectory-frame:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 29px;
+    width: auto;
+    padding: 5px 7px;
+    border: 1px solid var(--ui-line);
+    font: 550 11px var(--ui-font);
+    white-space: nowrap;
+}
+#btn-delete-trajectory-frame svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+@media (max-width: 1050px) {
+    #btn-delete-trajectory-frame span { display: none; }
+}
+@media (max-width: 760px) {
+    body.editor-shell #trajectory-panel .timeline-head { flex-wrap: wrap; }
+    body.editor-shell #trajectory-panel .timeline-source-select { flex-basis: 60px; }
+}
+
+body.editor-shell canvas[data-viewport-tool="measure"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg transform='rotate(-38 13 13)'%3E%3Crect x='2' y='9' width='22' height='8' rx='1.7' fill='%23fbfcff' stroke='%2325364d' stroke-width='1.6'/%3E%3Cpath d='M6 10v4m4-4v2m4-2v4m4-4v2m3-2v4' fill='none' stroke='%2325364d' stroke-width='1.2'/%3E%3C/g%3E%3C/svg%3E") 13 13, crosshair;
+}
+
+
+.export-preview-frame.world-view { --export-preview-mask: transparent; }

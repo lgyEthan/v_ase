@@ -10,7 +10,7 @@ CLI and native function adapters share the same scientific backend.
 Install the complete Skill in the client's documented local directory; keep
 personal client configuration outside shared projects and release artifacts.
 The optional `npx skills` installer is documented in
-`references/agent-setup.md`. This Skill describes v_ase 0.5.2. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
+`references/agent-setup.md`. This Skill describes v_ase 0.5.3. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
 The optional macOS/Windows desktop host uses the same GUI and API. To attach
 to an existing desktop document, use Help → Copy agent connection URL and the
 normal CLI/HTTP contract. Keep the app open; do not start another viewer or
@@ -101,7 +101,7 @@ For a `newDocument` readiness timeout in a controlled browser, use the
 document-preserving GUI fallback in `references/collaboration.md`.
 Desktop Command/Ctrl+W closes the last tab's window
 and quits only after the last window, with normal dirty-document guards.
-The timeline context menu includes **Delete current frame** in Edit mode.
+Use **Delete frame** beside the source-frame counter in Edit mode.
 The **Selected atoms** inspector scopes label and appearance changes to
 compatible indices across all frames or to the current frame, with a
 confirmation for the current-frame change. Use **Per-label appearance** for
@@ -368,15 +368,15 @@ Image, Video and Interactive HTML GUI routes have format-specific draft controls
 Cancel in their export dialogs leaves the saved project profile unchanged. The
 Style → Isosurfaces route edits the scalar-field surface definition; Objects →
 Fields selects the same live dataset/plane properties. Analyze → Fields owns
-import and combinations. Style → Forces owns stored-force visibility, style and
-availability; Objects → Vectors provides contextual access to vector layers.
+import and combinations. Style → Vector layers provides force visibility, style,
+and availability. The Scene rows for Force vectors and Displacements open it.
 Analyze → Displacements retains trajectory reference, MIC and statistics.
 Unavailable comparisons clear arrows without blocking renders.
 Renderer → Quality finishes existing surface meshes, not their isovalue or data.
 The top-level workspace exposes Fullscreen editing / Keyboard Lock when supported;
 normal browser tabs may reserve ⌘W/⌘N on macOS or Ctrl+W/Ctrl+N on Windows/Linux, so visible File-menu actions
 remain the reliable fallback. The editor exposes an optional `display.atomRadiusMapping`
-definition. Choose an actual scalar catalog ID and lock finite range limits;
+definition. Use scalar field `index` for zero-based ASE row order, or choose a numeric field from the catalog and lock finite range limits;
 its factors multiply manual size without changing physical atom radii or bond
 cutoffs. Inspect every output artifact visually before relying on a mapped-size
 figure. The focused

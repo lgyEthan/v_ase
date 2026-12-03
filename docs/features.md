@@ -408,8 +408,8 @@ Bond topology modes:
 
 Automatic and pair-specification topology is inferred for each trajectory frame
 and every interactive transform preview. Manual topology remains fixed while
-geometry stretches. All bond controls are live; there is no separate apply
-operation.
+geometry stretches. Global bond controls update live. In the label-pair
+appearance controls, use **Apply to pair** or **Apply to all** to save overrides.
 
 For large structures, a cell-list search and displacement-validated neighbor
 candidate cache replace the quadratic pair loop. Actual distances and cutoffs
@@ -420,7 +420,8 @@ outer boundary. **Periodic image bonds** separately enables bonds extending
 toward images outside the displayed cell.
 
 Bond appearance is independent of topology: cylinder or flat style, diameter,
-custom color, or midpoint-split endpoint colors. The new-document bond diameter
+custom color, or split endpoint colors. The split follows the midpoint between
+the two visible atom surfaces as their radii change. The new-document bond diameter
 is `0.25 A`, and bonds are visible by default. Saved explicit values and
 `--hide-bonds` remain authoritative.
 

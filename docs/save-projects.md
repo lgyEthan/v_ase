@@ -21,7 +21,7 @@ and its format where write access is available.
 A `.vase` project keeps your structures and trajectory, labels, constraints,
 stored atom properties, fields, camera, appearance and render settings.
 It is self-contained: the original input file is not needed to reopen it.
-Use this format for your working copy. Projects written by v0.5.2
+Use this format for your working copy. Since v0.5.2, projects
 save cached energy and forces only when they match the frame and retain
 supported nested metadata such as CIF occupancy and ASE Spacegroup. Recompute
 energies and forces after editing coordinates. For projects written by 0.5.1,

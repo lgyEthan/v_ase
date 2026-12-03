@@ -4570,8 +4570,16 @@ def capture_measurement_media(browser) -> None:
         set_readme_lighting(page, center.tolist(), intensity=2.85, position_offset=(-6.0, -8.0, 10.0))
         rendered_frames: list[Image.Image] = []
         ordered = indices["ordered_selection"]
-        for selection_size in (2, 3, 4, 3):
-            set_selection(page, ordered[:selection_size], intent="measure")
+        page.locator("#tool-measure").click()
+        collapse_inspector(page)
+        def measure_path(path):
+            page.evaluate("""indices => {
+                const editor = window.__V_ASE_APP__;
+                editor.appendMeasurementPoint(null);
+                for (const index of indices) editor.appendMeasurementPoint(index);
+            }""", list(path))
+        for path in (ordered[:2], ordered[:3], ordered, [*ordered, ordered[0]]):
+            measure_path(path)
             page.wait_for_timeout(140)
             frame = screenshot_frame(page)
             rendered_frames.extend([frame.copy() for _ in range(5)])
@@ -4580,7 +4588,7 @@ def capture_measurement_media(browser) -> None:
             ASSET_DIR / "readme_measurement.gif",
             duration=125,
         )
-        set_selection(page, ordered, intent="measure")
+        measure_path(ordered)
         page.wait_for_timeout(120)
         screenshot_frame(page).save(
             ASSET_DIR / "readme_measurement.png",

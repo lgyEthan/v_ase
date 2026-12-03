@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { editorShortcutLabel } from './editor_commands.js?v=0.5.2';
+import { editorShortcutLabel } from './editor_commands.js?v=0.5.3';
 
 function atomReference(renderer, index, offset) {
     if (!Number.isInteger(index)) return null;
@@ -11,6 +11,7 @@ function atomReference(renderer, index, offset) {
 
 function pickViewportObject(app, event) {
     const renderer = app.renderer;
+    if (app.hitLatticeAnnotation?.(event)) return { kind: 'lattice-axes' };
     if (renderer.pickRenderAreaEye?.(event)) return { kind: 'camera' };
     const sun = renderer.pickSunHandle?.(event);
     if (sun) return { kind: 'sun' };
@@ -159,8 +160,16 @@ function contextItems(app, target, timeline = false) {
         case 'sun':
             group('pointer', 'Sun lighting', [item('Lighting settings…', () => open('export', '#renderer-lighting-mode'))]);
             break;
+        case 'lattice-axes':
+            group('pointer', 'Lattice axes', [
+                item('Align a with +X and ab with XY…', () => app.confirmCellAlignment()),
+                item('Axis display…', () => open('view', '#lattice-axes-mode')),
+                item('Unit cell & replication…', () => open('cell-replication'))
+            ]);
+            break;
         case 'cell':
             group('pointer', 'Unit cell', [
+                item('Align a with +X and ab with XY…', () => app.confirmCellAlignment()),
                 item('Cell & supercell…', () => open('cell-replication', '#super-x')),
                 item('Transform cell…', () => open('cell-transform', '#matrix-00'), !canEdit),
                 item('Hide cell', () => visibility('cell', false))
@@ -221,7 +230,7 @@ function contextItems(app, target, timeline = false) {
         ...(timeline && app.loadedFrameCount() > 1 ? [item('Match trajectory atom indices…',
             () => app.executeEditorCommand('match-trajectory'), Boolean(app.trajectoryMatchingUnavailableReason()))] : []),
         ...(app.loadedFrameCount() > 1 ? [item('Delete current frame',
-            () => app.deleteCurrentTrajectoryFrame(), !canDuplicate || app.state.atoms?.metadata?.relaxation?.active)] : [])
+            () => app.deleteCurrentTrajectoryFrame(), Boolean(app.trajectoryFrameDeletionReason()))] : [])
     ]);
     return sections;
 }
@@ -309,6 +318,9 @@ export function installViewportContextMenu(app) {
     };
     controls.isContextModifier = event => app.shortcutPlatform === 'mac' && event.button === 0 && event.ctrlKey;
     controls.onContextClick = show;
+    const angleAction = document.getElementById('lattice-angle-action');
+    const angleMenu = event => { event.preventDefault(); show(event); };
+    angleAction?.addEventListener('contextmenu', angleMenu);
 
     const outside = event => { if (!menu.contains(event.target)) close(); };
     const closeOnBlur = () => close();
@@ -356,6 +368,7 @@ export function installViewportContextMenu(app) {
         window.removeEventListener('blur', closeOnBlur);
         window.removeEventListener('resize', closeOnBlur);
         timeline?.removeEventListener('contextmenu', timelineMenu);
+        angleAction?.removeEventListener('contextmenu', angleMenu);
         delete controls.onContextClick;
         delete controls.isContextModifier;
         menu.remove();

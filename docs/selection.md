@@ -38,6 +38,18 @@ the inspector and overlay show a count, not an incidental measurement. A single
 atom retains its identity and stored-property inspection regardless of how it
 was selected. Do not sort an intentional measurement sequence or pivot workflow.
 
+### Measure a path
+
+Choose **Measure** in the viewport toolbar. The ruler cursor marks the active
+mode. Click each point of the path in order. Clicking an earlier atom again
+adds another visit. For example, H–C–C–H can start and end at the same atom.
+
+The viewport shows a distance for each segment, an angle at every interior
+point, and a signed torsion for exactly four points. Larger paths retain all
+distances and interior angles. Click empty space to start over. Switch to
+**Select atoms** to drag, or press Escape to return to Select. The rendered
+image or video includes the visible measurement.
+
 ### Base atoms and periodic replicas
 
 In View, a displayed supercell replica is a distinct visual reference. Its
@@ -74,11 +86,10 @@ Download {download}`ethane_measurement.cif <assets/examples/ethane_measurement.c
 v_ase gui ethane_measurement.cif
 ```
 
-1. Click H #3, then Shift-click C #0. The HUD shows the distance.
-2. Shift-click C #1. The ordered H–C–C angle appears.
-3. Shift-click H #6. The H–C–C–H signed torsion appears.
-4. Read direct-coordinate and MIC values separately; use the visible replica
-   coordinates when measuring across displayed cells.
+1. Choose **Measure**, then click H #3 and C #0 to see the distance.
+2. Click C #1 to add a second distance and the H–C–C angle.
+3. Click H #6 to add the last distance, the second angle, and the signed torsion.
+4. Switch to Select and Shift-click two atoms to compare direct and MIC distances.
 
 ```{vase-animation} assets/readme_measurement.gif
 :alt: Ethane: the selection grows from distance to angle to torsion.
@@ -90,15 +101,15 @@ Ethane: the selection grows from distance to angle to torsion.
 
 ## Ordered geometry through a trajectory
 
-Select atoms in the intended order:
+In **Select atoms**, direct clicks and Shift-clicks retain the selection order:
 
 - one atom leads with its chemical element and user label, then shows displayed
   Cartesian/fractional position and lazy per-atom properties (not a property count);
 - two show the direct distance and a periodic distance labelled **MIC**;
 - three show the direct `a1-a2-a3` angle at `a2`;
 - four show the signed torsion of the four displayed positions; and
-- bulk selections and deliberate sequences larger than four show total and
-  per-label counts without geometric lines.
+- bulk selections and selections larger than four show total and per-label
+  counts. Use **Measure** to see the full path for five or more points.
 
 The **MIC** readout searches for the nearest image in the periodic lattice,
 including skew cells and valid partial-PBC lattices. When you explicitly

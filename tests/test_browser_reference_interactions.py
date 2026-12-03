@@ -41,7 +41,8 @@ def test_viewport_tools_are_fully_reachable_without_clipped_first_button(interfa
         const viewport=document.querySelector('#app-viewport').getBoundingClientRect();
         return [...document.querySelectorAll('#viewport-camera-tools button,#btn-fit-view,#btn-objects')]
             .filter(e=>!e.disabled && !e.closest('.hidden,[inert]') && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0)
-            .flatMap(e=>{const r=e.getBoundingClientRect();
+            .flatMap(e=>{if (e.closest('#camera-more-content')) e.scrollIntoView({block:'nearest',inline:'nearest'});
+                const r=e.getBoundingClientRect();
                 const inside=r.left>=viewport.left && r.top>=viewport.top && r.right<=viewport.right && r.bottom<=viewport.bottom;
                 const hit=[[r.left+4,r.top+4],[r.right-4,r.bottom-4],[r.left+r.width/2,r.top+r.height/2]]
                     .every(([x,y])=>e.contains(document.elementFromPoint(x,y)));
@@ -49,11 +50,11 @@ def test_viewport_tools_are_fully_reachable_without_clipped_first_button(interfa
     assert not floating_issues, floating_issues
     disclosure=p.locator('#camera-rotation-toggle')
     if disclosure.is_visible():
-        disclosure.click()
         assert disclosure.get_attribute('aria-expanded')=='true'
         assert not p.locator('#camera-more-content').evaluate('e=>e.inert')
         for button in p.locator('#camera-more-content .camera-presets button,#view-toolbar button').all():
-            result=button.evaluate('''e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+            result=button.evaluate('''e=>{e.scrollIntoView({block:'nearest',inline:'nearest'});
+                const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
                 return {inside:r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight,
                     hit:e.contains(hit),rect:r.toJSON(),blockedBy:hit?.id || hit?.tagName,label:e.ariaLabel};}''')
             assert result['inside'] and result['hit'],result

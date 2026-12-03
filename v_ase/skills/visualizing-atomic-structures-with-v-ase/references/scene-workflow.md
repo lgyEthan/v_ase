@@ -109,10 +109,20 @@ Open **Camera**, then its sphere button for **Render Lighting**. Its panel is
 anchored outside the toolbar's scrolling region, stays inside resized windows,
 and scrolls internally when height is limited. Opening focuses the Renderer
 selector; Escape or the close button closes it and returns focus to the trigger.
-It uses a free column beside the axis target, including the inspector side in
-short windows, and stacks fields when only a narrow column remains. The Camera
-popup paints above Fit view and the tool rail; its axis target remains exposed.
+It opens below the viewport toolbar and leaves the orientation widget clear.
+In a short window it can use the inspector side, and it stacks fields in a
+narrow column.
 Clicking elsewhere closes it without changing lighting. Opening/closing this
 panel does not modify the scientific document; choosing a lighting mode does
 change shared display state. Agents should continue using typed lighting fields
 and inspect the current revision before refining a person's changes.
+
+
+Use `display.latticeAxes` with `auto`, `on`, or `off` to control the lower-left
+lattice compass. `display.atomIndexLabels` accepts `off`, `index`, or `symbol`.
+For centered viewport labels, `index` defaults to `atomIndexNumbering: "ase"`
+and `symbol` defaults to `"element"`. An explicit numbering setting overrides
+the default. Both start at zero and use the active ASE row order. The viewport **Measure** tool records
+ordered visits, including repeated atoms. The semantic selection API uses
+distinct references. Render images with the saved camera to include visible
+measurement guides.

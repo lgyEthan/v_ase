@@ -1332,7 +1332,7 @@ def test_blender_export_includes_bonds_unit_cell_smooth_atoms_and_camera_project
     assert "BOND_THICKNESS" in script
     assert "add_flat_between" in script
     assert "def get_bond_appearance(i, j, endpoint=None):" in script
-    assert "def bond_pieces(i, j, start, end):" in script
+    assert "def bond_pieces(i, j, start, end, frame_data=None):" in script
     assert 'DISPLAY_PAIR_BOND_STYLES = DISPLAY.get("pairwiseBondStyles", {})' in script
     assert 'DISPLAY_ATOM_BOND_STYLES = DISPLAY.get("atomBondStyles", {})' in script
     assert "ATOM_MESHES" in script

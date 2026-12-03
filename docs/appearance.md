@@ -73,6 +73,14 @@ changes only drawn sphere size; it never scales coordinates or the unit cell.
 Materials include the current standard, metal, and rubber-like presets and are
 used consistently by compatible geometry exports.
 
+## Label atoms by index
+
+Open **Style → Atoms → Atom indices**. Labels sit at the center of each atom. **Index** defaults to **ASE order**,
+starting at 0 in the active frame, including any reordering from **Match
+atoms…**. **Element + Index** defaults to **Per element**, which counts
+each chemical element from 0. Use **Numbering** to override either default.
+In **Color mapping**, **Atom index** uses ASE order.
+
 ## Property radius mapping
 
 For a step-by-step setup, presets, scope and range semantics, see
@@ -165,7 +173,7 @@ Open **Style → Visual presets** or search Find tools for **Visual presets**.
 - **Import Preset** applies compatible settings to the current tab.
 - **Apply to Open Tab…** applies the current style to a tab you choose in the
   same window. Undo in the destination tab restores its previous style.
-- **Set Current as Default** stores an OS-user default for new structures/tabs.
+- **Set Current as Default** asks for confirmation before saving your style for new documents.
 - **Restore App Defaults** requires confirmation and removes that personal
   visual default.
 

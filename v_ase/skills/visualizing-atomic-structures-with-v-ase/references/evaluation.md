@@ -927,7 +927,7 @@ GUI and saved trajectory must agree; a successful immediate move is insufficient
 ### Experimental surface finish and Style classification
 
 1. Open Style → Isosurfaces with a real scalar dataset; require the original
-   dataset/isovalue controls, not duplicate state. Style → Forces must show the
+   dataset/isovalue controls, not duplicate state. Style → Vector layers must show the
    stored-data vectors without invoking a calculator. Analyze retains field
    combinations and displacement comparisons.
 2. Compare `capabilities().rendererQuality` against the full display schema:

@@ -24,7 +24,7 @@ def test_packaged_runner_requires_complete_evidence(tmp_path, monkeypatch, evide
                         "detachedWindow", "detachedSave", "transferRollback",
                         "openNewWindow", "independentWindowClose", "nativeKeyInput",
                         "nativeSave", "scientificProject", "openNewTab",
-                        "quitCancellation", "nodeIsolation", "lastDocumentClosesWindow",
+                        "quitCancellation", "nodeIsolation", "lastDocumentLeavesEmptyTab",
                         "emptyLastWindowRequestsQuit", "multiFileOpen", "osOpenBatch", "realSecondInstance",
                         "unavailableFileIsolated", "cellAxisShortcuts", "nativeTabClicks", "documentNavigationShortcuts"), True),
     }

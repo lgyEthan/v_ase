@@ -1,8 +1,8 @@
-import { editorIcon } from './editor_interactions.js?v=0.5.2&ui=20261111.1';
+import { editorIcon } from './editor_interactions.js?v=0.5.3&ui=20261111.1';
 // The workbench is a presentation adapter. Route IDs and mounted scientific
 // controls belong to the editor; no project state is stored here.
 export const WORKBENCH_ROUTES = Object.freeze({
-    style: ['appearance', 'bonding', 'cell-replication', 'polyhedra', 'water', 'isosurfaces', 'forces', 'view', 'settings'],
+    style: ['appearance', 'bonding', 'cell-replication', 'polyhedra', 'water', 'isosurfaces', 'scene-vectors', 'view', 'settings'],
     build: ['add-atoms', 'transform', 'cell-transform', 'constraints',
         'build-match', 'scientific-tools', 'build-rigid'],
     analyze: ['selection', 'rdf', 'displacement', 'volumetric', 'registry-map'],
@@ -12,7 +12,7 @@ export const WORKBENCH_ROUTES = Object.freeze({
 export const WORKBENCH_LABELS = Object.freeze({
     appearance: 'Atoms', bonding: 'Bonds', 'cell-replication': 'Cell',
     isosurfaces: 'Isosurfaces', water: 'Water', polyhedra: 'Polyhedra', view: 'Display & guides',
-    settings: 'Visual presets',
+    settings: 'Visual presets', 'scene-vectors': 'Vector layers',
     'add-atoms': 'Add atoms', transform: 'Transform',
     'cell-transform': 'Cell matrix', constraints: 'Constraints',
     'build-match': 'Match cells', 'scientific-tools': 'Relax',
@@ -43,6 +43,7 @@ const descriptions = Object.freeze({
     displacement: 'Compare positions against a reference',
     'trajectory-energy': 'Appearance and presets for the trajectory energy overlay',
     forces: 'Inspect stored forces and their vectors',
+    'scene-vectors': 'Style displacement and force vectors',
     volumetric: 'Import and process fields, isosurfaces and planes',
     'registry-map': 'Calculate a rigid-translation landscape',
     export: 'Framing, output scale, lighting and quality',

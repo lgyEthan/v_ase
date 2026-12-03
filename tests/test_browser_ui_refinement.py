@@ -11,7 +11,7 @@ from tests.test_browser_desktop_design import desktop_design_page
 from tests.ui_navigation import open_editor_route
 
 GROUPS={
- 'Style':['appearance','bonding','cell-replication','polyhedra','water','isosurfaces','forces','view','settings'],
+ 'Style':['appearance','bonding','cell-replication','polyhedra','water','isosurfaces','scene-vectors','view','settings'],
  'Build':['add-atoms','transform','cell-transform','constraints','build-match','scientific-tools','build-rigid'],
  'Analyze':['selection','rdf','displacement','volumetric','registry-map'],
  'Render':['export','render-image','render-video','render-html','render-geometry']}
@@ -91,6 +91,8 @@ def test_camera_popup_never_intersects_fixed_axis_target_even_during_motion(desk
         result=p.evaluate('''async()=>{
           const a=window.__ASE_APP__,g=document.getElementById('orientation-widget'),popup=document.getElementById('camera-more-content'),trigger=document.getElementById('camera-rotation-toggle');
             const before=g.getBoundingClientRect().toJSON(),camera=JSON.stringify(a.cameraSettingsSnapshot()),samples=[];
+          if (trigger.getAttribute('aria-expanded')==='true') trigger.click();
+          await new Promise(resolve=>setTimeout(resolve,220));
           trigger.click();const start=performance.now();
             do{const r=popup.getBoundingClientRect(),b=g.getBoundingClientRect(),t=trigger.getBoundingClientRect(),rail=document.getElementById('viewport-tools').getBoundingClientRect(),stage=a.renderer.container.getBoundingClientRect();
               samples.push({overlap:Math.min(r.right,b.right)>Math.max(r.left,b.left)&&Math.min(r.bottom,b.bottom)>Math.max(r.top,b.top),railOverlap:Math.min(rail.right,b.right)>Math.max(rail.left,b.left)&&Math.min(rail.bottom,b.bottom)>Math.max(rail.top,b.top),triggerOverlap:Math.min(r.right,t.right)>Math.max(r.left,t.left)&&Math.min(r.bottom,t.bottom)>Math.max(r.top,t.top),contained:r.left>=stage.left&&r.right<=stage.right&&r.top>=stage.top&&r.bottom<=stage.bottom,gizmo:b.toJSON()});
@@ -114,9 +116,14 @@ def test_empty_stage_welcome_is_centered_and_cannot_cover_camera_controls():
             p.goto(editor.url);p.wait_for_function('window.__ASE_APP__?.collaborationReady')
             result=p.evaluate('''async()=>{
               const stage=document.getElementById('app-viewport').getBoundingClientRect(),welcome=document.getElementById('empty-workspace').getBoundingClientRect();
-              document.getElementById('camera-rotation-toggle').click();await new Promise(requestAnimationFrame);
+              await new Promise(requestAnimationFrame);
               const popup=document.getElementById('camera-more-content');
-              const blocked=[...popup.querySelectorAll('button,input')].filter(e=>{const b=e.getBoundingClientRect();return b.width&&b.height&&!e.disabled&&!e.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2));}).map(e=>e.id||e.textContent);
+              const blocked=[...popup.querySelectorAll('button,input')].filter(e=>{
+                if (e.disabled) return false;
+                e.scrollIntoView({block:'nearest',inline:'nearest'});
+                const b=e.getBoundingClientRect();
+                return b.width&&b.height&&!e.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2));
+              }).map(e=>e.id||e.textContent);
               return {offset:(welcome.left+welcome.width/2)-(stage.left+stage.width/2),blocked};
             }''')
             assert abs(result['offset'])<1

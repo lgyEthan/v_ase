@@ -3,11 +3,11 @@
     if (window.__vaseDesktopHost || !window.vaseDesktop) return;
     const native = window.vaseDesktop;
     document.documentElement.dataset.nativeMenus='true';
-    const { EDITOR_COMMANDS, DOCUMENT_COMMANDS, commandIdForEvent, documentCommandIdForEvent } = await import('/static/editor_commands.js?v=0.5.2&ui=20261111.1');
+    const { EDITOR_COMMANDS, DOCUMENT_COMMANDS, commandIdForEvent, documentCommandIdForEvent } = await import('/static/editor_commands.js?v=0.5.3&ui=20261111.1');
     const installed = new WeakSet();
-    const { detachWorkspaceDocument, restoreWindowDocument } = await import('/static/workspace_windows.js?v=0.5.2');
-    const { navigateWorkspaceDocument } = await import('/static/workspace_navigation.js?v=0.5.2');
-    const { documentDropDestination } = await import('/static/document_drag.js?v=0.5.2&ui=20261111.1');
+    const { detachWorkspaceDocument, restoreWindowDocument } = await import('/static/workspace_windows.js?v=0.5.3');
+    const { navigateWorkspaceDocument } = await import('/static/workspace_navigation.js?v=0.5.3');
+    const { documentDropDestination } = await import('/static/document_drag.js?v=0.5.3&ui=20261111.1');
     let transfer = null;
     const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     const workspace = () => window.__V_ASE_WORKSPACE__;
@@ -131,7 +131,7 @@
             showShortcuts();
             for (const note of doc.querySelectorAll('#modal-content .panel-note')) {
                 if (note.textContent.includes('Browser or operating-system reserved')) {
-                    note.textContent = 'Desktop commands work in ordinary and fullscreen windows. Command on macOS; Ctrl on Windows. Closing the last tab closes its window; closing the last window quits after checking unsaved work.';
+                    note.textContent = 'Closing the last document leaves an empty tab. Use Close again on the empty tab to close the window. Desktop shortcuts use Command on macOS and Ctrl on Windows.';
                 }
             }
         };

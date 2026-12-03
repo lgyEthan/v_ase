@@ -34,6 +34,11 @@ The **Bonds** eye in Scene hides the drawing. Its count tracks the current
 frame's bond topology, including changes to cutoffs and manual pairs while the
 drawing is hidden.
 
+With **Split atom colors**, the color boundary is halfway between the two
+visible atom surfaces along the bond. Changing either atom’s displayed radius
+moves the boundary. For overlapping spheres, the radius-adjusted boundary is
+clamped to the bond segment.
+
 ### Topology modes
 
 - **Pair specifications** is the default. Each label pair has an enabled

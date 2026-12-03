@@ -1667,6 +1667,7 @@ def _cad_scene_data(session, payload: Dict[str, Any]):
 
     atom_specs = []
     visible_indices = set()
+    displayed_radii = {}
     for index, position in enumerate(positions):
         label = labels[index] if index < len(labels) else symbols[index]
         if visible_map.get(label, True) is False:
@@ -1685,6 +1686,8 @@ def _cad_scene_data(session, payload: Dict[str, Any]):
         if not np.isfinite(radius) or radius <= 0:
             radius = 0.5 * radius_scale
         radius *= float(radius_factors[index])
+        if display.get("showAtoms", True) is not False:
+            displayed_radii[index] = radius
         if radius <= 0:
             continue
         material_preset = _atom_material_preset(
@@ -1765,8 +1768,10 @@ def _cad_scene_data(session, payload: Dict[str, Any]):
     def add_bond(i, j, start, end, suffix):
         start = np.asarray(start, dtype=float)
         end = np.asarray(end, dtype=float)
-        if float(np.linalg.norm(end - start)) < 1e-9:
+        length = float(np.linalg.norm(end - start))
+        if length < 1e-9:
             return
+        split = float(np.clip((length + displayed_radii.get(i, 0) - displayed_radii.get(j, 0)) / (2 * length), 0, 1))
         base_appearance = bond_appearance(i, j)
         left_appearance = bond_appearance(i, j, i)
         right_appearance = bond_appearance(i, j, j)
@@ -1779,13 +1784,13 @@ def _cad_scene_data(session, payload: Dict[str, Any]):
         else:
             segments = (
                 (
-                    0.0, 0.5,
+                    0.0, split,
                     left_appearance["custom_color"]
                     if base_appearance["color_mode"] == "custom" else bond_atom_color(i),
                     "a", left_appearance,
                 ),
                 (
-                    0.5, 1.0,
+                    split, 1.0,
                     right_appearance["custom_color"]
                     if base_appearance["color_mode"] == "custom" else bond_atom_color(j),
                     "b", right_appearance,
@@ -1794,6 +1799,8 @@ def _cad_scene_data(session, payload: Dict[str, Any]):
         delta = end - start
         logical_name = f"bond_{i}_{j}_{suffix}"
         for t0, t1, color, half, appearance in segments:
+            if t1 <= t0:
+                continue
             bond_specs.append({
                 "i": int(i),
                 "j": int(j),
@@ -2970,13 +2977,19 @@ def get_bond_appearance(i, j, endpoint=None):
         "endpoint_override": bool(endpoint_style),
     }}
 
-def bond_pieces(i, j, start, end):
+def bond_pieces(i, j, start, end, frame_data=None):
     base = get_bond_appearance(i, j)
     left = get_bond_appearance(i, j, i)
     right = get_bond_appearance(i, j, j)
     if base["color_mode"] == "custom" and not left["endpoint_override"] and not right["endpoint_override"]:
         return [(start, end, get_bond_mat(base["custom_color"], base["material"], base["opacity"]), base)]
-    midpoint = (start + end) * 0.5
+    length = (end - start).length
+    if length <= 1e-8:
+        return []
+    radius_i = get_atom_radius(i, frame_data) if DISPLAY.get("showAtoms", True) else 0.0
+    radius_j = get_atom_radius(j, frame_data) if DISPLAY.get("showAtoms", True) else 0.0
+    split = clamp01((length + radius_i - radius_j) / (2 * length))
+    midpoint = start.lerp(end, split)
     pieces = []
     for endpoint, appearance, piece_start, piece_end in (
         (i, left, start, midpoint),
@@ -3445,12 +3458,12 @@ def add_flat_segments(name, segments, width, mat):
     obj.data.materials.append(mat)
     return obj
 
-def add_bond_groups(bonds):
+def add_bond_groups(bonds, frame_data=None):
     grouped = {{}}
     for bond_index, bond in enumerate(bonds):
         i = int(bond.get("i", 0)); j = int(bond.get("j", 0))
         start = Vector(bond.get("start")); end = Vector(bond.get("end"))
-        for piece_start, piece_end, mat, appearance in bond_pieces(i, j, start, end):
+        for piece_start, piece_end, mat, appearance in bond_pieces(i, j, start, end, frame_data):
             key = (mat.name, appearance["style"], round(appearance["thickness"], 6))
             grouped.setdefault(key, {{
                 "material": mat,
@@ -3839,7 +3852,7 @@ if "polyhedra_atoms" not in DATA and DISPLAY.get("showAtoms", True) and BLENDER_
 elif "polyhedra_atoms" not in DATA and DISPLAY.get("showAtoms", True):
     atom_groups = add_instanced_atoms(positions, symbols)
 
-def add_standard_geometry(bonds, cell, origin):
+def add_standard_geometry(bonds, cell, origin, frame_data=None):
     objects = []
     if INCLUDE_CELL:
         cell_object = add_unit_cell(cell, origin)
@@ -3850,14 +3863,14 @@ def add_standard_geometry(bonds, cell, origin):
             i = int(bond.get("i", 0)); j = int(bond.get("j", 0))
             start = Vector(bond.get("start")); end = Vector(bond.get("end"))
             name = f"bond_{{i}}_{{j}}_{{bond_index:04d}}"
-            pieces = bond_pieces(i, j, start, end)
+            pieces = bond_pieces(i, j, start, end, frame_data)
             for piece_index, (piece_start, piece_end, mat, appearance) in enumerate(pieces):
                 suffix = "" if len(pieces) == 1 else ("_start" if piece_index == 0 else "_end")
                 obj = add_bond_piece(name + suffix, piece_start, piece_end, mat, appearance)
                 if obj is not None:
                     objects.append(obj)
     else:
-        objects.extend(add_bond_groups(bonds))
+        objects.extend(add_bond_groups(bonds, frame_data))
     return objects
 
 STANDARD_GEOMETRY = []
@@ -3886,7 +3899,7 @@ def update_standard_geometry(scene, *_):
         scene=scene, collection=STANDARD_COLLECTION, view_layer=STANDARD_VIEW_LAYER,
     ):
         STANDARD_GEOMETRY = add_standard_geometry(
-            record["bonds"], record["cell"], record.get("cell_origin", (0, 0, 0)),
+            record["bonds"], record["cell"], record.get("cell_origin", (0, 0, 0)), record,
         )
     STANDARD_FRAME = index
 

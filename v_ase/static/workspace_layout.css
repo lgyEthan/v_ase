@@ -310,29 +310,13 @@ body.editor-shell .viewport-tools { top: 20px; left: 16px; width: 42px; max-widt
 body.editor-shell .viewport-tools button { width: 32px; min-height: 34px; height: 34px; border-radius: 6px; }
 body.editor-shell .viewport-tool-group { padding-block: 3px; }
 body.editor-shell .viewport-tools .editor-icon { width: 19px; height: 19px; }
-body.editor-shell #app-viewport .atom-colorscale-legend { top: 20px; left: 74px; }
+body.editor-shell #app-viewport .atom-colorscale-legend { top: 56px; left: 74px; max-width: calc(100% - 162px); }
 body.editor-shell #app-viewport .orientation-widget { top: 66px; }
 body.editor-shell .viewport-camera-tools { top: 16px; }
-body.editor-shell .viewport-camera-tools:has(.camera-rotation-tools.expanded) { z-index:335; }
 body.editor-shell #app-viewport .empty-workspace { z-index:10;left:50%;top:50%;width:min(390px,calc(100% - 96px));transform:translate(-50%,-50%); }
-body.editor-shell .camera-rotation-tools.compact #camera-more-content {
-    top: calc(100% + 7px); width: 290px; padding: 10px; border: 1px solid var(--ui-border);
-    border-radius: 10px; background: var(--ui-elevated); box-shadow: var(--ui-shadow-popover); overflow:auto;scrollbar-width:thin;
-    grid-template-rows: 1fr; visibility: hidden;
-    transition: opacity 140ms var(--ui-ease), transform 140ms var(--ui-ease), visibility 0s linear 140ms;
-}
-body.editor-shell .camera-rotation-tools.compact.expanded #camera-more-content { visibility: visible; transition-delay: 0s; }
-body.editor-shell .camera-rotation-inner { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-body.editor-shell .camera-rotation-tools.compact .camera-rotation-inner { overflow:visible; }
 body.editor-shell .lighting-card-compact :is(.lighting-field,.lighting-vector) { grid-template-columns:minmax(0,1fr);gap:5px; }
 body.editor-shell .lighting-card-compact .lighting-range { grid-template-columns:minmax(0,1fr) auto;gap:5px; }
 body.editor-shell .lighting-card-compact .lighting-range input { grid-column:1 / -1; }
-body.editor-shell .camera-rotation-inner > .camera-presets { width: 100%; display: flex; }
-body.editor-shell .camera-rotation-inner .camera-presets button { flex: 1; }
-body.editor-shell .camera-rotation-tools.compact #camera-rotation-toggle { display: flex; width: auto; height: 30px; min-height: 30px; align-items: center; gap: 8px; padding: 0 10px; font-size: 12px; }
-body.editor-shell #camera-rotation-toggle svg { width: 10px; height: 10px; }
-body.editor-shell .camera-rotation-inner .view-toolbar { flex-wrap:wrap;width:100%;height:auto;min-height:37px;gap:2px;padding:4px;box-shadow:none; }
-body.editor-shell .camera-rotation-inner .view-toolbar button { width: 29px; height: 29px; }
 body.editor-shell #btn-fit-view { top: auto; bottom: 16px; height: 30px; border: 1px solid var(--ui-line); border-radius: 7px; background: var(--ui-surface); }
 body.editor-shell #command-bar { padding: 0 8px; background: var(--ui-canvas); }
 body.editor-shell #trajectory-panel { min-height: 64px; padding: 10px 12px; margin: 0; flex-basis: 100%; border: 0; background: var(--ui-surface); border-radius: 9px; }

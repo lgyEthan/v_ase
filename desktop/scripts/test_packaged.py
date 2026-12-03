@@ -56,7 +56,7 @@ expected_version = json.loads((root / "package.json").read_text())["version"]
 required = ("nativeControlA", "verticalCutoffTab", "droppedFileGrant", "detachedWindow",
             "detachedSave", "transferRollback", "openNewWindow", "independentWindowClose",
             "nativeKeyInput", "nativeSave", "scientificProject", "openNewTab",
-            "quitCancellation", "nodeIsolation", "lastDocumentClosesWindow",
+            "quitCancellation", "nodeIsolation", "lastDocumentLeavesEmptyTab",
             "emptyLastWindowRequestsQuit", "multiFileOpen", "osOpenBatch", "realSecondInstance",
             "unavailableFileIsolated", "cellAxisShortcuts", "nativeTabClicks", "documentNavigationShortcuts")
 system = platform.system()

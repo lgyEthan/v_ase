@@ -386,6 +386,16 @@ async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) 
     detached.show(); detached.focus(); detached.webContents.focus();
     detached.webContents.sendInputEvent({type:'keyDown', keyCode:'W', modifiers:[modifier]});
     detached.webContents.sendInputEvent({type:'keyUp', keyCode:'W', modifiers:[modifier]});
+    const blankDeadline = Date.now() + windowReadyBudget;
+    let blankTabReady = false;
+    while (Date.now() < blankDeadline && !detached.isDestroyed()) {
+        blankTabReady = await detachedJS(`Boolean(${appRef}?.collaborationReady && !${appRef}.hasScratchContent())`);
+        if (blankTabReady) break;
+        await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    assert.equal(blankTabReady, true, 'Closing the last document leaves a ready empty tab');
+    detached.webContents.sendInputEvent({type:'keyDown', keyCode:'W', modifiers:[modifier]});
+    detached.webContents.sendInputEvent({type:'keyUp', keyCode:'W', modifiers:[modifier]});
     await quittingOther;
     assert.equal(win.isDestroyed(), false, 'Closing the detached window leaves the original window running');
     assert.equal((await fetch(`${new URL(handshake.human_url).origin}/api/workspace/${detachedWorkspaceId}`)).status, 400,
@@ -448,7 +458,7 @@ async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) 
         })]);
     } finally {clearTimeout(timer);}
     assert.equal(win.isDestroyed(),true);
-    result.lastDocumentClosesWindow=true;
+    result.lastDocumentLeavesEmptyTab=true;
     result.emptyLastWindowRequestsQuit=true;
     await fs.writeFile(path.join(output, 'result.json'), JSON.stringify(result, null, 2));
     console.log(JSON.stringify(result));

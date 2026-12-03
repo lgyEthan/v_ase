@@ -61,8 +61,7 @@ def expect_scope(page, allowed, reason=''):
 
 
 def delete_current(page):
-    page.locator('#trajectory-panel').click(button='right')
-    page.get_by_role('menuitem', name='Delete current frame').click()
+    page.get_by_role('button', name='Delete current frame').click()
     page.get_by_role('button', name='Delete frame', exact=True).click()
     page.wait_for_function("document.querySelector('#busy-overlay').classList.contains('hidden')")
 

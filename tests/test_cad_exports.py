@@ -116,7 +116,7 @@ def test_cad_scene_respects_hidden_atom_types():
     assert scene["bonds"] == []
 
 
-def test_cad_radius_mapping_omits_zero_glyph_without_changing_bonds():
+def test_cad_radius_mapping_updates_the_visible_bond_color_split():
     session = cad_session()
     session.working_atoms.new_array("fraction", np.array([0.0, 0.5, 1.0]))
     payload = cad_payload()
@@ -129,7 +129,14 @@ def test_cad_radius_mapping_omits_zero_glyph_without_changing_bonds():
     }
     mapped = _cad_scene_data(session, payload)
     assert all(atom["index"] != 0 for atom in mapped["atoms"])
-    assert mapped["bonds"] == baseline["bonds"]
+    topology = lambda scene: {(bond["i"], bond["j"], tuple(bond["full_start"]), tuple(bond["full_end"]))
+                              for bond in scene["bonds"]}
+    assert topology(mapped) == topology(baseline)
+    left = next(bond for bond in mapped["bonds"] if (bond["i"], bond["j"], bond["segment"]) == (0, 1, "a"))
+    right = next(bond for bond in mapped["bonds"] if bond["logical_name"] == left["logical_name"] and bond["segment"] == "b")
+    assert left["end"] == right["start"]
+    visible_end = next(atom for atom in mapped["atoms"] if atom["index"] == 1)
+    assert left["end"][0] == pytest.approx((left["full_end"][0] - visible_end["radius"]) / 2)
     before = next(atom for atom in baseline["atoms"] if atom["index"] == 1)
     after = next(atom for atom in mapped["atoms"] if atom["index"] == 1)
     assert after["radius"] == pytest.approx(before["radius"] * 0.5)

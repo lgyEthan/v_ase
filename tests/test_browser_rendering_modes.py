@@ -6071,8 +6071,9 @@ def test_render_area_keeps_an_independent_camera_and_maps_selection_to_its_gate(
             assert left <= pointer_x <= left + width
             assert top <= pointer_y <= top + height
 
-            click_view_control(page, '#btn-render-area-from-view')  # deactivate the visible camera
-            click_view_control(page, '#btn-render-area-from-view')  # return to its saved view
+            expect(page.locator('#btn-render-area-from-view')).to_have_attribute('aria-pressed', 'false')
+            click_view_control(page, '#btn-render-area-from-view')
+            expect(page.locator('#btn-render-area-from-view')).to_have_attribute('aria-pressed', 'true')
             page.locator('#camera-rotation-toggle').click()
             page.evaluate("window.__ASE_APP__.setInspectorCollapsed(true)")
             page.wait_for_function("() => !document.body.getAnimations().some(a=>a.playState==='running' || a.pending)")
@@ -6990,13 +6991,14 @@ def test_sidebar_sun_renderer_export_and_periodic_bond_contract():
             page.wait_for_function("window.__ASE_APP__.renderer.bondPairs.length === 1")
             assert page.locator('#app-viewport canvas').get_attribute('data-periodic-bonds') == 'true'
 
-            page.locator('#camera-rotation-toggle').click()
+            if page.locator('#camera-rotation-toggle').get_attribute('aria-expanded') != 'true':
+                page.locator('#camera-rotation-toggle').click()
             lighting_icon = page.locator('#btn-lighting-toggle .render-light-icon')
             assert lighting_icon.is_visible()
             icon_box = lighting_icon.bounding_box()
             assert icon_box is not None
-            assert icon_box['width'] == pytest.approx(31, abs=1)
-            assert icon_box['height'] == pytest.approx(29, abs=1)
+            assert icon_box['width'] == pytest.approx(24, abs=1)
+            assert icon_box['height'] == pytest.approx(22, abs=1)
             open_editor_route(page, 'scientific-tools')
             if page.locator('#camera-rotation-toggle').get_attribute('aria-expanded') != 'true':
                 page.locator('#camera-rotation-toggle').click()
@@ -7030,16 +7032,16 @@ def test_sidebar_sun_renderer_export_and_periodic_bond_contract():
             lighting_panel_geometry = page.evaluate("""() => {
                 const trigger = document.getElementById('btn-lighting-toggle').getBoundingClientRect();
                 const card = document.getElementById('lighting-card').getBoundingClientRect();
-                const header = document.getElementById('top-bar').getBoundingClientRect();
+                const toolbar = document.getElementById('viewport-camera-tools').getBoundingClientRect();
                 return {
                     triggerRight: trigger.right,
                     cardRight: card.right,
                     cardTop: card.top,
-                    headerBottom: header.bottom
+                    toolbarBottom: toolbar.bottom
                 };
             }""")
-            assert lighting_panel_geometry['cardRight'] == pytest.approx(lighting_panel_geometry['triggerRight'], abs=1.5)
-            assert lighting_panel_geometry['cardTop'] >= lighting_panel_geometry['headerBottom'] + 5
+            assert lighting_panel_geometry['cardRight'] <= lighting_panel_geometry['triggerRight'] + 1.5
+            assert lighting_panel_geometry['cardTop'] >= lighting_panel_geometry['toolbarBottom'] + 4
             page.select_option('#lighting-mode', 'studio-shadow')
             page.check('#chk-sun-gizmo')
             page.fill('#sun-position-x', '3')
@@ -7532,11 +7534,11 @@ def test_grid_button_and_ordered_distance_angle_torsion_measurements():
             )""")
             one = measurement_state()
             assert one["order"] == ["atom:0"]
-            assert one["kind"] == "point"
-            assert one["labels"] == ["a1"]
-            assert one["references"] == ["0"]
+            assert one["kind"] == "none"
+            assert one["labels"] == []
+            assert one["references"] == []
             assert one["connectors"] == 0
-            assert one["detail"].startswith("a1=#0 H")
+            assert one["detail"].startswith("Element: H")
             assert "Element: H" in one["detail"]
             assert "Label: H" in one["detail"]
             assert "Position (Cartesian): (-3.000000, -1.000000, 0.000000) A" in one["detail"]
@@ -7705,14 +7707,16 @@ def test_live_view_axes_and_unit_cell_toggles_control_viewport_guides():
             open_editor_route(page, 'view')
 
             assert page.locator("#chk-axes").is_checked()
+            open_editor_route(page, 'cell-replication')
             assert page.locator("#chk-cell").is_checked()
             assert page.evaluate("""() => ({
                 axes: window.__ASE_APP__.renderer.axesHelper.visible,
                 cell: window.__ASE_APP__.renderer.cellGroup.visible
             })""") == {"axes": True, "cell": True}
 
-            page.uncheck("#chk-axes")
             page.uncheck("#chk-cell")
+            open_editor_route(page, 'view')
+            page.uncheck("#chk-axes")
             page.wait_for_function("""() => {
                 const app = window.__ASE_APP__;
                 return app.state.display.showAxes === false
@@ -7722,6 +7726,7 @@ def test_live_view_axes_and_unit_cell_toggles_control_viewport_guides():
             }""")
 
             page.check("#chk-axes")
+            open_editor_route(page, 'cell-replication')
             page.check("#chk-cell")
             page.wait_for_function("""() => {
                 const app = window.__ASE_APP__;
@@ -8923,7 +8928,7 @@ def test_viz_only_replica_selection_measurements_and_atomic_label_commit():
                 )
             )""")
             replica_atom_detail = page.locator('#selected-measure').inner_text()
-            assert replica_atom_detail.startswith("a1=#0@[1,0,0] Cu")
+            assert replica_atom_detail.startswith("Element: Cu")
             assert "Element: Cu" in replica_atom_detail
             assert "Label: Cu" in replica_atom_detail
             assert "Position (Cartesian): (4.000000, 0.000000, 0.000000) A" in replica_atom_detail
@@ -9416,7 +9421,7 @@ def test_camera_toolbar_white_background_and_flat_2d_display():
                 camera.up.set(0, 1, 0);
                 app.completeCameraViewChange('test-top-view');
             }""")
-            if page.locator('#camera-rotation-toggle').is_visible():
+            if page.locator('#camera-rotation-toggle').get_attribute('aria-expanded') != 'true':
                 page.locator('#camera-rotation-toggle').click()
             page.fill("#view-rotate-step", "45")
             before_rotation = page.evaluate("""() => {

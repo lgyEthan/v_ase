@@ -6,8 +6,8 @@ to whether the exported ASE structure should change.
 
 ## Cell and periodic boundary conditions
 
-Under **Style > Cell**, edit the complete 3×3 cell and the
-three PBC flags. Setting a cell does not scale Cartesian atom coordinates. Wrap
+Under **Style → Cell**, inspect the six lattice parameters, style the drawn cell
+and set replication. In Edit, enter all three cell vectors and PBC flags. Setting a cell does not scale Cartesian atom coordinates. Wrap
 maps atoms into periodic directions of their own current frame.
 
 Wrap, repetition and fractional translation use each affected frame’s own cell.
@@ -16,8 +16,15 @@ Use a single-frame document if other frames should retain different cells.
 
 ## Align the cell with Cartesian axes
 
-In Edit, open **Build → Cell matrix** and choose **Align a to +X, ab to XY**.
-You can also search Find tools for `to_new_cell`.
+In Edit, choose **Align a with +X and ab with XY** in **Style → Cell** or
+**Build → Cell matrix**. Open **Axes** in the left sidebar to find the same action
+under **Display & guides**. You can also right-click a cell edge or lattice
+axis, select the viewport’s angle between *a* and +X, or search Find tools for
+`to_new_cell`. The compass at the lower left shows the lattice axes and the
+angle between *a* and +X. **Auto** displays the compass when *a* differs
+from +X or the *ab* plane is tilted from XY. Show and Hide override Auto.
+
+![Lattice compass at the lower left, with the angle between a and +X and the alignment button in the Cell panel](assets/lattice-compass.png)
 
 The operation places **a** along +X and **b** in the XY plane, with a positive
 Y component. A left-handed cell is reflected so **c** has a positive Z
@@ -73,7 +80,7 @@ the saved coordinates themselves must move.
 | Move selected or all atoms but keep cell | **Build → Rigid translation** / `translate-all` | Yes |
 | Wrap into the cell | **Wrap Atoms Into Cell** / `wrap` | Yes for the affected frame(s) |
 | Make diagonal repeats the real cell | **Set Supercell as Cell** / `set-supercell` | Yes |
-| Apply a general integer cell transform | **Cell Transform** / `make-supercell` | Yes |
+| Apply a general integer cell transform | **Build → Cell matrix** / `make-supercell` | Yes |
 | Align a with +X and ab with XY | **Build → Cell matrix** / `to-new-cell` | Yes across editable frames |
 | Replace the cell without moving atoms | **Set Unit Cell** / `set-unit-cell` | Cell/PBC only |
 

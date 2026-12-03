@@ -47,6 +47,7 @@ include docs/assets/readme_cu5o4_view_appearance.png
 include docs/assets/readme_bonds.png
 include docs/assets/readme_materials.png
 include docs/assets/render-lighting-controls.png
+include docs/assets/lattice-compass.png
 recursive-include docs/assets/agent-evaluation *.png *.svg
 exclude docs/design/ai_collaboration_concepts.html
 exclude docs/design/ai_collaboration_recording.html

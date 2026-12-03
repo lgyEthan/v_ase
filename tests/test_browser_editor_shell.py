@@ -123,8 +123,9 @@ def test_workbench_responsive_routes_objects_and_theme():
             page.locator('#editor-sidebar-toggle').click()
             assert page.locator('#objects-list [data-object-id="atoms"]').count() == 1
             page.locator('#objects-list [data-object-id="atoms"]').click()
-            assert page.locator('[data-panel="structure-info"]').is_visible()
-            page.locator('#workbench-context-back').click()
+            assert page.locator('[data-panel="appearance"]').is_visible()
+            assert page.get_by_role('tab', name='Style').get_attribute('aria-selected') == 'true'
+            page.get_by_role('tab', name='Render').click()
             assert page.locator('body').get_attribute('data-current-editor-route') == 'export'
             page.evaluate("window.v_aseTheme.apply('dark')")
             if shots:
@@ -156,7 +157,6 @@ def test_objects_visibility_and_fit_use_live_state_without_changing_atoms():
             page.locator('#app-viewport canvas').first.focus()
             page.keyboard.press('f')
             assert page.evaluate('JSON.stringify(window.__ASE_APP__.state.atoms.positions)') == initial
-            page.locator('#camera-rotation-toggle').click()
             page.get_by_role('button', name='Top', exact=True).click()
             assert page.evaluate("""() => {
                 const app=window.__ASE_APP__,delta=app.renderer.camera.position.clone().sub(app.renderer.controls.target);

@@ -32,10 +32,11 @@ Click an atom to inspect it, or drag a box to select several atoms.
 **Shift-click** adds or removes an atom. **Command/Ctrl+A** selects all visible
 atoms when the cursor is outside an input field.
 
-To measure a distance, angle or torsion, select two, three or four atoms
-individually in the intended order. In the ethane example, press **X** to see
-both carbons side-on, click one carbon and Shift-click the other. The displayed C–C separation should be about
-**1.52 Å**. Open **Analyze → Measure** for measurement controls.
+Choose **Measure** in the viewport toolbar and click atoms in path order.
+In the ethane example, press **X** to see both carbons side-on, then click each
+carbon. The C–C separation is about **1.52 Å**. Add points to measure each
+distance and interior angle. A four-point path also shows the signed torsion.
+Open **Analyze → Measure** for measurement details and lattice parameters.
 
 ## 4. Choose a task
 

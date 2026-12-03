@@ -1,15 +1,15 @@
 # Displacement and force vectors
 
 Show how atoms moved relative to a reference frame, or draw forces already
-stored in the input. **Objects → Vectors** opens the shared visibility and style
-controls for both layers. **Analyze → Displacements** owns reference selection,
-MIC and statistics; **Style → Forces** reports frame-specific stored
-data availability. The same controls move between routes without duplicate state.
+stored in the input. **Style → Vector layers** opens visibility and style
+controls for both layers and reports whether forces are available for the
+current frame. **Analyze → Displacements** provides the reference frame,
+minimum-image option, and statistics.
 Reading stored forces does not run a calculator.
 
 ## Displacement analysis
 
-Open **Objects → Vectors** to enable the layer; use **Analyze → Displacements**
+Open **Style → Vector layers** to enable the layer. Use **Analyze → Displacements**
 for the reference and periodic mapping options.
 
 1. Choose **Previous frame** or **Specific frame** as reference.
@@ -39,8 +39,8 @@ not the stored displacement.
 
 ## Stored force vectors
 
-Open **Style → Forces** and enable **Show vectors**. Choose 3D/2D style,
-length scale, thickness, and color.
+Open **Style → Vector layers** and turn on **Show layer** under **Stored
+forces**. Choose 3D/2D style, length scale, thickness, and color.
 
 Force arrows use only values already stored on the active frame in an ASE
 array or calculator result. The layer does not recalculate forces when
@@ -57,6 +57,12 @@ forceVectorScale × |F|
 
 Displayed supercells repeat arrows with their atoms. During playback, force
 vectors and scalar colors are reloaded from the same active frame.
+
+## Open vector styling
+
+Choose **Style → Vector layers**, or click **Displacements** or **Force
+vectors** in the Scene sidebar. Open **Analyze → Displacements** to change the
+reference or inspect statistics.
 
 ## Inspect one atom's stored properties
 
@@ -81,7 +87,7 @@ Download {download}`stored-forces.extxyz <assets/examples/stored-forces.extxyz>`
 v_ase gui stored-forces.extxyz
 ```
 
-1. Choose **Stored forces** and show Cartesian force arrows.
+1. Open **Style → Vector layers** and turn on **Show layer** under **Stored forces**.
 2. To match the GIF, use 3D arrows, scale **3.4**, thickness **0.04**, and
    color `#db4b32`. The global atom-radius multiplier is **0.46**, bonds are hidden.
 3. Play the 14 frames. The O probe moves; Cu atoms stay at fixed coordinates

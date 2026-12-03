@@ -82,8 +82,11 @@ atom indices…**. In **Find tools**, search for `permutation`, `atom order`,
 
 Choose **Minimum image**, **Cartesian distance**, or **SOAP + translation**,
 then click **Match indices**. The command automatically matches atoms within
-each element against frame 1 and reorders the working source frames. Coordinates
-keep their stored values, and Undo restores the previous order. Verify particle
+each element against frame 1 and reorders the working source frames.
+**Minimum image** and **Cartesian distance** change the order. **SOAP +
+translation** also applies the best rigid shift and clears geometry-dependent
+stored results in moved frames. Undo restores the coordinates, order and
+stored results. Verify particle
 IDs or known correspondences if equivalent atoms can exchange places. [Matching
 methods](data-input.md#trajectory-tools)
 

@@ -401,7 +401,7 @@ def test_cell_alignment_is_searchable_and_undoes_all_editable_frames():
             search.fill('to_new_cell')
             search.press('Enter')
             page.wait_for_function("document.activeElement?.id === 'btn-cell-transform-switch-edit'")
-            align = page.get_by_role('button', name='Align a to +X, ab to XY')
+            align = page.locator('#btn-to-new-cell')
             decimals = page.locator('[data-panel="cell-transform"]').get_by_label('Decimal places')
             assert align.is_disabled()
             assert decimals.is_disabled()

@@ -59,6 +59,9 @@ view(molecule("H2O"))
    **Export HTML View** to share an interactive view or **Render → Image** to
    save a figure.
 
+Closing the last desktop document leaves an empty tab. Press **Command/Ctrl+W**
+again from that tab to close the window.
+
 For a first measurement, open the ethane example and press **X** for a side
 view. Click one carbon and Shift-click the other. Their separation is **1.52 Å**.
 **Find tools…** (⌘F / Ctrl+F) locates commands in any panel.
@@ -166,8 +169,10 @@ and size limits. Preview candidates before creating the matched structure.
 Cell tools also provide supercells, wrapping and cell transformations.
 Supercell creation preserves supported restraints across periodic boundaries
 and checks whether the chosen transform can preserve the constraints.
-**Build → Cell matrix → Align a to +X, ab to XY** aligns
-the cell and coordinates of each editable frame.
+**Style → Cell** shows the active lattice lengths and angles next to the unit-cell
+controls and replication. **Align a with +X and ab with XY** places lattice vector *a*
+along +X and the *ab* plane in XY. Find the same action under **Build → Cell
+matrix**, **Display & guides**, or the lattice angle in the viewport.
 Press `A`, `B` or `C` for an upright view along that lattice vector. Press it
 again for the opposite side. `X`, `Y` and `Z` select Cartesian views.
 
@@ -205,7 +210,10 @@ Give substrate, surface and adsorbate atoms distinct labels. Set color, radius,
 material and visibility for each group, and choose which label pairs form
 bonds. The **Atoms** eye hides the spheres while keeping bonds and constraint
 guides visible. On a trajectory, apply a selection change to one frame or to
-compatible atom indices across frames.
+compatible atom indices across frames. Under **Atom indices**, labels sit at atom centers. **Index**
+defaults to zero-based ASE order. **Element + Index** starts at zero for each
+element. Use **Numbering** to change either default. Choose **Atom index** in
+**Color mapping** to color by ASE order.
 
 ![Substrate copper is separated into a label and styled independently of the surface oxide](docs/assets/github/readme_cu5o4_view_appearance.gif)
 
@@ -242,15 +250,16 @@ Atom radii can also follow a scalar such as charge or fractional existence.
 
 Press **Home** or **End** to jump to the first or last frame. In **Edit
 structure**, **⌘T / Ctrl+T** inserts a copy after the current frame. Add
-**Shift** to put the copy at the end. Right-click the timeline to duplicate
-or delete a frame. Undo restores a deleted frame and its saved data.
+**Shift** to put the copy at the end. Click **Delete frame** beside the
+source-frame counter to remove that frame. Undo restores it and its saved data.
 
 In **Edit structure**, click **Match atoms…** on the timeline, choose
 **Edit → Match trajectory atom indices…** from the document menu, or search
 for `permutation` or `atom order` in **Find tools**. Choose **Minimum image**
 (default), **Cartesian distance**,
-or **SOAP + translation** to reorder atom indices against frame 1. Coordinates
-keep their stored values. Undo restores the previous order.
+or **SOAP + translation** to match atom indices against frame 1. The SOAP
+method applies its rigid shift to the frame before storing the new order. Undo
+restores the original coordinates and order.
 
 [Trajectory tools](https://v-ase.readthedocs.io/en/latest/data-input.html#trajectory-tools) ·
 [Frame and label editing](https://v-ase.readthedocs.io/en/latest/trajectories.html#frame-identity-and-selection)
@@ -271,9 +280,10 @@ force tangents use the same continuous image sequence.
 
 ### Measure distances, angles and torsions
 
-Pick atoms in order to measure a distance, angle, or torsion. Drag to select
-a group for editing. Click the ruler or open **Analyze → Measure** to read
-the current cell lengths and angles without selecting atoms.
+Choose **Measure** and click atoms in order. The ruler cursor marks an active
+measurement path. The viewport shows each distance and interior angle, with a
+torsion for exactly four points. Revisit an atom to close a loop. Open
+**Analyze → Measure** to read lattice parameters or inspect a single atom.
 
 ![Ordered atom picks reveal a distance, angle and torsion](docs/assets/github/readme_measurement.gif)
 
@@ -358,7 +368,9 @@ figure was styled. [Model-output workflow](https://v-ase.readthedocs.io/en/lates
 ![Materials-model outputs rendered in v_ase](docs/assets/github/model_output_figures.png)
 
 Choose flat 2D or shaded 3D, adjust materials and lighting, and set a camera,
-output scale and resolution in **Render**. In flat 2D, **Outline width**
+output scale and resolution in **Render**. Click the camera icon in the viewport
+to preview the saved composition. The icon button fills while the view is active.
+In flat 2D, **Outline width**
 controls the strokes on both atoms and bond ribbons. Select a frame range to
 export an animation.
 

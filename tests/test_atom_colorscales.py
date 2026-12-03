@@ -61,6 +61,9 @@ def test_catalog_discovers_coordinates_forces_arrays_and_calculator_results():
 
     catalog = atom_scalar_catalog(atoms)
     assert [entry["id"] for entry in catalog[:3]] == ["position:x", "position:y", "position:z"]
+    assert next(field for field in catalog if field["id"] == "index")["label"] == "Atom index"
+    np.testing.assert_array_equal(atom_scalar_values(atoms[::-1], "index"), [0, 1])
+
     assert any(entry["id"] == "force:norm" for entry in catalog)
     assert not any(entry["name"] == "non_numeric_labels" for entry in catalog)
 
@@ -201,7 +204,7 @@ def test_single_atom_measure_lists_current_frame_properties_lazily():
                 )
             )""")
             first_measure = page.locator("#selected-measure").inner_text()
-            assert "a1=#1 O_site" in first_measure
+            assert "a1=" not in first_measure
             assert "Element: O" in first_measure
             assert "Label: O_site" in first_measure
             assert "Position (Cartesian): (1.000000, 2.000000, 3.000000) A" in first_measure

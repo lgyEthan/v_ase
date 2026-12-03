@@ -142,8 +142,8 @@ analysis. Semantic structure/full descriptions read the displayed frame's
 exact stored properties even when force arrows are hidden; compact descriptions
 return property counts, and `includeProperties:true` requests the arrays.
 
-Open **Style → Forces** and enable **Show vectors**. Choose 3D/2D style,
-length scale, thickness, and color.
+Open **Style → Vector layers** and turn on **Show layer** under **Stored
+forces**. Choose 3D/2D style, length scale, thickness, and color.
 
 Force arrows use results stored for the active geometry. After a coordinate
 edit, calculate new forces before reporting an arrow or magnitude.
@@ -158,6 +158,18 @@ forceVectorScale × |F|
 
 Displayed supercells repeat arrows with their atoms. During playback, force
 vectors and scalar colors are reloaded from the same active frame.
+
+## Measure an ordered path
+
+In Select, click to replace the selection and Shift-click to toggle each atom.
+Choose **Measure** for an ordered path. The ruler cursor shows that the mode
+is active. Click atoms in sequence, including repeats. The viewport shows a
+distance on each segment and a bond angle at each interior point. A path of
+exactly four points also shows the torsion. If a segment has zero length, the
+angles involving it are undefined.
+
+Click empty space to clear the path. Use Select atoms for dragging. Visible
+measurements are included in rendered images and video.
 
 ## Inspect one atom's stored properties
 
