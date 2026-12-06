@@ -202,19 +202,38 @@ def test_semantic_inactive_field_removal_is_dirty_and_requires_close_decision():
             page = browser.new_page()
             page.goto(editor.url)
             page.wait_for_function('window.__ASE_APP__?.volumetricDatasets()?.length === 2')
-            result = page.evaluate('''async id => {
+            # Read the completed result from the page. Chromium can collect
+            # the promise wrapper created for an asynchronous evaluate call.
+            page.evaluate('''id => {
                 const app = window.__ASE_APP__;
                 app.applyDisplayOptions();
                 app.markProjectSavedContent();
                 const saved = app.projectScientificSignature();
-                await app.aiApplyOperation({name:'remove-volumetric', datasetId:id});
-                const current = app.projectScientificSignature();
-                window.__vaseCloseDecision = app.confirmDocumentClose();
-                return {saved, current, dirty:app.updateProjectDirtyState()};
+                window.__vaseFieldRemovalResult = null;
+                (async () => {
+                    try {
+                        await app.aiApplyOperation({name:'remove-volumetric', datasetId:id});
+                        window.__vaseCloseDecision = null;
+                        app.confirmDocumentClose().then(allowed => {
+                            window.__vaseCloseDecision = allowed;
+                        });
+                        window.__vaseFieldRemovalResult = {
+                            saved,
+                            current:app.projectScientificSignature(),
+                            dirty:app.updateProjectDirtyState()
+                        };
+                    } catch (error) {
+                        window.__vaseFieldRemovalResult = {error:String(error)};
+                    }
+                })();
             }''', fields[1].dataset_id)
+            page.wait_for_function('window.__vaseFieldRemovalResult !== null')
+            result = page.evaluate('window.__vaseFieldRemovalResult')
+            assert 'error' not in result, result.get('error')
             assert result['current'] != result['saved']
             assert result['dirty'] is True
             page.locator('#modal-keep-editing').click()
+            page.wait_for_function('typeof window.__vaseCloseDecision === "boolean"')
             assert page.evaluate('window.__vaseCloseDecision') is False
             browser.close()
     finally:
