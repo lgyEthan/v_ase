@@ -47,8 +47,7 @@ Multidimensional arrays expose the Euclidean norm of the flattened stored
 components and individual components for widths up to nine. For a tensor in
 Voigt form, apply the appropriate shear weights yourself if you need a tensor
 invariant. Check custom field units against the producing code. The `momenta`
-field converts native ASE momenta to u·Å/fs using `ase.units.fs`. Apply that
-conversion yourself when interpreting momentum values exported by v0.5.1.
+field converts native ASE momenta to u·Å/fs using `ase.units.fs`.
 [ASE units](https://docs.ase-lib.org/ase/units.html).
 Do not guess model-specific names: use the field list generated for the live
 trajectory.

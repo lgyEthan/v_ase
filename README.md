@@ -417,8 +417,7 @@ window.
 
 [User guide](https://v-ase.readthedocs.io/en/latest/) ·
 [Troubleshooting](https://v-ase.readthedocs.io/en/latest/troubleshooting.html) ·
-[Report a problem](https://github.com/lgyEthan/v_ase/issues) ·
-[What's new](https://v-ase.readthedocs.io/en/latest/whats-new.html)
+[Report a problem](https://github.com/lgyEthan/v_ase/issues)
 
 [Scientific methods](https://v-ase.readthedocs.io/en/latest/scientific-validation.html) ·
 [Contributing](CONTRIBUTING.md) ·

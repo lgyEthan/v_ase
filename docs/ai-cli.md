@@ -104,7 +104,7 @@ No API key or external service is required. A hosted model without local shell
 and browser access can propose a command plan, but a local agent must execute
 and verify it.
 
-Use the Skill bundled with the installed runtime or its matching release tag.
+Use the Skill bundled with the installed runtime.
 [Skill and runtime setup](agent-setup.md).
 
 ## Start a live session
@@ -511,8 +511,7 @@ The safe agent sequence is:
 
 For this generated fixture the source vacancy index is 42, its neighbor indices
 before deletion are `[29, 43, 31]`, and they become `[29, 42, 31]` afterward.
-These values are a regression fixture, not reusable indices for another
-graphene file. A general agent must calculate them from the current
+For a different graphene file, obtain its indices from the current
 `describe()` result.
 
 The operation shapes are:
@@ -678,26 +677,4 @@ await window.v_aseAI.export(request);
 
 The workspace mirror also exposes `documents()`, `activate(sessionId)`, and
 `newDocument()`. Fetch the schema through `schema_url` or the CLI `schema`
-method. Release validation must still exercise a separate `v_ase api` process;
-page-only evaluation does not prove that an external agent can use the public
-bridge.
-
-## Maintainer synchronization contract
-
-The canonical agent instructions live in
-`v_ase/skills/visualizing-atomic-structures-with-v-ase/SKILL.md` and its
-one-level `references/` directory. A release that changes any semantic method,
-operation, export, parameter, display setting, analysis result, event, error,
-or dependency must update those instructions and this manual together.
-
-Before release:
-
-- compare live operation/export parameter-map keys with `capabilities()`;
-- compare both sets with browser dispatchers and canonical Skill coverage;
-- validate documentation command examples against the live command shape;
-- run external CLI physical-edit, render, export, GUI-event, multi-tab,
-  resynchronization, and stale-revision scenarios; and
-- inspect decoded output rather than accepting HTTP status alone.
-
-See the [release checklist](release_checklist.md) for the complete build,
-visual-regression, package, and clean-wheel verification sequence.
+method.

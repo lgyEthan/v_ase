@@ -23,4 +23,4 @@ rendered examples synchronized in every release.
 - Publish the same tested version to the GitHub `main` branch and PyPI.
 - Verify the published wheel in a clean environment.
 
-The complete sequence is in `docs/release_checklist.md`.
+The source repository's complete release sequence is in `maintainer/release-checklist.md`.

@@ -9,6 +9,11 @@
   notices and version-specific sources.
 - Add executable scientific validation examples and contributor guidance.
 
+When comparing with earlier results, rerun NEB fits if particle order changed,
+check displacement pairs against known atom IDs, and verify spin axes before
+subtracting magnetization fields. For projects saved by 0.5.1, compare cached
+energies and forces with the originating calculation before reporting them.
+
 ## 0.5.3
 
 Released 2026-12-03.

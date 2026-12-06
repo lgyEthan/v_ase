@@ -130,7 +130,7 @@ every possible registry, strain sharing, or unbounded supercell.
 The detailed mathematics, notation, and reference series are in
 [Cell-aware rotation and commensurate angle guide](unit_cell_aware_rotate.md).
 Numerical fixtures and search bounds are documented in
-[Commensurate scientific validation](commensurate_validation.md).
+[Matching methods and reference values](commensurate_validation.md).
 
 ![Host and guest commensurate-cell workflow](assets/readme_commensurate_host_guest.png)
 

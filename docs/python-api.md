@@ -167,8 +167,7 @@ Public members:
 
 `set_atoms()` replaces the active materialized trajectory frame. Navigate
 away and back to see the replacement, or undo it in the editor. Switch an
-indexed trajectory to Edit mode before replacing a frame. In 0.5.1, provide
-the updated sequence to `view()` to keep Python changes across navigation.
+indexed trajectory to Edit mode before replacing a frame.
 
 Call `close()` when a non-blocking handle no longer needs its session. It is
 idempotent.

@@ -46,11 +46,8 @@ clamped to the bond segment.
   radius-derived suggestions; there is no separate Automatic radii option.
 - **Manual index pairs** preserves explicitly selected atom-index pairs.
 
-Legacy automatic settings are converted to editable pair specifications using
-their saved cutoff scale. Ctrl+A selects an entire cutoff value, including on
-Mac. Tab/Shift+Tab moves directly to the next/previous cutoff. Label pairs
-remain distinct when a label contains a hyphen. Review any ambiguous pair
-settings flagged when opening a project from v0.5.1.
+Use Ctrl+A to select an entire cutoff value, including on Mac. Use Tab or
+Shift+Tab to move between cutoffs. A hyphen can be part of a label name.
 
 **Periodic image bonds** can connect atoms across cell boundaries. The
 viewport finds the closest periodic image even in a skew cell. The rendered

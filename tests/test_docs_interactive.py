@@ -166,7 +166,8 @@ def test_public_docs_links_use_latest_until_stable_exists():
     assert "readthedocs.io/en/stable/" not in readme
     assert "version=stable" not in readme
     assert "readthedocs.io/en/latest/" in readme
-    assert "/en/latest/" in project["project"]["urls"]["Changelog"]
+    assert "/en/latest/" in project["project"]["urls"]["Documentation"]
+    assert project["project"]["urls"]["Changelog"].endswith("/CHANGELOG.md")
 
 
 def test_desktop_download_table_links_to_the_version_shown():

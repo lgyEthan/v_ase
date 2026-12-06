@@ -5,7 +5,7 @@ and rendered examples in sync.
 
 1. Update the version in `pyproject.toml`, `v_ase/_version.py`, the application
    shell, cache-busted JavaScript imports, and `CHANGELOG.md`.
-2. Synchronize `CITATION.cff`, the version notice in `docs/index.md`, and any
+2. Synchronize `CITATION.cff`, the documentation version, and any
    version-specific documentation with that exact release and artifact URL.
 3. Update `README.md` and the versioned Read the Docs user guide for every
    user-visible behavior change. Keep the navigation, file-format tables,

@@ -526,9 +526,7 @@ Endpoint groups:
 For direct structure edits and structure/3D-scene exports, pass the displayed
 frame as a **zero-based integer** in `frame_index`. The server switches to that
 frame before consuming the coordinates. Omission uses the current backend
-frame. Version 0.5.2 rejects fractional numbers, numeric strings and
-booleans. Validate this field when calling a 0.5.1 server, which coerces some
-invalid values to integers.
+frame. Fractional values, numeric strings and booleans are rejected.
 
 Canonical atom identity update:
 

@@ -152,7 +152,7 @@ optional cell, trajectory animation, camera, and lighting. Optimized output
 avoids one Blender object per atom; select individual-object output only when
 atom-by-atom Blender editing is required.
 
-Water surfaces are included from 0.4.9. **Render → 3D geometry → Blender** downloads
+**Render → 3D geometry → Blender** downloads
 `v_ase_blender_scene.py`. In Blender's Scripting workspace, open that file in the
 Text Editor and choose **Run Script**. Run generated scripts only from trusted
 projects. The export sets up the scene; use a new Blender file if you have an

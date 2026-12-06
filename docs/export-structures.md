@@ -46,7 +46,7 @@ instances and individual atom objects use Shade Smooth. Graph overlays are
 omitted from the Blender scene. Use individual objects for atom-by-atom edits.
 Blender uses its own material and lighting renderer for the resulting scene.
 
-Water surfaces are included from 0.4.9. **Render → Geometry → Blender** downloads
+**Render → Geometry → Blender** downloads
 `v_ase_blender_scene.py`. In Blender's Scripting workspace, open that file in the
 Text Editor and choose **Run Script**. Run generated scripts only from trusted
 projects. The export sets up the scene; use a new Blender file if you have an

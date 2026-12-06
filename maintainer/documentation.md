@@ -83,7 +83,7 @@ make -C docs clean
 
 ## Add or reorganize a page
 
-1. Put user and maintainer Markdown under `docs/` with a descriptive,
+1. Put user guides under `docs/` and maintenance procedures in `maintainer/`. Use a descriptive,
    lower-case filename.
 2. Give the page exactly one level-one heading.
 3. Add it directly to the appropriate captioned feature toctree in `index.md`.
@@ -261,7 +261,7 @@ Pull-request builds should pass before merge. After a release tag is published:
 5. verify the public Documentation URL from README and package metadata.
 
 The complete package, browser, semantic-agent, media, GitHub and PyPI sequence
-remains mandatory. See [Release checklist](release_checklist.md).
+remains mandatory. See [Release checklist](release-checklist.md).
 
 ## Documentation pull-request checklist
 

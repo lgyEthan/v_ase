@@ -438,7 +438,6 @@ def test_skill_explains_vendor_neutral_agent_handoff():
     assert "There is no natural-language endpoint and no command loop on stdin." in setup
     assert "`viewportBackground` controls the interactive GUI only" in documented
     assert "terminate the persistent CLI process while the human GUI is still open" in documented
-    assert (ROOT / "docs/agent-material-evaluation.md").is_file()
 
 
 def test_skill_documents_bidirectional_same_document_collaboration():

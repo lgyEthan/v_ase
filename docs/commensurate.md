@@ -41,8 +41,7 @@ Graphene/MoS2 common cell with host/guest area ratios 7/2.
 
 Use the measured strain to compare geometric matches. Interface energy and
 stability require a separate physical calculation.
-For search limits and independent checks, read [Commensurate validation](commensurate_validation.md)
-and the [source audit](scientific-source-audit.md#commensurate-cells).
+See [Matching methods and reference values](commensurate_validation.md) for the search limits and strain definitions.
 
 
 ## Commensurate same-lattice rotation
@@ -118,7 +117,7 @@ every possible registry, strain sharing, or unbounded supercell.
 The detailed mathematics, notation, and reference series are in
 [Cell-aware rotation and commensurate angle guide](unit_cell_aware_rotate.md).
 Numerical fixtures and search bounds are documented in
-[Commensurate scientific validation](commensurate_validation.md).
+[Matching methods and reference values](commensurate_validation.md).
 
 ![Host and guest commensurate-cell workflow](assets/readme_commensurate_host_guest.png)
 

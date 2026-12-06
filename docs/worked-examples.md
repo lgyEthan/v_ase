@@ -146,11 +146,9 @@ The host/guest fixture directory contains graphene, MoS2, and Cu(111) inputs:
 v_ase gui examples/commensurate_host_guest/graphene_host.extxyz --interactive
 ```
 
-The current source finds a graphene `√7 R±19.11°` host (area ratio 7) and a
-MoS2 guest spanning two rectangular conventional cells (area ratio 2).
-Both common-cell edges are 6.50855 Å with a 60° angle. The 0.3.3 search returned
-a doubled rectangular 14/4 match at the same strain; see the
-[source audit](scientific-source-audit.md#commensurate-cells).
+Look for a graphene `√7 R±19.11°` host (area ratio 7) and a MoS2 guest
+spanning two rectangular conventional cells (area ratio 2). The common cell
+has two 6.50855 Å edges and a 60° angle.
 For the graphene/Cu(111) check, load the one-site triangular guest cell in
 `cu111_guest.extxyz`. With a 1% strain limit and an area ceiling of 16,
 the common cell contains 26 C and 12 Cu sites at a rotation of 16.1021°.

@@ -315,5 +315,4 @@ reachable HTTPS MCP service. [Official tunnel scope](https://developers.openai.c
 
 After upgrading v_ase, restart the local GUI/MCP process and refresh the
 connection's discovered tools in ChatGPT if new tools are not listed.
-Coordination polyhedra require v_ase 0.3.5 or newer; the tunnel ID and key need
-not change for an ordinary software update.
+You can keep the same tunnel ID and key when you update v_ase.

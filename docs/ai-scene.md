@@ -182,8 +182,3 @@ guarantee. Large responses may be compacted on replay. A receipt's recorded
 revision can be older than a new human edit; inspect current state before the
 next mutation. Physical operations retain their dedicated scientific semantics
 and do not become a general multi-operation physical transaction.
-
-## Related evaluation
-
-See the [prepared-scene comparison](agent-material-evaluation.md) for the
-tasks, versions and completion criteria used to evaluate agent workflows.

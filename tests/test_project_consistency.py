@@ -205,7 +205,7 @@ def test_source_distribution_includes_release_documents():
 
 def test_release_contract_covers_user_agent_and_rendered_docs():
     contract = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
-    checklist = (ROOT / "docs/release_checklist.md").read_text(encoding="utf-8")
+    checklist = (ROOT / "maintainer/release-checklist.md").read_text(encoding="utf-8")
     for required in (
         "README.md",
         "v_ase/skills/visualizing-atomic-structures-with-v-ase/SKILL.md",

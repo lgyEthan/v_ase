@@ -46,8 +46,7 @@ forces**. Choose 3D/2D style, length scale, thickness, and color.
 Force arrows use only values already stored on the active frame in an ASE
 array or calculator result. The layer does not recalculate forces when
 you edit coordinates. After a physical edit, use the original calculated
-frame or supply freshly calculated forces for the edited geometry. When using
-v0.5.1, check any saved forces against their original calculation.
+frame or supply freshly calculated forces for the edited geometry.
 
 For stored Cartesian vector `F`, the displayed direction is exactly the
 direction of `F` and the arrow length is:
