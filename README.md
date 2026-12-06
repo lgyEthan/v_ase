@@ -22,9 +22,9 @@ along the ribbon to turn a flat sheet into a twist.
 
 ![Successive atom selections and rotations turn a flat phosphorene ribbon into a twist](docs/assets/github/readme_phosphorene_twist.gif)
 
-The desktop app includes Python and ASE. On a Mac, choose the Apple silicon or
-Intel build. On Windows 10/11, choose the x64 installer. On Linux or a remote
-workstation, use the Python package. To try the editor with a small structure,
+The desktop app includes Python and ASE. Choose the Apple silicon build for
+an M-series Mac or the x64 installer for Windows 10/11. Use the Python package
+on Intel Macs, Linux or remote workstations. To try the editor with a small structure,
 download the ethane CIF from [Example inputs](https://v-ase.readthedocs.io/en/latest/example-inputs.html).
 
 ### Python and Jupyter
@@ -414,8 +414,7 @@ window.
 
 [User guide](https://v-ase.readthedocs.io/en/latest/) ·
 [Troubleshooting](https://v-ase.readthedocs.io/en/latest/troubleshooting.html) ·
-[Report a problem](https://github.com/lgyEthan/v_ase/issues) ·
-[What's new](https://v-ase.readthedocs.io/en/latest/whats-new.html)
+[Report a problem](https://github.com/lgyEthan/v_ase/issues)
 
 [Scientific methods](https://v-ase.readthedocs.io/en/latest/scientific-validation.html) ·
 [Contributing](https://v-ase.readthedocs.io/en/latest/development.html) ·

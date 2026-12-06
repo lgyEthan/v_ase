@@ -9,7 +9,7 @@ This manual describes **v_ase 0.5.3**.
 
 [Desktop downloads](desktop.md#choose-a-download) · [Install with Python](installation.md#python-installation) ·
 [First steps](quickstart.md) · [Worked examples](worked-examples.md) ·
-[Example files](example-inputs.md) · {ref}`What's new in 0.5.3 <release-0-5-3>`
+[Example files](example-inputs.md)
 
 ```{vase-demo} logo
 :alt: Interactive v_ase atom logo
@@ -37,8 +37,7 @@ This manual describes **v_ase 0.5.3**.
 | Continue a scene in Blender | [3D export](export-structures.md#blender) |
 | Connect an AI agent | [Install the Skill](agent-setup.md) · [MCP setup](ai-tools.md) · [ChatGPT](chatgpt-local.md) |
 
-Before reporting results, check [Scientific methods and limits](scientific-validation.md)
-for limitations in the published release.
+See [Scientific methods and limits](scientific-validation.md) for reporting units, settings and assumptions.
 [Keyboard shortcuts](shortcuts.md) · [Troubleshooting](troubleshooting.md).
 
 ```{toctree}
@@ -96,6 +95,8 @@ relaxation
 
 cell-tools
 commensurate
+commensurate_validation
+unit_cell_aware_rotate
 registry
 ```
 
@@ -145,13 +146,4 @@ formats
 troubleshooting
 scientific-validation
 api
-whats-new
-```
-
-```{toctree}
-:caption: Contributing
-:maxdepth: 1
-:hidden:
-
-development
 ```

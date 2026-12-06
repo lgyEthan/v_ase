@@ -179,25 +179,12 @@ global Z; normal free rotation remains available when the workspace is off.
   cell, while the interlayer-gap control enforces guest minimum z minus host
   maximum z (3 Å by default).
 
-Turning magnetic snap off leaves every angle continuously editable while
-keeping the scientific guide visible. Unlike the removed bond-strain guard, no
-rotation is colored invalid or blocked at commit.
+With magnetic snap off, every angle remains editable while the guide stays visible.
 
-The analytic same-lattice hexagonal candidates are identical for graphene and
-an ideal hexagonal h-BN primitive cell because the angle family depends on
-lattice geometry, not chemical species. Python regression tests verify every
-`(m,m+1)` point through `(31,32)`, including `21.786789`, `13.173551`, and
-`1.050121` degrees, with zero boundary strain. A second basis-invariance test
-rewrites an oblique lattice with a determinant-one integer transform and
-requires the same zero-strain result.
-For bounded host/guest search, another regression compares the accelerated
-descriptor/tree path with complete enumeration through area ratio 5 and
-requires identical canonical angle, area, and strain candidates.
-
-The separate graphene/Cu(111) files and machine-readable expected values are
-in the [periodic host/guest workflow](periodic-interfaces.md).
-The complete equations, validation scope, and measured search bounds are in
-[`commensurate_validation.md`](commensurate_validation.md).
+Graphene and ideal hexagonal h-BN have the same equal-lattice candidate angle
+family because it depends on their hexagonal lattice geometry.
+See [matching methods and reference values](commensurate_validation.md) for
+the angle formula and an independent graphene/Cu(111) example.
 
 ## Proposed Common Cell And Boundary Shell
 

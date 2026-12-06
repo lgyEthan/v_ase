@@ -24,5 +24,5 @@ Reuse an existing GUI through its copied agent connection URL. If starting an ow
 - Install: https://v-ase.readthedocs.io/en/latest/installation.html
 - First steps: https://v-ase.readthedocs.io/en/latest/quickstart.html
 - Workspace: https://v-ase.readthedocs.io/en/latest/workspace.html
-- Scientific validation: https://v-ase.readthedocs.io/en/latest/scientific-validation.html
+- Scientific methods and limits: https://v-ase.readthedocs.io/en/latest/scientific-validation.html
 - Source and published releases: https://github.com/lgyEthan/v_ase

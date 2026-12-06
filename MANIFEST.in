@@ -14,13 +14,11 @@ recursive-include v_ase/static *.html *.css *.js *.png
 recursive-include v_ase/static/vendor *
 recursive-include v_ase/skills *.md *.yaml
 recursive-include docs *.md *.html
-recursive-include docs/benchmark-results *.json
 recursive-include docs/_ext *.py
 recursive-include docs/_interactive *.html *.json
 recursive-include docs/_static *
 prune docs/_build
 prune docs/design
-exclude docs/current_progress.md
 prune local_notes
 prune docs/assets
 include docs/assets/readme_add_atoms.png
@@ -48,7 +46,6 @@ include docs/assets/readme_bonds.png
 include docs/assets/readme_materials.png
 include docs/assets/render-lighting-controls.png
 include docs/assets/lattice-compass.png
-recursive-include docs/assets/agent-evaluation *.png *.svg
 exclude docs/design/ai_collaboration_concepts.html
 exclude docs/design/ai_collaboration_recording.html
 recursive-include examples *.py *.traj *.extxyz *.cif *.vasp *.json *.md

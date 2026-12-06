@@ -1,7 +1,7 @@
 # MCP and native function tools
 
-For ChatGPT web/app, use the [personal local tunnel setup](chatgpt-local.md)
-(v_ase 0.3.4+). ChatGPT cannot call your computer's loopback address directly.
+For ChatGPT web/app, use the [personal local tunnel setup](chatgpt-local.md).
+ChatGPT cannot call your computer's loopback address directly.
 
 v_ase provides typed tools for the shared human GUI. The tools use the
 same scientific operations and revision stream as the CLI and JavaScript
@@ -145,18 +145,11 @@ and atom order.
 unique file under `v_ase-artifacts` by default. Choose an output directory with
 `--artifact-dir PATH`. Existing files are never replaced.
 
-The result contains the artifact's URI, absolute path, MIME type, size and
-SHA-256 digest. MCP also returns a resource link; read it through the host's
-resource interface when needed. Only artifacts produced by this connection
-can be read. Binary image bytes are not placed in ordinary tool text.
-
-Use a draft only when visual composition needs refinement. Check one final
-image's dimensions, framing and appearance with `vase_inspect_image(uri=...)`,
-which returns MCP image content directly. Publication mode preserves live
-selection while neutralizing selection appearance in the artifact. A successful HTTP or MCP response
-alone does not prove visual quality. Projects, standalone HTML, scientific
-CSV, CAD files and trajectory movies need the same content checks as GUI
-exports.
+Open the returned path to use the exported file. MCP clients can also read the
+returned resource link for artifacts created by the active connection. To
+preview an exported image inside the client, call `vase_inspect_image(uri=...)`.
+Publication mode removes selection highlighting from the export and preserves
+the live selection.
 
 ## Use local Streamable HTTP
 
@@ -229,56 +222,9 @@ Commensurate matching is a bounded geometric search; a common cell is not an
 energy minimum. RDF normalization and scalar-grid integration retain the
 assumptions explained in their feature guides.
 
-`rotate-selection(pivot="com")` and physical scaling now use the mass-weighted
-center of mass, including for mixed elements. The existing explicit `origin`,
+`rotate-selection(pivot="com")` and physical scaling use the mass-weighted
+center of mass, including for mixed elements. The explicit `origin`,
 `cell`, `active`, and Cartesian pivot choices remain available.
-
-## Evidence and limitations
-
-The published 0.3.2 release checks cover protocol transports, schema coverage, invalid-call
-rejection, revision and document conflicts, scientific coordinate results,
-resource contents and browser rendering. These tests establish implementation
-correctness within the exercised cases. They do not establish superiority over
-every agent interface.
-
-The [60-run material evaluation](agent-material-evaluation.md) compares GUI-only
-and SKILL+MCP on three prepared structures. It reports strict and exploratory
-visual success separately, with provider-accounted token usage and limitations.
-
-A controlled model comparison should hold the structure, task, model, seed or
-sampling settings, and success criteria fixed across Skill+CLI, Skill+native
-tools, and native tools without Skill. Record provider token counts, invalid
-calls, schema reads, latency and semantic/visual success separately. Transport
-byte counts and local timings are not model token counts.
-
-### Local transport measurements
-
-A 108-atom Cu document was read 20 times per adapter on macOS arm64 with
-Python 3.13.5. The order rotated between adapters and all semantic results
-matched. The GUI and persistent connections were already warm.
-
-| Path | Median read latency | Median serialized result size |
-| --- | ---: | ---: |
-| CLI subprocess | 348.48 ms | 1,003 bytes |
-| Native strict function | 2.17 ms | 894 bytes |
-| MCP stdio | 2.72 ms | 2,100 bytes |
-
-The CLI row includes starting Python for each call. MCP returns both text and
-structured representations, explaining its larger serialized result. The
-complete MCP catalog was 157,226 bytes at measurement time; progressive startup
-was 2,908 bytes, and one native describe definition was 718 bytes. Catalog sizes
-change when features are added. These measurements isolate adapter overhead;
-they are not renderer speedups or model token/success measurements.
-
-Reproduce against the checked-out version with:
-
-```bash
-python scripts/benchmark_ai_transports.py --iterations 20 --output /tmp/vase-benchmark.json
-```
-
-{download}`Recorded samples and scope <benchmark-results/ai-transports-0.3.2.json>`
-include the environment and explicit limitations. Use a fixed model study to
-assess the three agent conditions described above.
 
 The design follows the official [MCP tool contract](https://modelcontextprotocol.io/specification/2025-11-25/server/tools),
 [official Python SDK](https://py.sdk.modelcontextprotocol.io/), and

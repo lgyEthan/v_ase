@@ -1,4 +1,4 @@
-"""Sphinx configuration for the v_ase user and developer manual."""
+"""Sphinx configuration for the v_ase user guide."""
 
 from __future__ import annotations
 
@@ -33,7 +33,6 @@ root_doc = "index"
 exclude_patterns = [
     "_build",
     "_interactive",
-    "current_progress.md",
     "design",
     "Thumbs.db",
     ".DS_Store",

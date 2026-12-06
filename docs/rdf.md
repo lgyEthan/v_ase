@@ -106,10 +106,8 @@ g(r) = Σα cα² gαα(r) + 2 Σα<β cα cβ gαβ(r)
 `cα = Nα/N`. Same-label partials use `Nα²/V`, and mixed partials combine both
 directions and use `2NαNβ/V`. Thus concentration weighting reconstructs the
 total. Selected/active modes choose which label-pair curves appear; they do not
-restrict the population used for normalization. In v0.5.2, partials keep
-labels containing `|` distinct. Check partial curves from v0.5.1 when labels
-contain that delimiter. The total curve counts distances independently of
-label names.
+restrict the population used for normalization. A vertical bar can be part of
+a label name. The total curve counts distances independently of label names.
 
 For an independent finite-N periodic random configuration below the unique-image
 cutoff, the expected total is `(N−1)/N`, approaching one for large N. The dotted
@@ -153,8 +151,7 @@ should not be used as an ideal-gas normalization reference. A low repulsive
 energy does not establish chemical order or physical stability.
 
 See [trajectories](trajectories.md) for frame synchronization and
-[scientific validation](scientific-validation.md) for the enumeration and
-normalization regressions.
+[scientific methods](scientific-validation.md) for reporting distributions.
 
 The horizontal axis shows distance in Å and the vertical axis names the current
 quantity. Axis titles remain visible in short windows and both interface

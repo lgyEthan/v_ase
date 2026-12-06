@@ -1,63 +1,18 @@
 # Scientific methods and limits
 
-Use this page when deciding which v_ase results to report. A figure can
-combine data read from a calculation, values computed by v_ase, and purely
-visual objects. Identify each one in the caption or methods.
+Record the input structures, units and analysis settings needed to reproduce
+your results. In figures, identify values read from a simulation, quantities
+calculated in v_ase and objects drawn for visualization.
 
-For results produced with v_ase 0.5.1, see the {ref}`version-specific limitations <limits-0-5-1>`.
-
-## What the plotted quantities mean
-
-| If you report… | State how it was obtained |
+| Result | What to check and report |
 | --- | --- |
-| Pair distributions | Give frame or ensemble, pair labels, periodic axes, cutoff and bin width. Fully periodic cells use dimensionless bulk *g(r)*. A slab or wire with partial PBC gives radial neighbors per atom per Å. A finite structure gives a pair-distance probability density. [Definitions and normalization](rdf.md) |
-| An energy profile | Identify the calculator, frame order and energy reference. Distinguish stored image energies from the force-based fit. A fit uses an existing band and cannot establish that the band has converged. [NEB fits and tangents](data-input.md#neb-fits-and-force-tangents) |
-| Interface matching | Report host and guest bases, integer transforms, search limits and maximum principal strain. A registry map scores contact geometry using the chosen distance rules. A ranking by interface energy needs a specified physical calculator. [Matching](commensurate.md) · [Registry](registry.md) |
-| Built or relaxed models | Record the starting structure, seed, placement domain, constraints and calculator. Built-in short-range repulsion removes overlaps. Equilibrium structures and relative stability need a material-specific model. [Placement](atomic-distributions.md) · [Relaxation](relaxation.md) |
-| Scalar fields | Give the source quantity and units, cell and origin, boundary convention, input precision, isovalue and any smoothing. Evaluate integrals on the source grid. A rendered mesh or plane depends on sampling and display precision. [Field processing](field-processing.md) |
-| Coordination or solvent surfaces | Give the ligand groups and distance criterion for polyhedra, or the water assignment and smoothing settings for a solvent envelope. These choices affect the drawing. [Polyhedra](polyhedra.md) · [Water](water-surface.md) |
+| Pair distributions | Give the frame or ensemble, pair labels, periodic axes, cutoff and bin width. Fully periodic cells use bulk *g(r)*. Slabs and wires give neighbors per atom per Å. Finite structures give a pair-distance probability density. [Definitions and normalization](rdf.md) |
+| NEB and energy profiles | Identify the calculator, image order, energy reference and periodic path convention. Confirm atom correspondence and distinguish sampled energies from the force-based fit. A fitted maximum does not establish band convergence. [NEB fits and tangents](data-input.md#neb-fits-and-force-tangents) |
+| Displacements and forces | Specify the reference frame and image convention. Preserve particle IDs where available. Record whether you report stored forces or forces projected onto allowed motion. [Vectors](vectors.md) |
+| Interface matching | Give both lattice bases, integer transforms, strain target and cutoff. State the contact rule used by a registry map. Ranking interfaces by energy requires a physical calculator. [Commensurate cells](commensurate.md) · [Registry](registry.md) |
+| Built or relaxed models | Record the initial structure, seed, placement domain, constraints and calculator. Use a material-specific model to infer equilibrium or relative stability. [Placement](atomic-distributions.md) · [Relaxation](relaxation.md) |
+| Scalar fields | State the physical quantity, units, component, spin axes where applicable, grid origin, cell, boundary convention and precision. Integrate the source grid. Report the isovalue and any smoothing separately. [Field processing](field-processing.md) |
+| Coordination and solvent surfaces | Give the ligand and cutoff rules for polyhedra, or the water assignment and smoothing settings for a solvent envelope. [Polyhedra](polyhedra.md) · [Water](water-surface.md) |
 
-(limits-0-5-1)=
-## Known limitations in 0.5.1
-
-- **Results after coordinate edits.** A saved project can reopen with energy
-  and forces from an earlier geometry. Keep the original calculated frames
-  and recompute the edited ones before using their values in a force analysis
-  or a fitted barrier. Raw stored forces can also differ from ASE forces
-  projected by constraints. [Project files](save-projects.md) · [Vectors](vectors.md)
-- **Periodic coordinates.** The measurement overlay can choose a longer image
-  in a skew cell. Verify shortest distances with explicit images or
-  `ase.geometry.find_mic`. For a band crossing a boundary, match atoms and
-  unwrap their coordinates consistently before fitting. Check force tangents
-  against the resulting path and distinguish stored from restraint-adjusted
-  energies. [Measurements](selection.md) · [Trajectory data](data-input.md)
-- **Structure import.** In a skew extended XYZ cell, custom names in the
-  species column can transpose the lattice. Keep element symbols in that
-  column and store display labels separately. Check the element/type mapping
-  and unit style of LAMMPS dumps before analyzing bonds or forces.
-  [Input formats](formats.md)
-- **Constraints and convergence.** In rigid-registry relaxation, an active
-  Hookean restraint can contribute energy while its force is absent from the
-  optimization gradient. A supercell transformation can change or drop
-  constraints. Inspect the new constraints and check forces against energy
-  differences before quoting a constrained minimum.
-  [Registry relaxation](registry.md) · [Cell tools](cell-tools.md)
-- **Reported units and precision.** Per-atom ASE momenta retain their native
-  numerical values even when the interface labels them u·Å/fs. Use
-  `ase.units.fs` to convert. A plane raster can also lose small variations on
-  a large field offset. [Scalar properties](scalar-colors.md) · [Field planes](field-planes.md)
-- **Exported scenes.** In a standard Blender trajectory, moving atoms can
-  retain the bonds drawn for the initial geometry. Inspect at least one later
-  frame when connectivity matters. A figure exported immediately after changing
-  frames can include the previous RDF while the new calculation runs. Check
-  the graph's frame and values before saving the figure. In standalone HTML, the poster can include
-  a volumetric feature absent from the live view. [Geometry exports](export-structures.md) · [Project exports](projects-export.md)
-
-For reproducibility, cite the exact version and retain the input files and
-analysis settings with your results. [v0.5.1 source](https://github.com/lgyEthan/v_ase/tree/v0.5.1)
-· [Software citation](https://github.com/lgyEthan/v_ase/blob/v0.5.1/CITATION.cff)
-
-## Earlier validation
-
-[0.3.1 numerical audit and 0.3.2 interface checks](numerical-audit-031.md) ·
-[0.3.4 numerical audit](scientific-source-audit.md)
+For your own results, keep the source inputs and cite the software version
+used to generate the reported values. [Software citation](https://github.com/lgyEthan/v_ase/blob/main/CITATION.cff)

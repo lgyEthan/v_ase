@@ -73,10 +73,9 @@ visualization-only work, and check ASE positions and constraints after a
 physical edit. Pause a running movie before a frame-dependent read. Inspect a
 saved image and reopen exported projects or standalone HTML when applicable.
 
-MCP removes shell quoting from agent calls; it does not prove that an agent's
-scientific choices are correct or establish a universal SOTA ranking. The
-[implementation and evaluation notes](ai-tools.md#evidence-and-limitations)
-state the scope of the evidence.
+For scientific operations, check the coordinate basis, units, periodic
+boundaries and active frame before using the result.
+[Scientific methods and limits](scientific-validation.md)
 
 ```{toctree}
 :maxdepth: 1

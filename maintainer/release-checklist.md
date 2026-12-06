@@ -5,7 +5,7 @@ and rendered examples in sync.
 
 1. Update the version in `pyproject.toml`, `v_ase/_version.py`, the application
    shell, cache-busted JavaScript imports, and `CHANGELOG.md`.
-2. Synchronize `CITATION.cff`, the version notice in `docs/index.md`, and any
+2. Synchronize `CITATION.cff`, the documentation version, and any
    version-specific documentation with that exact release and artifact URL.
 3. Update `README.md` and the versioned Read the Docs user guide for every
    user-visible behavior change. Keep the navigation, file-format tables,
@@ -96,15 +96,16 @@ and rendered examples in sync.
     pushes verify current source through `desktop-source.yml`; they do not start
     packaging against an older public wheel. Follow `desktop/README.md` for the tested CI artifact
     and local Developer ID/notarization promotion procedure. All three platform
-    jobs must pass; CI's ad-hoc candidates are not public Mac releases. Sign
+    jobs must pass, including the packaged notice, source archive and external
+    FFmpeg checks; CI's ad-hoc candidates are not public Mac releases. Sign
     both Mac architectures including their private runtimes, repeat packaged
     GUI tests on dedicated runners, require Apple **Accepted** for app and DMG,
     staple both, and
     verify every native component plus Gatekeeper. Publish checksums computed
     after stapling, public signing evidence, matching desktop source, and clear
     Mac/Windows installation instructions. Re-download and verify the actual
-    public assets. Update the seven download links in `docs/desktop.md`
-    when the six binaries and their checksum file are available. For an offline
+    public assets. Update the installer and ZIP links in `docs/desktop.md`
+    when the corresponding binaries are available. For an offline
     HTML manual, pass `-D desktop_bundle_dir=/path/to/release` to Sphinx and
     write its HTML inside that release directory so that download links travel
     with the files. Keep Windows signing status separate. A sign-only refresh

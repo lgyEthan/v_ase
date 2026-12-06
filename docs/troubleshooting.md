@@ -216,8 +216,7 @@ operations on one SSH connection.
 - Reduce displayed supercell replication, bonds, volumetric refinement, and
   simultaneous overlays before reducing scientific input data.
 
-See [Rendering performance](performance.md) for validated boundaries and
-benchmark methods.
+See [Working with large structures and grids](performance.md) for settings that reduce display cost.
 
 ## Replicated atoms behave unexpectedly
 

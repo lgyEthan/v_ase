@@ -21,17 +21,15 @@ and its format where write access is available.
 A `.vase` project keeps your structures and trajectory, labels, constraints,
 stored atom properties, fields, camera, appearance and render settings.
 It is self-contained: the original input file is not needed to reopen it.
-Use this format for your working copy. Since v0.5.2, projects
-save cached energy and forces only when they match the frame and retain
-supported nested metadata such as CIF occupancy and ASE Spacegroup. Recompute
-energies and forces after editing coordinates. For projects written by 0.5.1,
-compare cached values with the originating calculation and preserve source CIFs
-for disordered structures.
+Projects retain cached energy and forces for the geometry that produced them,
+along with supported metadata such as CIF occupancy and ASE Spacegroup.
+Recompute energies and forces after editing coordinates. Keep the source CIF
+when you need the original record of a disordered structure.
 
 ### Project HTML
 
 Open **File → Project save settings** and enable **Include interactive rendered
-view**. Saving now creates an `.html` project with both an offline 3D viewer and
+view**. Saving creates an `.html` project with both an offline 3D viewer and
 the editable project data.
 
 The recipient can open it in a browser without Python. To continue editing,

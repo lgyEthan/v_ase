@@ -346,7 +346,7 @@ The current source uses a bounded nearest-image search in the midpoint-cell
 metric for skew cells. One image choice applies throughout each interval;
 cells and cell origins interpolate with the endpoint fractional coordinates.
 Singular endpoint cells retain a Cartesian fallback with `micApplied=false`.
-See [numerical checks and limits](scientific-source-audit.md#rdf-trajectories-and-file-identity).
+See [scientific methods and limits](scientific-validation.md).
 
 ## Semantic examples
 
@@ -416,19 +416,6 @@ Rapidly visiting another frame and returning also refreshes invalidated field
 meshes. A hidden isosurface or plane is not treated as a completed cached render.
 The example revisions are illustrative. Re-run `describe` after each mutation
 and use its current `collaboration.revision`.
-
-## Verification checklist
-
-- confirm source and active timeline kind;
-- verify frame count, active frame, atom identity, and selection mapping;
-- verify displacement reference and MIC policy;
-- prove stored forces exist without calculator evaluation;
-- record scalar field ID, scope, map, gamma, and one locked range;
-- verify bulk RDF, partial-periodic neighbor density, or finite pair density;
-- verify result frame, cutoff, bins, normalization, pair curves, and warnings;
-- decode video frame count and duration; and
-- never accept a stale frame-specific buffer because its colors or shape look
-  plausible.
 
 ## Deterministic video frames
 

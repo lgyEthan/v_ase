@@ -17,8 +17,7 @@ Edit. Use [Rotate atoms](rotate.md) only when coordinates must change.
 Orthographic projection gives the same pixels per Å at every depth. In perspective, the displayed physical scale applies at the camera target. Atoms closer to the camera appear larger. Use orthographic projection when comparing lengths directly in a figure.
 
 **Fit view** frames the structure using the effective field of view, including
-optical zoom in perspective. With v0.5.1, switch to orthographic before fitting
-if atoms remain cropped after fitting a zoomed perspective view.
+optical zoom in perspective.
 
 Grid, Cartesian axes, lattice axes, cell and background have independent
 display controls. The viewport camera toolbar starts open in a single row. Use

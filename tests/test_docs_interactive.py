@@ -166,25 +166,29 @@ def test_public_docs_links_use_latest_until_stable_exists():
     assert "readthedocs.io/en/stable/" not in readme
     assert "version=stable" not in readme
     assert "readthedocs.io/en/latest/" in readme
-    assert "/en/latest/" in project["project"]["urls"]["Changelog"]
+    assert "/en/latest/" in project["project"]["urls"]["Documentation"]
+    assert project["project"]["urls"]["Changelog"].endswith("/CHANGELOG.md")
 
 
 def test_desktop_download_table_links_to_the_version_shown():
     guide = (DOCS / "desktop.md").read_text(encoding="utf-8")
     links = dict(re.findall(r"^\[([^\]]+)\]: (https://github.com/[^\s]+)$", guide, re.M))
-    assert set(links) == {"mac-arm64.dmg", "mac-arm64.zip", "mac-x64.dmg", "mac-x64.zip",
-                          "win-x64.exe", "win-x64.zip", "checksum"}
+    required = {"mac-arm64.dmg", "mac-arm64.zip", "win-x64.exe", "win-x64.zip"}
+    intel = {"mac-x64.dmg", "mac-x64.zip"}
+    assert set(links) in (required, required | intel)
+    if set(links) == required:
+        assert "Intel Mac, macOS 15+ | Not available" in guide
+        assert "[Use Python](installation.md#python-installation)" in guide
     versions = set()
     for asset, link in links.items():
         assert f"][{asset}]" in guide
         tag, filename = link.split("/download/")[1].split("/")
         version = tag.removeprefix("v")
         versions.add(version)
-        assert filename == ("desktop-SHA256SUMS.txt" if asset == "checksum"
-                            else f"v_ase-{version}-{asset}")
+        assert filename == f"v_ase-{version}-{asset}"
     assert len(versions) == 1
     rows = [line for line in guide.splitlines() if line.startswith("| ") and "[ZIP]" in line]
-    assert len(rows) == 3
+    assert len(rows) == (3 if intel <= links.keys() else 2)
     for row in rows:
         shown = row.split("|")[2].strip()
         row_assets = re.findall(r"\]\[([^\]]+)\]", row)
