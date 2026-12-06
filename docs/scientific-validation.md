@@ -17,6 +17,30 @@ For results produced with v_ase 0.5.1, see the {ref}`version-specific limitation
 | Scalar fields | Give the source quantity and units, cell and origin, boundary convention, input precision, isovalue and any smoothing. Evaluate integrals on the source grid. A rendered mesh or plane depends on sampling and display precision. [Field processing](field-processing.md) |
 | Coordination or solvent surfaces | Give the ligand groups and distance criterion for polyhedra, or the water assignment and smoothing settings for a solvent envelope. These choices affect the drawing. [Polyhedra](polyhedra.md) · [Water](water-surface.md) |
 
+## Reproduce the trajectory and field checks
+
+From the source checkout, install the package in a clean Python environment
+and run the independent numerical example:
+
+```bash
+python -m pip install .
+python examples/scientific_validation/check.py
+```
+
+The example uses constructed inputs, including a shuffled two-copper band
+with known particle IDs. After ID matching the path is 1 Å and the fitted
+curve is the cubic with zero slopes at both stored endpoints. It also checks
+a 24 Å³ grid whose uniform magnetization difference integrates to 48 in the
+stored units, and checks that changing the component prevents subtraction.
+
+The automated [scientific tests](https://github.com/lgyEthan/v_ase/actions/workflows/science.yml)
+also compare shortest periodic images, force and registry calculations,
+pair-distribution normalizations, rotated cells and imported field integrals.
+For an existing study, rerun any affected result from before 0.5.4 if a band
+changed particle order, a displacement paired different species by row, or
+a difference combined unspecified magnetization axes. Retain the particle-ID
+arrays and the source simulation's spin axes with the reproduced result.
+
 (limits-0-5-1)=
 ## Known limitations in 0.5.1
 

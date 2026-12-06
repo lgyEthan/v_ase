@@ -114,6 +114,8 @@ def main():
                     "--disable-pip-version-check", str(wheel),
                     "-r", str(ROOT / "requirements-runtime.txt")],
                    check=True, env=environment)
+    # A reused build runtime can contain the previously bundled encoder.
+    subprocess.run([str(interpreter), "-I", "-m", "pip", "uninstall", "-y", "imageio-ffmpeg"], check=True)
     # Pip may consider a cached installation current when the version is
     # shared by a local candidate and the published wheel.
     subprocess.run([str(interpreter), "-I", "-m", "pip", "install", "--disable-pip-version-check",
@@ -132,6 +134,10 @@ def main():
     package = Path(subprocess.check_output([str(interpreter), "-I", "-B", "-X", "utf8", "-c",
         "import pathlib,v_ase; print(pathlib.Path(v_ase.__file__).parent)"], text=True).strip())
     verify_package_files(package, wheel_files)
+    subprocess.run([
+        str(interpreter), "-I", "-B", str(ROOT / "scripts" / "runtime_licenses.py"),
+        "--python-build", RELEASE, "--python-archive-name", name, "--python-archive-sha256", expected,
+    ], check=True)
     shutil.copy2(ROOT.parent / "LICENSE", ROOT / "LICENSE")
     temporary = manifest.with_suffix(".tmp")
     temporary.write_text(json.dumps({

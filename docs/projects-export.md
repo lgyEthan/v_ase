@@ -127,8 +127,8 @@ source.
 ## Video output
 
 Trajectory video supports H.264 MOV and MPEG-4 AVI at a constant requested
-frame rate. The browser captures each rendered frame, then the bundled
-imageio-ffmpeg runtime transcodes the final portable file.
+frame rate. The browser captures each rendered frame, then a separately installed FFmpeg executable encodes the output. Install FFmpeg on
+your PATH or set `IMAGEIO_FFMPEG_EXE` to its executable path.
 
 At interpolation multiplier `1x`, every source frame appears exactly once. For
 `N` source frames and multiplier `m`, the output has

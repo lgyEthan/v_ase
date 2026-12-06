@@ -14,6 +14,7 @@ from .atom_scalars import atom_force_vectors
 from .cell_transform import _aligned_constraints
 from .neighbors import find_mic
 from .repulsion import is_vase_repulsion_calculator
+from .trajectory_labels import verified_particle_ids
 from .results import cached_calculator_results, discard_stored_results, reindex_stored_results, stored_result_array, stored_result_info
 
 MATCH_MODES = ("mic", "cartesian", "soap-translation")
@@ -27,18 +28,53 @@ def trajectory_match_compatible(frames):
     return all(Counter(frame.numbers) == composition for frame in frames[1:])
 
 
+def _position_unit(frame):
+    unit = frame.info.get("v_ase_position_unit") or "A"
+    return "A" if unit in ("A", "angstrom", "Å") else unit
+
+
+def _shared_position_unit(current, reference, operation):
+    current_unit = _position_unit(current)
+    reference_unit = _position_unit(reference)
+    if current_unit != reference_unit:
+        raise ValueError(
+            f"{operation} requires matching coordinate units. "
+            f"The current frame uses {current_unit} and the reference uses {reference_unit}."
+        )
+    return current_unit
+
+
 def displacement_length_unit(current, reference):
     """Return the coordinate unit shared by a pair of displacement frames."""
-    units = []
-    for frame in (current, reference):
-        unit = frame.info.get("v_ase_position_unit") or "A"
-        units.append("A" if unit in ("A", "angstrom", "Å") else unit)
-    if units[0] != units[1]:
-        raise ValueError(
-            f"Displacement requires matching coordinate units. "
-            f"The current frame uses {units[0]} and the reference uses {units[1]}."
-        )
-    return units[0]
+    return _shared_position_unit(current, reference, "Displacement")
+
+
+def displacement_correspondence(current, reference):
+    """Return paired indices and the mapping used, shared by live and HTML views."""
+    name, current_ids, reference_ids = verified_particle_ids(current, reference)
+    if name is not None:
+        lookup = {particle_id: index for index, particle_id in enumerate(reference_ids)}
+        current_indices = [index for index, particle_id in enumerate(current_ids) if particle_id in lookup]
+        reference_indices = [lookup[current_ids[index]] for index in current_indices]
+        mapping = f"particle-id:{name}"
+    elif len(current) == len(reference):
+        current_indices = list(range(len(current)))
+        reference_indices = current_indices.copy()
+        mapping = "index"
+    else:
+        raise ValueError("Trajectory frames have different atom counts and no common unique particle-ID array.")
+    if not current_indices:
+        raise ValueError("No particles could be mapped between the selected frames.")
+    if not np.array_equal(current.numbers[current_indices], reference.numbers[reference_indices]):
+        raise ValueError("Matched displacement rows have different elements. Match atom identities before comparing frames.")
+    return current_indices, reference_indices, mapping
+
+
+def _matching_periodic_cell(reference, frame):
+    periodic = reference.pbc
+    return np.array_equal(frame.pbc, periodic) and np.allclose(
+        frame.cell.array[periodic], reference.cell.array[periodic], rtol=0, atol=1e-8
+    )
 
 
 def _species_assignment(groups, costs, size):
@@ -87,6 +123,23 @@ def match_trajectory_indices(frames, mode="mic"):
     reference = frames[0]
     species = sorted(set(reference.numbers))
     periodic = reference.pbc if mode != "cartesian" else np.zeros(3, dtype=bool)
+    identified_orders = []
+    for index, frame in enumerate(frames[1:], start=2):
+        if _shared_position_unit(frame, reference, "Matching") != "A" and mode == "soap-translation":
+            raise ValueError("SOAP matching requires positions in Å.")
+        if mode != "cartesian" and not _matching_periodic_cell(reference, frame):
+            raise ValueError(f"Frame {index} has different periodic cell vectors or axes. Use Cartesian matching.")
+        name, reference_ids, frame_ids = verified_particle_ids(reference, frame)
+        if name is None:
+            identified_orders.append(None)
+            continue
+        frame_index = {particle_id: row for row, particle_id in enumerate(frame_ids)}
+        if frame_index.keys() != set(reference_ids):
+            raise ValueError(f"Frame {index} has a different set of particle IDs.")
+        order = np.array([frame_index[particle_id] for particle_id in reference_ids])
+        if not np.array_equal(reference.numbers, frame.numbers[order]):
+            raise ValueError(f"Frame {index} has particle IDs with different elements.")
+        identified_orders.append(order)
 
     def mic(vectors):
         if periodic.any():
@@ -103,11 +156,14 @@ def match_trajectory_indices(frames, mode="mic"):
         vectors = _soap_vectors(descriptor, reference)
 
     output = [reference]
-    for frame in frames[1:]:
+    for frame, identity_order in zip(frames[1:], identified_orders, strict=True):
         groups = [(np.flatnonzero(reference.numbers == number), np.flatnonzero(frame.numbers == number))
                   for number in species]
 
         def assign(shift):
+            if identity_order is not None:
+                return identity_order
+
             def distances(indices, candidates):
                 a = reference.positions[indices]
                 b = frame.positions[candidates] + shift
@@ -137,7 +193,12 @@ def match_trajectory_indices(frames, mode="mic"):
 
             best_distance = score(mic(reference.positions - frame.positions[order]))
             seen = set()
-            for shift in _translation_seeds(reference, frame, descriptor, vectors, groups, mic):
+            if identity_order is None:
+                seeds = _translation_seeds(reference, frame, descriptor, vectors, groups, mic)
+            else:
+                offsets = mic(reference.positions - frame.positions[identity_order])
+                seeds = (mean_by_species(offsets), *offsets[:16])
+            for shift in seeds:
                 key = tuple(np.round(shift, decimals=7))
                 if key in seen:
                     continue
@@ -258,11 +319,12 @@ def _fit_neb_band(frames, energies, relative_only, start, *, mic):
     for index, frame in enumerate(frames, start + 1):
         if not np.array_equal(frame.numbers, reference.numbers):
             raise ValueError(f"Frame {index} has a different atom count or element order.")
-        if mic and (not np.array_equal(frame.pbc, periodic) or not np.allclose(
-            frame.cell.array[periodic], reference.cell.array[periodic], rtol=0, atol=1e-8
-        )):
+        name, ids, reference_ids = verified_particle_ids(frame, reference)
+        if name is not None and ids != reference_ids:
+            raise ValueError(f"Frame {index} has a different particle ID order. Use Match atoms before fitting.")
+        if mic and not _matching_periodic_cell(reference, frame):
             raise ValueError(f"Frame {index} has different periodic cell vectors.")
-        if frame.info.get("v_ase_position_unit") not in (None, "A") or (
+        if _position_unit(frame) != "A" or (
             frame.info.get("v_ase_array_units", {}).get("forces") not in (None, "eV/A")
         ):
             raise ValueError(f"Frame {index} needs positions in Å and saved forces in eV/Å for the NEB fit.")

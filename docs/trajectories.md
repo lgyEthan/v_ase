@@ -82,8 +82,9 @@ atom indices…**. In **Find tools**, search for `permutation`, `atom order`,
 
 Choose **Minimum image**, **Cartesian distance**, or **SOAP + translation**,
 then click **Match indices**. The command automatically matches atoms within
-each element against frame 1 and reorders the working source frames.
-**Minimum image** and **Cartesian distance** change the order. **SOAP +
+each element against frame 1 and reorders the working source frames. When
+particle IDs are available, they take precedence, with matching elements and
+unique IDs required. **Minimum image** and **Cartesian distance** change the order. **SOAP +
 translation** also applies the best rigid shift and clears geometry-dependent
 stored results in moved frames. Undo restores the coordinates, order and
 stored results. Verify particle

@@ -10,7 +10,7 @@ CLI and native function adapters share the same scientific backend.
 Install the complete Skill in the client's documented local directory; keep
 personal client configuration outside shared projects and release artifacts.
 The optional `npx skills` installer is documented in
-`references/agent-setup.md`. This Skill describes v_ase 0.5.3. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
+`references/agent-setup.md`. This Skill describes v_ase 0.5.4. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
 The optional macOS/Windows desktop host uses the same GUI and API. To attach
 to an existing desktop document, use Help → Copy agent connection URL and the
 normal CLI/HTTP contract. Keep the app open; do not start another viewer or

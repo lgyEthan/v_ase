@@ -4,7 +4,7 @@ import { createViewportGrid } from './viewport_grid.js?ui=20261111.1';
 import { installWaterRenderer } from './water_layer.js';
 import { installRenderQuality, normalizeSegments } from './render_quality.js';
 import { bondPairValue, pairKey } from './label_pairs.js';
-import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.5.3';
+import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.5.4';
 
 export function atomAppearanceOverride(atoms, overrides, index) {
     return atoms?.label_appearance?.[index] ? undefined : overrides?.[index];

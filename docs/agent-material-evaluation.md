@@ -3,8 +3,7 @@
 The primary study used a September 2026 development snapshot before v0.3.3
 and covered 60 attempts across three prepared materials. A separate 20-attempt
 Cu₈O₄ study used v0.3.8. Both used Luna at maximum reasoning effort and a
-15-minute limit. These historical results do not measure agent performance
-on v0.5.1.
+15-minute limit. The measurements describe those software snapshots.
 
 [Targets & tokens](#targets-and-token-use) · [Success criteria](#what-counts-as-success) ·
 [Cu₈O₄ extension](#cu8-extension) · [Timing](#time-and-image-use) ·
@@ -15,8 +14,8 @@ on v0.5.1.
 Both interfaces received the **same project, camera, atom indices and references**.
 The task was visual reproduction; group identities were supplied.
 
-The three cards below show **fixed targets**, not selected participant outputs.
-Original crops are preserved. Click to enlarge.
+The target images shown below are the fixed references used during the benchmark.
+Click an image to enlarge it.
 
 **Bars: median total tokens of strict successes only. Timeouts are excluded.**
 
@@ -48,13 +47,10 @@ Original crops are preserved. Click to enlarge.
 
 ### ReSe₂/graphene
 
-```{figure} assets/agent-evaluation/rese2-target.png
-:alt: Fixed ReSe2/graphene top-view target: differently colored atom groups and a red Re-Re bond motif in the supplied crop.
-:class: eval-target
-:width: 420px
-
-**Nine specified Re–Re bonds.** Preserve atom colors and top view. 236 source atoms.
-```
+**Nine specified Re–Re bonds.** Preserve atom colors and top view. 236 source
+atoms. The benchmark used a historical target crop. This distribution includes
+the aggregate measurements but omits that crop, so this case cannot be rerun
+from the distributed materials alone.
 
 ```{figure} assets/agent-evaluation/rese2-tokens.png
 :alt: ReSe2 successful-run median total tokens: GUI 1,277,757.5 from 8 runs; MCP 385,335 from 10 runs.

@@ -77,6 +77,12 @@ def test_camera_toolbar_starts_expanded_and_preserves_focus_on_resize(page):
     assert page.evaluate("document.getElementById('camera-more-content').inert")
     page.click('#camera-rotation-toggle')
     page.locator('[data-view-rotate="left"]').click()
+    # A partly revealed button can accept clicks before the toolbar reaches its final width.
+    page.wait_for_function('''() => {
+      const content = document.getElementById('camera-more-content');
+      const toolbar = document.getElementById('view-toolbar');
+      return content.getBoundingClientRect().width >= toolbar.getBoundingClientRect().width;
+    }''', timeout=2_000)
     bounds = page.evaluate('''()=>{
       const content=document.getElementById('camera-more-content').getBoundingClientRect();
       const toolbar=document.getElementById('view-toolbar').getBoundingClientRect();

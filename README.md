@@ -22,10 +22,11 @@ along the ribbon to turn a flat sheet into a twist.
 
 ![Successive atom selections and rotations turn a flat phosphorene ribbon into a twist](docs/assets/github/readme_phosphorene_twist.gif)
 
-The desktop app includes Python and ASE. On a Mac, choose the Apple silicon or
-Intel build. On Windows 10/11, choose the x64 installer. On Linux or a remote
+The desktop app includes Python and ASE. On a Mac, check the download table for your processor. On Windows 10/11, choose the x64 installer. On Linux or a remote
 workstation, use the Python package. To try the editor with a small structure,
 download the ethane CIF from [Example inputs](https://v-ase.readthedocs.io/en/latest/example-inputs.html).
+Intel Mac users can install with Python while the Intel desktop downloads are
+unavailable.
 
 ### Python and Jupyter
 
@@ -144,7 +145,8 @@ signed field around a carbon structure.
 
 Use **Analyze → Fields → Combine** to add or subtract compatible grids, such
 as A + B − C. Adjust the **Positive (+) color** and **Negative (−) color** for
-the selected dataset, including the combined result.
+the selected dataset, including the combined result. For magnetization differences, verify that the
+inputs use the same field component and spin axes.
 
 ![Positive and negative isosurfaces expand and contract as the isovalue changes](docs/assets/github/readme_volumetric.gif)
 
@@ -273,8 +275,9 @@ or its data as CSV.
 
 For a saved nudged elastic band (NEB), plot stored energy samples, an ASE
 force-based fit, and tangents at the images. Verify atom correspondence and
-periodic wrapping before interpreting a fitted barrier. Periodic paths and
-force tangents use the same continuous image sequence.
+periodic wrapping before interpreting a fitted barrier. If the trajectory
+stores particle IDs, run **Match atoms…** when their order changes. Periodic
+paths and force tangents use the same continuous image sequence.
 
 [Energy graph and NEB fits](https://v-ase.readthedocs.io/en/latest/data-input.html#neb-fits-and-force-tangents)
 
@@ -371,8 +374,8 @@ Choose flat 2D or shaded 3D, adjust materials and lighting, and set a camera,
 output scale and resolution in **Render**. Click the camera icon in the viewport
 to preview the saved composition. The icon button fills while the view is active.
 In flat 2D, **Outline width**
-controls the strokes on both atoms and bond ribbons. Select a frame range to
-export an animation.
+controls the strokes on both atoms and bond ribbons. Install FFmpeg to export
+a trajectory as MOV, AVI, or GIF.
 
 ![Standard, Metal and Rubber materials compared on identical copper clusters](docs/assets/github/readme_materials.png)
 
@@ -418,6 +421,6 @@ window.
 [What's new](https://v-ase.readthedocs.io/en/latest/whats-new.html)
 
 [Scientific methods](https://v-ase.readthedocs.io/en/latest/scientific-validation.html) ·
-[Contributing](https://v-ase.readthedocs.io/en/latest/development.html) ·
+[Contributing](CONTRIBUTING.md) ·
 [Cite v_ase](CITATION.cff) · [AGPL-3.0-or-later](LICENSE) ·
-[Third-party license](v_ase/static/vendor/THREE_LICENSE)
+[Three.js license](v_ase/static/vendor/THREE_LICENSE) · [pako license](v_ase/static/vendor/PAKO_LICENSE)

@@ -60,7 +60,10 @@ In **Edit structure**, click **Match atoms…** on the timeline, choose
 for `permutation` or `atom order` in **Find tools**. Choose a method and confirm
 with **Match indices** to assign atoms
 by element against the first source frame. Every frame must have the same
-element multiplicities. **Minimum image** uses the reference cell and its
+element multiplicities and coordinate units. When frames declare an ID array,
+the common ID set and element per ID must agree, and IDs determine the assignment.
+The two periodic modes use matching periodic axes and cell vectors. SOAP
+requires positions in Å. **Minimum image** uses the reference cell and its
 PBC mask. **Cartesian distance** uses direct distances. **SOAP + translation**
 uses DScribe environments to propose translation candidates and ranks their
 minimum-image assignments by species-balanced RMS, then applies the chosen
@@ -87,7 +90,9 @@ saves the numerical values, including any enabled fitted or tangent series.
 
 The optional **NEB** inspector section fits the loaded band or its last
 selected number of images with ASE's `fit_raw`. It uses stored energies
-and per-atom forces with common atom order and applies no additional restraint
+and per-atom forces with common atom order. Declared particle IDs must match
+row by row. Use the trajectory matching tool before fitting a shuffled band.
+Without IDs, verify correspondence manually. The fit applies no additional restraint
 energy or forces. **Minimum image (PBC)** is enabled by default, requires
 compatible periodic cells, and uses one continuous path for distances and
 tangents. Set `energy_overlay.neb.mic` to `false` to use the stored Cartesian

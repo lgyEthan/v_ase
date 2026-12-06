@@ -129,7 +129,8 @@ from .preferences import (
     save_visual_defaults,
 )
 from .trajectory_tools import (
-    displacement_length_unit, match_trajectory_indices, normalize_energy_style, trajectory_energy_series,
+    displacement_correspondence, displacement_length_unit, match_trajectory_indices,
+    normalize_energy_style, trajectory_energy_series,
     trajectory_overlay_availability,
 )
 from ._version import __version__
@@ -4982,8 +4983,6 @@ def _fast_trajectory_scalar_values(
 
 
 def calculate_displacements(session: EditorSession, payload: Dict[str, Any]):
-    from .trajectory_labels import common_particle_ids
-
     frame_count = session.frame_count
     if frame_count <= 1:
         return {
@@ -5024,56 +5023,18 @@ def calculate_displacements(session: EditorSession, payload: Dict[str, Any]):
             raise ValueError("Displayed positions must contain one finite xyz row per atom.")
         current_positions = supplied
 
-    current_id_name, current_ids, reference_ids = common_particle_ids(current, reference)
-    mapping = "index"
+    current_indices, reference_indices, mapping = displacement_correspondence(current, reference)
     warnings = []
-    if current_id_name is not None:
-        mapping = f"particle-id:{current_id_name}"
-        reference_lookup = {
-            particle_id: index
-            for index, particle_id in enumerate(reference_ids)
-        }
-        current_indices = [
-            index
-            for index, particle_id in enumerate(current_ids)
-            if particle_id in reference_lookup
-        ]
-        reference_indices = [
-            reference_lookup[current_ids[index]]
-            for index in current_indices
-        ]
-        unmatched_current = len(current) - len(current_indices)
-        unmatched_reference = len(reference) - len(current_indices)
-        if unmatched_current or unmatched_reference:
-            warnings.append(
-                f"Matched {len(current_indices)} particles by {current_id_name}; "
-                f"{unmatched_current} current and {unmatched_reference} reference particles were unmatched."
-            )
-    elif len(current) == len(reference):
-
-        current_indices = list(range(len(current)))
-        reference_indices = list(range(len(reference)))
-        unmatched_current = 0
-        unmatched_reference = 0
-    else:
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                "Trajectory frames have different atom counts and no common unique "
-                "particle-ID array. Displacement mapping is not physically defined."
-            ),
+    unmatched_current = len(current) - len(current_indices)
+    unmatched_reference = len(reference) - len(reference_indices)
+    if unmatched_current or unmatched_reference:
+        id_name = mapping.removeprefix("particle-id:")
+        warnings.append(
+            f"Matched {len(current_indices)} particles by {id_name}; "
+            f"{unmatched_current} current and {unmatched_reference} reference particles were unmatched."
         )
-
-    if not current_indices:
-        raise HTTPException(
-            status_code=400,
-            detail="No particles could be mapped between the selected frames.",
-        )
-
-    current_mapped = current_positions[np.asarray(current_indices, dtype=int)]
-    reference_mapped = np.asarray(reference.get_positions(), dtype=float)[
-        np.asarray(reference_indices, dtype=int)
-    ]
+    current_mapped = current_positions[current_indices]
+    reference_mapped = np.asarray(reference.get_positions(), dtype=float)[reference_indices]
     vectors = current_mapped - reference_mapped
     if not np.all(np.isfinite(vectors)):
         raise ValueError("Displacement requires finite positions in both frames.")
@@ -6297,6 +6258,10 @@ if FASTAPI_AVAILABLE:
                                             payload.get("fps", 12), payload.get("frames"),
                                             str(payload.get("format") or "mov"),
                                             loop=payload.get("loop", True))
+            except OptionalExportDependencyError as exc:
+                raise HTTPException(status_code=503, detail=str(exc)) from exc
+            except VideoExportError as exc:
+                raise HTTPException(status_code=502, detail=str(exc)) from exc
             except (TypeError, ValueError) as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
             export_id = str(uuid.uuid4())

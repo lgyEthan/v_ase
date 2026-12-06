@@ -399,6 +399,9 @@ class VolumetricData:
             "units": self.units,
             "source_format": self.source_format,
             "component": self.component,
+            "combination_requires_confirmation": self.units.casefold() in UNVERIFIED_FIELD_UNITS or (
+                self.quantity == "magnetization_density" and self.metadata.get("spin_basis") is None
+            ),
             "endpoint_inclusive": bool(self.endpoint_inclusive),
             "precision": self.precision,
             "memory_bytes": int(self.values.nbytes),
@@ -1415,6 +1418,26 @@ def volumetric_structure_frames(datasets: Sequence[VolumetricData]) -> list[Atom
     return [source_frames[index].copy() for index in range(len(source_frames))]
 
 
+UNVERIFIED_FIELD_UNITS = frozenset({"file_native", "unknown", "unspecified"})
+
+
+def _known_spin_basis(dataset):
+    basis = dataset.metadata.get("spin_basis")
+    if basis is None:
+        return None
+    try:
+        basis = np.asarray(basis, dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Spin basis must be a finite right-handed orthonormal frame.") from exc
+    if (
+        basis.shape != (3, 3)
+        or not np.allclose(basis @ basis.T, np.eye(3), rtol=0, atol=1e-8)
+        or not np.isclose(np.linalg.det(basis), 1, rtol=0, atol=1e-8)
+    ):
+        raise ValueError("Spin basis must be a finite right-handed orthonormal frame.")
+    return basis
+
+
 def combine_volumetric_datasets(
     datasets: Sequence[VolumetricData],
     coefficients: Sequence[float],
@@ -1431,6 +1454,7 @@ def combine_volumetric_datasets(
     if len(datasets) != len(coefficients):
         raise ValueError("Each volumetric dataset requires one coefficient.")
     reference = datasets[0]
+    component = reference.metadata.get("source_component", reference.component)
     for dataset in datasets[1:]:
         if dataset.values.shape != reference.values.shape:
             raise ValueError("Volumetric combination grids must have identical dimensions.")
@@ -1457,9 +1481,23 @@ def combine_volumetric_datasets(
             raise ValueError("Volumetric combination grids must use the same scalar units.")
         if dataset.quantity != reference.quantity:
             raise ValueError("Volumetric combination grids must represent the same scalar quantity.")
-    unverified_units = reference.units.casefold() in {"file_native", "unknown", "unspecified"}
+        if dataset.metadata.get("source_component", dataset.component) != component:
+            raise ValueError("Volumetric combination grids must represent the same field component.")
+    unverified_units = reference.units.casefold() in UNVERIFIED_FIELD_UNITS
     if unverified_units and assume_compatible is not True:
         raise ValueError("The scalar units are unspecified. Confirm compatible quantities and units before combining these fields.")
+    spin_metadata = {}
+    if reference.quantity == "magnetization_density":
+        bases = [_known_spin_basis(dataset) for dataset in datasets]
+        known = [basis for basis in bases if basis is not None]
+        if known and any(not np.allclose(known[0], basis, rtol=0, atol=1e-8) for basis in known[1:]):
+            raise ValueError("Magnetization fields use different spin bases. Transform to a common basis before combining them.")
+        if len(known) == len(bases):
+            spin_metadata = {"spin_basis": known[0].tolist(), "spin_basis_compatibility": "matching_declared_bases"}
+        elif assume_compatible is True:
+            spin_metadata = {"spin_basis_compatibility": "user_declared"}
+        else:
+            raise ValueError("A magnetization spin basis is unspecified. Verify matching spin axes before combining these fields.")
 
     output_precision = normalize_volumetric_precision(
         precision
@@ -1525,6 +1563,8 @@ def combine_volumetric_datasets(
         metadata={
             "sources": [dataset.dataset_id for dataset in datasets],
             "coefficients": clean_coefficients,
+            "source_component": component,
+            **spin_metadata,
             "units_compatibility": "user_declared" if unverified_units else "matching_declared_units",
             "precision_policy": (
                 "explicit" if precision is not None else "highest-input"

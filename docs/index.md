@@ -5,11 +5,11 @@ figures in the desktop app or from Python and Jupyter. To try a measurement,
 download the ethane CIF from
 [Example inputs](example-inputs.md) and follow [First steps](quickstart.md).
 
-This manual describes **v_ase 0.5.3**.
+This manual describes **v_ase 0.5.4**.
 
 [Desktop downloads](desktop.md#choose-a-download) · [Install with Python](installation.md#python-installation) ·
 [First steps](quickstart.md) · [Worked examples](worked-examples.md) ·
-[Example files](example-inputs.md) · {ref}`What's new in 0.5.3 <release-0-5-3>`
+[Example files](example-inputs.md) · {ref}`What's new in 0.5.4 <release-0-5-4>`
 
 ```{vase-demo} logo
 :alt: Interactive v_ase atom logo

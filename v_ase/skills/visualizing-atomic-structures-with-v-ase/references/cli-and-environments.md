@@ -70,7 +70,7 @@ python -m pip install "v_ase-gui[mcp,rhino]"
 ```
 
 Runtime dependencies are ASE, matscipy, FastAPI, Uvicorn, NumPy, SciPy,
-scikit-image, Plotly, Matplotlib, imageio-ffmpeg, and Pillow. matscipy provides
+scikit-image, Plotly, Matplotlib, and Pillow. matscipy provides
 the compiled pair-search backend used by RDF, finite pair distributions,
 repulsion, and exported bond topology. No Node.js runtime, API key, or hosted
 account is required.
@@ -434,7 +434,7 @@ to an untrusted network.
 - A sandbox without package installation must already contain v_ase and its
   dependencies.
 - Video export requires a browser with canvas PNG capture and the installed
-  imageio-ffmpeg encoder.
+  FFmpeg executable. Look on PATH or use `IMAGEIO_FFMPEG_EXE`.
 - 3DM export requires the optional `rhino3dm` dependency.
 - Volumetric input is bounded by `V_ASE_MAX_VOLUMETRIC_POINTS`. Keep the
   default safety limit unless the machine has enough memory for the complete

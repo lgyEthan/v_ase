@@ -21,9 +21,10 @@ for the reference and periodic mapping options.
 5. Adjust vector scale, thickness, and color.
 
 When both frames have a common unique particle-ID array, v_ase compares
-matching IDs. Otherwise, equal-size frames are paired by row index, even
-when rows have been reordered or their elements differ. Verify identities
-before interpreting the arrows. With MIC enabled, the current frame's cell
+the shared IDs and requires the corresponding elements to match. With no ID
+arrays, equal-size frames are paired by row and must have the same element
+sequence. Verify the ordering when atoms of one element can exchange rows.
+For frames that carry IDs, supply a common unique array. With MIC enabled, the current frame's cell
 sets the distance metric. This is the displacement between two frames.
 Accumulated diffusion across several box lengths requires unwrapped positions
 or image counters from the simulation. The two frames must use the same length

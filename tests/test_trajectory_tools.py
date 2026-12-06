@@ -83,6 +83,7 @@ def test_matching_preserves_current_imported_results_without_reviving_stale_resu
     stale = session.trajectory_frames[2]
     stale.numbers[:] = stale.numbers[[1, 0]]
     stale.positions[:] = stale.positions[[1, 0]]
+    stale.arrays['ids'][:] = stale.arrays['ids'][[1, 0]]
     assert trajectory_energy_series(session.trajectory_frames)['values'] == [-3., -2., None]
     assert stored_result_array(stale, 'forces') is None
 
@@ -95,7 +96,7 @@ def test_matching_preserves_current_imported_results_without_reviving_stale_resu
     np.testing.assert_array_equal(reordered_stale.positions, reference.positions)
     assert stored_result_array(reordered_stale, 'forces') is None
     assert stored_result_info(reordered_stale, 'forces') is None
-    np.testing.assert_array_equal(reordered_stale.arrays['ids'], [12, 11])
+    np.testing.assert_array_equal(reordered_stale.arrays['ids'], [11, 12])
 
 
 @pytest.mark.parametrize("finite_row", [[25., 18., 6.], [0., 0., 0.]])
@@ -346,3 +347,50 @@ def test_displacement_endpoint_rejects_ambiguous_parameters(registered_trajector
         }))
     assert error.value.status_code == 400
     assert session.current_frame == 0
+
+
+def test_neb_rejects_id_known_row_permutation_then_repeated_image():
+    reference = Atoms("Cu2", positions=[[0, 0, 0], [3, 0, 0]])
+    reference.new_array("id", np.array([7, 9]))
+    shuffled = reference[[1, 0]]
+    for frame in (reference, shuffled):
+        frame.calc = SinglePointCalculator(frame, energy=0.0, forces=np.zeros((2, 3)))
+
+    assert "different particle ID order" in trajectory_energy_series(
+        [reference, shuffled], neb_images=2, neb_mic=False,
+    )["nebError"]
+    ordered = match_trajectory_indices([reference, shuffled], "cartesian")
+    np.testing.assert_array_equal(ordered[1].get_array("id"), [7, 9])
+    assert "repeated images" in trajectory_energy_series(
+        ordered, neb_images=2, neb_mic=False,
+    )["nebError"]
+
+
+def test_match_rejects_mixed_units_and_incompatible_periodic_cells():
+    reference = Atoms("Cu2", positions=[[0, 0, 0], [3, 0, 0]], cell=[10, 10, 10], pbc=True)
+    moving = reference.copy()
+    moving.info["v_ase_position_unit"] = "LJ sigma"
+    with pytest.raises(ValueError, match="matching coordinate units"):
+        match_trajectory_indices([reference, moving], "cartesian")
+    del moving.info["v_ase_position_unit"]
+    moving.cell[0, 0] = 9
+    with pytest.raises(ValueError, match="different periodic cell vectors"):
+        match_trajectory_indices([reference, moving], "mic")
+    assert match_trajectory_indices([reference, moving], "cartesian")[1] is moving
+
+
+def test_displacement_rejects_cross_element_rows_without_ids(registered_trajectory):
+    from v_ase.export import _html_frame_displacement
+    from v_ase.server import calculate_displacements
+
+    current = Atoms("OC", positions=[[0.1, 0, 0], [3.2, 0, 0]])
+    reference = Atoms("CO", positions=[[0, 0, 0], [3, 0, 0]])
+    session = registered_trajectory([reference, current])
+    with pytest.raises(ValueError, match="different elements"):
+        calculate_displacements(session, {"frame_index": 1, "mic": False})
+    assert _html_frame_displacement([reference, current], 1, {}) is None
+    reference.new_array("id", np.array([1, 2]))
+    current.new_array("id", np.array([2, 2]))
+    with pytest.raises(ValueError, match="no common unique ID array"):
+        calculate_displacements(registered_trajectory([reference, current]), {"frame_index": 1})
+    assert _html_frame_displacement([reference, current], 1, {}) is None

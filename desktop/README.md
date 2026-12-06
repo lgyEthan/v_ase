@@ -76,7 +76,9 @@ The helper compares the checkout with the selected wheel before staging,
 reinstalls that wheel even if the staged package has the same version, and
 compares the installed Python, GUI and Skill files byte-for-byte. The runtime
 manifest records the selected wheel's digest and source. The release workflow
-additionally compares the packaged data against PyPI. `pack` and `dist` require
+additionally compares the packaged data against PyPI and checks the packaged
+[third-party notices](THIRD-PARTY-NOTICES.md) and source archives. Video export
+uses a separately installed FFmpeg executable. `pack` and `dist` require
 a complete staged runtime with a manifest for the desktop version. Re-run
 runtime preparation with a matching local wheel after editing scientific code.
 
@@ -268,7 +270,7 @@ Do not sign an installed/running app. Run the following from `desktop/` for
 ```sh
 VASE_APP=/absolute/staging/mac-arm64/v_ase.app
 VASE_ARCH=arm64
-VASE_TAG=v0.5.3
+VASE_TAG=vX.Y.Z
 VASE_VERSION=${VASE_TAG#v}
 VASE_OUTPUT=/absolute/staging/release
 VASE_IDENTITY='Developer ID Application: YOUR_NAME (YOUR_TEAM_ID)'
@@ -296,7 +298,7 @@ The helper signs nested Mach-O executables/libraries, Electron helpers and
 frameworks **inside out**, then the outer app, with secure timestamps and
 hardened runtime. It preserves the tested Electron entitlements, including
 JIT. `--deep` is used for verification, never for signing. This includes
-private Python, extension modules, FFmpeg and the bundled Vulkan loader.
+private Python, extension modules and the bundled Vulkan loader.
 Approve the normal `codesign` Keychain prompt locally if shown.
 
 Require **Accepted**; save the returned submission ID and obtain its log with

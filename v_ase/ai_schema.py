@@ -2034,9 +2034,10 @@ AI_OPERATION_PARAMETERS = {
         "required": ["datasetIds", "coefficients"],
         "optional": ["resultName", "precision", "assumeCompatible"],
         "notes": (
-            "All grids must have matching dimensions, cell, origin, PBC, and "
-            "quantity, units, and endpoint conventions. For file-native units, "
-            "assumeCompatible must be true only after checking their compatibility. "
+            "All grids must have matching dimensions, cell, origin, PBC, "
+            "quantity, component, units, and endpoint conventions. Set "
+            "assumeCompatible only after verifying unspecified units and spin axes. "
+            "Declared spin bases must match. "
             "resultName names the output; name "
             "is reserved for the operation. Accumulation uses float64 slabs; "
             "output precision defaults to the highest input precision."

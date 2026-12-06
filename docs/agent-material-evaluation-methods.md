@@ -70,10 +70,11 @@ These are display labels, not changed chemical species. The original structure
 has **no fixed-layer constraints**; repetition changes the view, not source atoms.
 
 **Source:** frame 0 of `pt3o4_DFT_10_most_stable.extxyz` in
-[Zenodo 16809151](https://zenodo.org/records/16809151), accompanying
+[Zenodo 16809151](https://zenodo.org/records/16809151) by Quinlivan Dominguez,
+Verner Christiansen, Neyman, Hammer and Bruix, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), accompanying
 [Dominguez et al., J. Chem. Phys. 165, 034115 (2026)](https://doi.org/10.1063/5.0302876).
-The composition appears in Fig. 5(c), middle column, lower top view. Our target
-is a v_ase rendering of that structure, not the paper's original renderer.
+The composition appears in Fig. 5(c), middle column, lower top view. We rendered
+the deposited coordinates in v_ase with custom visual grouping and repetition.
 
 ## Success and accounting
 

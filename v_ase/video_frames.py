@@ -10,7 +10,7 @@ import threading
 
 from PIL import Image
 
-from .export import VideoExportError, video_export_format
+from .export import VideoExportError, resolve_video_encoder, video_export_format
 
 
 class VideoFrameEncoder:
@@ -29,9 +29,9 @@ class VideoFrameEncoder:
             raise ValueError("Video frame count must be an integer from 1 through 1000000.")
         if isinstance(fps, bool) or not math.isfinite(fps) or not 1 <= fps <= 60:
             raise ValueError("Video fps must be finite and between 1 and 60.")
-        import imageio_ffmpeg
         self.width, self.height, self.fps, self.frames = width, height, fps, frames
         self.config = video_export_format(output_format)
+        encoder = resolve_video_encoder()
         self.count = 0
         self.closed = False
         self.lock = threading.RLock()
@@ -42,7 +42,7 @@ class VideoFrameEncoder:
         codec_args = list(self.config['codec_args'])
         if output_format.lower() == 'gif':
             codec_args[codec_args.index('-loop') + 1] = '0' if loop else '-1'
-        command = [imageio_ffmpeg.get_ffmpeg_exe(), '-hide_banner', '-loglevel', 'error', '-y',
+        command = [encoder, '-hide_banner', '-loglevel', 'error', '-y',
                    '-f', 'rawvideo', '-pixel_format', 'rgba', '-video_size', f'{width}x{height}',
                    '-framerate', str(fps), '-i', 'pipe:0', '-an', *codec_args, self.path]
         try:

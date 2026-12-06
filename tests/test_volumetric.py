@@ -1202,3 +1202,35 @@ def test_open_cube_reader_choice_and_attached_structure_boundaries(tmp_path, mon
     }))
     assert opened["metadata"]["volumetric_datasets"][0]["pbc"] == [True, True, False]
     assert opened["metadata"]["volumetric_datasets"][0]["metadata"]["pbc_source"] == "declared"
+
+
+def test_magnetization_requires_same_component_and_verified_spin_basis():
+    from v_ase.volumetric import combine_volumetric_datasets
+
+    def field(component, value, basis=None):
+        return VolumetricData(
+            name=component, values=np.full((2, 2, 2), value), cell=4 * np.eye(3),
+            quantity="magnetization_density", component=component, units="1/angstrom^3",
+            metadata={} if basis is None else {"spin_basis": basis},
+        )
+
+    fixed = np.eye(3)
+    rotated = [[0, 1, 0], [-1, 0, 0], [0, 0, 1]]
+    first = field("magnetization_x", 3, fixed)
+    with pytest.raises(ValueError, match="same field component"):
+        combine_volumetric_datasets([first, field("magnetization_y", 1, fixed)], [1, -1], assume_compatible=True)
+    with pytest.raises(ValueError, match="different spin bases"):
+        combine_volumetric_datasets([first, field("magnetization_x", 1, rotated)], [1, -1], assume_compatible=True)
+    second = field("magnetization_x", 1)
+    assert second.summary()["combination_requires_confirmation"]
+    with pytest.raises(ValueError, match="spin basis is unspecified"):
+        combine_volumetric_datasets([first, second], [1, -1])
+    combined = combine_volumetric_datasets([first, second], [1, -1], assume_compatible=True)
+    np.testing.assert_array_equal(combined.values, 2)
+    assert combined.metadata["source_component"] == "magnetization_x"
+    assert combined.metadata["spin_basis_compatibility"] == "user_declared"
+    assert combined.summary()["combination_requires_confirmation"]
+    third = field("magnetization_x", 2, fixed)
+    verified = combine_volumetric_datasets([first, third], [1, -1])
+    np.testing.assert_array_equal(verified.metadata["spin_basis"], fixed)
+    assert not verified.summary()["combination_requires_confirmation"]

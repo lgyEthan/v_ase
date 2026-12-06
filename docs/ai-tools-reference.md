@@ -1,6 +1,6 @@
 # Tools by feature
 
-This reference describes the v_ase 0.5.3 tool catalog.
+This reference describes the v_ase 0.5.4 tool catalog.
 See [scene workflows](ai-scene.md) for compact inspection and visual edits.
 
 The catalog below is generated from the same schemas used by MCP and native
@@ -359,7 +359,7 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
 * - `vase_remove_volumetric_planes`
   - Removes all requested planar sections as one visual edit.
 * - `vase_combine_volumetric`
-  - All grids must have matching dimensions, cell, origin, PBC, and quantity, units, and endpoint conventions. For file-native units, assumeCompatible must be true only after checking their compatibility. resultName names the output; name…
+  - All grids must have matching dimensions, cell, origin, PBC, quantity, component, units, and endpoint conventions. Set assumeCompatible only after verifying unspecified units and spin axes. Declared spin bases must match. resultName…
 * - `vase_remove_volumetric`
   - Deletes the specified scalar dataset from the document and clears the active surface when it used that dataset. Source files are unchanged.
 ```

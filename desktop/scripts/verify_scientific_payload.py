@@ -62,6 +62,43 @@ def verify_checkout_files(checkout: Path, expected: dict[str, bytes]) -> None:
             raise ValueError(f"Checkout and wheel differ: {name}")
 
 
+def verify_third_party_payload(app: Path, runtime: Path) -> None:
+    mac = app.suffix == ".app"
+    resources = runtime.parent
+    license_dir = resources if mac else app.parent
+    required = (
+        resources / "THIRD-PARTY-NOTICES.md",
+        license_dir / "LICENSE.electron.txt",
+        license_dir / "LICENSES.chromium.html",
+    )
+    for notice in required:
+        if not notice.is_file() or notice.stat().st_size == 0:
+            raise ValueError(f"Missing packaged license notice: {notice.name}")
+    forbidden = ("ffmpeg", "ffmpeg.exe", "ffmpeg-", "imageio_ffmpeg")
+    for path in runtime.rglob("*"):
+        name = path.name.lower()
+        if name in forbidden[:2] or name.startswith(forbidden[2:]):
+            raise ValueError(f"Unexpected bundled FFmpeg file: {path.relative_to(runtime)}")
+
+    inventory = json.loads((runtime / "third-party-python.json").read_text(encoding="utf-8"))
+    records = {item["name"].lower(): item for item in inventory["distributions"]}
+    for name in ("ase", "matscipy", "certifi"):
+        record = records[name]
+        if not record["notices"] or any(
+            not (runtime / relative).resolve().is_relative_to(runtime)
+            or not (runtime / relative).is_file() for relative in record["notices"]
+        ):
+            raise ValueError(f"Missing installed license notice: {name}")
+        source = record["source_distribution"]
+        archive_root = runtime / "third-party-sources"
+        archive = (runtime / source["archive"]).resolve()
+        if not archive.is_relative_to(archive_root) or not archive.is_file():
+            raise ValueError(f"Missing packaged source archive: {name}")
+        with archive.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != source["sha256"]:
+                raise ValueError(f"Packaged source archive digest mismatch: {name}")
+
+
 def verify(app: Path, version: str) -> dict:
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError("Expected a release version")
@@ -89,6 +126,7 @@ def verify(app: Path, version: str) -> dict:
     with ZipFile(BytesIO(payload)) as wheel:
         expected = wheel_package_files(wheel)
     verify_package_files(package, expected, include_caches=True, source="PyPI")
+    verify_third_party_payload(app, runtime)
     return {"version": version, "wheel": filename, "wheelSha256": digest,
             "scientificFilesMatched": len(expected), "payload": "identical to PyPI"}
 

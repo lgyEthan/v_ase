@@ -63,8 +63,12 @@ In **Edit structure**, use **Match atoms…** on the timeline or
 requires two or more source frames
 with the same element counts. It assigns atoms separately by element using
 frame 1 as the reference. **Minimum image** uses the reference cell and
-periodic directions. **Cartesian distance** uses the stored coordinates.
-**SOAP + translation** proposes translations from DScribe local environments
+periodic directions. Both minimum-image modes require matching periodic axes
+and periodic cell vectors. **Cartesian distance** uses the stored coordinates
+and accepts varying cells. All modes require matching coordinate units.
+When the frames carry a shared unique particle-ID array, both the ID sets
+and the elements per ID must agree, and ID correspondence takes precedence.
+**SOAP + translation** requires positions in Å and proposes translations from DScribe local environments
 and selects the assignment with the lowest species-balanced minimum-image RMS.
 The score selects among the translations and assignments tried. Symmetry or
 exchange of equivalent atoms can make particle identity ambiguous. Verify
@@ -96,7 +100,10 @@ Open **NEB** in the Energy graph inspector to enable **Force-based fit**,
 from a trajectory of successive NEB iterations. Leave the field blank when
 the loaded frames already form one band. The fit uses ASE's `fit_raw` with
 saved energies and per-atom forces. It requires the same atom order across
-the band. **Minimum image (PBC)** checks the periodic axes and cell vectors
+the band and positions in Å. If particle IDs are present, the band must have
+a common unique ID array in identical row order. Use **Match atoms…** if the
+same particles occur in a different order. Without particle IDs, verify the
+row ordering before fitting. **Minimum image (PBC)** checks the periodic axes and cell vectors
 and builds a continuous sequence of images. The path lengths and force
 tangents both use that sequence. Turn it off to use the stored Cartesian
 sequence. The path coordinate sums the Cartesian length of each 3N-component

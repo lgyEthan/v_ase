@@ -11,7 +11,7 @@ const { version } = require('../package.json');
 test('desktop packaging requires a complete, matching staged Python runtime', async t => {
     const appOutDir = await fs.mkdtemp(path.join(os.tmpdir(), 'vase-after-pack-'));
     t.after(() => fs.rm(appOutDir, { recursive: true, force: true }));
-    const context = { appOutDir, electronPlatformName: 'win32', packager: { appInfo: { version } } };
+    const context = { appOutDir, electronPlatformName: 'win32', packager: { projectDir: path.resolve(__dirname, '..'), appInfo: { version } } };
     const runtime = path.join(appOutDir, 'resources', 'python');
     const manifest = path.join(runtime, 'v_ase-desktop-runtime.json');
     await fs.mkdir(runtime, { recursive: true });
@@ -24,5 +24,11 @@ test('desktop packaging requires a complete, matching staged Python runtime', as
     await assert.rejects(afterPack(context), /Missing or stale scientific runtime/);
 
     await fs.writeFile(manifest, JSON.stringify({ v_ase: version, wheel_sha256: 'a'.repeat(64) }));
+    await assert.rejects(afterPack(context), /third-party-python.json/);
+    await fs.writeFile(path.join(runtime, 'third-party-python.json'), '{}');
+    await fs.writeFile(path.join(appOutDir, 'LICENSE.electron.txt'), 'Electron license fixture');
+    await fs.writeFile(path.join(appOutDir, 'LICENSES.chromium.html'), 'Chromium notices fixture');
     await afterPack(context);
+    assert.match(await fs.readFile(path.join(appOutDir, 'resources', 'THIRD-PARTY-NOTICES.md'), 'utf8'),
+        /third-party-python.json/);
 });

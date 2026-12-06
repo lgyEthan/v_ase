@@ -172,8 +172,12 @@ def test_public_docs_links_use_latest_until_stable_exists():
 def test_desktop_download_table_links_to_the_version_shown():
     guide = (DOCS / "desktop.md").read_text(encoding="utf-8")
     links = dict(re.findall(r"^\[([^\]]+)\]: (https://github.com/[^\s]+)$", guide, re.M))
-    assert set(links) == {"mac-arm64.dmg", "mac-arm64.zip", "mac-x64.dmg", "mac-x64.zip",
-                          "win-x64.exe", "win-x64.zip", "checksum"}
+    required = {"mac-arm64.dmg", "mac-arm64.zip", "win-x64.exe", "win-x64.zip", "checksum"}
+    intel = {"mac-x64.dmg", "mac-x64.zip"}
+    assert set(links) in (required, required | intel)
+    if set(links) == required:
+        assert "Intel Mac, macOS 15+ | Temporarily withdrawn" in guide
+        assert "[Use Python](installation.md#python-installation)" in guide
     versions = set()
     for asset, link in links.items():
         assert f"][{asset}]" in guide
@@ -184,7 +188,7 @@ def test_desktop_download_table_links_to_the_version_shown():
                             else f"v_ase-{version}-{asset}")
     assert len(versions) == 1
     rows = [line for line in guide.splitlines() if line.startswith("| ") and "[ZIP]" in line]
-    assert len(rows) == 3
+    assert len(rows) == (3 if intel <= links.keys() else 2)
     for row in rows:
         shown = row.split("|")[2].strip()
         row_assets = re.findall(r"\]\[([^\]]+)\]", row)

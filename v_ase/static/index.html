@@ -61,16 +61,16 @@
     } catch {}
 })();
     </script>
-    <link id="app-style" rel="stylesheet" href="static/style.css?v=0.5.3&ui=20261111.2">
-    <link id="editor-style" rel="stylesheet" href="static/editor.css?v=0.5.3">
-    <link id="direct-workspace-style" rel="stylesheet" href="static/direct_workspace.css?v=0.5.3">
-    <link id="interface-style" rel="stylesheet" href="static/interface.css?v=0.5.3&ui=20261111.1">
-    <link id="workspace-layout-style" rel="stylesheet" href="static/workspace_layout.css?v=0.5.3&ui=20261111.1">
+    <link id="app-style" rel="stylesheet" href="static/style.css?v=0.5.4&ui=20261111.2">
+    <link id="editor-style" rel="stylesheet" href="static/editor.css?v=0.5.4">
+    <link id="direct-workspace-style" rel="stylesheet" href="static/direct_workspace.css?v=0.5.4">
+    <link id="interface-style" rel="stylesheet" href="static/interface.css?v=0.5.4&ui=20261111.1">
+    <link id="workspace-layout-style" rel="stylesheet" href="static/workspace_layout.css?v=0.5.4&ui=20261111.1">
     <script>
         window.__V_ASE_MOCK__ = new URLSearchParams(window.location.search).has('v_ase_mock');
         const threeModulePath = window.location.protocol === 'file:'
             ? './vendor/three.module.js'
-            : '/static/vendor/three.module.js?v=0.5.3';
+            : '/static/vendor/three.module.js?v=0.5.4';
         const importMap = document.createElement('script');
         importMap.type = 'importmap';
         importMap.textContent = JSON.stringify({
@@ -88,8 +88,8 @@
             document.getElementById('ui-palettes-style').href = './ui_palettes.css';
         }
     </script>
-    <link id="ui-palettes-style" rel="stylesheet" href="/static/ui_palettes.css?v=0.5.3&ui=20261111.1">
-    <link rel="stylesheet" href="/static/trajectory_energy.css?v=0.5.3">
+    <link id="ui-palettes-style" rel="stylesheet" href="/static/ui_palettes.css?v=0.5.4&ui=20261111.1">
+    <link rel="stylesheet" href="/static/trajectory_energy.css?v=0.5.4">
 </head>
 <body class="editor-shell" data-viewport-background="white">
     <header id="editor-document-strip" class="document-strip" aria-label="Documents">
@@ -1237,7 +1237,7 @@
                     <div class="volume-difference-term volume-difference-labels" aria-hidden="true"><span>Dataset</span><span>Operation</span><span>Scale</span></div>
                     <div id="volume-difference-terms" class="volume-difference-terms"></div>
                     <output id="volume-combination-expression" class="panel-note" aria-label="Field expression"></output>
-                    <label id="volume-assume-compatible-row" class="check-row hidden"><input id="volume-assume-compatible" type="checkbox"> <span>I verified matching quantities and units for fields with unspecified units</span></label>
+                    <label id="volume-assume-compatible-row" class="check-row hidden"><input id="volume-assume-compatible" type="checkbox"> <span>I verified the quantities, units, and any spin axes match</span></label>
                     <button id="btn-volume-difference" class="btn-block" type="button">Combine Fields</button>
                 </section>
             </div>
@@ -2767,7 +2767,7 @@
         }
         const modulePath = (window.location.protocol === 'file:' || window.location.pathname.endsWith('/static/index.html'))
             ? './main.js'
-            : './static/main.js?v=0.5.3&ui=20261111.2';
+            : './static/main.js?v=0.5.4&ui=20261111.2';
         import(modulePath).catch(error => {
             console.error('v_ase failed to initialize:', error?.stack || error);
         });

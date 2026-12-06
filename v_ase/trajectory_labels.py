@@ -35,6 +35,16 @@ def common_particle_ids(current, reference):
     return None, None, None
 
 
+def verified_particle_ids(current, reference):
+    """Use declared identities or fail if the frames cannot substantiate them."""
+    name, current_ids, reference_ids = common_particle_ids(current, reference)
+    if name is None and any(
+        key in atoms.arrays for atoms in (current, reference) for key in PARTICLE_ID_ARRAY_NAMES
+    ):
+        raise ValueError("Frames declare particle IDs but have no common unique ID array.")
+    return name, current_ids, reference_ids
+
+
 def effective_labels(frames, overrides=None):
     overrides_by_frame = project_frame_identity_labels(frames, {"viewIdentityOverrides": overrides})
     return [atom_labels(atoms) if saved is None else saved

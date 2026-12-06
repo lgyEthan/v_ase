@@ -1,0 +1,29 @@
+name: Scientific validation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  science:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install the package and test dependencies
+        run: python -m pip install '.[dev,soap]'
+      - name: Compare scientific results with reference cases
+        run: |
+          python examples/scientific_validation/check.py
+          python -m pytest tests/test_trajectory_tools.py tests/test_volumetric.py tests/test_analysis_field_audit.py tests/test_rdf_analysis.py tests/test_matscipy_scientific_equivalence.py tests/test_registry_relax.py tests/test_cell_transform.py tests/test_io_scientific_audit.py

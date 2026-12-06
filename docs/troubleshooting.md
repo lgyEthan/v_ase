@@ -261,11 +261,11 @@ v_ase does not interpolate incompatible scientific grids implicitly.
 
 ## Video export is unavailable or slow
 
-Video requires at least two loaded frames and a working imageio-ffmpeg encoder.
+Video requires at least two loaded frames and a working FFmpeg executable.
 Frames are sent in index order as PNG images; no browser recorder is required.
 Use even dimensions in 64..8192 for typed exports. A missing or repeated frame
 is rejected instead of silently shortening the trajectory.
-MOV/AVI conversion uses bundled `imageio-ffmpeg`. Interpolation renders extra
+Install FFmpeg on PATH or set `IMAGEIO_FFMPEG_EXE` to the executable. Interpolation renders extra
 frames and requires stable atom count, element, label and ordering between
 adjacent source frames.
 

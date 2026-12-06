@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.4 (unreleased)
+
+- Validate atom correspondence and coordinate conventions for NEB fits,
+  displacements and trajectory matching.
+- Check field components and declared spin bases before grid combination.
+- Use an external FFmpeg encoder for video export and inventory desktop
+  notices and version-specific sources.
+- Add executable scientific validation examples and contributor guidance.
+
 ## 0.5.3
 
 Released 2026-12-03.

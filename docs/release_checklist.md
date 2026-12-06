@@ -96,7 +96,8 @@ and rendered examples in sync.
     pushes verify current source through `desktop-source.yml`; they do not start
     packaging against an older public wheel. Follow `desktop/README.md` for the tested CI artifact
     and local Developer ID/notarization promotion procedure. All three platform
-    jobs must pass; CI's ad-hoc candidates are not public Mac releases. Sign
+    jobs must pass, including the packaged notice, source archive and external
+    FFmpeg checks; CI's ad-hoc candidates are not public Mac releases. Sign
     both Mac architectures including their private runtimes, repeat packaged
     GUI tests on dedicated runners, require Apple **Accepted** for app and DMG,
     staple both, and

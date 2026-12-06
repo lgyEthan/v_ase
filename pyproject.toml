@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "v_ase-gui"
-version = "0.5.3"
+version = "0.5.4"
 description = "A local 3D viewer, editor, and analysis workspace for atomistic structures, trajectories, and DFT fields."
 dynamic = ["readme"]
 license = "AGPL-3.0-or-later"
@@ -45,7 +45,6 @@ dependencies = [
   "scikit-image>=0.23",
   "plotly>=5.24",
   "matplotlib>=3.7",
-  "imageio-ffmpeg>=0.5",
   "Pillow>=10",
   "requests>=2.31",
   "jsonschema>=4.23",
@@ -69,6 +68,7 @@ dev = [
   "playwright>=1.40",
   "build>=1.2",
   "twine>=5",
+  "imageio-ffmpeg>=0.5",
 ]
 rhino = [
   "rhino3dm>=8.0",

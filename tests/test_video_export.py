@@ -182,3 +182,14 @@ def test_indexed_gif_has_exact_frames_and_explicit_repeat_mode(loop):
                 assert result.info['duration'] == 100
     finally:
         encoder.abort()
+
+
+def test_video_encoder_honors_explicit_configuration(monkeypatch):
+    from v_ase.export import OptionalExportDependencyError, resolve_video_encoder
+
+    monkeypatch.setenv("IMAGEIO_FFMPEG_EXE", "/selected/ffmpeg")
+    monkeypatch.setattr("v_ase.export.shutil.which", lambda executable: executable)
+    assert resolve_video_encoder() == "/selected/ffmpeg"
+    monkeypatch.setattr("v_ase.export.shutil.which", lambda executable: None)
+    with pytest.raises(OptionalExportDependencyError, match="does not point to an executable"):
+        resolve_video_encoder()

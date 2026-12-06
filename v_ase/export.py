@@ -17,7 +17,9 @@ import os
 from pathlib import Path
 import queue
 import re
+import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -290,6 +292,32 @@ def video_export_format(output_format: str) -> Dict[str, Any]:
     return VIDEO_EXPORT_FORMATS[normalized]
 
 
+def resolve_video_encoder() -> str:
+    """Locate a user-installed FFmpeg executable."""
+    configured = os.environ.get("IMAGEIO_FFMPEG_EXE")
+    if configured:
+        executable = shutil.which(configured)
+        if executable is None:
+            raise OptionalExportDependencyError("IMAGEIO_FFMPEG_EXE does not point to an executable FFmpeg.")
+        return executable
+    executable = shutil.which("ffmpeg")
+    if executable:
+        return executable
+    if sys.platform == "darwin":
+        for path in ("/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"):
+            executable = shutil.which(path)
+            if executable:
+                return executable
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except (ImportError, RuntimeError) as exc:
+        raise OptionalExportDependencyError(
+            "Video export requires FFmpeg. Install FFmpeg and add it to PATH, "
+            "or set IMAGEIO_FFMPEG_EXE to its full executable path."
+        ) from exc
+
+
 def transcode_video_file(
     source_path: str,
     output_format: str,
@@ -303,19 +331,12 @@ def transcode_video_file(
     normalized_frame_count = (
         None if frame_count is None else max(1, int(frame_count))
     )
-    try:
-        import imageio_ffmpeg
-    except ModuleNotFoundError as exc:
-        raise OptionalExportDependencyError(
-            "Video conversion is unavailable because imageio-ffmpeg is not installed. "
-            "Reinstall v_ase-gui to restore the runtime dependency."
-        ) from exc
-
+    encoder = resolve_video_encoder()
     target = tempfile.NamedTemporaryFile(delete=False, suffix=config["suffix"])
     target_path = target.name
     target.close()
     command = [
-        imageio_ffmpeg.get_ffmpeg_exe(),
+        encoder,
         "-hide_banner",
         "-loglevel", "error",
         "-y",
@@ -518,8 +539,7 @@ def export_pickle_response(session, payload: Dict[str, Any]):
 
 
 def _html_frame_displacement(frames, current_index, display):
-    from .trajectory_labels import common_particle_ids
-    from .trajectory_tools import displacement_length_unit
+    from .trajectory_tools import displacement_correspondence, displacement_length_unit
 
     if len(frames) <= 1:
         return None
@@ -545,25 +565,8 @@ def _html_frame_displacement(frames, current_index, display):
     reference = frames[reference_index]
     try:
         units = displacement_length_unit(current, reference)
+        current_indices, reference_indices, mapping = displacement_correspondence(current, reference)
     except ValueError:
-        return None
-    current_id_name, current_ids, reference_ids = common_particle_ids(current, reference)
-    mapping = "index"
-    if current_id_name is not None:
-        mapping = f"particle-id:{current_id_name}"
-        lookup = {particle_id: index for index, particle_id in enumerate(reference_ids)}
-        current_indices = [
-            index
-            for index, particle_id in enumerate(current_ids)
-            if particle_id in lookup
-        ]
-        reference_indices = [lookup[current_ids[index]] for index in current_indices]
-    elif len(current) == len(reference):
-        current_indices = list(range(len(current)))
-        reference_indices = list(range(len(reference)))
-    else:
-        return None
-    if not current_indices:
         return None
 
     current_positions = np.asarray(current.positions, dtype=float)[current_indices]

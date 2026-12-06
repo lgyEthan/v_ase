@@ -1,49 +1,49 @@
 import * as THREE from 'three';
-import { ASEApi } from './api.js?v=0.5.3';
-import { ASERenderer, atomAppearanceOverride } from './renderer.js?v=0.5.3&ui=20261111.1';
-import { ASESelection } from './selection.js?v=0.5.3';
-import { ASETransform } from './transform.js?v=0.5.3';
-import { SelectedAppearanceEditor } from './selected_appearance.js?v=0.5.3';
-import { installActivityIndicators } from './ui_activity.js?v=0.5.3';
+import { ASEApi } from './api.js?v=0.5.4';
+import { ASERenderer, atomAppearanceOverride } from './renderer.js?v=0.5.4&ui=20261111.1';
+import { ASESelection } from './selection.js?v=0.5.4';
+import { ASETransform } from './transform.js?v=0.5.4';
+import { SelectedAppearanceEditor } from './selected_appearance.js?v=0.5.4';
+import { installActivityIndicators } from './ui_activity.js?v=0.5.4';
 
-import { installPolyhedra } from './polyhedra.js?v=0.5.3&ui=20261111.1';
+import { installPolyhedra } from './polyhedra.js?v=0.5.4&ui=20261111.1';
 import { installWaterUI } from './water_ui.js';
-import { normalizeEnergyOverlay } from './trajectory_energy.js?v=0.5.3';
-import { plotlyAxisBounds } from './graph_axes_ui.js?v=0.5.3';
-import { captureFloatingRdf, composeFloatingRdf, floatingRdfGraphPresent, savedRdfGraph } from './graph_export.js?v=0.5.3';
+import { normalizeEnergyOverlay } from './trajectory_energy.js?v=0.5.4';
+import { plotlyAxisBounds } from './graph_axes_ui.js?v=0.5.4';
+import { captureFloatingRdf, composeFloatingRdf, floatingRdfGraphPresent, savedRdfGraph } from './graph_export.js?v=0.5.4';
 import { bondPairValue, legacyPairCandidates, pairKey, pairKeyLabels } from './label_pairs.js';
-import { rdfPlotlyTrace } from './distribution_plot.js?v=0.5.3';
-import { installTrajectoryTools } from './trajectory_tools_ui.js?v=0.5.3';
-import { installAnalysisPlots, normalizeAnalysisPlots } from './analysis_plots.js?v=0.5.3';
-import { installViewportContextMenu } from './viewport_context.js?v=0.5.3';
-import { installAIScene } from './ai_scene.js?v=0.5.3';
-import { AtomScalarStore } from './atom_properties.js?v=0.5.3';
-import { DirectWorkspace } from './direct_workspace.js?v=0.5.3&ui=20261111.1';
-import { documentTitle } from './workspace_ai.js?v=0.5.3';
-import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.5.3';
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.5.3';
-import { installShortcutCapture } from './shortcut_capture.js?v=0.5.3';
-import { openFileInWindow } from './workspace_windows.js?v=0.5.3';
-import { installEditorInteractions } from './editor_interactions.js?v=0.5.3&ui=20261111.1';
-import { WORKBENCH_ROUTES, WORKBENCH_LABELS, mountWorkbenchTools, syncWorkbenchRoute } from './editor_ui.js?v=0.5.3&ui=20261111.1';
-import { renderSceneNavigator } from './scene_navigator.js?v=0.5.3&ui=20261111.1';
-import { installResizeHandle, refreshRangeFills, updateRangeFill, syncModalIsolation, syncBusyIsolation, hideInterfaceTooltip, syncPanelToggle } from './interface.js?v=0.5.3&ui=20261111.1';
+import { rdfPlotlyTrace } from './distribution_plot.js?v=0.5.4';
+import { installTrajectoryTools } from './trajectory_tools_ui.js?v=0.5.4';
+import { installAnalysisPlots, normalizeAnalysisPlots } from './analysis_plots.js?v=0.5.4';
+import { installViewportContextMenu } from './viewport_context.js?v=0.5.4';
+import { installAIScene } from './ai_scene.js?v=0.5.4';
+import { AtomScalarStore } from './atom_properties.js?v=0.5.4';
+import { DirectWorkspace } from './direct_workspace.js?v=0.5.4&ui=20261111.1';
+import { documentTitle } from './workspace_ai.js?v=0.5.4';
+import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.5.4';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.5.4';
+import { installShortcutCapture } from './shortcut_capture.js?v=0.5.4';
+import { openFileInWindow } from './workspace_windows.js?v=0.5.4';
+import { installEditorInteractions } from './editor_interactions.js?v=0.5.4&ui=20261111.1';
+import { WORKBENCH_ROUTES, WORKBENCH_LABELS, mountWorkbenchTools, syncWorkbenchRoute } from './editor_ui.js?v=0.5.4&ui=20261111.1';
+import { renderSceneNavigator } from './scene_navigator.js?v=0.5.4&ui=20261111.1';
+import { installResizeHandle, refreshRangeFills, updateRangeFill, syncModalIsolation, syncBusyIsolation, hideInterfaceTooltip, syncPanelToggle } from './interface.js?v=0.5.4&ui=20261111.1';
 import {
     EDITOR_COMMANDS, commandIdForEvent, resolveShortcutPlatform,
     editorShortcutLabel, editorAriaShortcut, editorShortcutSearchTerms,
     viewportNavigationForEvent, DOCUMENT_COMMANDS, documentCommandIdForEvent, documentShortcutLabel
-} from './editor_commands.js?v=0.5.3&ui=20261111.1';
+} from './editor_commands.js?v=0.5.4&ui=20261111.1';
 import {
     DEFAULT_ATOM_RADIUS_MAPPING,
     atomRadiusFactors,
     normalizeAtomRadiusMapping,
     radiusMappingPreset
-} from './radius_mapping.js?v=0.5.3';
+} from './radius_mapping.js?v=0.5.4';
 import {
     interpolateTrajectoryFrames,
     interpolatedFrameCount,
     normalizeInterpolationMultiplier
-} from './trajectory.js?v=0.5.3';
+} from './trajectory.js?v=0.5.4';
 
 const EDITOR_ROUTES = Object.freeze({
     'structure-info': { group: 'inspect', category: 'scene', title: 'Scene overview' },
@@ -7830,7 +7830,8 @@ class VAseApp {
         return [...document.querySelectorAll('#volume-difference-terms .volume-difference-term')].map(row => {
             const operation = row.querySelector('select');
             const scale = row.querySelector('input');
-            return { id: row.dataset.datasetId, name: row.dataset.name, units: row.dataset.units,
+            return { id: row.dataset.datasetId, name: row.dataset.name,
+                requiresConfirmation: row.dataset.requiresConfirmation === 'true',
                 operation: operation.value, scale: scale.value, valid: scale.validity.valid };
         });
     }
@@ -7838,7 +7839,7 @@ class VAseApp {
     syncFieldCombination() {
         const rows = this.fieldCombinationRows().filter(row => row.operation !== 'exclude');
         const terms = rows.map(row => ({ ...row, coefficient: Number(row.scale) * (row.operation === 'subtract' ? -1 : 1) }));
-        const unverified = rows.some(row => ['file_native', 'unknown', 'unspecified'].includes(row.units.toLowerCase()));
+        const unverified = rows.some(row => row.requiresConfirmation);
         const confirmation = document.getElementById('volume-assume-compatible');
         document.getElementById('volume-assume-compatible-row').classList.toggle('hidden', !unverified);
         const valid = terms.length >= 2 && terms.every(term => term.valid && Number.isFinite(term.coefficient));
@@ -7855,7 +7856,7 @@ class VAseApp {
 
     renderFieldCombination(datasets) {
         const list = document.getElementById('volume-difference-terms');
-        const signature = JSON.stringify(datasets.map(({id, name, units}) => [id, name, units]));
+        const signature = JSON.stringify(datasets.map(({id, name, units, combination_requires_confirmation}) => [id, name, units, combination_requires_confirmation]));
         if (list.dataset.signature === signature) return;
         const oldRows = new Map(this.fieldCombinationRows().map(row => [row.id, row]));
         const confirmation = document.getElementById('volume-assume-compatible');
@@ -7868,6 +7869,8 @@ class VAseApp {
             row.dataset.datasetId = dataset.id;
             row.dataset.name = dataset.name;
             row.dataset.units = dataset.units || 'file_native';
+            row.dataset.requiresConfirmation = String(dataset.combination_requires_confirmation === true
+                || ['file_native', 'unknown', 'unspecified'].includes(row.dataset.units.toLowerCase()));
             const name = document.createElement('span');
             name.textContent = dataset.name;
             name.title = `${dataset.name} · ${dataset.quantity || 'scalar field'} · ${row.dataset.units}`;
@@ -28476,7 +28479,7 @@ class VAseApp {
     }
 
     async showOpenFilesModal(entries, options = {}) {
-        const { queueFileOpen } = await import('./file_open_batch.js?v=0.5.3&ui=20261111.2');
+        const { queueFileOpen } = await import('./file_open_batch.js?v=0.5.4&ui=20261111.2');
         return queueFileOpen(this, entries, options);
     }
 

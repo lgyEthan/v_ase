@@ -50,7 +50,11 @@ expression and confirm equivalent quantities and units when unspecified.
 The new dataset is selected with a signed surface if its range crosses zero.
 
 `combine-volumetric` requires matching grid dimensions, cell, origin, PBC,
-quantity/units and endpoint conventions. Coefficients form a linear combination;
+quantity, component, units and endpoint conventions. Known spin bases must
+match. If a magnetization basis is missing, check the originating spin axes
+(for example, VASP SAXIS) before setting `assumeCompatible` or accepting the
+existing confirmation. The result distinguishes basis metadata from user
+confirmation. Coefficients form a linear combination.
 `result_name` names the result. Accumulation uses float64 slabs; choose retained
 precision deliberately. A difference field is meaningful only with justified
 alignment and compatible physical definitions. Combine frame-bound terms only

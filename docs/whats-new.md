@@ -1,5 +1,17 @@
 # What is new
 
+(release-0-5-4)=
+## 0.5.4
+
+- **Trajectory analysis.** Match atoms by declared particle IDs when present.
+  NEB fitting checks ID order, coordinate units, and periodic geometry. The
+  sampled energies remain available when the fit cannot be produced.
+  [Trajectory matching](trajectories.md) · [Scientific validation](scientific-validation.md)
+- **Volumetric differences.** Verify matching grid components and spin axes
+  before subtracting magnetization densities. [Scalar fields](field-processing.md)
+- **Video export.** Install an FFmpeg executable to export MOV, AVI, or GIF.
+  [Video export](export-video.md#video-output)
+
 (release-0-5-3)=
 ## 0.5.3
 

@@ -167,8 +167,15 @@ origin, cell, PBC, units and physical alignment before comparing.
 
 Cube and XSF use `file_native` for unspecified units. Combining such fields
 requires explicit confirmation that their physical quantities and units
-match. Use the matching-units checkbox in the inspector,
-`assume_compatible=True` in Python, or `assume_compatible: true` in REST.
+match. Field components must match as well. For magnetization, compare the
+originating calculations' spin axes (for example, VASP `SAXIS`). If all
+datasets declare a spin basis, the bases must match. If a basis is unspecified,
+verify it from the inputs and confirm compatibility using the inspector's
+checkbox, `assume_compatible=True` in Python, or `assume_compatible: true` in
+REST. Where necessary, transform vector fields to a common basis before
+importing. The derived field records whether the basis was matched from
+metadata or confirmed by the user. See [VASP's SAXIS convention](https://vasp.at/wiki/SAXIS).
+
 The quantity is reported as a charge-density difference only for a
 verified charge-density subtraction.
 With no requested precision, a combination promotes to FP64

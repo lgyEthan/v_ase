@@ -17,6 +17,24 @@ def payload_fixture(tmp_path, monkeypatch):
     app = tmp_path / "v_ase.app"
     package = app / "Contents/Resources/python/lib/python3.11/site-packages/v_ase"
     package.mkdir(parents=True)
+    runtime = app / "Contents/Resources/python"
+    for name in ("THIRD-PARTY-NOTICES.md", "LICENSE.electron.txt", "LICENSES.chromium.html"):
+        (runtime.parent / name).write_text("license")
+    (runtime / "LICENSE").write_text("license")
+    archives = runtime / "third-party-sources"
+    archives.mkdir()
+    distributions = []
+    for name in ("ase", "matscipy", "certifi"):
+        archive = archives / (name + ".tar.gz")
+        archive.write_bytes(name.encode())
+        distributions.append({
+            "name": name, "notices": ["LICENSE"],
+            "source_distribution": {
+                "archive": archive.relative_to(runtime).as_posix(),
+                "sha256": hashlib.sha256(name.encode()).hexdigest(),
+            },
+        })
+    (runtime / "third-party-python.json").write_text(json.dumps({"distributions": distributions}))
     files = {
         "_version.py": b'__version__ = "0.4.14"\n',
         "static/index.html": b"<!doctype html><title>v_ase</title>",
@@ -54,4 +72,19 @@ def test_desktop_payload_rejects_drift_with_an_unchanged_version(tmp_path, monke
     else:
         target.unlink()
     with pytest.raises(ValueError, match="differs from PyPI"):
+        module.verify(app, "0.4.14")
+
+
+def test_desktop_payload_rejects_altered_sources_and_bundled_encoder(tmp_path, monkeypatch):
+    module, app, _ = payload_fixture(tmp_path, monkeypatch)
+    runtime = app / "Contents/Resources/python"
+    archive = runtime / "third-party-sources/ase.tar.gz"
+
+    archive.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="digest mismatch: ase"):
+        module.verify(app, "0.4.14")
+    archive.write_bytes(b"ase")
+
+    (runtime / "ffmpeg-macos-x86_64").touch()
+    with pytest.raises(ValueError, match="Unexpected bundled FFmpeg"):
         module.verify(app, "0.4.14")

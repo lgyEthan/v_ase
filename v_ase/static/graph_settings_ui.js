@@ -1,5 +1,5 @@
-import { createAxisControls } from './graph_axes_ui.js?v=0.5.3';
-import { energySeriesFields, energySeriesStyle } from './trajectory_energy.js?v=0.5.3';
+import { createAxisControls } from './graph_axes_ui.js?v=0.5.4';
+import { energySeriesFields, energySeriesStyle } from './trajectory_energy.js?v=0.5.4';
 
 const element = id => document.getElementById(id);
 const seriesControls = {

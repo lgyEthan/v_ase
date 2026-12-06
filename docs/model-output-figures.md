@@ -113,6 +113,11 @@ structure rather than changing it to match the printed formula.
   Understand and Generate Materials*, arXiv:2606.21395v1 (2026),
   [paper](https://arxiv.org/abs/2606.21395).
 
+The pinned [ALM model](https://huggingface.co/LearningMatter/AtomisticLanguageModels/tree/2400b987372f50c2d61c3cc88a48cadda4e622b7)
+and [ALM-Bench dataset](https://huggingface.co/datasets/LearningMatter/ALM-Bench/tree/91454f0d6044401bbd8e9d7712df3fa5a73b8d9d)
+declare Apache-2.0. The model and dataset revisions are recorded in the
+example manifest.
+
 The public image above contains our v_ase renders. The original CrystaLLM panel
 is CC BY 4.0 with attribution. The ALM paper uses arXiv's non-exclusive
 distribution license; that license does not itself grant third-party figure

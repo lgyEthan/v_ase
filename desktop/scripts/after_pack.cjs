@@ -15,7 +15,23 @@ module.exports = async context => {
         || !await fs.stat(path.join(runtime, mac ? 'bin/python3' : 'python.exe')).then(stat => stat.isFile(), () => false)) {
         throw new Error(`Missing or stale scientific runtime for ${packager.appInfo.version}. Run python scripts/prepare_runtime.py first.`);
     }
-    if (!mac) return;
+    await fs.copyFile(path.join(packager.projectDir, 'THIRD-PARTY-NOTICES.md'),
+        path.join(resources, 'THIRD-PARTY-NOTICES.md'));
+    await fs.access(path.join(runtime, 'third-party-python.json'));
+    const licenseDirectory = mac ? resources : appOutDir;
+    if (!mac) {
+        for (const name of ['LICENSE.electron.txt', 'LICENSES.chromium.html']) {
+            await fs.access(path.join(licenseDirectory, name));
+        }
+        return;
+    }
+    const electronDistribution = path.join(packager.projectDir, 'node_modules', 'electron', 'dist');
+    for (const [sourceName, installedName] of [
+        ['LICENSE', 'LICENSE.electron.txt'],
+        ['LICENSES.chromium.html', 'LICENSES.chromium.html'],
+    ]) {
+        await fs.copyFile(path.join(electronDistribution, sourceName), path.join(licenseDirectory, installedName));
+    }
     const source = path.join(context.packager.projectDir, 'runtime', 'graphics');
     await fs.copyFile(path.join(source, 'libvulkan.dylib'),
         path.join(contents, 'Frameworks', 'Electron Framework.framework', 'Libraries', 'libvulkan.dylib'));

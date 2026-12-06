@@ -1,5 +1,5 @@
 # Rebuild deliberately after validating dependency changes on both operating systems.
-v_ase-gui[mcp,rhino]==0.5.3
+v_ase-gui[mcp,rhino]==0.5.4
 annotated-doc==0.0.5
 annotated-types==0.8.0
 anyio==4.15.1
@@ -22,7 +22,6 @@ httptools==0.8.0
 httpx2==2.13.0
 idna==3.20
 ImageIO==2.37.4
-imageio-ffmpeg==0.6.0
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
 joblib==1.6.0
