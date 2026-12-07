@@ -1,17 +1,13 @@
 # Changelog
 
-## 0.5.4 (unreleased)
+## 0.5.4
 
-- Validate atom correspondence and coordinate conventions for NEB fits,
-  displacements and trajectory matching.
-- Check field components and declared spin bases before grid combination.
-- Export MOV, AVI and GIF directly from the desktop app on macOS and Windows.
-- Add executable scientific validation examples and contributor guidance.
-
-When comparing with earlier results, rerun NEB fits if particle order changed,
-check displacement pairs against known atom IDs, and verify spin axes before
-subtracting magnetization fields. For projects saved by 0.5.1, compare cached
-energies and forces with the originating calculation before reporting them.
+- Match atoms across trajectory frames before comparing displacements or
+  fitting a NEB path.
+- Combine compatible scalar grids while preserving field units, spin
+  components, and coordinate systems.
+- Export trajectory animations as MOV, AVI, or GIF on macOS and Windows.
+- Choose Apple silicon, Intel Mac, or Windows x64 from the desktop downloads.
 
 ## 0.5.3
 
