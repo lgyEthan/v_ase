@@ -61,9 +61,13 @@ def test_packaged_runner_requires_complete_evidence(tmp_path, monkeypatch, evide
         report["platform"] = "darwin"
     contents = evidence if evidence in {"", "{", "{}"} else json.dumps(report)
 
-    def process_exit_zero(*_args, **_kwargs):
-        # Model the exact observed failure: exit zero, but an empty result file.
-        (output / "result.json").write_text(contents)
+    def process_exit_zero(command, **kwargs):
+        if Path(command[-1]).name == "test_packaged_video.py":
+            assert Path(command[0]) == tmp_path / "resources/python/python.exe"
+            assert kwargs["check"] is True
+        else:
+            assert command == [str(executable), "--smoke-test"]
+            (output / "result.json").write_text(contents)
         return SimpleNamespace(stdout="", stderr="", returncode=0)
 
     monkeypatch.setenv("V_ASE_SMOKE_DIR", str(output))
