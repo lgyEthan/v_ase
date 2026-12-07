@@ -293,7 +293,14 @@ def video_export_format(output_format: str) -> Dict[str, Any]:
 
 
 def resolve_video_encoder() -> str:
-    """Locate a user-installed FFmpeg executable."""
+    """Locate the desktop encoder or a Python installation's configured encoder."""
+    runtime = Path(sys.prefix)
+    if (runtime / "v_ase-desktop-runtime.json").is_file():
+        name = "ffmpeg.exe" if sys.platform == "win32" else "ffmpeg"
+        encoder = shutil.which(str(runtime.parent / "video" / name))
+        if encoder is None:
+            raise OptionalExportDependencyError("The desktop video encoder is missing. Reinstall v_ase.")
+        return encoder
     configured = os.environ.get("IMAGEIO_FFMPEG_EXE")
     if configured:
         executable = shutil.which(configured)

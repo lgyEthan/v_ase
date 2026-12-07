@@ -10,9 +10,9 @@ folder you own. You can also browse the [desktop releases on GitHub](https://git
 
 | Your computer | Version | Installer | ZIP |
 | --- | --- | --- | --- |
-| Apple silicon Mac (M-series), macOS 15+ | v0.5.3 | [DMG][mac-arm64.dmg] | [ZIP][mac-arm64.zip] |
-| Intel Mac, macOS 15+ | Temporarily withdrawn | [Use Python](installation.md#python-installation) | — |
-| Windows 10/11, Intel or AMD 64-bit | v0.5.3 | [EXE][win-x64.exe] | [ZIP][win-x64.zip] |
+| Apple silicon Mac (M-series), macOS 15+ | v0.5.4 | [DMG][mac-arm64.dmg] | [ZIP][mac-arm64.zip] |
+| Intel Mac, macOS 15+ | v0.5.4 | [DMG][mac-x64.dmg] | [ZIP][mac-x64.zip] |
+| Windows 10/11, Intel or AMD 64-bit | v0.5.4 | [EXE][win-x64.exe] | [ZIP][win-x64.zip] |
 
 On a Mac, **Apple menu → About This Mac** shows your chip or processor.
 Windows users can check **Settings → System → About → System type**.
@@ -28,9 +28,7 @@ Python environment on another system, use [Python installation](installation.md#
 
 For a per-user installation, select the ZIP in the download table and move
 the extracted **v_ase.app** to `~/Applications`.
-[ZIP installation](#zip-downloads-and-checksums)
-
-For public releases, the release page lists the Mac signing and notarization status.
+[ZIP installation](#run-from-a-zip)
 
 ## Install on Windows
 
@@ -124,18 +122,13 @@ Keep your projects outside the application folder. There are no automatic update
 To uninstall, quit the app and move it to Trash on Mac, or remove it through
 **Settings → Apps** on Windows. Your separate Python or Jupyter installation is unaffected.
 
-## ZIP downloads and checksums
+## Run from a ZIP
 
 Choose a ZIP from the table above and extract it. On Mac, move **v_ase.app** to
 Applications. If that folder requires administrator access, you can move the app
 to `~/Applications` or another folder you own and open it there. On Windows, run
 **v_ase.exe** from the extracted folder with its adjacent files.
 The Windows ZIP does not create Start-menu entries or file associations.
-
-Compare the hash of your download with the [SHA-256 checksums][checksum].
-In the folder containing your download, run `shasum -a 256 FILENAME` on
-macOS, or `Get-FileHash FILENAME -Algorithm SHA256` in Windows PowerShell.
-Replace `FILENAME` with the installer or ZIP you downloaded.
 
 ## Python, Jupyter and agents
 
@@ -162,8 +155,9 @@ If a log is requested, `backend.log` is in:
 
 Check logs for private paths before sharing them.
 
-[mac-arm64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.3/v_ase-0.5.3-mac-arm64.dmg
-[mac-arm64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.3/v_ase-0.5.3-mac-arm64.zip
-[win-x64.exe]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.3/v_ase-0.5.3-win-x64.exe
-[win-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.3/v_ase-0.5.3-win-x64.zip
-[checksum]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.3/desktop-SHA256SUMS.txt
+[mac-arm64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.4/v_ase-0.5.4-mac-arm64.dmg
+[mac-arm64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.4/v_ase-0.5.4-mac-arm64.zip
+[win-x64.exe]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.4/v_ase-0.5.4-win-x64.exe
+[win-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.4/v_ase-0.5.4-win-x64.zip
+[mac-x64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.4/v_ase-0.5.4-mac-x64.dmg
+[mac-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.4/v_ase-0.5.4-mac-x64.zip

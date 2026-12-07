@@ -145,18 +145,11 @@ and atom order.
 unique file under `v_ase-artifacts` by default. Choose an output directory with
 `--artifact-dir PATH`. Existing files are never replaced.
 
-The result contains the artifact's URI, absolute path, MIME type, size and
-SHA-256 digest. MCP also returns a resource link; read it through the host's
-resource interface when needed. Only artifacts produced by this connection
-can be read. Binary image bytes are not placed in ordinary tool text.
-
-Use a draft only when visual composition needs refinement. Check one final
-image's dimensions, framing and appearance with `vase_inspect_image(uri=...)`,
-which returns MCP image content directly. Publication mode preserves live
-selection while neutralizing selection appearance in the artifact. A successful HTTP or MCP response
-alone does not prove visual quality. Projects, standalone HTML, scientific
-CSV, CAD files and trajectory movies need the same content checks as GUI
-exports.
+Open the returned path to use the exported file. MCP clients can also read the
+returned resource link for artifacts created by the active connection. To
+preview an exported image inside the client, call `vase_inspect_image(uri=...)`.
+Publication mode removes selection highlighting from the export and preserves
+the live selection.
 
 ## Use local Streamable HTTP
 

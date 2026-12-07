@@ -18,6 +18,7 @@ module.exports = async context => {
     await fs.copyFile(path.join(packager.projectDir, 'THIRD-PARTY-NOTICES.md'),
         path.join(resources, 'THIRD-PARTY-NOTICES.md'));
     await fs.access(path.join(runtime, 'third-party-python.json'));
+    await fs.access(path.join(resources, 'video', mac ? 'ffmpeg' : 'ffmpeg.exe'));
     const licenseDirectory = mac ? resources : appOutDir;
     if (!mac) {
         for (const name of ['LICENSE.electron.txt', 'LICENSES.chromium.html']) {

@@ -397,15 +397,5 @@ For atom creation, provide independent physical and visual identities:
 The live schema is authoritative for the complete operation parameter map.
 After every topology edit, call `describe` again before reusing indices.
 
-## Editing checklist
-
-Before handing off an edited structure, verify:
-
-- atom count, full labels, chemical elements, and ordering;
-- requested coordinates and unchanged pivot/host atoms;
-- cell matrix and PBC;
-- constraints and whether they were enforced;
-- trajectory frame count and topology compatibility;
-- staged Add Atoms state is either deliberately finished or cancelled;
-- Undo produces the expected single user-level reversal; and
-- the saved structure, project, or rendered output reopens successfully.
+Save a `.vase` project to retain the complete scene. Finish or cancel any
+staged insertion before exporting a structure for simulation.

@@ -2,18 +2,23 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { EventEmitter } = require('node:events');
 
 // Exercise the production handlers with Electron's synchronous last-window
 // event ordering. In particular, a cancelled will-quit must remain cancelled.
-function fixture(decisions) {
+function fixture(t, decisions, localBuildLabel) {
     const app = new EventEmitter();
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vase-lifecycle-'));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    let userData = root;
     let quitRequests = 0;
     const revoked = [];
     Object.assign(app, {
-        setName() {}, requestSingleInstanceLock: () => true,
+        setName() {}, getPath: () => userData, setPath: (_, value) => { userData = value; },
+        requestSingleInstanceLock: () => true,
         whenReady: () => ({ then: () => ({ catch() {} }) }),
         quit() {
             quitRequests++;
@@ -23,6 +28,7 @@ function fixture(decisions) {
     const electron = { app, dialog: { showErrorBox: (...args) => assert.fail(args.join(': ')) } };
     const context = vm.createContext({
         require: name => name === 'electron' ? electron
+            : name === './package.json' ? { localBuildLabel }
             : name === './file-vault.cjs' ? { FileVault: class { async revoke(id) { revoked.push(id); } } }
                 : name.startsWith('./') ? require(path.join(__dirname, '..', name)) : require(name),
         process: { argv: ['electron', '.'], cwd: () => process.cwd(), platform: process.platform, env: {} },
@@ -41,13 +47,13 @@ function fixture(decisions) {
     }));
     context.targets = targets;
     vm.runInContext('targets.forEach(target => windows.add(target))', context);
-    return { app, targets, revoked, quitRequests: () => quitRequests,
+    return { app, root, targets, revoked, quitRequests: () => quitRequests,
         close: index => vm.runInContext(`closeWindowSafely(targets[${index}])`, context),
         quit: () => vm.runInContext('quitSafely()', context) };
 }
 
-test('closing the last window requests quit exactly once, preserving cancellation', async () => {
-    const f = fixture([true]);
+test('closing the last window requests quit exactly once, preserving cancellation', async t => {
+    const f = fixture(t, [true]);
     let willQuit = 0;
     f.app.on('will-quit', event => { willQuit++; event.preventDefault(); });
     assert.equal(await f.close(0), true);
@@ -56,8 +62,8 @@ test('closing the last window requests quit exactly once, preserving cancellatio
     assert.deepEqual(f.revoked, [0]);
 });
 
-test('closing one of several windows leaves the application running', async () => {
-    const f = fixture([true, true]);
+test('closing one of several windows leaves the application running', async t => {
+    const f = fixture(t, [true, true]);
     assert.equal(await f.close(0), true);
     assert.equal(f.quitRequests(), 0);
     assert.equal(f.targets[1].destroyed, false);
@@ -65,8 +71,8 @@ test('closing one of several windows leaves the application running', async () =
     assert.equal(f.quitRequests(), 1);
 });
 
-test('explicit Quit releases every window and requests quit exactly once', async () => {
-    const f = fixture([true, true]);
+test('explicit Quit releases every window and requests quit exactly once', async t => {
+    const f = fixture(t, [true, true]);
     await f.quit();
     assert.deepEqual(f.revoked, [0, 1]);
     assert.equal(f.quitRequests(), 1);
@@ -76,15 +82,22 @@ test('explicit Quit releases every window and requests quit exactly once', async
     assert.equal(f.quitRequests(), 1);
 });
 
-test('cancelled close or Quit preserves windows and file grants', async () => {
-    const close = fixture([false]);
+test('cancelled close or Quit preserves windows and file grants', async t => {
+    const close = fixture(t, [false]);
     assert.equal(await close.close(0), false);
     assert.equal(close.targets[0].destroyed, false);
     assert.equal(close.quitRequests(), 0);
     assert.deepEqual(close.revoked, []);
-    const quit = fixture([true, false]);
+    const quit = fixture(t, [true, false]);
     await quit.quit();
     assert.equal(quit.targets.some(target => target.destroyed), false);
     assert.equal(quit.quitRequests(), 0);
     assert.deepEqual(quit.revoked, []);
+});
+
+test('labeled candidates isolate their profile and keep normal close semantics', async t => {
+    const f = fixture(t, [true], '0.5.4-win-test');
+    assert.equal(f.app.getPath('userData'), path.join(f.root, 'candidates', '0.5.4-win-test'));
+    assert.equal(await f.close(0), true);
+    assert.equal(f.quitRequests(), 1);
 });

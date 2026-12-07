@@ -351,18 +351,5 @@ Related operations are:
 - compatibility aliases `relax-added-atoms`, `stop-added-atoms`; and
 - registry-specific start/run/stop/finish/cancel operations.
 
-## Verification checklist
-
-Before accepting a constrained or relaxed result, verify:
-
-- constraint kind, exact atom indices, and direction/normal;
-- whether **Apply constraints** was enabled for each physical edit;
-- fixed atoms and disallowed displacement components remained unchanged;
-- Hookean state matches the exact `r <= rt` / `r > rt` threshold;
-- calculator name, device, cutoff mode, pair table, strength, `fmax`, and step
-  limit;
-- the optimizer is inactive before finish or export;
-- source, ordinary relaxation, Add Atoms, and registry timelines were not
-  confused;
-- the intended frame was retained when clearing or exiting; and
-- Undo or baseline restoration recovers coordinates and constraints together.
+For a reported relaxation, specify the calculator, convergence threshold and
+step limit alongside the constraints and displacements they permit.

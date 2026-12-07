@@ -5,8 +5,7 @@
 - Validate atom correspondence and coordinate conventions for NEB fits,
   displacements and trajectory matching.
 - Check field components and declared spin bases before grid combination.
-- Use an external FFmpeg encoder for video export and inventory desktop
-  notices and version-specific sources.
+- Export MOV, AVI and GIF directly from the desktop app on macOS and Windows.
 - Add executable scientific validation examples and contributor guidance.
 
 When comparing with earlier results, rerun NEB fits if particle order changed,

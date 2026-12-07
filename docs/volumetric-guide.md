@@ -444,18 +444,6 @@ source of the next exact value.
 - A mismatched linear combination or invalid plane edit is rejected without
   partially mutating the document.
 
-## Verification checklist
-
-Before presenting a volumetric result, record and verify:
-
-- source filename/type, quantity, component, units, precision, and memory;
-- grid dimensions, cell, origin, PBC, and endpoint convention;
-- raw minimum/maximum/integral and histogram mode;
-- dataset ID, isovalue, sign mode, detail, smearing, smoothing, opacity, and
-  rendered mesh counts;
-- for every plane: ID, nonzero `(hkl)`, signed offset, resolution, map, range,
-  opacity, visibility, and displayed-cell repetition;
-- exact compatibility and coefficients for a linear combination;
-- atom/grid alignment after translation, replication, frame change, Undo, or
-  reset; and
-- a decoded, nonblank render inspected from the intended camera.
+In a field figure, report the source quantity and units, the isovalue or
+plane location, and the color range. For field differences, also give the
+source grids and coefficients.

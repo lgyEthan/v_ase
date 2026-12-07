@@ -18,9 +18,9 @@ The scientific package embedded in the app matches that release's PyPI wheel.
   the pinned cryptography package. [OpenSSL source and licensing](https://openssl-library.org/source/)
 - The local browser application includes Three.js and pako. Their respective MIT
   and zlib texts ship in `v_ase/static/vendor/`.
-- Video export uses a separately installed FFmpeg command-line executable.
-  The embedded Python runtime has no FFmpeg command-line encoder. Electron
-  includes multimedia libraries covered by `LICENSES.chromium.html`.
+- The video encoder in `video/` combines FFmpeg and x264 under GPL v2 or
+  later. The directory includes the corresponding source archives, license
+  texts, build script and configuration.
 
 The source repository documents the packaging procedure and the licenses for
 example structures, screenshots and figures.

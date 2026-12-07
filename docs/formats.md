@@ -242,7 +242,7 @@ dimensions. PDF is a rendered-image export, not editable vector atom geometry.
 Video export requires at least two compatible frames. Every source frame is
 kept exactly once at `1x`; interpolation adds frames between sources and
 requires stable atom count, ordering, element, and label identity across each
-interpolated pair. MOV uses H.264 and AVI uses MPEG-4 through the separately installed FFmpeg executable.
+interpolated pair. MOV uses H.264 and AVI uses MPEG-4.
 
 Install the optional Rhino writer with:
 

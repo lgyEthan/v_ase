@@ -9,8 +9,8 @@ expected value. A small synthetic input is usually enough.
 Pull requests should explain the user-visible change and include a way to
 verify it. For scientific changes, describe the assumptions and include an
 analytical case or an independent comparison. Update the affected guide when
-a workflow changes. See the [validation guide](docs/scientific-validation.md)
-for examples.
+a workflow changes. See the [scientific methods guide](docs/scientific-validation.md)
+for the quantities and settings to document.
 
 The maintainer reviews contributions and uses GitHub issues for public
 support. The best way to help with an existing issue is to add a reproduction

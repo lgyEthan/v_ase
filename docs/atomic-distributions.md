@@ -151,5 +151,5 @@ molecular geometry, and short periodic distances. Use [RDF](rdf.md) to inspect
 pair statistics with the correct boundary convention. Finish staging before
 exporting simulation input; save a `.vase` project to retain the complete view.
 
-See [scientific validation](scientific-validation.md) for independent tests,
-performance measurements, and the limits of these algorithms.
+See [scientific methods and limits](scientific-validation.md) for the
+settings to report when using generated structures.

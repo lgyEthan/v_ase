@@ -26,6 +26,10 @@ test('desktop packaging requires a complete, matching staged Python runtime', as
     await fs.writeFile(manifest, JSON.stringify({ v_ase: version, wheel_sha256: 'a'.repeat(64) }));
     await assert.rejects(afterPack(context), /third-party-python.json/);
     await fs.writeFile(path.join(runtime, 'third-party-python.json'), '{}');
+    await assert.rejects(afterPack(context), /ffmpeg.exe/);
+    const video = path.join(appOutDir, 'resources', 'video');
+    await fs.mkdir(video);
+    await fs.writeFile(path.join(video, 'ffmpeg.exe'), 'encoder fixture');
     await fs.writeFile(path.join(appOutDir, 'LICENSE.electron.txt'), 'Electron license fixture');
     await fs.writeFile(path.join(appOutDir, 'LICENSES.chromium.html'), 'Chromium notices fixture');
     await afterPack(context);

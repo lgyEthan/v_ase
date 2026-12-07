@@ -433,8 +433,8 @@ to an untrusted network.
   but cannot operate v_ase directly.
 - A sandbox without package installation must already contain v_ase and its
   dependencies.
-- Video export requires a browser with canvas PNG capture and the installed
-  FFmpeg executable. Look on PATH or use `IMAGEIO_FFMPEG_EXE`.
+- Video export requires browser canvas capture. The desktop app includes a
+  video encoder. A standalone Python installation can use a system encoder.
 - 3DM export requires the optional `rhino3dm` dependency.
 - Volumetric input is bounded by `V_ASE_MAX_VOLUMETRIC_POINTS`. Keep the
   default safety limit unless the machine has enough memory for the complete

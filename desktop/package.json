@@ -46,6 +46,10 @@
         ]
       },
       {
+        "from": "runtime/video",
+        "to": "video"
+      },
+      {
         "from": "assets/structure-document.ico",
         "to": "file-icons/structure-document.ico"
       }

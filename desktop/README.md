@@ -36,7 +36,8 @@ architecture so SOAP matching is also available on Intel Mac.
 
 Use Node.js 22, npm, Python 3.12+ **for the build helper**, and Git. The app bundles
 CPython 3.11.16. Targets are macOS arm64/x64 and Windows x64.
-Mac builds require Xcode command-line tools and CMake 3.22.1+.
+Mac builds require Xcode command-line tools, CMake 3.22.1+ and pkg-config.
+On Windows, run the video build in the MSYS2 MINGW64 shell with GCC, make and pkgconf.
 The finished Mac app requires macOS 15+ because of its bundled scientific and
 Rhino wheels. Intel builds also require Xcode tools, Rust and Homebrew
 `openssl@3` to compile current `cryptography` with static OpenSSL; that project
@@ -46,6 +47,7 @@ downgrades to an older cryptography release to obtain a wheel.
 ```sh
 cd desktop
 python scripts/prepare_runtime.py
+bash scripts/build_video_encoder.sh runtime/video .cache
 npm ci
 python scripts/prepare_macos_graphics.py
 npm test
@@ -78,8 +80,9 @@ compares the installed Python, GUI and Skill files byte-for-byte. The runtime
 manifest records the selected wheel's digest and source. The release workflow
 additionally compares the packaged data against PyPI and checks the packaged
 [third-party notices](THIRD-PARTY-NOTICES.md) and source archives. Video export
-uses a separately installed FFmpeg executable. `pack` and `dist` require
-a complete staged runtime with a manifest for the desktop version. Re-run
+uses the executable staged in `runtime/video`. The same source and build
+recipes are used for every desktop. `pack` and `dist` require both the staged
+scientific runtime and the video resources. Re-run
 runtime preparation with a matching local wheel after editing scientific code.
 
 `npm start` runs the development host; `npm run pack` builds an unpacked app.
@@ -211,9 +214,10 @@ Native captures/renderer calls have deadlines, and smoke prevents display sleep
 and background animation throttling while running, so an unresponsive compositor
 fails with evidence instead of waiting indefinitely.
 
-After the matching scientific wheel is published, explicitly dispatch
-`.github/workflows/desktop.yml` with `gh workflow run desktop.yml --ref RELEASE_TAG`
-using the tag or branch pointing to the tested release commit.
+Dispatch `.github/workflows/desktop.yml` with
+`gh workflow run desktop.yml --ref RELEASE_REF` at the intended release commit.
+The workflow builds a single wheel and sdist for publication, then uses that
+exact wheel in all three desktop builds.
 Source pushes run source verification instead of packaging an older public wheel.
 The packaging workflow tests Apple silicon, Intel Mac and Windows
 independently, then repeats tests against each packaged app. It retains build

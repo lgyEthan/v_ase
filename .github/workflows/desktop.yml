@@ -11,7 +11,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  python-distributions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the shared wheel and source distribution
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check dist/*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: python-release-distributions
+          path: dist/*
+          if-no-files-found: error
+
   build:
+    needs: python-distributions
     strategy:
       fail-fast: false
       matrix:
@@ -42,13 +62,34 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: python-release-distributions
+          path: python-release
+      - name: Prepare the macOS video build tools
+        if: runner.os == 'macOS'
+        run: brew install pkgconf
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c
+        if: runner.os == 'Windows'
+        with:
+          msystem: MINGW64
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-pkgconf curl make tar
+      - name: Build the Mac encoder from source
+        if: runner.os == 'macOS'
+        shell: bash
+        run: bash scripts/build_video_encoder.sh runtime/video .cache
+      - name: Build the Windows encoder from source
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: bash scripts/build_video_encoder.sh runtime/video .cache
       - name: Prepare static OpenSSL for Intel Mac
         if: matrix.platform == 'mac-x64'
         run: |
           brew install openssl@3
           rustc --version
       - name: Prepare the verified scientific Python runtime
-        run: python scripts/prepare_runtime.py
+        shell: bash
+        run: python scripts/prepare_runtime.py --wheel ../python-release/v_ase_gui-*.whl
       - run: npm ci
       - name: Prepare the relocatable Mac graphics loader
         if: runner.os == 'macOS'
@@ -63,8 +104,9 @@ jobs:
         run: npm run dist
       - name: Test the packaged application and relocated Python
         run: python scripts/test_packaged.py
-      - name: Match every scientific file to the published wheel
-        run: python scripts/verify_scientific_payload.py
+      - name: Match every scientific file to the release wheel
+        shell: bash
+        run: python scripts/verify_scientific_payload.py --wheel ../python-release/v_ase_gui-*.whl
       - name: Verify Windows install and uninstall file associations
         if: runner.os == 'Windows'
         run: python scripts/test_windows_associations.py

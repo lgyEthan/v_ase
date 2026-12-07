@@ -14,18 +14,5 @@ calculated in v_ase and objects drawn for visualization.
 | Scalar fields | State the physical quantity, units, component, spin axes where applicable, grid origin, cell, boundary convention and precision. Integrate the source grid. Report the isovalue and any smoothing separately. [Field processing](field-processing.md) |
 | Coordination and solvent surfaces | Give the ligand and cutoff rules for polyhedra, or the water assignment and smoothing settings for a solvent envelope. [Polyhedra](polyhedra.md) · [Water](water-surface.md) |
 
-## Check a known result
-
-Run this example from the v_ase source directory with the package installed:
-
-```bash
-python examples/scientific_validation/check.py
-```
-
-The example uses two copper images with known particle IDs. Matching them by
-ID gives a 1 Å path and a cubic energy fit with zero endpoint slopes. It also
-checks that a uniform magnetization difference of 2 per Å³ integrates to 48
-over a 24 Å³ cell, and that subtracting unlike components raises a diagnostic.
-
 For your own results, keep the source inputs and cite the software version
 used to generate the reported values. [Software citation](https://github.com/lgyEthan/v_ase/blob/main/CITATION.cff)

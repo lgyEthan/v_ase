@@ -91,21 +91,19 @@ and rendered examples in sync.
 12. Install the published wheel in a clean environment and verify
    `v_ase --version`, `v_ase gui`, canonical skill serving, and the documented
    end-to-end semantic workflow.
-13. For desktop releases, publish the matching scientific wheel first, then
-    explicitly dispatch `desktop.yml` at the release commit. `main` and candidate
-    pushes verify current source through `desktop-source.yml`; they do not start
-    packaging against an older public wheel. Follow `desktop/README.md` for the tested CI artifact
-    and local Developer ID/notarization promotion procedure. All three platform
-    jobs must pass, including the packaged notice, source archive and external
-    FFmpeg checks; CI's ad-hoc candidates are not public Mac releases. Sign
+13. For desktop releases, dispatch `desktop.yml` at the release commit. Publish
+    the exact wheel and source distribution produced by this workflow. Follow
+    `desktop/README.md` for the local Developer ID signing and notarization
+    procedure. Require all platform jobs to pass, including video encode/decode
+    and corresponding-source checks. Sign
     both Mac architectures including their private runtimes, repeat packaged
     GUI tests on dedicated runners, require Apple **Accepted** for app and DMG,
     staple both, and
     verify every native component plus Gatekeeper. Publish checksums computed
     after stapling, public signing evidence, matching desktop source, and clear
     Mac/Windows installation instructions. Re-download and verify the actual
-    public assets. Update the seven download links in `docs/desktop.md`
-    when the six binaries and their checksum file are available. For an offline
+    public assets. Update the installer and ZIP links in `docs/desktop.md`
+    when the corresponding binaries are available. For an offline
     HTML manual, pass `-D desktop_bundle_dir=/path/to/release` to Sphinx and
     write its HTML inside that release directory so that download links travel
     with the files. Keep Windows signing status separate. A sign-only refresh

@@ -2,7 +2,7 @@
 orphan: true
 ---
 
-# Release notes
+# Using v_ase
 
-Changes by release are in the [v_ase changelog](https://github.com/lgyEthan/v_ase/blob/main/CHANGELOG.md).
-For current instructions, start with the [user guide](index.md).
+[User guide](index.md) · [First steps](quickstart.md) ·
+[Desktop downloads](desktop.md#choose-a-download)

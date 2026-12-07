@@ -35,6 +35,9 @@ if platform.system() == "Darwin":
     assert len(set(icons)) == 3, icons
     for icon in icons:
         assert (contents / 'Resources' / icon).is_file(), icon
+runtime = (candidates[0].parents[1] / "Resources/python/bin/python3" if platform.system() == "Darwin"
+           else candidates[0].parent / "resources/python/python.exe")
+subprocess.run([str(runtime), "-I", "-B", str(root / "scripts/test_packaged_video.py")], check=True, timeout=120)
 output = Path(os.environ.get("V_ASE_SMOKE_DIR", root / "smoke-output" / "packaged")).resolve()
 output.mkdir(parents=True, exist_ok=True)
 (output / "result.json").unlink(missing_ok=True)
