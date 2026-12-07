@@ -20,6 +20,17 @@ def payload_fixture(tmp_path, monkeypatch):
     runtime = app / "Contents/Resources/python"
     for name in ("THIRD-PARTY-NOTICES.md", "LICENSE.electron.txt", "LICENSES.chromium.html"):
         (runtime.parent / name).write_text("license")
+    video = runtime.parent / "video"
+    video.mkdir()
+    for name in ("ffmpeg", "COPYING.GPLv2", "LICENSE.md", "x264-COPYING", "build-video-encoder.sh"):
+        (video / name).write_text("video fixture")
+    (video / "configuration.txt").write_text("--enable-gpl --enable-libx264 --disable-network")
+    sources = []
+    for name in ("ffmpeg-9.1.tar.xz", f"x264-{'a' * 40}.tar.gz"):
+        archive = video / name
+        archive.write_bytes(name.encode())
+        sources.append(f"{hashlib.sha256(name.encode()).hexdigest()}  {name}")
+    (video / "SOURCES.sha256").write_text("\n".join(sources))
     (runtime / "LICENSE").write_text("license")
     archives = runtime / "third-party-sources"
     archives.mkdir()
@@ -87,4 +98,18 @@ def test_desktop_payload_rejects_altered_sources_and_bundled_encoder(tmp_path, m
 
     (runtime / "ffmpeg-macos-x86_64").touch()
     with pytest.raises(ValueError, match="Unexpected bundled FFmpeg"):
+        module.verify(app, "0.4.14")
+
+
+def test_desktop_payload_rejects_nonfree_encoder_and_mismatched_video_sources(tmp_path, monkeypatch):
+    module, app, _ = payload_fixture(tmp_path, monkeypatch)
+    video = app / "Contents/Resources/video"
+    configuration = video / "configuration.txt"
+    original = configuration.read_text()
+    configuration.write_text(original + " --enable-nonfree")
+    with pytest.raises(ValueError, match="Unexpected packaged encoder configuration"):
+        module.verify(app, "0.4.14")
+    configuration.write_text(original)
+    (video / "ffmpeg-9.1.tar.xz").write_bytes(b"mismatching source")
+    with pytest.raises(ValueError, match="video source digest mismatch"):
         module.verify(app, "0.4.14")
