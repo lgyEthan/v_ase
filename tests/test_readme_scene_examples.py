@@ -1,5 +1,6 @@
 from filecmp import cmp
 from pathlib import Path
+from runpy import run_path
 import re
 import runpy
 import sys
@@ -532,7 +533,10 @@ def test_readme_links_to_installation_and_first_use():
         "save-projects.html#html-view",
     ):
         assert required in readme
-    assert "releases/download/" not in readme
+    version = run_path(str(ROOT / "v_ase/_version.py"))["__version__"]
+    for asset in ("mac-arm64.dmg", "mac-arm64.zip", "mac-x64.dmg", "mac-x64.zip",
+                  "win-x64.exe", "win-x64.zip"):
+        assert f"/releases/download/v{version}/v_ase-{version}-{asset}" in readme
     assert "interface-design.md" not in readme
     assert "interface-references.md" not in readme
 
