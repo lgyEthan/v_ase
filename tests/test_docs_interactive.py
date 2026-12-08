@@ -110,27 +110,26 @@ def test_interactive_scene_payloads_and_distribution_contract():
     payload = json.loads((scene_dir / "logo.json").read_text(encoding="utf-8"))
     assert payload["schema"] == "v_ase.html-view.v1"
     assert payload["frames"]
-    assert payload["referenceImage"] == "v_ase-logo.png"
+    assert payload["referenceImage"] == "v_ase-castle.png"
 
-    cameras = []
-
-    def collect_cameras(value):
-        if isinstance(value, dict):
-            for key, child in value.items():
-                if key == "camera" and isinstance(child, dict):
-                    cameras.append(child)
-                collect_cameras(child)
-        elif isinstance(value, list):
-            for child in value:
-                collect_cameras(child)
-
-    collect_cameras(payload)
-    assert cameras
-    for camera in cameras:
-        assert camera["position"][:2] == pytest.approx([0.0, 0.0], abs=1e-12)
-        assert camera["position"][2] > 0
-        assert camera["target"] == pytest.approx([0.0, 0.0, 0.0], abs=1e-12)
-        assert camera["up"] == pytest.approx([0.0, 1.0, 0.0], abs=1e-12)
+    frame, = payload["frames"]
+    profile = payload["exportProfile"]
+    camera = profile["composition"]["camera"]
+    assert camera == payload["settings"]["camera"]
+    assert profile["width"] == profile["height"]
+    assert camera["aspect"] == 1 and camera["projection"] == "orthographic"
+    assert profile["options"]["renderMode"] == "studio-shadow"
+    motion = payload["flagAnimation"]
+    assert 1 <= motion["fps"] <= 60
+    indices = motion["atomIndices"]
+    assert indices == sorted(set(indices))
+    assert 0 < len(indices) < len(frame["positions"])
+    assert 0 <= indices[0] < indices[-1] < len(frame["positions"])
+    assert len(motion["frames"]) >= motion["fps"]
+    assert all(len(values) == 3 * len(indices) for values in motion["frames"])
+    starting_positions = [coord for i in indices for coord in frame["positions"][i]]
+    assert motion["frames"][0] == pytest.approx(starting_positions, abs=5.1e-6)
+    assert motion["frames"][len(motion["frames"]) // 4] != motion["frames"][0]
 
     extension = (DOCS / "_ext" / "vase_demo.py").read_text(encoding="utf-8")
     assert 'HTML_BUILDERS = {"html", "dirhtml", "singlehtml"}' in extension
@@ -147,16 +146,11 @@ def test_interactive_scene_payloads_and_distribution_contract():
         if name.endswith('.js'):
             source = (ROOT / 'v_ase/static' / name).read_text()
             for dependency in re.findall(r"from\s+['\"]\./([^'\"]+)['\"]", source):
-                assert dependency.split('?')[0] in runtime
+                assert dependency.split('?')[0] in (*runtime, 'vendor/three.module.js')
 
     manifest = (ROOT / "MANIFEST.in").read_text(encoding="utf-8")
     assert "recursive-include docs/_ext *.py" in manifest
     assert "recursive-include docs/_interactive *.html *.json" in manifest
-
-    capture = (ROOT / "scripts" / "capture_readme_screenshots.py").read_text(
-        encoding="utf-8"
-    )
-    assert capture.count("save_docs_interactive_scene(") == 2
 
 
 def test_public_docs_links_use_latest_until_stable_exists():

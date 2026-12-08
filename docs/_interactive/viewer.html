@@ -88,6 +88,7 @@
         <img id="standalone-poster" alt="Saved v_ase structure view" hidden>
       </div>
       <nav class="demo-mode-switch" aria-label="Example view">
+        <button id="toggle-flag-motion" type="button" hidden>Pause flag</button>
         <button id="show-live" type="button" aria-pressed="true">Live 3D</button>
         <button id="show-reference" type="button" aria-pressed="false">Exact capture</button>
       </nav>
@@ -125,6 +126,72 @@
       panel.textContent = `This v_ase example could not start: ${error?.message || error}`;
       console.error(error);
     };
+    function animateFlag(scene) {
+      const motion = scene.flagAnimation;
+      if (!motion?.frames?.length) return () => {};
+      const { renderer } = window.v_aseStandalone;
+      const positions = Float32Array.from(scene.frames[0].positions.flat());
+      const toggle = document.getElementById('toggle-flag-motion');
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      const offsets = motion.atomIndices.map(index => index * 3);
+      const duration = motion.frames.length / motion.fps * 1000;
+      const stage = document.querySelector('.viewer-stage');
+      let request = null;
+      let playing = !reducedMotion.matches;
+      let visible = false;
+      let live = true;
+      let last = null;
+      let elapsed = 0;
+      let displayed = 0;
+
+      const frame = now => {
+        if (last !== null) elapsed = (elapsed + now - last) % duration;
+        last = now;
+        const index = Math.floor(elapsed * motion.fps / 1000);
+        if (index !== displayed) {
+          const values = motion.frames[index];
+          offsets.forEach((offset, atom) => {
+            const start = atom * 3;
+            positions[offset] = values[start];
+            positions[offset + 1] = values[start + 1];
+            positions[offset + 2] = values[start + 2];
+          });
+          renderer.updatePositionsFlat(positions);
+          displayed = index;
+          stage.dataset.flagFrame = String(index);
+        }
+        request = requestAnimationFrame(frame);
+      };
+      const sync = () => {
+        toggle.hidden = !live;
+        toggle.textContent = playing ? 'Pause flag' : 'Play flag';
+        if (playing && live && visible && !document.hidden) {
+          if (request === null) request = requestAnimationFrame(frame);
+        } else {
+          if (request !== null) cancelAnimationFrame(request);
+          request = last = null;
+        }
+      };
+      toggle.addEventListener('click', () => {
+        playing = !playing;
+        sync();
+      });
+      document.addEventListener('visibilitychange', sync);
+      reducedMotion.addEventListener('change', () => {
+        playing = !reducedMotion.matches;
+        sync();
+      });
+      new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        sync();
+      }).observe(stage);
+      sync();
+      return isLive => {
+        live = isLive;
+        sync();
+      };
+    }
+
     try {
       const sceneId = new URLSearchParams(location.search).get('scene') || '';
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(sceneId)) throw new Error('Invalid scene id.');
@@ -132,12 +199,14 @@
       if (!response.ok) throw new Error(`Scene ${sceneId} returned HTTP ${response.status}.`);
       const scene = await response.json();
       startStandaloneViewer(scene, '');
+      const setFlagLive = animateFlag(scene);
 
       const reference = document.getElementById('reference-image');
       const liveButton = document.getElementById('show-live');
       const referenceButton = document.getElementById('show-reference');
       const poster = String(scene.referenceImage || '').trim();
       referenceButton.hidden = !poster;
+      if (scene.flagAnimation) liveButton.hidden = referenceButton.hidden = true;
       if (poster) reference.src = `./posters/${encodeURIComponent(poster)}`;
 
       const showReference = enabled => {
@@ -145,6 +214,7 @@
         liveButton.setAttribute('aria-pressed', String(!enabled));
         referenceButton.setAttribute('aria-pressed', String(enabled));
         document.documentElement.dataset.vAseDemoMode = enabled ? 'reference' : 'live';
+        setFlagLive(!enabled);
       };
       liveButton.addEventListener('click', () => showReference(false));
       referenceButton.addEventListener('click', () => showReference(true));

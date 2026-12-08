@@ -12,10 +12,10 @@ This manual describes **v_ase 0.6.2**.
 [Example files](example-inputs.md)
 
 ```{vase-demo} logo
-:alt: Interactive v_ase atom logo
-:fallback: assets/v_ase-logo.png
-:height: 300
-:caption: Drag to rotate the atomic logo.
+:alt: Interactive v_ase castle
+:fallback: assets/v_ase-castle.png
+:height: 460
+:caption: Drag to rotate the castle and scroll to zoom. Use Pause flag to stop the animation.
 ```
 
 (find-a-feature)=

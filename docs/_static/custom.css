@@ -171,3 +171,10 @@
   .rst-content h2 { font-size: 1.35rem; }
   .wy-table-responsive table td, .wy-table-responsive table th { white-space: normal; min-width: 110px; }
 }
+[data-vase-scene="logo"] .vase-demo-frame {
+  width: min(100%, 460px);
+  aspect-ratio: 1;
+  height: auto;
+  min-height: 0;
+  margin-inline: auto;
+}
