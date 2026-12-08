@@ -39,6 +39,11 @@ async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) 
         if (!response.ok) throw new Error(await response.text());
         return (await response.json()).result;
     }
+    async function waitForFilePicker(filename) {
+        // The last modal's controls remain in the DOM until the next file is ready.
+        await wait(`${active}.document.querySelector('#modal-container:not(.hidden):not([inert]) #open-file-confirm')?.offsetWidth > 0 &&
+            ${active}.document.querySelector('#open-file-name')?.textContent === ${JSON.stringify(path.basename(filename))}`);
+    }
     async function open(filename, newTab = false) {
         const dialog = require('electron').dialog;
         const original = dialog.showOpenDialog;
@@ -47,7 +52,7 @@ async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) 
         const previousCount = await js('window.__V_ASE_WORKSPACE__.tabs.size');
         try { await js("window.__vaseDesktopHost.command('open')"); }
         finally { dialog.showOpenDialog = original; }
-        await wait(`${active}.document.querySelector('#open-file-confirm')`);
+        await waitForFilePicker(filename);
         if (filename.toLowerCase().endsWith('.vase')) {
             const picker = `${active}.document`;
             assert.equal(await js(`${picker}.querySelector('[name="open-file-mode"]:checked').value`), 'new-tab');
@@ -424,7 +429,7 @@ async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) 
     nativeDialog.showOpenDialog = async()=>({canceled:false,filePaths:[html]});
     try { await js("window.__vaseDesktopHost.command('open')"); }
     finally { nativeDialog.showOpenDialog=previousOpen; }
-    await wait(`${active}.document.querySelector('#open-file-confirm')`);
+    await waitForFilePicker(html);
     await js(`${active}.document.querySelector('[name="open-file-mode"][value="new-window"]').checked=true; ${active}.document.querySelector('#open-file-confirm').click()`);
     let openedWindow, openedState;
     const openDeadline = Date.now() + windowReadyBudget;
