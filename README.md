@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/v_ase-logo.png" width="720" alt="v_ase logo">
+  <img src="docs/assets/github/v_ase-castle-cycles.gif" width="285" alt="v_ase castle with a waving flag">
 </p>
 
 # v_ase
