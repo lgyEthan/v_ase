@@ -15,6 +15,7 @@ from v_ase.viewer import find_free_port, view
 
 
 def test_cpu_threads_respect_process_limits_and_small_hosts(monkeypatch):
+    monkeypatch.delenv("V_ASE_RENDER_THREADS", raising=False)
     monkeypatch.delattr(cycles.os, "sched_getaffinity", raising=False)
     for limit, expected in [(1, 1), (2, 1), (10, 4), (32, 4)]:
         monkeypatch.setattr(cycles.os, "process_cpu_count", lambda: limit, raising=False)

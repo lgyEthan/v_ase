@@ -15,6 +15,10 @@ on:
         description: SHA-256 of the installer
         type: string
         required: true
+      wheel_sha256:
+        description: SHA-256 of the wheel attached to a draft, for pre-publication verification
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -29,6 +33,7 @@ jobs:
       RELEASE_TAG: ${{ inputs.tag }}
       ZIP_SHA256: ${{ inputs.zip_sha256 }}
       EXE_SHA256: ${{ inputs.exe_sha256 }}
+      WHEEL_SHA256: ${{ inputs.wheel_sha256 }}
     steps:
       - name: Download the two release files and check their hashes
         env:
@@ -44,6 +49,12 @@ jobs:
             --pattern "$stem.exe" --pattern "$stem.zip" --dir windows-files
           cd windows-files
           printf '%s  %s\n' "$ZIP_SHA256" "$stem.zip" "$EXE_SHA256" "$stem.exe" > SHA256SUMS
+          if [[ -n "$WHEEL_SHA256" ]]; then
+            [[ "$WHEEL_SHA256" =~ ^[a-f0-9]{64}$ ]]
+            wheel="v_ase_gui-${RELEASE_TAG#v}-py3-none-any.whl"
+            gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$wheel"
+            printf '%s  %s\n' "$WHEEL_SHA256" "$wheel" >> SHA256SUMS
+          fi
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
@@ -58,13 +69,14 @@ jobs:
     timeout-minutes: 22
     env:
       RELEASE_TAG: ${{ inputs.tag }}
+      WHEEL_SHA256: ${{ inputs.wheel_sha256 }}
       V_ASE_SOFTWARE_GL: "1"
       V_ASE_SMOKE_VISUAL_REPEATS: "3"
       V_ASE_SMOKE_DIR: ${{ github.workspace }}/desktop/smoke-output/release
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: ${{ inputs.wheel_sha256 != '' && github.sha || format('refs/tags/{0}', inputs.tag) }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -81,7 +93,11 @@ jobs:
           New-Item -ItemType Directory windows-portable -Force
           tar -xf $zip -C windows-portable
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python desktop/scripts/verify_scientific_payload.py windows-portable/v_ase.exe --version $version
+          $wheelArgs = @()
+          if ($env:WHEEL_SHA256) {
+            $wheelArgs = @('--wheel', "desktop/dist/v_ase_gui-$version-py3-none-any.whl")
+          }
+          python desktop/scripts/verify_scientific_payload.py windows-portable/v_ase.exe --version $version @wheelArgs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python desktop/scripts/test_packaged.py --app windows-portable/v_ase.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -27,6 +27,10 @@ on:
         description: Expected Intel DMG SHA-256
         type: string
         required: true
+      wheel_sha256:
+        description: Expected SHA-256 of the wheel attached to the same draft, for pre-publication verification
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -46,6 +50,7 @@ jobs:
       X64_ZIP_SHA256: ${{ inputs.x64_zip_sha256 }}
       ARM64_DMG_SHA256: ${{ inputs.arm64_dmg_sha256 }}
       X64_DMG_SHA256: ${{ inputs.x64_dmg_sha256 }}
+      WHEEL_SHA256: ${{ inputs.wheel_sha256 }}
     steps:
       - name: Bind the signed draft candidates
         env:
@@ -61,6 +66,12 @@ jobs:
           gh release download "$STAGING_TAG" --repo "$GITHUB_REPOSITORY" \
             --pattern "v_ase-${VERSION}-mac-*.zip" \
             --pattern "v_ase-${VERSION}-mac-*.dmg" --dir signed-downloads
+          if [[ -n "$WHEEL_SHA256" ]]; then
+            [[ "$WHEEL_SHA256" =~ ^[a-f0-9]{64}$ ]]
+            wheel="v_ase_gui-${VERSION}-py3-none-any.whl"
+            gh release download "$STAGING_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$wheel" --dir signed-downloads
+            printf '%s  %s\n' "$WHEEL_SHA256" "signed-downloads/$wheel" | shasum -a 256 -c
+          fi
           python - <<'PY'
           import hashlib, os
           from pathlib import Path
@@ -99,13 +110,14 @@ jobs:
       X64_ZIP_SHA256: ${{ inputs.x64_zip_sha256 }}
       ARM64_DMG_SHA256: ${{ inputs.arm64_dmg_sha256 }}
       X64_DMG_SHA256: ${{ inputs.x64_dmg_sha256 }}
+      WHEEL_SHA256: ${{ inputs.wheel_sha256 }}
       V_ASE_SOFTWARE_GL: '1'
       V_ASE_SMOKE_VISUAL_REPEATS: '10'
       V_ASE_SMOKE_DIR: ${{ github.workspace }}/desktop/smoke-output/signed-release
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: ${{ inputs.wheel_sha256 != '' && github.sha || format('refs/tags/{0}', inputs.tag) }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -138,7 +150,11 @@ jobs:
           set -euo pipefail
           python desktop/scripts/verify_macos.py signed-app/v_ase.app --team-id B89YQRGQ6C --notarized \
             > desktop/smoke-output/signed-release/signature.json
-          python desktop/scripts/verify_scientific_payload.py signed-app/v_ase.app --version "${RELEASE_TAG#v}" \
+          wheel_args=()
+          if [[ -n "$WHEEL_SHA256" ]]; then
+            wheel_args+=(--wheel "signed-downloads/v_ase_gui-${RELEASE_TAG#v}-py3-none-any.whl")
+          fi
+          python desktop/scripts/verify_scientific_payload.py signed-app/v_ase.app --version "${RELEASE_TAG#v}" "${wheel_args[@]}" \
             > desktop/smoke-output/signed-release/scientific-payload.json
           spctl --assess --type open --context context:primary-signature --verbose=2 \
             "signed-downloads/v_ase-${RELEASE_TAG#v}-mac-${RELEASE_ARCH}.dmg"
