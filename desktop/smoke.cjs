@@ -47,7 +47,12 @@ async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) 
         const previousCount = await js('window.__V_ASE_WORKSPACE__.tabs.size');
         try { await js("window.__vaseDesktopHost.command('open')"); }
         finally { dialog.showOpenDialog = original; }
+        await wait(`${active}.document.querySelector('#open-file-confirm')`);
         if (filename.toLowerCase().endsWith('.vase')) {
+            const picker = `${active}.document`;
+            assert.equal(await js(`${picker}.querySelector('[name="open-file-mode"]:checked').value`), 'new-tab');
+            assert.ok(await js(`${picker}.querySelector('[name="open-file-mode"][value="overlay"]')?.offsetWidth > 0`));
+            await js(`${picker}.querySelector('#open-file-confirm').click()`);
             await wait(`window.__V_ASE_WORKSPACE__.tabs.size === ${previousCount + 1}`);
             await wait(`${appRef}?.collaborationReady && ${appRef}.projectFile.handle?.desktopToken`);
             assert.equal(await js(`${active}.document.querySelector('#modal-container').classList.contains('hidden')`), true);
@@ -61,7 +66,6 @@ async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) 
             }
             return;
         }
-        await wait(`${active}.document.querySelector('#open-file-confirm')`);
         if (newTab) {
             const count = await js('window.__V_ASE_WORKSPACE__.tabs.size');
             await js(`${active}.document.querySelector('[name="open-file-mode"][value="new-tab"]').checked=true; ${active}.document.querySelector('#open-file-confirm').click()`);
