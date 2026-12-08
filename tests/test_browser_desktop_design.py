@@ -112,13 +112,15 @@ def test_camera_toolbar_collapses_sideways_without_moving_the_view(desktop_desig
         const app = window.__ASE_APP__;
         const content = document.getElementById('camera-more-content');
         const trigger = document.getElementById('camera-rotation-toggle');
+        const settle = async () => {
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            await Promise.allSettled(content.getAnimations().map(animation => animation.finished));
+        };
+        await document.fonts.ready;
+        await settle();
         const camera = JSON.stringify(app.cameraSettingsSnapshot());
         const right = trigger.getBoundingClientRect().right;
         const expanded = content.getBoundingClientRect();
-        const settle = async () => {
-            content.getBoundingClientRect();
-            await Promise.allSettled(content.getAnimations().map(animation => animation.finished));
-        };
         trigger.click();
         await settle();
         const collapsed = content.getBoundingClientRect();
@@ -127,13 +129,14 @@ def test_camera_toolbar_collapses_sideways_without_moving_the_view(desktop_desig
         await settle();
         const reopened = content.getBoundingClientRect();
         return {width: expanded.width, collapsed: collapsed.width, inert,
+            reopened: reopened.width,
             height: reopened.height, equal: Math.abs(reopened.width - expanded.width) < 1,
             right: trigger.getBoundingClientRect().right === right,
             cameraUnchanged: camera === JSON.stringify(app.cameraSettingsSnapshot())};
     }''')
     assert result['width'] > 150
     assert result['collapsed'] < 1
-    assert result['inert'] and result['equal'] and result['right'] and result['cameraUnchanged']
+    assert result['inert'] and result['equal'] and result['right'] and result['cameraUnchanged'], result
     assert result['height'] < 80
 
 
