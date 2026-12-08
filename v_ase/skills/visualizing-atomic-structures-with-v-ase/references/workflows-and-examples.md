@@ -837,7 +837,7 @@ Input: `examples/readme_scene_assets/phosphorene_nanosheet.cif`.
 
 For a human-assisted edit, open Edit mode and keep the first puckered ridge
 fixed. Use a visible left-drag box to select the second ridge through the end
-of the ribbon. In **Structure > Transform & Cell Match > Exact selection rotation**, set
+of the ribbon. In **Structure > Transform selection > Exact selection rotation**, set
 the pivot to Selection centroid, axis to X, angle to
 `13.85 / 9 = 1.538889` degrees, and click **Rotate Selection**. Close the panel,
 left-drag from the third ridge through the end, and repeat from the committed
@@ -854,7 +854,7 @@ above-to-below orbit after the final coordinate commit.
 
 For a human edit, switch to **Edit structure**. Select the moving atoms first,
 Shift-select the pivot atom last, and choose **Active atom (last selected)** under
-**Build > Transform & cell match**. The selected pivot atom stays in place.
+**Build > Transform selection**. The selected pivot atom stays in place.
 Use **Rotate selection** or `R`. Hover a disabled transform to see what is needed.
 For a change of viewpoint, use **Orbit camera**. It works in either mode without
 a selection.

@@ -91,7 +91,7 @@ Before applying:
 
 ### Run a bounded match
 
-Open the host in Edit, then **Build > Transform & cell match**. Enable the
+Open the host in Edit, then **Build > Match periodic cells**. Enable the
 commensurate workspace and load the guest. Start with area ratio 16 and maximum
 strain 1%; choose which side receives strain and inspect the cells-only preview.
 If no candidate passes, increase the area ceiling or reconsider the physically

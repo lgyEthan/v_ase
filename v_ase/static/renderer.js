@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { PolyhedraBSP } from './polyhedra_bsp.js';
 import { createViewportGrid } from './viewport_grid.js?ui=20261111.1';
 import { installWaterRenderer } from './water_layer.js';
-import { installRenderQuality, normalizeSegments } from './render_quality.js';
+import {
+    gpuPathTraceSupportIssue, installRenderQuality, normalizeSegments
+} from './render_quality.js';
 import { bondPairValue, pairKey } from './label_pairs.js';
 import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.6.2';
 
@@ -608,7 +610,12 @@ export class ASERenderer {
         this.metalEnvironmentMap = null;
         this.metalEnvironmentRenderTarget = null;
         this.domElement = this.renderer.domElement;
-        this.domElement.addEventListener('webglcontextlost', () => this.cancelPathTracePreview());
+        this.domElement.addEventListener('webglcontextlost', () => {
+            this.cancelPathTracePreview();
+            if (this.lightingOptions.lightingMode === 'gpu-path-tracing') {
+                this.onPathTraceStatus?.('The viewport lost its WebGL context.', {failedMode:'gpu-path-tracing'});
+            }
+        });
         this.domElement.addEventListener('webglcontextrestored', () => this.requestRender());
         this.domElement.dataset.viewportBackground = this.viewportBackgroundMode;
         this.container.appendChild(this.renderer.domElement);
@@ -704,6 +711,10 @@ export class ASERenderer {
         this.scene.add(this.gridGroup);
         this.scene.add(this.axesHelper);
 
+        this.initializeStructureGroups();
+    }
+
+    initializeStructureGroups() {
         this.atomMeshes = new THREE.Group();
         this.scene.add(this.atomMeshes);
 
@@ -1022,6 +1033,114 @@ export class ASERenderer {
         };
     }
 
+    // Detached layer builders use the same materials, topology and geometry
+    // code as the host, without creating WebGL contexts or pickable host atoms.
+    overlayBuilder(row) {
+        const layer = Object.create(ASERenderer.prototype);
+        layer.scene = new THREE.Group();
+        layer.initializeStructureGroups();
+        layer.camera = this.camera;
+        layer.controls = this.controls;
+        layer.renderer = this.renderer;
+        layer.domElement = { dataset: {} };
+        layer.requestRender = () => {};
+        layer.ensureMetalEnvironmentMap = () => this.ensureMetalEnvironmentMap();
+        layer.displayOptions = { ...layer.displayOptions, ...row.display,
+            vizOnly: true, supercell: [1, 1, 1], showAtoms: true };
+        layer.hiddenAtomReferenceSet = new Set(row.display.hiddenAtomReferences || []);
+        layer.atomsData = row.atoms;
+        layer.atomRadiusFactors = row.atoms.metadata.atom_radius_factors || null;
+        layer.atomColorScaleColors = row.atoms.metadata.atom_color_scale?.colors || null;
+        layer.flatOutlineWidthUniform.value = layer.displayOptions.flatOutlineWidth;
+        return layer;
+    }
+
+    overlayBounds(rows) {
+        const bounds = new THREE.Box3();
+        const offsets = new Map();
+        for (const row of rows) {
+            const delta = new THREE.Vector3(...row.offset);
+            if (row.parent) delta.add(offsets.get(row.parent));
+            offsets.set(row.id, delta);
+            const layer = Object.create(ASERenderer.prototype);
+            layer.displayOptions = { ...row.display, supercell: [1, 1, 1] };
+            layer.atomsData = row.atoms;
+            layer.atomRadiusFactors = row.atoms.metadata.atom_radius_factors;
+            const box = layer.structureBounds(true);
+            if (box) bounds.union(box.translate(delta));
+        }
+        return bounds;
+    }
+
+    overlayOffset(rows) {
+        const occupied = this.structureBounds(true) || new THREE.Box3().setFromPoints([new THREE.Vector3()]);
+        const added = this.overlayBounds(rows);
+        if (added.isEmpty()) throw new Error('The imported frame has no visible geometry.');
+        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
+        const half = box => box.getSize(new THREE.Vector3()).dot(new THREE.Vector3(
+            Math.abs(right.x), Math.abs(right.y), Math.abs(right.z))) / 2;
+        const gap = Math.max(1, .06 * Math.min(half(occupied), half(added)));
+        return occupied.getCenter(new THREE.Vector3()).sub(added.getCenter(new THREE.Vector3()))
+            .addScaledVector(right, half(occupied) + half(added) + gap).toArray();
+    }
+
+    setStructureOverlays(rows) {
+        if (this.structureOverlayRows === rows || (!rows?.length && !this.structureOverlayRows?.length)) return;
+        const previous = this.structureLayers || new Map();
+        const layers = new Map();
+        const root = new THREE.Group();
+        root.name = 'v_ase_structure_overlays';
+        for (const row of rows || []) {
+            let layer = previous.get(row.id);
+            if (!layer) {
+                layer = this.overlayBuilder(row);
+                layer.useInstancedAtoms = true;
+                const fixed = layer.fixedAtomDisplayEnabled() ? row.atoms.constraints?.fixed_indices : [];
+                layer.rebuildInstancedAtoms(row.atoms, row.atoms.metadata.custom_colors || {},
+                    new Set(fixed), layer.sphereQualitySegments(row.atoms.symbols.length));
+                layer.rebuildCell(row.atoms.cell);
+                layer.applyVisualTranslation();
+            }
+            layer.camera = this.camera;
+            layer.scene.name = row.name;
+            layer.scene.position.fromArray(row.offset);
+            layer.scene.visible = row.visible !== false;
+            layer.atomMeshes.visible = row.display.showAtoms !== false;
+            layer.cellGroup.visible = row.display.showCell !== false;
+            layer.bondGroup.visible = row.display.showBonds !== false;
+            if (layer.bondGroup.visible && !layer.builtBonds) {
+                layer.displayOptions.showBonds = true;
+                layer.rebuildBonds();
+                layer.builtBonds = true;
+            }
+            (layers.get(row.parent)?.scene || root).add(layer.scene);
+            layers.set(row.id, layer);
+        }
+        if (this.structureOverlayGroup) this.scene.remove(this.structureOverlayGroup);
+        for (const [id, old] of previous) {
+            if (layers.has(id)) continue;
+            old.scene.removeFromParent();
+            old.scene.traverse(mesh => { if (mesh.isInstancedMesh) mesh.dispose(); });
+            this.disposeObject(old.scene);
+            for (const cache of [old.geometryCache, old.materialCache]) {
+                cache.forEach(value => value.dispose());
+            }
+            old.cellEdgeGeometry.dispose();
+            old.bondCylinderGeometry.dispose();
+            old.bondFlatGeometry.dispose();
+        }
+        this.structureOverlayRows = rows;
+        this.structureLayers = layers;
+        this.structureOverlayGroup = root;
+        this.structureOverlayBox = this.overlayBounds(rows || []);
+        root.visible = !this.commensurateSupercellPreview;
+        this.scene.add(root);
+        this.applyShadowFlags();
+        this.invalidateSunShadowBounds();
+        this.refreshStudioSunForStructure({ invalidate: false });
+        this.requestRender();
+    }
+
     buildSunGizmo() {
         const group = new THREE.Group();
         group.name = 'v_ase_sun_gizmo';
@@ -1272,6 +1391,10 @@ export class ASERenderer {
         const requestedDevice = options.renderComputeDevice ?? previousDevice;
         const renderComputeDevice = ['cpu', 'gpu'].includes(requestedDevice) ? requestedDevice : 'auto';
         if (requestRender && (previousMode !== mode || previousDevice !== renderComputeDevice)) {
+            if (mode === 'gpu-path-tracing' && previousMode !== mode) {
+                this.gpuPreviousMode = previousMode;
+                this.gpuPreviousDevice = previousDevice;
+            }
             this.cancelPathTracePreview();
             this.cyclesActivation = mode === 'cycles' && renderComputeDevice === 'auto' ? crypto.randomUUID() : null;
         }
@@ -1296,7 +1419,8 @@ export class ASERenderer {
         };
         Object.assign(this.displayOptions, this.lightingOptions);
 
-        const studio = !flatDisplay && mode !== 'modeling';
+        const liveMode = mode === 'gpu-path-tracing' ? (this.gpuPreviousMode || 'studio-shadow') : mode;
+        const studio = !flatDisplay && liveMode !== 'modeling';
         this.modelingLightGroup.visible = !flatDisplay && !studio;
         this.studioLightGroup.visible = studio;
         this.studioSunLight.intensity = this.lightingOptions.sunIntensity;
@@ -1306,7 +1430,7 @@ export class ASERenderer {
         this.renderer.toneMapping = studio ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
         this.renderer.toneMappingExposure = studio ? 1.05 : 1.0;
         this.domElement.dataset.lightingMode = flatDisplay ? 'flat' : mode;
-        const shadow = !flatDisplay && (mode === 'studio-shadow' || isPathTracedMode(mode));
+        const shadow = !flatDisplay && (liveMode === 'studio-shadow' || isPathTracedMode(liveMode));
         this.domElement.dataset.shadowMode = String(shadow);
         this.setShadowMode(shadow);
         this.syncSunGizmo();
@@ -1336,7 +1460,8 @@ export class ASERenderer {
             this.bondGroup,
             this.supercellGroup,
             this.volumetricGroup,
-            this.polyhedraGroup
+            this.polyhedraGroup,
+            this.structureOverlayGroup
         ].forEach(group => {
             group?.traverse?.(object => {
                 if (!object.isMesh) return;
@@ -1402,6 +1527,7 @@ export class ASERenderer {
         }
         base.translate(this.visualTranslationVector());
 
+        if (this.structureOverlayBox) base.union(this.structureOverlayBox);
         this.sunShadowBoundsCache = base.clone();
         return base;
     }
@@ -2596,7 +2722,7 @@ export class ASERenderer {
         };
     }
 
-    structureBounds() {
+    structureBounds(visibleCellOnly = false) {
         const box = new THREE.Box3();
         const atomBox = new THREE.Box3();
         let hasPoint = false;
@@ -2642,12 +2768,12 @@ export class ASERenderer {
             hasPoint = true;
         }
 
-        if (this.hasValidCell()) {
+        if (this.hasValidCell() && (this.displayOptions.showCell !== false || (!visibleCellOnly && !this.structureOverlayRows?.length))) {
             const [a, b, c] = this.atomsData.cell.map(v => new THREE.Vector3(...v));
             for (const ix of this.supercellAxisOffsets(repetitions[0])) {
                 for (const iy of this.supercellAxisOffsets(repetitions[1])) {
                     for (const iz of this.supercellAxisOffsets(repetitions[2])) {
-                        const origin = new THREE.Vector3()
+                        const origin = new THREE.Vector3(...(this.atomsData.cell_origin || [0, 0, 0]))
                             .addScaledVector(a, ix)
                             .addScaledVector(b, iy)
                             .addScaledVector(c, iz);
@@ -2669,6 +2795,10 @@ export class ASERenderer {
             hasPoint = true;
         }
 
+        if (this.structureOverlayBox && !this.structureOverlayBox.isEmpty()) {
+            box.union(this.structureOverlayBox);
+            hasPoint = true;
+        }
         return hasPoint && !box.isEmpty() ? box : null;
     }
 
@@ -3160,6 +3290,9 @@ export class ASERenderer {
         const supercellCellPreviews = (this.supercellGroup?.children || [])
             .filter(child => child.userData?.supercellCellPreview)
             .map(child => ({ child, visible: child.visible }));
+        // Guest cell visibility is independent of the host's cell switch.
+        const restoreLayers = Array.from(this.structureLayers?.values() || [], layer =>
+            layer.applyExportSphereQuality(options.sphereQuality || 'viewport', options.sphereQualityScale ?? 1));
         const restoreSphereQuality = this.applyExportSphereQuality(
             options.sphereQuality || 'viewport',
             options.sphereQualityScale ?? 1
@@ -3212,6 +3345,7 @@ export class ASERenderer {
             requestedMode, publication,
             restore: () => {
                 restoreSphereQuality();
+                restoreLayers.forEach(restore => restore());
                 this.setLightingOptions(oldLighting, { requestRender: false });
                 this.scene.background = oldBackground;
                 this.renderer.setClearColor(oldClearColor, oldClearAlpha);
@@ -4028,6 +4162,11 @@ export class ASERenderer {
     }
 
     updateFlatCellEdgeMatrices(force = false) {
+        this.structureLayers?.forEach(layer => {
+            layer.camera = this.camera;
+            layer.updateFlatCellEdgeMatrices(force);
+            if (layer.effectiveBondStyle() === 'flat') layer.updateBondPositions();
+        });
         if (this.atomDisplayMode() !== '2d') return;
         const signature = this.displacementCameraKey();
         if (!force && signature === this.cellEdgeCameraSignature) return;
@@ -6302,6 +6441,7 @@ export class ASERenderer {
 
     commensuratePreviewBaseGroups() {
         return [
+            this.structureOverlayGroup,
             this.atomMeshes,
             this.selectionOutlines,
             this.replicaSelectionOutlines,
@@ -9426,6 +9566,13 @@ export class ASERenderer {
         }
     }
 
+    viewportGpuPathTraceIssue(device) {
+        if (device === 'cpu') return 'Set Compute device to GPU only or Auto, or choose Cycles for CPU rendering.';
+        if (this.atomDisplayMode() === '2d') return 'Choose 3D spheres before enabling GPU Path Tracing.';
+        if (typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined') return 'GPU Path Tracing requires OffscreenCanvas and Web Workers.';
+        return gpuPathTraceSupportIssue(this.renderer);
+    }
+
     async renderPathTraced(width, height, options, callbacks = {}) {
         if (options.renderMode === 'gpu-path-tracing' && options.renderComputeDevice === 'cpu') {
             throw new Error('GPU Path Tracing requires a GPU. Choose Cycles for CPU rendering, or change Compute device.');
@@ -9445,25 +9592,36 @@ export class ASERenderer {
             this.renderExportView(view, capture.sceneState, camera => this.withScientificCamera(camera, () => {
                 const bounds = this.lightingStructureBounds();
                 const light = this.lightingOptions;
-                snapshot = engine.preparePathTrace(this.scene, camera, {
+                const prepare = options.renderMode === 'cycles' ? engine.preparePathTrace : engine.captureTraceInputs;
+                snapshot = prepare(this.scene, camera, {
                     center: bounds.getCenter(new THREE.Vector3()),
                     span: bounds.getSize(new THREE.Vector3()).length(),
                     position: new THREE.Vector3(...light.sunPosition),
                     target: new THREE.Vector3(...light.sunTarget),
                     intensity: light.sunIntensity,
                     color: this.studioSunLight.color
-                });
+                }, {localCycles: !callbacks.server});
                 guides = this.capturePathTraceGuides(capture, snapshot.tracedObjects);
             }));
         } catch (error) {
-            snapshot?.dispose();
+            snapshot?.dispose?.();
             snapshot = null;
             throw error;
         } finally {
             this.endExportCapture(capture, {repaint: false, keepVolumetricResources: Boolean(snapshot)});
             this.renderScientificScene(this.camera);
         }
-        const trace = options.renderMode === 'cycles' ? engine.traceCyclesImage : engine.traceImage;
+        if (callbacks.server) {
+            const {renderWidth,renderHeight,offsetX,offsetY} = capture.exportView;
+            try {
+                return {scene:engine.cyclesScene(snapshot, renderWidth, renderHeight, options, 1),
+                    guides, offsetX, offsetY};
+            } finally {
+                snapshot.dispose();
+                capture.volumetric?.dispose();
+            }
+        }
+        const trace = options.renderMode === 'cycles' ? engine.traceCyclesImage : engine.traceInWorker;
         try {
             return await trace(snapshot, capture.exportView, guides, options, callbacks);
         } finally {
@@ -9476,12 +9634,12 @@ export class ASERenderer {
         this.pathTraceTimer = null;
         this.pathTraceJob?.abort();
         this.pathTraceJob = null;
+        this.onPathTraceStatus?.('');
         if (this.pathTraceCanvas) {
             this.pathTraceCanvas.hidden = true;
             delete this.domElement.dataset.pathTraceStatus;
             delete this.domElement.dataset.pathTraceDevice;
             delete this.domElement.dataset.pathTraceSamples;
-            this.onPathTraceStatus?.('');
         }
     }
 
@@ -9489,6 +9647,7 @@ export class ASERenderer {
         const {lightingMode, renderComputeDevice} = this.lightingOptions;
         if (!this.pathTracingEnabled || !isPathTracedMode(lightingMode) || this.atomDisplayMode() === '2d') return;
         if (this.pathTraceTimer != null || this.pathTraceJob) return;
+        if (lightingMode === 'gpu-path-tracing') this.onPathTraceStatus?.('Preparing GPU Path Tracing…');
         this.pathTraceTimer = setTimeout(async () => {
             this.pathTraceTimer = null;
             if (this.suspended || this.exportCaptureActive || this.frameUpdateDepth) return;
@@ -9496,7 +9655,10 @@ export class ASERenderer {
             this.pathTraceJob = job;
             const {width, height} = this.containerSize();
             // Cap the working preview independently of the image export size.
-            const scale = Math.min(1, 900 / Math.max(width, height));
+            const gpu = lightingMode === 'gpu-path-tracing';
+            const slow = gpu && this.gpuSampleMs > 250;
+            const scale = Math.min(1, (slow ? 560 : 900) / Math.max(width, height));
+            let sampleStart = 0;
             const canvas = this.pathTraceCanvas || document.createElement('canvas');
             if (!this.pathTraceCanvas) {
                 canvas.className = 'path-trace-preview';
@@ -9506,10 +9668,10 @@ export class ASERenderer {
                 this.pathTraceCanvas = canvas;
             }
             this.domElement.dataset.pathTraceStatus = 'rendering';
-            this.onPathTraceStatus?.('Rendering preview…');
+            this.onPathTraceStatus?.(gpu ? 'Preparing GPU scene…' : 'Rendering preview…');
             try {
                 await this.renderPathTraced(Math.round(width * scale), Math.round(height * scale), {
-                    renderMode: lightingMode, renderComputeDevice, pathTraceSamples: 16,
+                    renderMode: lightingMode, renderComputeDevice, pathTraceSamples: slow ? 8 : 16,
                     includeGrid: this.displayOptions.showGrid !== false,
                     includeAxes: this.displayOptions.showAxes !== false,
                     includeCell: this.displayOptions.showCell !== false,
@@ -9517,6 +9679,18 @@ export class ASERenderer {
                     selectionAppearance: 'interactive'
                 }, {
                     signal: job.signal,
+                    onProgress: event => {
+                        if (!gpu || job.signal.aborted || this.pathTraceJob !== job) return;
+                        if (event.phase === 'trace-scene') this.onPathTraceStatus?.('Building GPU scene…');
+                        if (event.phase === 'trace-start') {
+                            sampleStart = performance.now();
+                            this.onPathTraceStatus?.('Rendering first GPU sample…');
+                        }
+                        if (event.samples && sampleStart) {
+                            this.gpuSampleMs = (performance.now() - sampleStart) / event.samples;
+                            this.onPathTraceStatus?.('GPU Path Tracing · ' + event.samples + ' / ' + event.total);
+                        }
+                    },
                     onPreview: (source, samples, device = 'GPU') => {
                         if (job.signal.aborted || this.pathTraceJob !== job
                             || this.lightingOptions.lightingMode !== lightingMode) return;
@@ -9528,15 +9702,15 @@ export class ASERenderer {
                         this.domElement.dataset.pathTraceDevice = device;
                     }
                 });
-                if (!job.signal.aborted) {
+                if (!job.signal.aborted && this.pathTraceJob === job) {
                     this.domElement.dataset.pathTraceStatus = 'ready';
                     this.onPathTraceStatus?.('');
                 }
             } catch (error) {
-                if (!job.signal.aborted) {
+                if (!job.signal.aborted && this.pathTraceJob === job) {
                     canvas.hidden = true;
                     this.domElement.dataset.pathTraceStatus = 'unavailable';
-                    this.onPathTraceStatus?.(error.message);
+                    this.onPathTraceStatus?.(error.message, { failedMode: lightingMode });
                 }
             } finally {
                 if (this.pathTraceJob === job) this.pathTraceJob = null;

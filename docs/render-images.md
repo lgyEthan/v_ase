@@ -53,13 +53,24 @@ Both modes refine the viewport image after you stop moving the camera. Raise
 **Samples per pixel** for a less noisy still image. Cycles can take longer to
 start and may spend several minutes preparing a GPU on first use.
 
+While **GPU Path Tracing** prepares the scene, the current view stays visible.
+The first completed sample appears automatically. Click **Cancel** during
+preparation or sampling to restore the previous renderer, or choose a different
+renderer directly. If a graphics feature is unavailable or device allocation
+fails, a message at the lower left identifies the cause and active renderer.
+
+For a single frame or a trajectory with viewport plots, see
+[Render on a compute node](server-rendering.md).
+
 To render a still on the CPU while navigating in **Modeling**, open
 **Export Image**. Under **Rendering**, choose **Cycles** and set **Compute
 device** to **CPU only**. Set **Samples per pixel** and click **Export**.
 **Renderer setting** follows the device selected for the viewport.
 
-Cycles uses multiple CPU threads automatically. On systems with more than
-two available logical cores it leaves one free. The progress card shows
+Cycles defaults to half the available logical CPUs, with a minimum of one
+thread. The desktop app caps this at two threads and the Python viewer
+at four. Set `V_ASE_RENDER_THREADS` before starting
+v_ase to lower that ceiling. The progress card shows
 the device, elapsed time and sample count. A time estimate appears when the
 renderer has reported enough samples. Export finishes after the image is
 encoded and saved. Choose **Cancel** or press **Esc** before writing begins

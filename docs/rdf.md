@@ -4,6 +4,13 @@ Use pair statistics to inspect local spacing, coordination shells, and chemical
 ordering. Open **Analyze > Distributions** after loading a structure
 or selecting a trajectory frame.
 
+With [structure overlays](data-input.md#compare-structures-in-one-frame),
+choose the host or a guest in **Structure**, then click **Calculate & Plot**.
+Each guest has a separate graph with its own CSV download. Distances use that
+structure's coordinates, labels, cell and periodic boundaries. Display offsets
+and distances between structures do not enter the histogram. Selected atom
+pairs are available for the host.
+
 ```{contents} On this page
 :local:
 :depth: 1

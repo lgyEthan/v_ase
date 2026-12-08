@@ -16,11 +16,16 @@ from v_ase.viewer import find_free_port, view
 
 def test_cpu_threads_respect_process_limits_and_small_hosts(monkeypatch):
     monkeypatch.delattr(cycles.os, "sched_getaffinity", raising=False)
-    for limit, expected in [(1, 1), (2, 2), (10, 9), (32, 31)]:
+    for limit, expected in [(1, 1), (2, 1), (10, 4), (32, 4)]:
         monkeypatch.setattr(cycles.os, "process_cpu_count", lambda: limit, raising=False)
         assert cycles.cpu_threads() == expected
     monkeypatch.setattr(cycles.os, "sched_getaffinity", lambda pid: {1, 2, 3, 4}, raising=False)
-    assert cycles.cpu_threads() == 3
+    assert cycles.cpu_threads() == 2
+    monkeypatch.setenv("SLURM_CPUS_PER_TASK", "3")
+    assert cycles.cpu_budget(32) == 3
+    monkeypatch.setenv("V_ASE_RENDER_THREADS", "1")
+    assert cycles.cpu_budget(32) == 1
+    assert cycles.cpu_threads() == 1
 
 
 def test_render_progress_uses_engine_percent_and_handles_tile_restarts():

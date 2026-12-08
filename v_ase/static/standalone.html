@@ -156,7 +156,7 @@
             const waterGeometryUrl = moduleUrl(waterGeometry.replace(trajectoryImport, `from '${trajectoryUrl}'`));
             const waterLayerUrl = moduleUrl(waterLayer.replace(/from\s+['"]three['"]/, `from '${threeUrl}'`).replace(/from\s+['"]\.\/water_geometry\.js['"]/, `from '${waterGeometryUrl}'`));
             const refinementUrl = moduleUrl(refinement);
-            const qualityUrl = moduleUrl(quality.replace(/from\s+['"]three['"]/, `from '${threeUrl}'`).replace(/from\s+['"]\.\/surface_refinement\.js['"]/, `from '${refinementUrl}'`));
+            const qualityUrl = moduleUrl(quality.replace(/from\s+['"](?:three|\.\/vendor\/three\.module\.js(?:\?[^'"]*)?)['"]/, `from '${threeUrl}'`).replace(/from\s+['"]\.\/surface_refinement\.js['"]/, `from '${refinementUrl}'`));
             const rendererSource = renderer.replace(
                 /from\s+['"]three['"]/,
                 `from '${threeUrl}'`
@@ -174,7 +174,7 @@
             const viewerUrl = moduleUrl(viewerSource);
             const scene = JSON.parse(readText(decodeBytes(encoded('v-ase-scene-data'))));
             let rdfFrames = [];
-            if (scene.exportProfile?.rdfGraph) {
+            if (scene.exportProfile?.rdfGraph || scene.exportProfile?.overlayGraphs?.length) {
                 try {
                     const [packedFrames] = await Promise.all([unpack('v-ase-rdf-frames'), loadPlotly()]);
                     if (packedFrames) {

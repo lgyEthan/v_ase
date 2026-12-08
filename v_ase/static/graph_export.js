@@ -97,20 +97,26 @@ export function floatingRdfGraphPresent(app) {
         && document.getElementById('analysis-floating')?.hidden === false;
 }
 
-export async function captureFloatingRdf(app, contract) {
-    if (!floatingRdfGraphPresent(app)) return null;
-    const result = app.state.rdfResult;
+export async function captureFloatingRdf(app, contract, guest = null) {
+    if (!guest && !floatingRdfGraphPresent(app)) return null;
+    const result = guest?.result || app.state.rdfResult;
     const token = app.state.rdfRequestToken;
     const verifyCurrent = () => {
+        if (guest) {
+            if (app.overlayPlots.get(guest.id) !== guest || guest.result !== result) {
+                throw new Error('The guest distribution changed during export.');
+            }
+            return;
+        }
         if (!app.currentRdfPlot() || !floatingRdfGraphPresent(app)
             || result !== app.state.rdfResult || token !== app.state.rdfRequestToken) {
             throw new Error('The displayed distribution changed during capture. Retry on the current frame.');
         }
     };
     verifyCurrent();
-    const panel = document.getElementById('analysis-floating');
-    const title = document.getElementById('analysis-floating-title');
-    const plot = app.analysisPlotElement('rdf');
+    const panel = guest?.panel || document.getElementById('analysis-floating');
+    const title = guest?.header || document.getElementById('analysis-floating-title');
+    const plot = guest?.plot || app.analysisPlotElement('rdf');
     if (!plot?._fullLayout || !plot.clientWidth || !plot.clientHeight) {
         throw new Error('The displayed distribution could not be captured.');
     }
@@ -137,7 +143,8 @@ export async function captureFloatingRdf(app, contract) {
         palette: app.distributionPalette(app.state.display.analysisPlots.rdf.style),
         chart: { data: structuredClone(plot.data), layout: chartLayout },
     };
-    if (contract.kind === 'html') {
+    if (guest) capture.overlayId = guest.id;
+    else if (contract.kind === 'html') {
         const { cutoff, use_pbc, active_pairs } = app.rdfOptions({ includePositions: false });
         const { teal, amber, blue } = app.plotTheme();
         capture.verifiedFrame = true;
@@ -160,7 +167,10 @@ export async function captureFloatingRdf(app, contract) {
 export async function captureVolumePlot(app, contract) {
     const windows = [...(app.densityGraph?.windows.values() || [])];
     windows.sort((a, b) => Number(a.root.classList.contains('density-front')) - Number(b.root.classList.contains('density-front')));
-    const captures = await Promise.all(windows.map(graph => captureWindow(app, contract, graph)));
+    const captures = await Promise.all([
+        ...windows.map(graph => captureWindow(app, contract, graph)),
+        ...Array.from(app.overlayPlots?.values() || [], graph => captureFloatingRdf(app, contract, graph)),
+    ]);
     return captures.filter(Boolean);
 }
 

@@ -1,5 +1,22 @@
 # Structures
 
+## Contents
+
+- [Compare structures](#compare-structures)
+- [Load and identify](#load-and-identify)
+- [Physical editing](#physical-editing)
+- [Bulk structures](#bulk-structures)
+- [Human move and rotation controls](#human-move-and-rotation-controls)
+
+## Compare structures
+
+In the GUI, Overlays → Add as Overlay places a saved .vase or embedded HTML
+project on the host's current frame, including nested structure overlays.
+Host atom indices, edits, repeats and structure exports stay separate. The host
+controls lighting and camera. Exactly one guest automatically selects host/guest
+cell matching. Extra guests disable matching even when hidden. Applying a
+common cell changes atom identities. Reinspect the document afterwards.
+
 ## Load and identify
 
 Discover `files`, `load-structure` and `append-structure` with bounded tool search.

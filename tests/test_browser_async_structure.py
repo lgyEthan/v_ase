@@ -243,3 +243,43 @@ def test_cleared_trajectory_rejects_queued_optimizer_events(live_document, kind)
     assert page.evaluate('window.__ASE_APP__.state.relaxTrajectory.frames.length') >= 2
     np.testing.assert_allclose(
         page.evaluate('window.__ASE_APP__.state.atoms.positions'), backend.working_atoms.positions, atol=1e-12)
+
+
+@pytest.mark.parametrize("mode,tool,number", [("r", "rotate", "30"), ("s", "scale", "1.5")])
+@pytest.mark.parametrize("collapsed,toolbar", [(True, False), (False, True)])
+def test_change_pivot_during_transform(live_document, mode, tool, number, collapsed, toolbar):
+    page, backend = live_document
+    start = backend.working_atoms.positions.copy()
+    cell = backend.working_atoms.cell.copy()
+    page.evaluate("""async collapsed => {
+        const a = window.a = window.__ASE_APP__;
+        await window.v_aseAI.apply({selection:{indices:[1,2,3]}});
+        a.openEditorRoute('appearance');
+        a.setInspectorCollapsed(collapsed);
+        a.renderer.domElement.focus();
+    }""", collapsed)
+    radius = page.evaluate("a.renderer.atomVisualRadius(1)")
+    if toolbar:
+        page.locator('#tool-' + tool).click()
+    else:
+        page.keyboard.press(mode)
+    assert page.evaluate("a.editorRoute === 'transform' && document.activeElement === a.renderer.domElement")
+    assert page.locator('#rotate-pivot').is_visible()
+    page.keyboard.press('z')
+    page.keyboard.type(number)
+    before = page.evaluate("a.currentPositionsFromScene()")
+    page.select_option('#rotate-pivot', 'origin')
+    origin = page.evaluate("a.currentPositionsFromScene()")
+    assert not np.allclose(before, origin)
+    page.select_option('#rotate-pivot', 'selection')
+    np.testing.assert_allclose(page.evaluate('a.currentPositionsFromScene()'), before, atol=1e-7)
+    assert page.evaluate('a.transform.axis') == 'Z'
+    assert page.evaluate('a.transform.buffer') == number
+    assert page.evaluate('a.renderer.atomVisualRadius(1)') == radius
+    page.keyboard.press('Escape' if collapsed else 'Enter')
+    page.evaluate('async () => await a.pendingApply')
+    np.testing.assert_allclose(backend.working_atoms.positions, start if collapsed else before, atol=1e-7)
+    np.testing.assert_allclose(backend.working_atoms.cell, cell)
+    if not collapsed:
+        page.keyboard.press('Control+z')
+        page.wait_for_function('start => JSON.stringify(a.currentPositionsFromScene()) === JSON.stringify(start)', arg=start.tolist(), timeout=4000)

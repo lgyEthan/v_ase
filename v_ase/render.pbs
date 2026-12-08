@@ -1,0 +1,9 @@
+#!/bin/bash
+#PBS -q gpuvolta
+#PBS -l ncpus=12,ngpus=1,mem=16GB,walltime=00:05:00
+#PBS -j oe
+set -eu
+cd "$PBS_O_WORKDIR"
+module load python3/3.11.7 cuda/12.6.2
+export V_ASE_RENDER_THREADS=1
+python3 render.py --engine spheres --device CUDA --samples 4 --frames first

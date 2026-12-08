@@ -556,6 +556,7 @@ def write_project_archive(
 ) -> Path:
     destination = Path(path)
     clean_settings = normalize_visual_settings(settings)
+    clean_settings.pop("structureOverlays", None)
     # Runtime mode belongs to the document, including saves made through the
     # Python/API paths which need not supply a frontend display snapshot.
     clean_settings["documentMode"] = "view" if session.config.get("viz_only", False) else "edit"
@@ -627,6 +628,10 @@ def write_project_archive(
                 "name": session.commensurate_guest_name or "Guest structure",
             }
         with zipfile.ZipFile(destination, mode="w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+            if session.structure_overlays:
+                from .structure_overlays import encode
+                manifest["structure_overlays"] = "overlays.json"
+                archive.writestr("overlays.json", encode(session.structure_overlays))
             archive.writestr(
                 "manifest.json",
                 json.dumps(manifest, ensure_ascii=True, indent=2, sort_keys=True).encode("utf-8"),
@@ -727,6 +732,14 @@ def read_project_archive(path: str | Path) -> VaseProject:
                 raise ValueError("Every .vase volumetric dataset requires a non-empty id.")
             if len(dataset_ids) != len(set(dataset_ids)):
                 raise ValueError("A .vase project contains duplicate volumetric dataset ids.")
+            overlays = {}
+            if "structure_overlays" in manifest:
+                from .structure_overlays import MAX_BYTES, decode
+                if (manifest["structure_overlays"] != "overlays.json"
+                        or "overlays.json" not in archive.namelist()
+                        or archive.getinfo("overlays.json").file_size > MAX_BYTES):
+                    raise ValueError("Invalid structure overlay archive member.")
+                overlays = decode(archive.read("overlays.json"), int(manifest["structure"]["frame_count"]))
             guest_manifest = manifest.get("commensurate_guest")
             if guest_manifest is not None and not isinstance(guest_manifest, dict):
                 raise ValueError("Invalid .vase commensurate guest manifest.")
@@ -879,6 +892,9 @@ def read_project_archive(path: str | Path) -> VaseProject:
                 pass
     current_frame = max(0, min(int(structure.get("current_frame", 0)), len(frames) - 1))
     settings = normalize_visual_settings(manifest.get("settings") or {})
+    settings.pop("structureOverlays", None)
+    if overlays:
+        settings["structureOverlays"] = overlays
     # Older View projects store visible labels only in the settings. Restore
     # them to every applicable ASE frame before serving Edit-mode mutations.
     for atoms, labels in zip(frames, project_frame_identity_labels(frames, settings)):

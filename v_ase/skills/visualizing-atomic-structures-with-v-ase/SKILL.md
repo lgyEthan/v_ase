@@ -20,6 +20,9 @@ Desktop installation and OS file-association guidance is in
 claim that installing the app forcibly takes over `.vase` or `.vasp` files.
 Check the release's current platform-specific signing status in that guide;
 Apple notarization does not establish Windows publisher signing.
+For side-by-side structures use the GUI's Overlays → Add as Overlay.
+See `references/structures.md` for frame scope and host/guest matching.
+
 Angles are in degrees. Atom and frame indices are zero-based in the API.
 Check structure length units before interpreting coordinates and displacements,
 particularly for LAMMPS data in file-native or reduced units.
@@ -288,6 +291,8 @@ its trigger. The Cell panel reads the loaded cell/PBC. Image exposes exact size,
 framing preview, format, background and transparency; Advanced render settings
 contains shared lighting, quality and camera controls. Open Renderer directly
 for the common settings.
+The viewport checks the scene and graphics support before accepting GPU Path
+Tracing. Read the warning if it keeps the previous renderer.
 The image result offers Save a copy of the completed image. Analysis charts retain
 quantity/unit titles in compact layouts; RDF uses distance in Å and g(r) or finite
 pair probability. These presentation labels do not change calculations or CSV data.

@@ -1,20 +1,13 @@
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js?v=0.6.2';
 import { FullScreenQuad, PathTracingRenderer, PathTracingSceneGenerator, PhysicalPathTracingMaterial } from './vendor/path_tracer.mjs';
+import { gpuPathTraceSupportIssue, pathTraceTriangleLimitMessage, visitPathTraceMeshes } from './render_quality.js';
 
-const MAX_TRACE_TRIANGLES = 850_000;
 const MAX_TRACE_PIXELS = 16_777_216;
 const MAX_TRACE_SAMPLES = 256;
 
 export function normalizePathTraceSamples(value) {
     const samples = Math.round(Number(value));
     return Number.isFinite(samples) && samples > 0 ? Math.min(MAX_TRACE_SAMPLES, samples) : 64;
-}
-
-function isTraceable(mesh) {
-    const material = mesh.material;
-    return mesh.isMesh && mesh.geometry?.attributes.position?.count > 0
-        && (Array.isArray(material) ? material.length > 0 && material.every(item => item?.isMeshStandardMaterial)
-            : material?.isMeshStandardMaterial);
 }
 
 function addStudioLight(scene, light) {
@@ -34,12 +27,11 @@ function addStudioLight(scene, light) {
     }
 }
 
-export function preparePathTrace(scene, camera, light) {
+export function preparePathTrace(scene, camera, light, {localCycles = true} = {}) {
     const snapshot = new THREE.Scene();
     const tracedObjects = [];
     const materials = new Map();
     const auxiliaryGeometry = new Set();
-    const instanceTransform = new THREE.Matrix4();
     const instanceColor = new THREE.Color();
     const geometryCache = new Map();
     let triangles = 0;
@@ -81,12 +73,7 @@ export function preparePathTrace(scene, camera, light) {
     }
 
     function addMesh(object, transform, tint = null) {
-        if (Math.abs(transform.determinant()) < 1e-18) return;
         const geometry = normalizedGeometry(object.geometry);
-        triangles += Math.floor((geometry.index?.count || geometry.attributes.position.count) / 3);
-        if (triangles > MAX_TRACE_TRIANGLES) {
-            throw new Error('This scene has too many triangles for path tracing. Lower atom smoothness or use fewer repeated cells.');
-        }
         const material = materialFor(object.material, tint);
         const mesh = new THREE.Mesh(geometry, material);
         mesh.matrixAutoUpdate = false;
@@ -100,23 +87,14 @@ export function preparePathTrace(scene, camera, light) {
     };
 
     try {
-        scene.updateMatrixWorld(true);
-        scene.traverseVisible(object => {
-            if (!isTraceable(object) || !object.layers.test(camera.layers)) return;
-            const materialsOnMesh = Array.isArray(object.material) ? object.material : [object.material];
-            if (materialsOnMesh.every(material => material.opacity <= 0 || !material.visible)) return;
-            tracedObjects.push(object);
-            if (object.isInstancedMesh) {
-                for (let index = 0; index < object.count; index++) {
-                    object.getMatrixAt(index, instanceTransform);
-                    instanceTransform.premultiply(object.matrixWorld);
-                    if (object.instanceColor) object.getColorAt(index, instanceColor);
-                    addMesh(object, instanceTransform, object.instanceColor ? instanceColor : null);
-                }
-            } else {
-                addMesh(object, object.matrixWorld);
-            }
-        });
+        visitPathTraceMeshes(scene, camera, (object, transform, count, instanceIndex) => {
+            triangles += count;
+            const limit = localCycles && pathTraceTriangleLimitMessage(triangles);
+            if (limit) throw new Error(limit);
+            const tinted = instanceIndex !== undefined && object.instanceColor;
+            if (tinted) object.getColorAt(instanceIndex, instanceColor);
+            addMesh(object, transform, tinted ? instanceColor : null);
+        }, object => tracedObjects.push(object));
         if (triangles === 0) throw new Error('Path tracing needs visible 3D surfaces.');
         addStudioLight(snapshot, light);
         snapshot.updateMatrixWorld(true);
@@ -145,13 +123,14 @@ function studioEnvironment() {
 }
 
 function encodePng(canvas) {
+    if (canvas.convertToBlob) return canvas.convertToBlob({type:'image/png'});
     return new Promise((resolve, reject) => {
         canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Canvas PNG encoding failed.')), 'image/png');
     });
 }
 
 function outputCanvas(view, guides, options) {
-    const output = document.createElement('canvas');
+    const output = typeof document === 'undefined' ? new OffscreenCanvas(1,1) : document.createElement('canvas');
     output.width = view.outputWidth;
     output.height = view.outputHeight;
     const painter = output.getContext('2d');
@@ -179,17 +158,19 @@ export async function traceImage(snapshot, view, guides, options, {
             throw new Error('Path traced output supports up to 16,777,216 pixels. Choose a smaller output size.');
         }
         signal?.throwIfAborted();
-        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, premultipliedAlpha: false });
+        renderer = new THREE.WebGLRenderer({ canvas:new OffscreenCanvas(1,1), alpha: true, antialias: false, premultipliedAlpha: false });
         const context = renderer.getContext();
-        if (!renderer.capabilities.isWebGL2 || !renderer.extensions.has('EXT_color_buffer_float')) {
-            throw new Error('GPU Path Tracing needs WebGL 2 with floating-point render targets. Choose Cycles with CPU to render without this feature.');
-        }
-        const debugInfo = context.getExtension('WEBGL_debug_renderer_info');
-        if (debugInfo && /swiftshader|llvmpipe|software rasterizer/i.test(
-            context.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
-        )) {
-            throw new Error('GPU Path Tracing requires hardware acceleration. Choose Cycles with CPU or enable hardware acceleration.');
-        }
+        renderer.debug.onShaderError = (gl, program) => {
+            throw new Error('GPU shader compilation failed. ' + gl.getProgramInfoLog(program));
+        };
+        const verifyGPU = () => {
+            if (context.isContextLost()) throw new Error('GPU context lost during allocation or rendering.');
+            const code = context.getError();
+            if (code === context.OUT_OF_MEMORY) throw new Error('GPU memory allocation failed. Reduce resolution or geometry detail.');
+            if (code !== context.NO_ERROR) throw new Error('WebGL texture or render target error 0x' + code.toString(16));
+        };
+        const supportIssue = gpuPathTraceSupportIssue(renderer);
+        if (supportIssue) throw new Error(supportIssue);
         if (Math.max(renderWidth, renderHeight) > renderer.capabilities.maxTextureSize) {
             throw new Error('The requested path traced image exceeds this GPU’s texture size.');
         }
@@ -212,6 +193,10 @@ export async function traceImage(snapshot, view, guides, options, {
         const sceneData = new PathTracingSceneGenerator().generate(snapshot.scene);
         geometry = sceneData.bvh.geometry;
         const attributes = geometry.attributes;
+        const limit = renderer.capabilities.maxTextureSize;
+        if (Math.max(attributes.position.count, (geometry.index?.count || 0) / 3) > limit ** 2) {
+            throw new Error('Scene data exceeds the GPU texture capacity (' + limit + ' × ' + limit + ').');
+        }
         const material = tracer.material;
         material.bounces = 5;
         material.transmissiveBounces = 8;
@@ -237,6 +222,7 @@ export async function traceImage(snapshot, view, guides, options, {
             quad.material.map = tracer.target.texture;
             renderer.clear();
             quad.render(renderer);
+            verifyGPU();
             return compose(renderer.domElement);
         };
 
@@ -250,6 +236,7 @@ export async function traceImage(snapshot, view, guides, options, {
                 throw new Error('The graphics driver did not start path tracing.');
             }
             tracer.update();
+            verifyGPU();
             const wholeSamples = Math.floor(tracer.samples);
             if (wholeSamples > lastShown) {
                 if (onPreview && (wholeSamples === 1 || wholeSamples === samples || wholeSamples % 4 === 0)) {
@@ -276,7 +263,7 @@ export async function traceImage(snapshot, view, guides, options, {
     }
 }
 
-function cyclesScene(snapshot, width, height, options, samples) {
+export function cyclesScene(snapshot, width, height, options, samples) {
     const geometries = [];
     const geometryIds = new Map();
     const materials = [];
@@ -430,5 +417,76 @@ export async function traceCyclesImage(snapshot, view, guides, options, {
         return await encodePng(image);
     } finally {
         snapshot.dispose();
+    }
+}
+
+// Keep instanced geometry shared across the thread boundary. ObjectLoader restores
+// the instance buffers before the tracer expands its triangle acceleration structure.
+export function captureTraceInputs(scene, camera, light) {
+    const root = new THREE.Scene();
+    const tracedObjects = [];
+    const materials = new Map();
+    const copyMaterial = original => {
+        if (!materials.has(original)) {
+            const copy = original.clone();
+            copy.envMap = null;
+            materials.set(original, copy);
+        }
+        return materials.get(original);
+    };
+    visitPathTraceMeshes(scene, camera, null, mesh => {
+        const item = mesh.clone(false);
+        item.matrixAutoUpdate = false;
+        item.matrix.copy(mesh.matrixWorld);
+        item.material = Array.isArray(mesh.material) ? mesh.material.map(copyMaterial) : copyMaterial(mesh.material);
+        item.userData = {};
+        root.add(item);
+        tracedObjects.push(mesh);
+    });
+    if (!tracedObjects.length) throw new Error('Show a 3D surface before enabling GPU Path Tracing.');
+    return {tracedObjects, scene:root.toJSON(), camera:camera.toJSON(),
+        light:Object.fromEntries(Object.entries(light).map(([k,v]) => [k,v?.toArray?.() ?? v]))};
+}
+
+export async function traceInWorker(snapshot, view, guides, options, {signal,onPreview,onProgress}) {
+    signal?.throwIfAborted();
+    if (navigator.locks) {
+        return navigator.locks.request('v-ase-gpu-trace', signal ? {signal} : {}, () =>
+            runTraceWorker(snapshot, view, guides, options, {signal,onPreview,onProgress}));
+    }
+    return runTraceWorker(snapshot, view, guides, options, {signal,onPreview,onProgress});
+}
+
+async function runTraceWorker(snapshot, view, guides, options, {signal,onPreview,onProgress}) {
+    const bitmap = await createImageBitmap(guides);
+    if (signal?.aborted) { bitmap.close(); signal.throwIfAborted(); }
+    const worker = new Worker(new URL('./trace_worker.js', import.meta.url), {type:'module'});
+    let cancel;
+    try {
+        return await new Promise((resolve, reject) => {
+            cancel = () => reject(signal.reason || new DOMException('Cancelled', 'AbortError'));
+            signal?.addEventListener('abort', cancel, {once:true});
+            worker.onerror = event => reject(new Error(event.message || 'Could not start the GPU worker.'));
+            worker.onmessageerror = () => reject(new Error('Could not read GPU worker output.'));
+            worker.onmessage = ({data}) => {
+                try {
+                    if (signal?.aborted) return;
+                    if (data.error) reject(new Error(data.error));
+                    if (data.progress) onProgress?.(data.progress);
+                    if (data.bitmap) onPreview?.(data.bitmap, data.samples);
+                    if (data.done) resolve(data.blob);
+                } catch (error) { reject(error); }
+                finally { data.bitmap?.close(); }
+            };
+            const {renderWidth,renderHeight,outputWidth,outputHeight,offsetX,offsetY} = view;
+            worker.postMessage({scene:snapshot.scene, camera:snapshot.camera, light:snapshot.light,
+                view:{renderWidth,renderHeight,outputWidth,outputHeight,offsetX,offsetY},
+                options:{pathTraceSamples:options.pathTraceSamples, backgroundColor:options.backgroundColor,
+                    transparentBackground:options.transparentBackground}, guides:bitmap, preview:!!onPreview}, [bitmap]);
+        });
+    } finally {
+        signal?.removeEventListener('abort', cancel);
+        worker.terminate();
+        bitmap.close();
     }
 }

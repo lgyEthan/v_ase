@@ -1,5 +1,53 @@
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js?v=0.6.2';
 import {refineSurface, refineSurfaceAsync, normalizeSubdivision, normalizeSmoothing} from './surface_refinement.js';
+
+const MAX_PATH_TRACE_TRIANGLES = 850_000;
+
+export function pathTraceTriangleLimitMessage(triangles) {
+    if (triangles <= MAX_PATH_TRACE_TRIANGLES) return '';
+    return `Scene exceeds the ${MAX_PATH_TRACE_TRIANGLES.toLocaleString('en-US')}-triangle limit. Lower Atom & bond segments or show fewer repeated cells or surfaces.`;
+}
+
+export function gpuPathTraceSupportIssue(renderer) {
+    const context = renderer.getContext();
+    if (!renderer.capabilities.isWebGL2 || !renderer.extensions.has('EXT_color_buffer_float')) {
+        return 'GPU Path Tracing needs WebGL 2 with floating-point render targets. Choose Cycles with CPU to render without this feature.';
+    }
+    const debugInfo = context.getExtension('WEBGL_debug_renderer_info');
+    if (debugInfo && /swiftshader|llvmpipe|software rasterizer/i.test(
+        context.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
+    )) {
+        return 'GPU Path Tracing requires hardware acceleration. Choose Cycles with CPU or enable hardware acceleration.';
+    }
+    return '';
+}
+
+// Walk the same visible geometry for the viewport check and the render snapshot.
+// Hidden atom instances have a zero-scale transform and do not count.
+export function visitPathTraceMeshes(scene, camera, visit, onMesh) {
+    const transform = new THREE.Matrix4();
+    scene.updateMatrixWorld(true);
+    scene.traverseVisible(mesh => {
+        if (!mesh.isMesh || !mesh.layers.test(camera.layers)) return;
+        const vertices = mesh.geometry?.attributes.position?.count;
+        if (!vertices) return;
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        if (!materials.length || !materials.every(material => material?.isMeshStandardMaterial)
+            || materials.every(material => material.opacity <= 0 || !material.visible)) return;
+        const triangles = Math.floor((mesh.geometry.index?.count ?? vertices) / 3);
+        onMesh?.(mesh);
+        if (!visit) return;
+        if (mesh.isInstancedMesh) {
+            for (let index = 0; index < mesh.count; index++) {
+                mesh.getMatrixAt(index, transform);
+                transform.premultiply(mesh.matrixWorld);
+                if (Math.abs(transform.determinant()) >= 1e-18) visit(mesh, transform, triangles, index);
+            }
+        } else if (Math.abs(mesh.matrixWorld.determinant()) >= 1e-18) {
+            visit(mesh, mesh.matrixWorld, triangles);
+        }
+    });
+}
 
 export const normalizeSegments = value => Math.max(8,Math.min(128,Math.round((Number(value)||32)/2)*2));
 const levels=[8,12,16,24,32,48,64,96,128];

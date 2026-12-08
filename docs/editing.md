@@ -95,7 +95,7 @@ During any transform, press `X`, `Y`, or `Z` to lock the global Cartesian
 axis. Type a value for an exact operation, then confirm with `Enter` or
 left-click. `Esc` or right-click restores the pre-transform coordinates.
 Nonzero **Move increment / Å** and **Rotate increment / deg** values under
-**Build > Transform & cell match** snap pointer-driven transforms; a zero
+**Build > Transform selection** snap pointer-driven transforms; a zero
 value keeps them continuous.
 
 `S` scales coordinates only. It never changes atom radii, bond diameter, or
@@ -104,7 +104,7 @@ display repetition; use **Build → Cell matrix** for physical cell operations.
 
 ### Rotation and scaling pivots
 
-Choose the pivot under **Build > Transform & cell match**:
+Choose the pivot under **Build > Transform selection**:
 
 - **Selection centroid** uses the arithmetic mean of selected editable coordinates;
 - **Center of mass** weights the selected coordinates by their ASE masses;

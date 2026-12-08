@@ -81,7 +81,22 @@ view. Click one carbon and Shift-click the other. Their separation is **1.52 Å*
 [Trajectories and analysis](#trajectories-and-analysis) · [Constraints and relaxation](#constraints-and-relaxation) ·
 [AI collaboration](#work-with-an-ai-agent) · [Rendering](#render-and-export) · [Save and share](#save-and-share)
 
+### Compare structures side by side
+
+Open the first structure, then choose **Overlays → Add as Overlay** and select
+a `.vase` project or an editable v_ase HTML file. Expand the filename to show
+or hide its atoms, bonds and unit cell. Accept the side-by-side placement or
+enter X, Y and Z offsets in Å. Add more projects to compare several independent
+unit cells in the same view. Click a filename to move the group or
+plot its pair distribution. [Working with structure overlays](docs/data-input.md#compare-structures-in-one-frame)
+
+![Five copper Wulff shapes in independent unit cells viewed from a rotating camera](docs/assets/github/readme_overlays.gif)
+
 ## Build and edit
+
+Select atoms and press `G`, `R` or `S` to move, rotate or change their spacing.
+The inspector opens the controls for the active object. Change **Pivot** during
+rotation or scaling, then press **Enter** to apply or **Esc** to cancel.
 
 ### Start from an empty cell
 
@@ -396,7 +411,15 @@ In 3D, use **GPU Path Tracing** or the optional **Cycles** renderer to refine th
 live view and save a still image. For a CPU render, keep the viewport in
 **Modeling** and choose **Cycles → CPU only** in **Export Image**. The progress
 card shows how many threads are working and how many samples have finished.
+Desktop Cycles renders use up to two CPU threads by default.
+Select **Cancel** during GPU preparation or sampling to return to the previous renderer.
+If GPU Path Tracing is unavailable for the viewport, the renderer selector
+keeps the current mode and a message explains why.
 [Render images](https://v-ase.readthedocs.io/en/latest/render-images.html)
+
+To render a saved scene with its graphs on a cluster, pack one frame or a
+trajectory with `python -m v_ase.render_job model.vase job.zip --frames all`.
+[Server rendering and job scripts](docs/server-rendering.md)
 
 ![Standard, Metal and Rubber materials compared on identical copper clusters](docs/assets/github/readme_materials.png)
 

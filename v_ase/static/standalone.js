@@ -261,7 +261,7 @@ function mountStandaloneRdf(host, capture, frames, initialFrame, style) {
     const ready = update();
     new ResizeObserver(update).observe(host);
     return {
-        ready,
+        ready, panel,
         updateFrame(index) {
             if (index !== frameIndex) plot.style.visibility = 'hidden';
             frameIndex = index;
@@ -344,7 +344,10 @@ export function startStandaloneViewer(scene, projectBase64, rdfFrames = []) {
     const rdf = includeGraph ? mountStandaloneRdf(
         viewerFrame, exportProfile.rdfGraph, rdfFrames, frameIndex, display.analysisPlots?.rdf?.style
     ) : null;
-    if (rdf && scene.hasPoster) viewerFrame.dataset.rdfInPoster = 'true';
+    const guests = (includeGraph ? exportProfile.overlayGraphs || [] : []).map(capture => ({
+        capture, plot: mountStandaloneRdf(viewerFrame, capture, [], frameIndex)
+    })).filter(entry => entry.plot);
+    if ((rdf || guests.length) && scene.hasPoster) viewerFrame.dataset.rdfInPoster = 'true';
     const timeline = document.getElementById('timeline');
     const slider = document.getElementById('frame-slider');
     const frameLabel = document.getElementById('frame-label');
@@ -364,12 +367,17 @@ export function startStandaloneViewer(scene, projectBase64, rdfFrames = []) {
         document.documentElement.dataset.vAseFrame = String(frameIndex);
         energy?.updateFrame(frameIndex);
         rdf?.updateFrame(frameIndex);
+        for (const { capture, plot } of guests) {
+            plot.panel.hidden = !scene.structureOverlays?.[frameIndex]?.some(row => row.id === capture.overlayId);
+            if (!plot.panel.hidden) plot.updateFrame(frameIndex);
+        }
     };
 
     const renderFrame = index => {
         frameIndex = clampFrame(index, frames.length);
         const frame = frames[frameIndex];
         renderer.setDisplayOptions(display, { rebuild: false });
+        renderer.setStructureOverlays(scene.structureOverlays?.[frameIndex]);
         renderer.rebuildAtoms(frame, frame.metadata?.custom_colors || {});
         if (frame.metadata?.atom_radius_factors || renderer.atomRadiusFactors) {
             renderer.setAtomRadiusFactors(frame.metadata?.atom_radius_factors || null);
@@ -432,7 +440,7 @@ export function startStandaloneViewer(scene, projectBase64, rdfFrames = []) {
     };
     const resetView = () => {
         resetCamera();
-        return rdf?.resetView();
+        return Promise.all([rdf?.resetView(), ...guests.map(({ plot }) => plot.resetView())]);
     };
     document.getElementById('reset-view').addEventListener('click', resetView);
     const downloadProject = document.getElementById('download-project');
@@ -515,7 +523,7 @@ export function startStandaloneViewer(scene, projectBase64, rdfFrames = []) {
             window.setTimeout(finish, 180);
         };
         document.documentElement.dataset.vAsePoster = 'ready';
-        (rdf?.ready || Promise.resolve()).catch(error => {
+        Promise.all([rdf?.ready, ...guests.map(({ plot }) => plot.ready)]).catch(error => {
             console.warn('Could not draw the saved distribution.', error);
         }).then(() => window.requestAnimationFrame(() => {
             window.requestAnimationFrame(() => {

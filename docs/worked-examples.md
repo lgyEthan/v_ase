@@ -27,7 +27,7 @@ To keep Fe fixed while rotating a cyclopentadienyl ring:
 
 1. Select the five ring atoms and any other atoms that should move.
 2. Shift-select Fe last, making it the active atom.
-3. Choose **Build > Transform & cell match > Active atom (last selected)**.
+3. Choose **Build > Transform selection > Active atom (last selected)**.
 4. Press `R`, optionally lock `X`, `Y`, or `Z`, type an exact angle, and press
    `Enter`.
 5. Inspect the Fe coordinate after commit; it must be unchanged.
@@ -153,7 +153,7 @@ For the graphene/Cu(111) check, load the one-site triangular guest cell in
 `cu111_guest.extxyz`. With a 1% strain limit and an area ceiling of 16,
 the common cell contains 26 C and 12 Cu sites at a rotation of 16.1021°.
 
-1. Open **Build > Transform & cell match**.
+1. Open **Build > Transform selection**.
 2. Load the guest without replacing the host.
 3. Choose the global Z projection and explicit strain target.
 4. Search within bounded area/index limits.

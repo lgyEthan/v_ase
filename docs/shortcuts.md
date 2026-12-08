@@ -179,7 +179,7 @@ rotation. Commensurate or magnetic candidates use separate cyan guides.
 
 For a specific-atom pivot, select the moving atoms first, Shift-select the
 pivot atom last, and choose **Active atom (last selected)** under
-**Build → Transform & cell match**. The active atom remains at the pivot while the
+**Build → Transform selection**. The active atom remains at the pivot while the
 selected geometry rotates around it.
 
 ## Saving

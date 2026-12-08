@@ -253,6 +253,7 @@ export class ASEApi {
         }
         if (method !== 'POST') return false;
         return [
+            '/api/overlays/change/',
             '/api/apply/',
             '/api/reset/',
             '/api/reset-coordinates/',

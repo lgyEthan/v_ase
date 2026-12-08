@@ -94,7 +94,7 @@
 </head>
 <body class="editor-shell" data-viewport-background="white">
     <header id="editor-document-strip" class="document-strip" aria-label="Documents">
-        <div class="document-brand"><img src="static/v_ase-brand.png" alt="v_ase" width="80" height="25"><span class="document-version">{{EDITOR_BUILD_VERSION}}</span></div>
+        <div class="document-brand"><img src="static/v_ase-brand.png" alt="v_ase" width="32" height="32"><span class="document-version">{{EDITOR_BUILD_VERSION}}</span></div>
         <div class="single-document-tab active" role="tablist" aria-label="Open structures" aria-orientation="horizontal">
             <button id="editor-single-tab" type="button" role="tab" aria-selected="true"><span class="document-symbol" aria-hidden="true"></span><span id="editor-document-name" class="editor-document-name">Untitled</span></button>
             <button id="editor-single-close" class="document-close" type="button" aria-label="Close document">×</button>
@@ -106,6 +106,7 @@
         <div class="navigator-section-heading"><span>Scene</span></div>
     </aside>
     <div id="app-viewport">
+        <div id="gpu-preview-progress" hidden><span role="status"></span><button type="button">Cancel</button></div>
         <div class="viewport-object-access">
             <button id="btn-objects" type="button" aria-expanded="false" aria-controls="objects-drawer">Objects</button>
             <span id="viewport-scene-caption" aria-live="polite">Structure</span>
@@ -1446,6 +1447,10 @@
 
         <details class="panel-section" open data-panel="rdf" data-panel-group="analysis">
             <summary id="distribution-panel-title" class="section-header">Radial / Pair Distribution</summary>
+            <div class="prop-row" hidden>
+                <label for="rdf-structure">Structure</label>
+                <select id="rdf-structure"><option value="">Host structure</option></select>
+            </div>
             <div class="prop-row">
                 <label for="rdf-cutoff">Cutoff / Å</label>
                 <input id="rdf-cutoff" type="number" min="0" step="0.1" placeholder="Auto">
@@ -1998,7 +2003,7 @@
         <details class="panel-section" open data-panel="transform" data-panel-group="structure">
             <summary class="section-header">Transform selection / Match periodic cells</summary>
             <div class="prop-row transform-selection-control" data-edit-only>
-                <label for="rotate-pivot">Rotate pivot</label>
+                <label for="rotate-pivot">Pivot</label>
                 <select id="rotate-pivot">
                     <option value="selection">Selection centroid</option>
                     <option value="com">Center of mass</option>
@@ -2040,6 +2045,7 @@
                 </div>
                 <input type="checkbox" id="chk-commensurate-guide">
             </div>
+            <p id="overlay-match-note" class="panel-note" hidden></p>
             <section id="commensurate-workspace" class="commensurate-workspace hidden" aria-live="polite">
                 <input id="commensurate-mode" type="hidden" value="same-lattice">
                 <div class="commensurate-components" aria-label="Commensurate lattice components">

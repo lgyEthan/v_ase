@@ -88,6 +88,8 @@ function showBatchChoice(group) {
                     <span><strong>Separate tabs</strong><small>One new tab per file, keeping each file’s frames. Projects restore their saved mode and appearance.</small></span></label>
                 ${app.hasLoadedAtoms() ? `<label class="open-file-mode"><input type="radio" name="open-batch-mode" value="volume">
                     <span><strong>Import volumetric data</strong><small>Attach grids to this frame. Review each file in order.</small></span></label>` : ''}
+                ${app.hasLoadedAtoms() && group.entries.every(entry => /\.(vase|html?)$/i.test(nameOf(entry))) ? `<label class="open-file-mode"><input type="radio" name="open-batch-mode" value="overlay">
+                    <span><strong>Add as Overlay</strong><small>Place each project beside the current structure.</small></span></label>` : ''}
                 <label class="open-file-mode"><input type="radio" name="open-batch-mode" value="trajectory">
                     <span><strong>One trajectory</strong><small>Combine all files’ frames in one new tab for movie playback, in the order below. Imports structures only; save as a new project.</small></span></label>
             </fieldset>
@@ -107,10 +109,10 @@ function showBatchChoice(group) {
         };
         const syncChoice = () => {
             const mode = doc.querySelector('[name="open-batch-mode"]:checked').value;
-            if (mode === 'volume') {
-                confirm.textContent = 'Import volumetric data';
+            if (mode === 'volume' || mode === 'overlay') {
+                confirm.textContent = mode === 'overlay' ? 'Add as Overlay' : 'Import volumetric data';
                 doc.getElementById('open-batch-order-hint').textContent = 'Import order · Use arrows to reorder';
-                list.setAttribute('aria-label', 'Grids in import order');
+                list.setAttribute('aria-label', mode === 'overlay' ? 'Projects in import order' : 'Grids in import order');
                 return;
             }
             const trajectory = mode === 'trajectory';
@@ -121,6 +123,11 @@ function showBatchChoice(group) {
             doc.getElementById('open-batch-files').setAttribute('aria-label', trajectory ? 'Files in trajectory order' : 'Files in tab order');
         };
         group.refresh = () => {
+            const overlay = doc.querySelector('[name="open-batch-mode"][value="overlay"]');
+            if (overlay && !group.entries.every(entry => /\.(vase|html?)$/i.test(nameOf(entry)))) {
+                if (overlay.checked) doc.querySelector('[name="open-batch-mode"]').checked = true;
+                overlay.closest('label').remove();
+            }
             const focused = doc.activeElement;
             const focusedEntry = rowEntries.get(focused?.closest('#open-batch-files li'));
             const focusedDirection = focused?.dataset.orderDirection;
@@ -174,9 +181,9 @@ async function runGroup(group) {
         if (group.entries.length === 1) {
             // An additional OS event can promote an unconfirmed single-file
             // reader into the same batch chooser, even after the debounce.
-            group.mergeable = !/\.vase$/i.test(file.name);
+            group.mergeable = app.hasLoadedAtoms() || !/\.vase$/i.test(file.name);
             group.refresh = group.mergeable ? () => app.closeModal() : null;
-            await app.showOpenFileModal(file, { ...group.options, handle: entry.handle || null,
+            await app.showOpenFileModal(file, { ...group.options, chooseDestination: true, handle: entry.handle || null,
                 onCommit: () => { group.mergeable = false; group.refresh = null; } });
             group.refresh = null;
             if (group.entries.length === 1 || !group.mergeable) return;
@@ -184,6 +191,10 @@ async function runGroup(group) {
     }
     const mode = await showBatchChoice(group);
     if (!mode) return;
+    if (mode === 'overlay') {
+        for (const entry of group.entries) if (!await app.addStructureOverlay(await getFile(entry))) break;
+        return;
+    }
     if (mode === 'volume') {
         app.stopPlayback();
         app.openEditorRoute('isosurfaces');

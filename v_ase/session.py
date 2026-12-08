@@ -83,6 +83,7 @@ class SessionHistoryState:
     includes_atom_addition: bool = False
     atom_addition: Any = None
     appearance_only: bool = False
+    structure_overlays: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -99,6 +100,10 @@ class EditorSession:
     # for operations that replace them, avoiding copies of large arrays.
     volumetric_datasets: List[Any] = field(default_factory=list)
     original_volumetric_datasets: List[Any] = field(default_factory=list)
+    # Copy-on-write frame map. History shares immutable geometry and display records.
+    structure_overlays: dict = field(default_factory=dict)
+    pending_overlay: Any = None
+    _overlay_digest_cache: tuple = field(default=(None, None), init=False, repr=False)
     # Optional second structure used only by the commensurate host/guest
     # workspace until a validated common cell is materialized.
     commensurate_guest_atoms: Optional[Atoms] = None
@@ -196,6 +201,10 @@ class EditorSession:
                 self._ensure_session_calculator(frame)
         if not self.original_volumetric_datasets:
             self.original_volumetric_datasets = list(self.volumetric_datasets)
+        initial = self.config.get("initial_design_settings")
+        if initial and "structureOverlays" in initial:
+            self.structure_overlays = initial["structureOverlays"]
+            self.config["initial_design_settings"] = {k: v for k, v in initial.items() if k != "structureOverlays"}
         self.refresh_trajectory_identity()
 
     def invalidate_scientific_content(self, *, all_frames: bool = False,
@@ -272,6 +281,14 @@ class EditorSession:
             for frame_digest in self._content_frame_digests:
                 _digest_value(combined, frame_digest)
         _digest_value(combined, self._content_aux_digest)
+        if self.structure_overlays:
+            if self._overlay_digest_cache[0] is not self.structure_overlays:
+                from .structure_overlays import encode
+                raw = encode(self.structure_overlays)
+                self._overlay_digest_cache = (self.structure_overlays, hashlib.sha256(raw).digest())
+            combined.update(self._overlay_digest_cache[1])
+        else:
+            self._overlay_digest_cache = (None, None)
         _digest_value(combined, self.commensurate_guest_name)
         if isinstance(self.commensurate_guest_atoms, Atoms):
             _digest_value(combined, _atoms_content_digest(self.commensurate_guest_atoms))
@@ -369,6 +386,7 @@ class EditorSession:
             else self.trajectory_source.read_atoms(snapshot_frame)
         )
         return SessionHistoryState(
+            structure_overlays=self.structure_overlays,
             working_atoms=self._copy_atoms(frame_atoms),
             current_frame=snapshot_frame,
             trajectory_frames=(
@@ -420,6 +438,8 @@ class EditorSession:
             from .add_atoms import snapshot_atom_addition_session
 
             self.atom_addition = snapshot_atom_addition_session(state.atom_addition)
+        self.structure_overlays = state.structure_overlays
+        self.commensurate_search_cache = None
         if state.trajectory_frames is not None:
             self.trajectory_frames = [
                 self._copy_atoms(frame)
@@ -435,10 +455,10 @@ class EditorSession:
             ]
         if state.volumetric_datasets is not None:
             self.volumetric_datasets = list(state.volumetric_datasets)
-        frame_count = max(1, len(self.trajectory_frames))
+        frame_count = max(1, self.frame_count)
         self.current_frame = max(0, min(int(state.current_frame), frame_count - 1))
         self.working_atoms = self._copy_atoms(state.working_atoms)
-        if state.trajectory_frames is None and self.trajectory_frames:
+        if state.trajectory_frames is None and self.trajectory_source is None and self.trajectory_frames:
             self.trajectory_frames[self.current_frame] = self._copy_atoms(
                 self.working_atoms
             )
@@ -1032,7 +1052,11 @@ def replace_session_frames(
     session.relaxation_baseline = None
     session.relaxation_mode_active = False
     session.invalidate_trajectory_layout()
-    session.config["initial_design_settings"] = initial_design_settings
+    session.pending_overlay = None
+    session.structure_overlays = (initial_design_settings or {}).get("structureOverlays", {})
+    session.config["initial_design_settings"] = None if initial_design_settings is None else {
+        k: v for k, v in initial_design_settings.items() if k != "structureOverlays"
+    }
     session.refresh_trajectory_identity()
     session.invalidate_scientific_content(all_frames=True, auxiliary=True)
 

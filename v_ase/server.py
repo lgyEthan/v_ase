@@ -1,6 +1,7 @@
 import os
 import threading
 import asyncio
+import hashlib
 import uuid
 from contextlib import asynccontextmanager, suppress
 import pickle
@@ -111,7 +112,9 @@ from .ai_schema import (
     AI_DESCRIBE_PROFILES, AI_RENDER_PARAMETERS, ai_schema_payload,
     _AI_COMMAND_METHODS, _AI_COMMAND_DEFAULT_TIMEOUT_SECONDS,
 )
+from . import structure_overlays as overlays
 from .project import (
+    read_project_document,
     PROJECT_MIME,
     SETTINGS_SCHEMA,
     normalize_visual_settings,
@@ -537,6 +540,7 @@ def session_atoms_to_json(session: EditorSession, include_inline_trajectory: boo
     data["metadata"]["scientific_content_identity"] = session.scientific_content_identity()
     data["metadata"]["project_file_binding"] = current_project_binding(session)
     data["metadata"]["config"] = session.config
+    data["metadata"]["structure_overlays"] = session.structure_overlays
     data["metadata"]["frame_count"] = session.frame_count
     data["metadata"]["current_frame"] = session.current_frame
     data["metadata"]["virtual_trajectory"] = session.trajectory_source is not None
@@ -1016,7 +1020,7 @@ def _commensurate_angular_distance(first: float, second: float) -> float:
 
 
 def _commensurate_search_signature(session: EditorSession, payload: Dict[str, Any]) -> str:
-    guest = session.commensurate_guest_atoms
+    guest = overlays.match_guest(session)
     mode = "host-guest" if payload.get("mode") == "host-guest" and guest is not None else "same-lattice"
     signature = {
         "mode": mode,
@@ -1051,6 +1055,8 @@ def _run_commensurate_search(
     payload: Dict[str, Any],
     progress_callback=None,
 ) -> Dict[str, Any]:
+    if overlays.current(session) and (len(overlays.current(session)) != 1 or payload.get("mode") != "host-guest"):
+        raise ValueError("Match periodic cells requires exactly one overlay in host/guest mode.")
     axis = str(payload.get("axis", "Z")).upper()
     if axis != "Z":
         raise ValueError(
@@ -1067,7 +1073,7 @@ def _run_commensurate_search(
     mode = "host-guest" if payload.get("mode") == "host-guest" else "same-lattice"
     atoms = session.working_atoms
     if mode == "host-guest":
-        guest = session.commensurate_guest_atoms
+        guest = overlays.match_guest(session)
         if guest is None:
             raise ValueError("Load a guest structure before host/guest lattice matching.")
         result = find_lattice_matches(
@@ -1143,6 +1149,8 @@ def resolve_commensurate_candidate(session: EditorSession, payload: Dict[str, An
     if requested_guest.shape != (2, 2) or requested_host.shape != (2, 2):
         raise HTTPException(status_code=400, detail="Commensurate candidate needs two 2 x 2 integer matrices.")
 
+    if overlays.current(session) and (len(overlays.current(session)) != 1 or payload.get("mode") != "host-guest"):
+        raise HTTPException(400, "Match periodic cells requires exactly one overlay in host/guest mode.")
     signature = _commensurate_search_signature(session, payload)
     cached = session.commensurate_search_cache or {}
     if cached.get("signature") == signature and isinstance(cached.get("result"), dict):
@@ -1928,6 +1936,7 @@ def materialize_virtual_trajectory(session: EditorSession) -> None:
     frames = [source.read_atoms(index) for index in range(session.frame_count)]
     current_frame = session.current_frame
     initial_design_settings = (session.config or {}).get("initial_design_settings")
+    initial_design_settings = {**(initial_design_settings or {}), "structureOverlays": session.structure_overlays}
     session.config["viz_only"] = False
     replace_session_frames(
         session,
@@ -2810,6 +2819,7 @@ async def duplicate_trajectory_frame(session_id: str, payload: Dict[str, Any]):
     index = session.frame_count if placement == "end" else session.current_frame + 1
     session.push_history(include_trajectory=True, include_original=True)
     session.sync_current_frame()
+    overlays.reindex(session, index, insert=True)
     session.trajectory_frames.insert(index, copy)
     session.original_frames.insert(index, session._copy_atoms(copy))
     session.set_frame(index)
@@ -2829,6 +2839,7 @@ async def delete_trajectory_frame(session_id: str, payload: Dict[str, Any]):
         raise HTTPException(status_code=400, detail="Keep at least one structure in the document.")
     index = sync_session_frame_from_payload(session, payload)
     session.push_history(include_trajectory=True, include_original=True)
+    overlays.reindex(session, index)
     session.trajectory_frames.pop(index)
     session.original_frames.pop(index)
     session.set_frame(min(index, session.frame_count - 1))
@@ -4129,19 +4140,21 @@ async def commensurate_rotation_candidates(session_id: str, payload: Dict[str, A
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     result["job_id"] = job_id
+    guest = overlays.match_guest(session)
+    rows = overlays.current(session)
     result["guest"] = (
         {
-            "name": session.commensurate_guest_name or "Guest structure",
-            "natoms": len(session.commensurate_guest_atoms),
-            "min_z": float(np.min(session.commensurate_guest_atoms.positions[:, 2])),
-            "max_z": float(np.max(session.commensurate_guest_atoms.positions[:, 2])),
+            "name": rows[0]["name"] if rows else session.commensurate_guest_name or "Guest structure",
+            "natoms": len(guest),
+            "min_z": float(np.min(guest.positions[:, 2])),
+            "max_z": float(np.max(guest.positions[:, 2])),
             "default_gap": 3.0,
             "suggested_offset": _suggested_guest_offset(
                 session.working_atoms,
-                session.commensurate_guest_atoms,
+                guest,
             ),
         }
-        if session.commensurate_guest_atoms is not None
+        if guest is not None
         else None
     )
     session.commensurate_search_cache = {
@@ -4169,7 +4182,7 @@ async def preview_commensurate_supercell(session_id: str, payload: Dict[str, Any
     pivot = payload.get("pivot", [0.0, 0.0, 0.0])
     try:
         if mode == "host-guest":
-            guest = session.commensurate_guest_atoms
+            guest = overlays.match_guest(session)
             if guest is None:
                 raise ValueError("The guest structure is no longer loaded.")
             geometry = await asyncio.to_thread(
@@ -4269,7 +4282,7 @@ async def apply_commensurate_supercell(session_id: str, payload: Dict[str, Any])
     mode = str(search.get("mode") or "same-lattice")
     session.push_history(include_trajectory=True)
     if mode == "host-guest":
-        guest = session.commensurate_guest_atoms
+        guest = overlays.match_guest(session)
         if guest is None:
             raise HTTPException(status_code=400, detail="The guest structure is no longer loaded.")
         transformed = materialize_host_guest_atoms(
@@ -4278,8 +4291,11 @@ async def apply_commensurate_supercell(session_id: str, payload: Dict[str, Any])
             candidate,
             payload.get("guest_offset", _suggested_guest_offset(atoms, guest)),
         )
-        session.commensurate_guest_atoms = None
-        session.commensurate_guest_name = None
+        if overlays.current(session):
+            session.structure_overlays = {}
+        else:
+            session.commensurate_guest_atoms = None
+            session.commensurate_guest_name = None
     else:
         try:
             geometry = await asyncio.to_thread(
@@ -4522,6 +4538,78 @@ async def delete_user_visual_defaults(session_id: str):
         "removed": removed,
         "settings": None,
     }
+
+
+@app.post("/api/overlays/read/{session_id}")
+async def read_structure_overlay(session_id: str, request: Request, filename: str, frame_index: int):
+    """Stage a detached snapshot. No host change until the warning is confirmed."""
+    session = get_session(session_id)
+    suffix = Path(filename).suffix.lower()
+    if suffix not in {".vase", ".html", ".htm"}:
+        raise HTTPException(400, "Choose a .vase or an editable project HTML file.")
+    initial = session.structure_overlays
+    try:
+        _validated_frame_index(session, frame_index)
+        with tempfile.TemporaryDirectory(prefix="vase_overlay_") as folder:
+            path = Path(folder) / ("source" + suffix)
+            with path.open("wb") as output:
+                async for chunk in request.stream():
+                    output.write(chunk)
+            project = await asyncio.to_thread(read_project_document, path)
+        rows, warnings = await asyncio.to_thread(overlays.import_rows, project, filename)
+        overlays.encode(rows)
+    except (IndexError, KeyError, TypeError, ValueError, OSError) as exc:
+        raise HTTPException(400, f"Cannot add overlay. Use a .vase or HTML with an embedded project. {exc}") from exc
+    if initial is not session.structure_overlays:
+        raise HTTPException(409, "The document changed. Choose the overlay again.")
+    token = uuid.uuid4().hex
+    session.pending_overlay = (token, frame_index, rows, initial)
+    return {"token": token, "rows": rows, "warnings": warnings}
+
+
+@app.post("/api/overlays/discard/{session_id}")
+async def discard_structure_overlay(session_id: str, payload: Dict[str, Any]):
+    session = get_session(session_id)
+    if session.pending_overlay and session.pending_overlay[0] == payload.get("token"):
+        session.pending_overlay = None
+    return {"status": "ok"}
+
+
+@app.post("/api/overlays/change/{session_id}")
+async def change_structure_overlay(session_id: str, payload: Dict[str, Any]):
+    session = get_session(session_id)
+    require_no_atom_addition(session, "Editing structure overlays")
+    require_no_registry_relaxation(session, "Editing structure overlays")
+    if session.is_relaxing:
+        raise HTTPException(409, "Stop relaxation before changing overlays.")
+    index = sync_session_frame_from_payload(session, payload)
+    if not len(session.working_atoms):
+        raise HTTPException(400, "Open a host structure first.")
+    rows = overlays.current(session)
+    try:
+        if "token" in payload:
+            staged = session.pending_overlay
+            if (not staged or staged[0] != payload["token"] or staged[1] != index
+                    or staged[3] is not session.structure_overlays):
+                raise ValueError("This import expired. Choose the project again.")
+            incoming = staged[2]
+            if incoming[0]["atoms"]["metadata"]["units"] != session.working_atoms.info.get("v_ase_position_unit", "angstrom"):
+                raise ValueError("The host and overlay must use the same coordinate units.")
+            rows = [*rows, dict(incoming[0], offset=overlays.xyz(payload["offset"])), *incoming[1:]]
+        else:
+            rows = overlays.change(rows, payload)
+        frames = {**session.structure_overlays, str(index): rows}
+        if not rows:
+            del frames[str(index)]
+        raw = overlays.encode(frames)
+    except (ValueError, TypeError, KeyError, OverflowError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+    session.push_history(appearance_only=True)
+    session.structure_overlays = frames
+    session._overlay_digest_cache = (frames, hashlib.sha256(raw).digest())
+    session.pending_overlay = None
+    session.commensurate_search_cache = None
+    return {"rows": rows, "scientific_content_identity": session.scientific_content_identity()}
 
 
 @app.post("/api/project/save/{session_id}")
@@ -5541,7 +5629,16 @@ def _calculate_session_rdf(session: EditorSession, payload: Dict[str, Any]):
         # Analysis requests must not move the live editor session. This also
         # permits trajectory RDF frames to be prefetched safely while the GUI
         # remains on the frame chosen by the user.
-        atoms = _atom_scalar_frame_atoms(session, frame_index)
+        if "overlay_id" in payload:
+            rows = session.structure_overlays.get(str(frame_index), [])
+            row = next((item for item in rows if item["id"] == payload["overlay_id"]), None)
+            if row is None:
+                raise ValueError("Choose a structure on the current frame.")
+            if payload.get("positions") is not None or payload.get("labels") is not None:
+                raise ValueError("Overlay distributions use the saved structure coordinates and labels.")
+            atoms = overlays.structure(row)
+        else:
+            atoms = _atom_scalar_frame_atoms(session, frame_index)
     labels = payload.get("labels")
     if labels is not None:
         if not isinstance(labels, list) or len(labels) != len(atoms) or any(
@@ -5911,6 +6008,8 @@ def _replace_session_with_built_atoms(session: EditorSession, atoms: Atoms) -> N
     )]
     session.trajectory_source = None
     session.current_frame = 0
+    session.structure_overlays = {}
+    session.pending_overlay = None
     session.result_atoms = None
     session.commensurate_search_cache = None
     session.stop_relax = False

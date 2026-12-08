@@ -16,6 +16,8 @@ from xml.etree import ElementTree as ET
 
 import numpy as np
 
+from .render_batch import cpu_budget, render_environment
+
 MAX_REQUEST_BYTES = 32 * 1024 * 1024
 MAX_PIXELS = 16_777_216
 MAX_TRIANGLES = 850_000
@@ -157,8 +159,9 @@ def _materials(root, values):
         ET.SubElement(shader, "connect", {"from": "surface bsdf", "to": "output surface"})
 
 
-def _mesh_nodes(root, geometries, objects, material_count):
-    if not isinstance(geometries, list) or not isinstance(objects, list) or not 1 <= len(objects) <= 16000:
+def _mesh_nodes(root, geometries, objects, material_count, store_mesh=None):
+    references = {}
+    if not isinstance(geometries, list) or not isinstance(objects, list) or not objects or (store_mesh is None and len(objects) > 16000):
         raise ValueError("Invalid Cycles geometry.")
     if len(geometries) > 4096:
         raise ValueError("There are too many geometries for Cycles.")
@@ -187,7 +190,7 @@ def _mesh_nodes(root, geometries, objects, material_count):
         if start % 3 or count % 3:
             raise ValueError("Mesh selection must follow triangle boundaries.")
         triangles += count // 3
-        if triangles > MAX_TRIANGLES:
+        if store_mesh is None and triangles > MAX_TRIANGLES:
             raise ValueError("Lower the mesh resolution or the number of repeated cells for Cycles.")
         transform = _floats(item["matrix"], 16, "mesh transformation")
         group = ET.SubElement(root, "transform", matrix=_values(transform))
@@ -195,15 +198,23 @@ def _mesh_nodes(root, geometries, objects, material_count):
             group, "state", shader=f"material_{material}",
             interpolation="flat" if item.get("flat") else "smooth",
         )
-        mesh = ET.SubElement(geometry_state, "mesh", P=points, verts=" ".join(map(str, indices[start:start + count])),
+        key = geometry, start, count, bool(item.get("flat"))
+        if store_mesh and key in references:
+            ET.SubElement(geometry_state, "include", src=references[key])
+            continue
+        parent = ET.Element("cycles") if store_mesh else geometry_state
+        mesh = ET.SubElement(parent, "mesh", P=points, verts=" ".join(map(str, indices[start:start + count])),
                              nverts="3 " * (count // 3))
         if normals is not None and not item.get("flat"):
             mesh.set("N", normals)
+        if store_mesh:
+            references[key] = store_mesh(ET.tostring(parent, encoding="utf-8"))
+            ET.SubElement(geometry_state, "include", src=references[key])
     if not triangles:
         raise ValueError("Cycles needs visible 3D surfaces.")
 
 
-def scene_xml(payload):
+def scene_xml(payload, *, store_mesh=None):
     width = _integer(payload["width"], 1, 8192, "image width")
     height = _integer(payload["height"], 1, 8192, "image height")
     if width * height > MAX_PIXELS:
@@ -211,7 +222,7 @@ def scene_xml(payload):
     root = ET.Element("cycles")
     _camera(root, payload["camera"], width, height)
     _materials(root, payload["materials"])
-    _mesh_nodes(root, payload["geometries"], payload["objects"], len(payload["materials"]))
+    _mesh_nodes(root, payload["geometries"], payload["objects"], len(payload["materials"]), store_mesh)
     world = ET.SubElement(root, "background", transparent="true")
     ET.SubElement(world, "background", name="fill", color="0.70 0.70 0.70", strength="0.48")
     ET.SubElement(world, "connect", {"from": "fill background", "to": "output surface"})
@@ -231,14 +242,7 @@ def scene_xml(payload):
 
 
 def cpu_threads():
-    """Use the process CPU allowance, keeping one core for interaction on larger hosts."""
-    count = getattr(os, "process_cpu_count", os.cpu_count)() or os.cpu_count() or 1
-    if hasattr(os, "sched_getaffinity"):
-        try:
-            count = min(count, len(os.sched_getaffinity(0)))
-        except OSError:
-            pass
-    return max(1, count - int(count > 2))
+    return cpu_budget()
 
 
 def _cycles_progress(data, samples):
@@ -271,7 +275,7 @@ async def _run_cycles(program, device, xml, width, height, samples, timeout, dis
     log_size = 0
     loop = asyncio.get_running_loop()
     started = loop.time()
-    environment = os.environ.copy()
+    environment = render_environment(threads)
     if device == "METAL":
         environment.setdefault("CYCLES_METAL_SPECIALIZATION_LEVEL", "0")
         environment.setdefault("CYCLES_METALRT", "0")
@@ -388,7 +392,6 @@ async def render_scene(payload, disconnected, progress=None):
     width, height = payload["width"], payload["height"]
     if progress:
         progress(phase="trace-scene")
-    xml = await asyncio.to_thread(scene_xml, payload)
     if selection == "gpu":
         devices = (await asyncio.to_thread(gpu_devices, program))[:1]
         if not devices:
@@ -399,6 +402,9 @@ async def render_scene(payload, disconnected, progress=None):
     if progress and _renderer_lock.locked():
         progress(phase="trace-queued")
     async with _renderer_lock:
+        if await disconnected():
+            raise InterruptedError("Cycles render cancelled.")
+        xml = await asyncio.to_thread(scene_xml, payload)
         if await disconnected():
             raise InterruptedError("Cycles render cancelled.")
         key = _activation_key(program, payload.get("rendererActivation")) if selection == "auto" else None

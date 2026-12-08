@@ -838,6 +838,14 @@ def _html_export_profile(value: Any, settings: Dict[str, Any]) -> Dict[str, Any]
             profile["energyGraph"] = energy_capture
         if rdf_capture := _html_rdf_chart(source.get("rdfGraph")):
             profile["rdfGraph"] = rdf_capture
+        guests = source.get("overlayGraphs")
+        if isinstance(guests, list):
+            profile["overlayGraphs"] = [
+                {**capture, "overlayId": graph["overlayId"]}
+                for graph in guests if isinstance(graph, dict)
+                and re.fullmatch(r"[a-f0-9]{32}", str(graph.get("overlayId")))
+                and (capture := _html_rdf_chart(graph))
+            ]
     return profile
 
 
@@ -1078,6 +1086,7 @@ def export_html_response(session, payload: Dict[str, Any]):
         "schema": HTML_VIEW_SCHEMA,
         "createdWith": {"application": "v_ase", "version": __version__},
         "documentName": document_name,
+        "structureOverlays": session.structure_overlays,
         "hasEmbeddedProject": embed_project,
         "projectFilename": (
             f"{_safe_export_stem(document_name, 'v_ase_project')}.vase"
@@ -1164,7 +1173,7 @@ def export_html_response(session, payload: Dict[str, Any]):
                               compress=name != "gzip-fallback")
         for name, filename in modules.items()
     ]
-    if "rdfGraph" in export_profile:
+    if "rdfGraph" in export_profile or export_profile.get("overlayGraphs"):
         import plotly
 
         bundle = Path(plotly.__file__).resolve().parent / "package_data" / "plotly.min.js"

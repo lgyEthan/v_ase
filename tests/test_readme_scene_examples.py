@@ -504,7 +504,7 @@ def test_brand_logo_is_native_high_resolution_transparent_png():
 
     assert docs_logo.read_bytes() == static_logo.read_bytes()
     with Image.open(docs_logo) as image:
-        assert image.size == (6144, 1890)
+        assert image.size == (3072, 3072)
         assert image.mode == "RGBA"
         assert image.getchannel("A").getextrema() == (0, 255)
         alpha = np.asarray(image.getchannel("A"))
@@ -513,11 +513,14 @@ def test_brand_logo_is_native_high_resolution_transparent_png():
         assert partial_alpha / opaque_alpha < 0.05
 
 
-def test_brand_logo_generation_uses_approved_palette_and_separated_letter_atoms():
+def test_brand_logo_uses_editable_castle_and_figure_material():
+    from v_ase.project import read_project_archive
     source = (ROOT / "scripts" / "capture_readme_screenshots.py").read_text()
-    assert 'LOGO_SUBSTRATE_COLOR", "#71493f"' in source
-    assert 'LOGO_LETTER_COLOR", "#d7f26f"' in source
-    assert 'LOGO_LETTER_RADIUS", "0.67"' in source
+    project = read_project_archive(ROOT / "desktop/assets/castle.vase")
+    display = project.settings["display"]
+    assert display["labelRadii"]["As"] == .30
+    assert display["labelMaterials"]["As"] == "metal"
+    assert "desktop/assets/castle.vase" in source
     assert "def sync_github_readme_assets()" in source
     assert "shutil.copy2(source, github_dir / source.name)" in source
 

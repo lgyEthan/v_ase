@@ -89,7 +89,7 @@ export function renderSceneNavigator(root, entries, onAction) {
                 disclosure.className = 'scene-disclosure';
                 disclosure.setAttribute('aria-label', 'Expand or collapse ' + entry.label);
                 disclosure.setAttribute('aria-expanded', 'true');
-                disclosure.textContent = '›';
+                disclosure.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" width="16" height="16"><path d="m6 4 4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>';
                 row.appendChild(disclosure);
             }
             row.append(button, visibility);
@@ -100,7 +100,8 @@ export function renderSceneNavigator(root, entries, onAction) {
         else delete row.dataset.parentId;
         const button = row.querySelector('.scene-select');
         button.dataset.objectId = entry.id;
-        button.dataset.editorRoute = entry.route;
+        if (entry.route) button.dataset.editorRoute = entry.route;
+        else delete button.dataset.editorRoute;
         button.setAttribute('aria-current', entry.active ? 'true' : 'false');
         button.title = entry.label;
         const icon = button.querySelector('.scene-symbol');

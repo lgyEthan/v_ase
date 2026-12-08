@@ -5,7 +5,7 @@ controlled geometric changes to a fragment. **Edit mode is required.**
 
 ## Controls
 
-1. Select the atoms and choose **Rotate pivot** under **Transform & Cell Match**.
+1. Select the atoms and choose **Pivot** under **Transform selection**.
    The same pivot menu is used for scaling; see [pivot definitions](rotate.md).
 2. Press `S` and type a factor: `1.1` expands distances from the pivot by 10%.
 3. Use `X`, `Y` or `Z` to scale only that Cartesian component.

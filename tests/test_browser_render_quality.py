@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from ase import Atoms
 from playwright.sync_api import sync_playwright, expect
 from v_ase.viewer import view, find_free_port
@@ -149,6 +150,77 @@ def test_extreme_closeup_quality_is_rejected_before_gpu_submission():
             browser.close()
     finally:
         sessions.pop(editor.session_id,None)
+
+
+def test_gpu_path_tracing_large_view_can_cancel_from_both_selectors():
+    positions = [[3 * (i % 8), 3 * (i // 8), 0] for i in range(56)]
+    editor = view(Atoms('Ar56', positions=positions), notebook=True, block=False,
+                  port=find_free_port(), close_on_disconnect=False,
+                  initial_design_settings={'display': {'showBonds': False, 'atomSmoothness': 128}})
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            page = browser.new_page(viewport={'width': 1440, 'height': 900})
+            page.goto(editor.url)
+            page.wait_for_function("window.__ASE_APP__?.collaborationReady")
+            page.locator('#btn-lighting-toggle').click()
+            mode = page.locator('#lighting-mode')
+            mode.select_option('studio')
+            page.evaluate("""() => {
+                const r = window.__ASE_APP__.renderer;
+                if (/triangle limit/.test(r.viewportGpuPathTraceIssue('auto'))) throw Error('Fixed GPU limit');
+                r.viewportGpuPathTraceIssue = () => '';
+                r.renderPathTraced = (...args) => new Promise(resolve => {
+                    window.deliver = () => {
+                        args[3].onPreview(document.createElement('canvas'), 1);
+                        resolve();
+                    };
+                });
+            }""")
+            mode.select_option('gpu-path-tracing')
+            page.wait_for_function("!!window.deliver")
+            page.locator('#gpu-preview-progress button').click()
+            expect(mode).to_have_value('studio')
+            page.evaluate('window.deliver()')
+            assert page.evaluate('window.__ASE_APP__.renderer.pathTraceCanvas.hidden')
+            page.evaluate("window.__ASE_APP__.openEditorRoute('export')")
+            inspector = page.locator('#renderer-lighting-mode')
+            inspector.select_option('gpu-path-tracing')
+            expect(page.locator('#gpu-preview-progress')).to_be_visible()
+            page.locator('#gpu-preview-progress button').click()
+            expect(inspector).to_have_value('studio')
+            expect(mode).to_have_value('studio')
+            expect(page.locator('#gpu-preview-progress')).to_be_hidden()
+            browser.close()
+    finally:
+        editor.close()
+
+
+@pytest.mark.parametrize('failure', ['Graphics context lost.', 'GPU memory allocation failed.'])
+def test_gpu_path_tracing_late_failure_updates_renderer_and_shows_warning(failure):
+    editor = view(Atoms('Ar'), notebook=True, block=False,
+                  port=find_free_port(), close_on_disconnect=False)
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.goto(editor.url)
+            page.wait_for_function("window.__ASE_APP__?.collaborationReady")
+            page.evaluate("""message => {
+                const r = window.__ASE_APP__.renderer;
+                r.viewportGpuPathTraceIssue = () => '';
+                r.renderPathTraced = async () => { throw new Error(message); };
+            }""", failure)
+            page.locator('#btn-lighting-toggle').click()
+            mode = page.locator('#lighting-mode')
+            mode.select_option('gpu-path-tracing')
+            expect(page.locator('#toast-container .toast.warning').last).to_contain_text(
+                failure + ' Showing Sun + Soft Shadow.')
+            expect(mode).to_have_value('studio-shadow')
+            assert page.evaluate("window.__ASE_APP__.renderer.lightingOptions.lightingMode") == 'studio-shadow'
+            browser.close()
+    finally:
+        editor.close()
 
 
 def test_modeling_unmasks_live_scene_and_rejects_late_preview():

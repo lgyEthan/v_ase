@@ -61,6 +61,7 @@ Changelog = "https://github.com/lgyEthan/v_ase/blob/main/CHANGELOG.md"
 v_ase = "v_ase.cli:main"
 
 [project.optional-dependencies]
+render = ["playwright>=1.40", "pillow>=10"]
 mcp = ["mcp>=2.1.1,<3"]
 soap = ["dscribe>=2.1.2,<3"]
 dev = [
@@ -87,6 +88,9 @@ v_ase = [
   "skills/visualizing-atomic-structures-with-v-ase/SKILL.md",
   "skills/visualizing-atomic-structures-with-v-ase/references/*.md",
   "skills/visualizing-atomic-structures-with-v-ase/agents/*.yaml",
+  "render_gpu.cu",
+  "render.slurm",
+  "render.pbs",
   "static/*.html",
   "static/*.css",
   "static/*.js",

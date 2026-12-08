@@ -20,8 +20,37 @@ Choose another destination explicitly when needed:
 | **Open in new window** (desktop) | Open a separate app window. |
 
 An empty document opens the file directly, without a destination choice.
-A `.vase` project restores its saved mode, frame and appearance; it uses a new
-tab if the current document contains work. [Saving and reopening projects](save-projects.md).
+A project opened in its own tab restores the saved mode, frame and appearance.
+[Saving and reopening projects](save-projects.md).
+
+## Compare structures in one frame
+
+1. Open the main structure (the **host**). For a trajectory, choose the frame
+   where the comparison belongs.
+2. Choose **Overlays → Add as Overlay** or drop a `.vase` or editable v_ase
+   HTML file into the view and choose **Add as Overlay**. HTML must contain
+   an embedded project. Accept the suggested placement or enter **X**, **Y**
+   and **Z** offsets in Å. Review shared settings and confirm.
+3. Expand the filename to toggle **Atoms**, **Bonds** or **Unit cell**.
+   The eye beside the filename hides the whole group, including nested structures.
+   Select the name to change the position of the group or remove it.
+
+```{vase-animation} assets/readme_overlays.gif
+:fallback: assets/readme_overlays.png
+:alt: Five copper Wulff shapes in separate unit cells viewed from a rotating camera.
+```
+
+Each guest keeps its saved frame,
+colors, materials, bond rules and cell. Nested guest positions are relative
+to their parent. The host supplies the camera, lighting, Sun and background.
+Display repeats use the host cell and leave each guest at one copy.
+Graphs, measurements, vector layers, volumetric data, water surfaces and
+polyhedra stay in the source file.
+
+Save the composition as a project or as HTML with the embedded project.
+Structure exports such as XYZ contain the host. Overlay offsets affect only
+the drawing. Use [Distributions](rdf.md) to compare the structures separately
+or [match periodic cells](commensurate.md) to build a common cell.
 
 ## Open several files
 
@@ -31,6 +60,8 @@ selection from Finder/Explorer. One chooser offers:
 - **Separate tabs** (default): one new tab per file, each keeping its own frames;
   projects restore their saved mode and appearance. The button shows the number
   of new tabs, such as **Open 15 tabs**.
+- **Add as Overlay** is available for a group of projects with a host open.
+  Confirm each file in order. Cancelling leaves earlier confirmed guests in place.
 - **One trajectory**: combine all structures into one new tab. Project files
   contribute structures, not appearance. Scalar-field files use separate tabs.
 

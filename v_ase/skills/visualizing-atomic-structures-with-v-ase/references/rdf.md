@@ -1,5 +1,9 @@
 # Radial distribution functions
 
+For overlaid projects use the GUI Structure selector under Analyze →
+Distributions. Each guest is calculated independently in its original cell.
+Do not infer cross-structure distances from display placement.
+
 ## Choose the observable
 
 Use the discovered RDF operation with cutoff, bins and intended pair selection.

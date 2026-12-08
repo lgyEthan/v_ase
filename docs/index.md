@@ -117,6 +117,7 @@ charge-density-difference
 :hidden:
 
 render-images
+server-rendering
 save-projects
 model-output-figures
 export-video

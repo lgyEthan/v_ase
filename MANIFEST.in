@@ -92,3 +92,9 @@ include docs/assets/github/model_output_figures.png
 include v_ase/data/CO-on-Cu.vase
 include docs/assets/charge_density_difference.png
 include docs/assets/charge_density_periodic.png
+
+include v_ase/render_gpu.cu
+include v_ase/render.slurm v_ase/render.pbs
+include desktop/assets/castle.vase
+include docs/assets/readme_overlays.png
+include docs/assets/readme_overlays.gif

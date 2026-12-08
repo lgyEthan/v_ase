@@ -1145,6 +1145,9 @@ Use `lightingMode: "gpu-path-tracing"` for hardware-accelerated path tracing and
 `lightingMode: "cycles"` when the optional desktop renderer is installed.
 For Cycles, set `renderComputeDevice` to `"auto"`, `"gpu"`, or `"cpu"`; for a
 still image, set `pathTraceSamples` in the render options.
+The viewport rejects GPU Path Tracing when the scene exceeds the triangle
+limit or graphics support is missing. A preview failure switches the active
+viewport to Sun + Soft Shadow and reports the reason.
 
 | Setting | Values |
 | --- | --- |

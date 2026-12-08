@@ -1,9 +1,16 @@
 # Commensurate cells and layer matching
 
 Find a common periodic cell for a selected layer or a separate host/guest
-structure. Open **Build > Transform & cell match > Commensurate atoms**.
+structure. Open **Build > Match periodic cells**.
 This is a bounded geometric search. Supply layer indices or select the intended
 layer; v_ase does not decide which atoms belong to a physical interface.
+
+With one [structure overlay](data-input.md#compare-structures-in-one-frame),
+the main structure is the host and the overlay is the guest. Set the layer gap
+in the matching controls. The side-by-side display offset is ignored. Applying
+the common cell replaces the two drawings with one editable structure.
+With multiple guests, remove all but one before matching. Nested and hidden
+structures also count.
 
 ## Choose the matching problem
 
@@ -78,7 +85,7 @@ Before applying:
 
 ### Run a bounded match
 
-Open the host in Edit, then **Build > Transform & cell match**. Enable the
+Open the host in Edit, then **Build > Match periodic cells**. Enable the
 commensurate workspace and load the guest. Start with area ratio 16 and maximum
 strain 1%; choose which side receives strain and inspect the cells-only preview.
 If no candidate passes, increase the area ceiling or reconsider the physically

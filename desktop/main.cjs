@@ -12,6 +12,7 @@ const { attachWindowSnapping } = require('./window-snapping.cjs');
 const { installCycles, offerForPlatform } = require('./cycles-addon.cjs');
 const { localBuildLabel, localBuildWheelSha256 } = require('./package.json');
 app.setName('v_ase');
+app.commandLine.appendSwitch('num-raster-threads', '1');
 
 const smoke = process.argv.includes('--smoke-test');
 if (!smoke && localBuildLabel) {
@@ -231,7 +232,11 @@ async function launchBackend() {
     }
     const log = fs.createWriteStream(path.join(app.getPath('userData'), 'backend.log'), { flags: 'a' });
     const environment = { ...process.env, PYTHONUTF8: '1', PYTHONUNBUFFERED: '1',
+        V_ASE_RENDER_THREADS: process.env.V_ASE_RENDER_THREADS || '2',
         V_ASE_CYCLES_ADDON_DIR: cyclesAddonDirectory() };
+    // Keep numerical libraries from starting a second pool for each backend task.
+    for (const key of ['OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS',
+        'VECLIB_MAXIMUM_THREADS', 'NUMEXPR_NUM_THREADS']) environment[key] = '1';
     if (localBuildLabel) environment.V_ASE_BUILD_LABEL = localBuildLabel;
     if (smoke || localBuildLabel) environment.V_ASE_CONFIG_DIR = path.join(app.getPath('userData'), 'preferences');
     for (const key of ['PYTHONHOME', 'PYTHONPATH', 'VIRTUAL_ENV', 'CONDA_PREFIX', 'CONDA_DEFAULT_ENV']) delete environment[key];

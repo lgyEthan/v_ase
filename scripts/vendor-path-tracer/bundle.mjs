@@ -11,7 +11,7 @@ await build({
     plugins: [{
         name: 'v-ase-three-and-alpha-target',
         setup(builder) {
-            builder.onResolve({filter: /^three$/}, ({path}) => ({path, external: true}));
+            builder.onResolve({filter: /^three$/}, () => ({path:'./three.module.js?v=0.6.2', external: true}));
             builder.onLoad({filter: /three-gpu-pathtracer[/]src[/]core[/]PathTracingRenderer\.js$/}, async ({path}) => {
                 const source = await readFile(path, 'utf8');
                 const original = 'return this._alpha ? this._blendTargets[ 1 ] : this._primaryTarget;';

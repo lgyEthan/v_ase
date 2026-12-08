@@ -120,3 +120,16 @@ the exact published coordinates or generation seed were unavailable. Preserve
 formula/structure discrepancies as provenance rather than editing atoms to
 fit a printed label. Curated successful examples do not establish a model's
 overall success rate or physical stability.
+
+## Batch rendering
+
+Save a project with the intended viewport plots. Run
+`python -m v_ase.render_job scene.vase job.zip --frames all` in an environment
+with Playwright Chromium. Unpack it and run `python3 render.py --device CPU`
+with standalone Cycles and Pillow. Each frame has a corresponding transparent
+v_ase annotation layer. Check the selected device inside the GPU allocation.
+Use `V_ASE_RENDER_THREADS` to cap CPU use. Desktop Cycles defaults to at
+most two threads. The included `render.slurm` and `render.pbs` examples
+request one GPU and run the first packed frame with one CPU thread.
+The optional `--engine spheres`
+uses HIP or CUDA for opaque atoms with an orthographic camera.

@@ -8,15 +8,19 @@ click **Rotate selection** in the left toolbar or press `R`. Hover the disabled
 button to see what is needed. To turn the view, choose **Orbit camera** in the
 same toolbar and drag. Orbit works in both document modes without a selection.
 
-**Exact controls:** **Build > Transform & cell match**.
+**Exact controls:** **Build > Transform selection**.
 **Shortcut:** `R`, optional `X`/`Y`/`Z`, angle in degrees, then `Enter`.
 
-## Choose the pivot before rotating
+Press `R` to open **Build → Transform selection**. You can change **Pivot**
+during the preview. v_ase reapplies the current angle and axis to the starting
+coordinates. Press `Enter` to commit the rotation in one step or `Esc` to cancel.
+
+## Choose the pivot
 
 The pivot is a **point**. The axis determines the **direction through that point**.
 These are separate choices.
 
-| Rotate pivot menu | Rotation center | Useful for |
+| Pivot menu | Rotation center | Useful for |
 | --- | --- | --- |
 | Selection centroid | Arithmetic mean of the selected editable atom coordinates | Turning a fragment around its geometric center |
 | Center of mass | Mass-weighted mean of the selected editable atom coordinates | Turning around the physical center of mass |
@@ -69,7 +73,7 @@ v_ase gui ferrocene.traj --interactive
 ### 1. Select the ring, then the pivot
 
 Box-select the upper five C and five H atoms. **Shift-click Fe last**. Confirm
-11 selected atoms and Fe #0 as the last atom. Set **Rotate pivot > Active atom
+11 selected atoms and Fe #0 as the last atom. Set **Pivot > Active atom
 (last selected)**; turn **Commensurate atoms** off. Fe is included in the selection
 but sits exactly at the pivot, so this rotation leaves its coordinate unchanged.
 

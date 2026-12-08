@@ -538,71 +538,90 @@ def save_logo_render(page, path: Path):
     canvas.save(path, optimize=True, compress_level=9)
 
 
+def capture_overlay_media(browser):
+    """Five independent Wulff constructions with a shared orthographic view."""
+    import base64
+    from io import BytesIO
+    from tempfile import TemporaryDirectory
+    from ase.cluster import wulff_construction
+    from v_ase.project import read_project_archive, write_project_archive
+    from v_ase.session import EditorSession
+    from v_ase.structure_overlays import import_rows
+    from v_ase.viewer import find_free_port, view
+
+    with TemporaryDirectory() as directory:
+        rows = []
+        palette = ['#45859d', '#3c998d', '#be9449', '#c56f3f', '#985577']
+        for index, color in enumerate(palette):
+            crystal = wulff_construction('Cu', [(1, 0, 0), (1, 1, 1)],
+                                         [0.63 + index * .24, 1], 260, 'fcc')
+            crystal.set_cell([26, 26, 26])
+            crystal.center()
+            style = dict(showBonds=False, showGrid=False, showAxes=False, showCell=True,
+                         cellColor='#8195a6', labelColors={'Cu':color}, atomSmoothness=16)
+            session = EditorSession('wulff', crystal.copy(), crystal)
+            if index == 0:
+                host = session
+                settings = {'display':style}
+                continue
+            source = Path(directory) / f'Cu-{index}.vase'
+            write_project_archive(source, session, {'display':style})
+            group, _ = import_rows(read_project_archive(source), source.name)
+            group[0]['offset'] = [31 * index, 0, 0]
+            rows.extend(group)
+        host.structure_overlays = {'0':rows}
+        scene = write_project_archive(Path(directory) / 'comparison.vase', host, settings)
+        editor = view(str(scene), notebook=True, open_browser=False, block=False,
+                      port=find_free_port(), close_on_disconnect=False)
+        page = browser.new_page(viewport={'width':1440, 'height':900})
+        try:
+            page.goto(editor.url)
+            page.wait_for_function("window.__ASE_APP__?.renderer.structureLayers?.size === 4")
+            frames = []
+            for frame in range(60):
+                data = page.evaluate("""angle => {
+                    const r = window.__ASE_APP__.renderer;
+                    const target = [75,13,13];
+                    const yaw = .19*Math.sin(angle), pitch = .29+.20*Math.cos(angle);
+                    const position = [75+230*Math.sin(yaw),13-230*Math.cos(yaw),13+230*Math.tan(pitch)];
+                    return r.exportPNG(950,294,{includeGrid:false,includeAxes:false,includeCell:true,
+                        camera:{position,target,up:[0,0,1],near:.1,far:1000,projection:'orthographic',ortho_scale:50},
+                        scaleMode:'physical', pixelsPerAngstrom:5.8, backgroundColor:'#ffffff'});
+                }""", 2 * np.pi * frame / 60)
+                image = Image.open(BytesIO(base64.b64decode(data.split(',')[1]))).convert('RGB')
+                frames.append(image.quantize(colors=192, dither=Image.Dither.NONE))
+            save_gif(frames, ASSET_DIR / 'readme_overlays.gif', duration=60)
+            frames[12].convert('RGB').save(ASSET_DIR / 'readme_overlays.png')
+        finally:
+            page.close()
+            editor.close()
+
+
 def capture_logo(browser):
-    atoms = make_logo_scene()
-    editor, page = open_scene(browser, atoms, show_bonds=False)
+    """Render every brand mark from the same editable, single-frame scene."""
+    import base64
+    from PIL import Image
+    from v_ase.viewer import find_free_port, view
+
+    master = ROOT / 'desktop/assets/castle.vase'
+    editor = view(str(master), notebook=True, open_browser=False, block=False,
+                  port=find_free_port(), close_on_disconnect=False)
+    page = browser.new_page(viewport={"width": 1400, "height": 940})
     try:
-        set_display(page, {
-            "showCell": False,
-            "showAxes": False,
-            "showGrid": False,
-            "showBonds": False,
-            "showOverlays": False,
-            "atomRadiusScale": 0.96,
-            "labelRadii": {"Cu": 1.278, "O": LOGO_LETTER_RADIUS},
-            "labelColors": {"Cu": LOGO_SUBSTRATE_COLOR, "O": LOGO_LETTER_COLOR},
-            "labelMaterials": {"Cu": "rubber", "O": "standard"},
-            "projectionMode": "orthographic",
-        })
-        page.evaluate(
-            """() => {
-                const app = window.__V_ASE_APP__;
-                const renderer = app.renderer;
-                renderer.setProjectionMode('orthographic');
-                renderer.controls.target.set(0, 0, 0);
-                renderer.camera.up.set(0, 1, 0);
-                renderer.camera.position.set(0, 0, 70);
-                renderer.camera.lookAt(renderer.controls.target);
-                renderer.controls.update();
-                renderer.fitCameraToStructure();
-                const distance = renderer.camera.position.distanceTo(renderer.controls.target);
-                renderer.controls.target.set(0, 0, 0);
-                renderer.camera.position.set(0, 0, distance);
-                renderer.camera.up.set(0, 1, 0);
-                renderer.camera.lookAt(renderer.controls.target);
-                renderer.camera.zoom *= 1.02;
-                renderer.camera.updateProjectionMatrix();
-                renderer.controls.update();
-            }"""
-        )
-        set_readme_lighting(page, [0, 0, 0], intensity=2.65, position_offset=(-26, -30, 46))
-        # The new-document composition is intentionally offset beside the
-        # inspector. The logo instead owns an explicit +Z publication camera.
-        page.evaluate("window.__V_ASE_APP__.captureRenderAreaCamera({syncPreview:false})")
-        save_docs_interactive_scene(
-            page,
-            "logo",
-            title="v_ase atom logo",
-            reference_image="v_ase-logo.png",
-        )
-        output_override = os.environ.get("V_ASE_LOGO_OUTPUT")
-        logo_output = Path(output_override).expanduser() if output_override else (
-            ROOT / "docs" / "assets" / "v_ase-logo.png"
-        )
-        save_logo_render(page, logo_output)
-        if not output_override:
-            static_logo = ROOT / "v_ase" / "static" / "v_ase-logo.png"
-            static_logo.write_bytes(logo_output.read_bytes())
-            # A small, lossless derived asset avoids decoding the full 6K logo in every toolbar.
-            from PIL import Image
-            with Image.open(logo_output) as logo_image:
-                logo_image.resize((320, round(logo_image.height * 320 / logo_image.width)), Image.Resampling.LANCZOS).save(
-                    ROOT / "v_ase/static/v_ase-brand.png", optimize=True
-                )
+        page.goto(editor.url)
+        page.wait_for_function("() => window.__ASE_APP__?.collaborationReady && window.__ASE_APP__.state.atoms")
+        data = page.evaluate("""() => window.__ASE_APP__.renderer.exportPNG(3072,3072,{
+            transparentBackground:true, includeGrid:false, includeAxes:false, includeCell:false,
+            scaleMode:'physical', pixelsPerAngstrom:3072/94})""")
+        logo = ROOT / 'docs/assets/v_ase-logo.png'
+        logo.write_bytes(base64.b64decode(data.split(',')[1]))
+        (ROOT / 'v_ase/static/v_ase-logo.png').write_bytes(logo.read_bytes())
+        with Image.open(logo) as image:
+            for size, dest in [(1024, 'desktop/assets/icon.png'), (192, 'v_ase/static/v_ase-brand.png')]:
+                image.resize((size, size), Image.Resampling.LANCZOS).save(ROOT / dest, optimize=True)
     finally:
         page.close()
         editor.close()
-
 
 def set_selection(page, indices, *, intent=None):
     page.evaluate(
@@ -5461,6 +5480,7 @@ def main() -> int:
             "measurement",
             "relaxation",
             "volumetric",
+            "overlays",
             "colorscale",
             "rdf",
             "water",
@@ -5506,6 +5526,7 @@ def main() -> int:
                 "measurement": capture_measurement_media,
                 "relaxation": capture_relaxation_media,
                 "volumetric": capture_volumetric_media,
+                "overlays": capture_overlay_media,
                 "colorscale": capture_atom_colorscale_media,
                 "rdf": capture_rdf_media,
                 "water": capture_water_media,
