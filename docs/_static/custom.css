@@ -15,7 +15,7 @@
 
 .wy-side-nav-search > a img.logo,
 .wy-side-nav-search .wy-dropdown > a img.logo {
-  max-height: 84px;
+  max-height: clamp(120px, 22vh, 160px);
   width: auto;
 }
 
