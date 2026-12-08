@@ -293,7 +293,7 @@ async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) 
             f.__ASE_APP__.openEditorRoute('appearance');
             return {routes,issues};
         })()`);
-        assert.equal(geometry.routes, 26, `All tools must be reachable through their category at ${width}px`);
+        assert.equal(geometry.routes, 28, `All tools must be reachable through their category at ${width}px`);
         assert.deepEqual(geometry.issues, [], `Clipped controls/units at ${width}px`);
         geometryRoutes += geometry.routes;
         await fs.writeFile(path.join(output, `workspace-${width}.png`), (await capturePage(win.webContents)).toPNG());
