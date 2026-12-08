@@ -15,13 +15,13 @@ work as an editable project, a figure, or an interactive HTML file.
 
 ## Download and install
 
-**[v0.6.2 installation guide](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
+**[v0.6.3 installation guide](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
 
 | Computer | Installer | ZIP |
 | --- | --- | --- |
-| Apple silicon Mac (M-series), macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-mac-arm64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-mac-arm64.zip) |
-| Intel Mac, macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-mac-x64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-mac-x64.zip) |
-| Windows 10/11, Intel or AMD 64-bit | [EXE](https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-win-x64.exe) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-win-x64.zip) |
+| Apple silicon Mac (M-series), macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.3/v_ase-0.6.3-mac-arm64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.3/v_ase-0.6.3-mac-arm64.zip) |
+| Intel Mac, macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.3/v_ase-0.6.3-mac-x64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.3/v_ase-0.6.3-mac-x64.zip) |
+| Windows 10/11, Intel or AMD 64-bit | [EXE](https://github.com/lgyEthan/v_ase/releases/download/v0.6.3/v_ase-0.6.3-win-x64.exe) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.3/v_ase-0.6.3-win-x64.zip) |
 
 In the viewport, select part of a phosphorene ribbon and rotate it. Repeat
 along the ribbon to turn a flat sheet into a twist.
@@ -180,9 +180,20 @@ slice and compare them with a **Planar average**. Press `G` to move a selected
 plane or `R` to rotate it. Hover over the average to locate a sample in 3D.
 Use **Reset graph view** to undo a zoom without changing the colors or units.
 
-![Charge density difference for CO on Cu shown as signed isosurfaces and a section graph](docs/assets/charge_density_difference.png)
+![Charge density difference for CO on Cu with signed isosurfaces and a section that extends through periodic cells](docs/assets/github/readme_charge_density_difference.gif)
 
 [Charge density difference workflow](https://v-ase.readthedocs.io/en/latest/charge-density-difference.html)
+
+### Locate the vacuum plateau above Cu(111)
+
+Open the [Cu(111) LOCPOT example](examples/cu111_locpot/Cu111-LOCPOT.zip).
+In **Analyze → Volumetric data → Planar average**, choose **c* · (001)**.
+Hover along the curve to see the corresponding plane in the structure, or
+select a plateau in **Vacuum level** to read its mean potential in eV.
+
+![Hovering over the planar potential moves the highlighted plane through the Cu slab and vacuum](docs/assets/github/readme_cu111_locpot.gif)
+
+[Vacuum level workflow](https://v-ase.readthedocs.io/en/latest/charge-density-difference.html#locate-the-vacuum-level-in-a-slab-calculation)
 
 ### Slice through selected atoms
 

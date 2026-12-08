@@ -6,7 +6,7 @@ var __export = (target, all) => {
 };
 
 // node_modules/three-gpu-pathtracer/src/core/PathTracingRenderer.js
-import { RGBAFormat as RGBAFormat2, FloatType as FloatType2, HalfFloatType, Color, Vector2 as Vector22, WebGLRenderTarget as WebGLRenderTarget2, NoBlending as NoBlending3, NormalBlending, Vector4 } from "./three.module.js?v=0.6.2";
+import { RGBAFormat as RGBAFormat2, FloatType as FloatType2, HalfFloatType, Color, Vector2 as Vector22, WebGLRenderTarget as WebGLRenderTarget2, NoBlending as NoBlending3, NormalBlending, Vector4 } from "./three.module.js?v=0.6.3";
 
 // node_modules/three/examples/jsm/postprocessing/Pass.js
 import {
@@ -14,7 +14,7 @@ import {
   Float32BufferAttribute,
   OrthographicCamera,
   Mesh
-} from "./three.module.js?v=0.6.2";
+} from "./three.module.js?v=0.6.3";
 var _camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
 var FullscreenTriangleGeometry = class extends BufferGeometry {
   constructor() {
@@ -43,10 +43,10 @@ var FullScreenQuad = class {
 };
 
 // node_modules/three-gpu-pathtracer/src/materials/fullscreen/BlendMaterial.js
-import { NoBlending } from "./three.module.js?v=0.6.2";
+import { NoBlending } from "./three.module.js?v=0.6.3";
 
 // node_modules/three-gpu-pathtracer/src/materials/MaterialBase.js
-import { ShaderMaterial } from "./three.module.js?v=0.6.2";
+import { ShaderMaterial } from "./three.module.js?v=0.6.3";
 var MaterialBase = class extends ShaderMaterial {
   constructor(shader) {
     super(shader);
@@ -138,7 +138,7 @@ var BlendMaterial = class extends MaterialBase {
 };
 
 // node_modules/three-gpu-pathtracer/src/utils/SobolNumberMapGenerator.js
-import { FloatType, NearestFilter, NoBlending as NoBlending2, RGBAFormat, Vector2, WebGLRenderTarget } from "./three.module.js?v=0.6.2";
+import { FloatType, NearestFilter, NoBlending as NoBlending2, RGBAFormat, Vector2, WebGLRenderTarget } from "./three.module.js?v=0.6.3";
 
 // node_modules/three-gpu-pathtracer/src/shader/rand/sobol.glsl.js
 function generateSobolFunctionVariants(dim = 1) {
@@ -668,10 +668,10 @@ var PathTracingRenderer = class {
 };
 
 // node_modules/three-gpu-pathtracer/src/core/PathTracingSceneGenerator.js
-import { Mesh as Mesh2 } from "./three.module.js?v=0.6.2";
+import { Mesh as Mesh2 } from "./three.module.js?v=0.6.3";
 
 // node_modules/three-mesh-bvh/src/core/MeshBVH.js
-import { BufferAttribute as BufferAttribute2, Box3 as Box36, FrontSide } from "./three.module.js?v=0.6.2";
+import { BufferAttribute as BufferAttribute2, Box3 as Box36, FrontSide } from "./three.module.js?v=0.6.3";
 
 // node_modules/three-mesh-bvh/src/core/Constants.js
 var CENTER = 0;
@@ -686,7 +686,7 @@ var FLOAT32_EPSILON = Math.pow(2, -24);
 var SKIP_GENERATION = Symbol("SKIP_GENERATION");
 
 // node_modules/three-mesh-bvh/src/core/build/geometryUtils.js
-import { BufferAttribute } from "./three.module.js?v=0.6.2";
+import { BufferAttribute } from "./three.module.js?v=0.6.3";
 function getVertexCount(geo) {
   return geo.index ? geo.index.count : geo.attributes.position.count;
 }
@@ -1373,10 +1373,10 @@ function buildPackedTree(bvh, options) {
 }
 
 // node_modules/three-mesh-bvh/src/math/OrientedBox.js
-import { Vector3 as Vector34, Matrix4, Line3 as Line33 } from "./three.module.js?v=0.6.2";
+import { Vector3 as Vector34, Matrix4, Line3 as Line33 } from "./three.module.js?v=0.6.3";
 
 // node_modules/three-mesh-bvh/src/math/SeparatingAxisBounds.js
-import { Vector3 } from "./three.module.js?v=0.6.2";
+import { Vector3 } from "./three.module.js?v=0.6.3";
 var SeparatingAxisBounds = class {
   constructor() {
     this.min = Infinity;
@@ -1458,10 +1458,10 @@ var areIntersecting = (function() {
 })();
 
 // node_modules/three-mesh-bvh/src/math/ExtendedTriangle.js
-import { Triangle, Vector3 as Vector33, Line3 as Line32, Sphere, Plane as Plane2 } from "./three.module.js?v=0.6.2";
+import { Triangle, Vector3 as Vector33, Line3 as Line32, Sphere, Plane as Plane2 } from "./three.module.js?v=0.6.3";
 
 // node_modules/three-mesh-bvh/src/math/MathUtilities.js
-import { Vector3 as Vector32, Vector2 as Vector23, Plane, Line3 } from "./three.module.js?v=0.6.2";
+import { Vector3 as Vector32, Vector2 as Vector23, Plane, Line3 } from "./three.module.js?v=0.6.3";
 var closestPointLineToLine = (function() {
   const dir1 = new Vector32();
   const dir2 = new Vector32();
@@ -2181,7 +2181,7 @@ var ExtendedTrianglePoolBase = class extends PrimitivePool {
 var ExtendedTrianglePool = /* @__PURE__ */ new ExtendedTrianglePoolBase();
 
 // node_modules/three-mesh-bvh/src/core/cast/shapecast.js
-import { Box3 } from "./three.module.js?v=0.6.2";
+import { Box3 } from "./three.module.js?v=0.6.3";
 
 // node_modules/three-mesh-bvh/src/core/utils/nodeBufferUtils.js
 function IS_LEAF(n16, uint16Array) {
@@ -2359,7 +2359,7 @@ function shapecastTraverse(nodeIndex32, geometry, intersectsBoundsFunc, intersec
 }
 
 // node_modules/three-mesh-bvh/src/core/cast/closestPointToPoint.js
-import { Vector3 as Vector35 } from "./three.module.js?v=0.6.2";
+import { Vector3 as Vector35 } from "./three.module.js?v=0.6.3";
 var temp = /* @__PURE__ */ new Vector35();
 var temp1 = /* @__PURE__ */ new Vector35();
 function closestPointToPoint(bvh, point, target = {}, minThreshold = 0, maxThreshold = Infinity) {
@@ -2401,7 +2401,7 @@ function closestPointToPoint(bvh, point, target = {}, minThreshold = 0, maxThres
 }
 
 // node_modules/three-mesh-bvh/src/utils/ThreeRayIntersectUtilities.js
-import { Vector3 as Vector36, Vector2 as Vector24, Triangle as Triangle2, DoubleSide, BackSide } from "./three.module.js?v=0.6.2";
+import { Vector3 as Vector36, Vector2 as Vector24, Triangle as Triangle2, DoubleSide, BackSide } from "./three.module.js?v=0.6.3";
 var _vA = /* @__PURE__ */ new Vector36();
 var _vB = /* @__PURE__ */ new Vector36();
 var _vC = /* @__PURE__ */ new Vector36();
@@ -2488,7 +2488,7 @@ function intersectTri(geo, side, ray, tri, intersections) {
 }
 
 // node_modules/three-mesh-bvh/src/utils/TriangleUtilities.js
-import { Vector2 as Vector25, Vector3 as Vector37, Triangle as Triangle3 } from "./three.module.js?v=0.6.2";
+import { Vector2 as Vector25, Vector3 as Vector37, Triangle as Triangle3 } from "./three.module.js?v=0.6.3";
 function setTriangle(tri, i, index, pos) {
   const ta = tri.a;
   const tb = tri.b;
@@ -2650,10 +2650,10 @@ function refit(bvh, nodeIndices = null) {
 }
 
 // node_modules/three-mesh-bvh/src/core/cast/raycast.generated.js
-import { Vector3 as Vector38 } from "./three.module.js?v=0.6.2";
+import { Vector3 as Vector38 } from "./three.module.js?v=0.6.3";
 
 // node_modules/three-mesh-bvh/src/core/utils/intersectUtils.js
-import { Box3 as Box32 } from "./three.module.js?v=0.6.2";
+import { Box3 as Box32 } from "./three.module.js?v=0.6.3";
 var _boundingBox = /* @__PURE__ */ new Box32();
 function intersectRay(nodeIndex32, array, ray, target) {
   arrayToBox(nodeIndex32, array, _boundingBox);
@@ -2726,7 +2726,7 @@ function _raycast(nodeIndex32, bvh, side, ray, intersects) {
 }
 
 // node_modules/three-mesh-bvh/src/core/cast/raycastFirst.generated.js
-import { Vector3 as Vector39 } from "./three.module.js?v=0.6.2";
+import { Vector3 as Vector39 } from "./three.module.js?v=0.6.3";
 var _boxIntersection2 = /* @__PURE__ */ new Vector39();
 var _xyzFields = ["x", "y", "z"];
 function raycastFirst(bvh, root, side, ray) {
@@ -2779,7 +2779,7 @@ function _raycastFirst(nodeIndex32, bvh, side, ray) {
 }
 
 // node_modules/three-mesh-bvh/src/core/cast/intersectsGeometry.generated.js
-import { Box3 as Box33, Matrix4 as Matrix42 } from "./three.module.js?v=0.6.2";
+import { Box3 as Box33, Matrix4 as Matrix42 } from "./three.module.js?v=0.6.3";
 var boundingBox = /* @__PURE__ */ new Box33();
 var triangle = /* @__PURE__ */ new ExtendedTriangle();
 var triangle2 = /* @__PURE__ */ new ExtendedTriangle();
@@ -2864,7 +2864,7 @@ function _intersectsGeometry(nodeIndex32, bvh, otherGeometry, geometryToBvh, cac
 }
 
 // node_modules/three-mesh-bvh/src/core/cast/closestPointToGeometry.generated.js
-import { Matrix4 as Matrix43, Vector3 as Vector310 } from "./three.module.js?v=0.6.2";
+import { Matrix4 as Matrix43, Vector3 as Vector310 } from "./three.module.js?v=0.6.3";
 var tempMatrix = /* @__PURE__ */ new Matrix43();
 var obb3 = /* @__PURE__ */ new OrientedBox();
 var obb22 = /* @__PURE__ */ new OrientedBox();
@@ -3108,7 +3108,7 @@ function refit_indirect(bvh, nodeIndices = null) {
 }
 
 // node_modules/three-mesh-bvh/src/core/cast/raycast_indirect.generated.js
-import { Vector3 as Vector311 } from "./three.module.js?v=0.6.2";
+import { Vector3 as Vector311 } from "./three.module.js?v=0.6.3";
 var _boxIntersection3 = /* @__PURE__ */ new Vector311();
 function raycast_indirect(bvh, root, side, ray, intersects) {
   BufferStack.setBuffer(bvh._roots[root]);
@@ -3136,7 +3136,7 @@ function _raycast2(nodeIndex32, bvh, side, ray, intersects) {
 }
 
 // node_modules/three-mesh-bvh/src/core/cast/raycastFirst_indirect.generated.js
-import { Vector3 as Vector312 } from "./three.module.js?v=0.6.2";
+import { Vector3 as Vector312 } from "./three.module.js?v=0.6.3";
 var _boxIntersection4 = /* @__PURE__ */ new Vector312();
 var _xyzFields2 = ["x", "y", "z"];
 function raycastFirst_indirect(bvh, root, side, ray) {
@@ -3189,7 +3189,7 @@ function _raycastFirst2(nodeIndex32, bvh, side, ray) {
 }
 
 // node_modules/three-mesh-bvh/src/core/cast/intersectsGeometry_indirect.generated.js
-import { Box3 as Box34, Matrix4 as Matrix44 } from "./three.module.js?v=0.6.2";
+import { Box3 as Box34, Matrix4 as Matrix44 } from "./three.module.js?v=0.6.3";
 var boundingBox2 = /* @__PURE__ */ new Box34();
 var triangle3 = /* @__PURE__ */ new ExtendedTriangle();
 var triangle22 = /* @__PURE__ */ new ExtendedTriangle();
@@ -3275,7 +3275,7 @@ function _intersectsGeometry2(nodeIndex32, bvh, otherGeometry, geometryToBvh, ca
 }
 
 // node_modules/three-mesh-bvh/src/core/cast/closestPointToGeometry_indirect.generated.js
-import { Matrix4 as Matrix45, Vector3 as Vector313 } from "./three.module.js?v=0.6.2";
+import { Matrix4 as Matrix45, Vector3 as Vector313 } from "./three.module.js?v=0.6.3";
 var tempMatrix2 = /* @__PURE__ */ new Matrix45();
 var obb5 = /* @__PURE__ */ new OrientedBox();
 var obb24 = /* @__PURE__ */ new OrientedBox();
@@ -3423,7 +3423,7 @@ function isSharedArrayBufferSupported() {
 }
 
 // node_modules/three-mesh-bvh/src/core/cast/bvhcast.js
-import { Box3 as Box35, Matrix4 as Matrix46 } from "./three.module.js?v=0.6.2";
+import { Box3 as Box35, Matrix4 as Matrix46 } from "./three.module.js?v=0.6.3";
 var _bufferStack1 = new BufferStack.constructor();
 var _bufferStack2 = new BufferStack.constructor();
 var _boxPool = new PrimitivePool(() => new Box35());
@@ -4023,7 +4023,7 @@ import {
   RGIntegerFormat as RGIntegerFormat2,
   NearestFilter as NearestFilter3,
   BufferAttribute as BufferAttribute3
-} from "./three.module.js?v=0.6.2";
+} from "./three.module.js?v=0.6.3";
 
 // node_modules/three-mesh-bvh/src/gpu/VertexAttributeTexture.js
 import {
@@ -4042,7 +4042,7 @@ import {
   RGIntegerFormat,
   RGBAIntegerFormat,
   NearestFilter as NearestFilter2
-} from "./three.module.js?v=0.6.2";
+} from "./three.module.js?v=0.6.3";
 function countToStringFormat(count) {
   switch (count) {
     case 1:
@@ -4335,7 +4335,7 @@ function bvhToTextures(bvh, boundsTexture, contentsTexture) {
 }
 
 // node_modules/three-mesh-bvh/src/utils/StaticGeometryGenerator.js
-import { BufferAttribute as BufferAttribute4, BufferGeometry as BufferGeometry2, Vector3 as Vector314, Vector4 as Vector42, Matrix4 as Matrix47, Matrix3 } from "./three.module.js?v=0.6.2";
+import { BufferAttribute as BufferAttribute4, BufferGeometry as BufferGeometry2, Vector3 as Vector314, Vector4 as Vector42, Matrix4 as Matrix47, Matrix3 } from "./three.module.js?v=0.6.3";
 var _positionVector = /* @__PURE__ */ new Vector314();
 var _normalVector = /* @__PURE__ */ new Vector314();
 var _tangentVector = /* @__PURE__ */ new Vector314();
@@ -5241,7 +5241,7 @@ var shaderIntersectFunction = `
 `;
 
 // node_modules/three-gpu-pathtracer/src/utils/GeometryPreparationUtils.js
-import { BufferAttribute as BufferAttribute6 } from "./three.module.js?v=0.6.2";
+import { BufferAttribute as BufferAttribute6 } from "./three.module.js?v=0.6.3";
 
 // node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 import {
@@ -5255,7 +5255,7 @@ import {
   TriangleStripDrawMode,
   TrianglesDrawMode,
   Vector3 as Vector315
-} from "./three.module.js?v=0.6.2";
+} from "./three.module.js?v=0.6.3";
 function mergeGeometries(geometries, useGroups = false) {
   const isIndexed = geometries[0].index !== null;
   const attributesUsed = new Set(Object.keys(geometries[0].attributes));
@@ -5662,10 +5662,10 @@ var PathTracingSceneGenerator = class {
 };
 
 // node_modules/three-gpu-pathtracer/src/materials/pathtracing/PhysicalPathTracingMaterial.js
-import { Matrix4 as Matrix49, Vector2 as Vector26 } from "./three.module.js?v=0.6.2";
+import { Matrix4 as Matrix49, Vector2 as Vector26 } from "./three.module.js?v=0.6.3";
 
 // node_modules/three-gpu-pathtracer/src/objects/PhysicalCamera.js
-import { PerspectiveCamera } from "./three.module.js?v=0.6.2";
+import { PerspectiveCamera } from "./three.module.js?v=0.6.3";
 var PhysicalCamera = class extends PerspectiveCamera {
   set bokehSize(size) {
     this.fStop = this.getFocalLength() / size;
@@ -5719,10 +5719,10 @@ var PhysicalCameraUniform = class {
 };
 
 // node_modules/three-gpu-pathtracer/src/uniforms/EquirectHdrInfoUniform.js
-import { DataTexture as DataTexture3, RedFormat as RedFormat2, LinearFilter, DataUtils as DataUtils2, HalfFloatType as HalfFloatType2, Source, RepeatWrapping, RGBAFormat as RGBAFormat5 } from "./three.module.js?v=0.6.2";
+import { DataTexture as DataTexture3, RedFormat as RedFormat2, LinearFilter, DataUtils as DataUtils2, HalfFloatType as HalfFloatType2, Source, RepeatWrapping, RGBAFormat as RGBAFormat5 } from "./three.module.js?v=0.6.3";
 
 // node_modules/three-gpu-pathtracer/src/utils/TextureUtils.js
-import { DataUtils } from "./three.module.js?v=0.6.2";
+import { DataUtils } from "./three.module.js?v=0.6.3";
 function toHalfFloatArray(f32Array) {
   const f16Array = new Uint16Array(f32Array.length);
   for (let i = 0, n = f32Array.length; i < n; ++i) {
@@ -5882,7 +5882,7 @@ var EquirectHdrInfoUniform = class {
 };
 
 // node_modules/three-gpu-pathtracer/src/uniforms/LightsInfoUniformStruct.js
-import { DataTexture as DataTexture4, RGBAFormat as RGBAFormat6, ClampToEdgeWrapping, FloatType as FloatType5, Vector3 as Vector316, Quaternion, Matrix4 as Matrix48, NearestFilter as NearestFilter4 } from "./three.module.js?v=0.6.2";
+import { DataTexture as DataTexture4, RGBAFormat as RGBAFormat6, ClampToEdgeWrapping, FloatType as FloatType5, Vector3 as Vector316, Quaternion, Matrix4 as Matrix48, NearestFilter as NearestFilter4 } from "./three.module.js?v=0.6.3";
 var LIGHT_PIXELS = 6;
 var RECT_AREA_LIGHT = 0;
 var CIRC_AREA_LIGHT = 1;
@@ -6012,7 +6012,7 @@ import {
   NoToneMapping,
   RGBAFormat as RGBAFormat7,
   WebGLArrayRenderTarget
-} from "./three.module.js?v=0.6.2";
+} from "./three.module.js?v=0.6.3";
 
 // node_modules/three-gpu-pathtracer/src/utils/IESLoader.js
 import {
@@ -6023,7 +6023,7 @@ import {
   RedFormat as RedFormat3,
   MathUtils,
   Loader
-} from "./three.module.js?v=0.6.2";
+} from "./three.module.js?v=0.6.3";
 function IESLamp(text) {
   const _self = this;
   const textArray = text.split("\n");
@@ -6264,7 +6264,7 @@ var IESProfilesTexture = class extends WebGLArrayRenderTarget {
 };
 
 // node_modules/three-gpu-pathtracer/src/uniforms/FloatAttributeTextureArray.js
-import { DataArrayTexture, FloatType as FloatType6, RGBAFormat as RGBAFormat8 } from "./three.module.js?v=0.6.2";
+import { DataArrayTexture, FloatType as FloatType6, RGBAFormat as RGBAFormat8 } from "./three.module.js?v=0.6.3";
 function copyArrayToArray(fromArray, fromStride, toArray, toStride, offset) {
   if (fromStride > toStride) {
     throw new Error();
@@ -6383,7 +6383,7 @@ var AttributesTextureArray = class extends FloatAttributeTextureArray {
 };
 
 // node_modules/three-gpu-pathtracer/src/uniforms/MaterialsTexture.js
-import { DataTexture as DataTexture6, RGBAFormat as RGBAFormat9, ClampToEdgeWrapping as ClampToEdgeWrapping3, FloatType as FloatType7, FrontSide as FrontSide2, BackSide as BackSide2, DoubleSide as DoubleSide2, NearestFilter as NearestFilter5 } from "./three.module.js?v=0.6.2";
+import { DataTexture as DataTexture6, RGBAFormat as RGBAFormat9, ClampToEdgeWrapping as ClampToEdgeWrapping3, FloatType as FloatType7, FrontSide as FrontSide2, BackSide as BackSide2, DoubleSide as DoubleSide2, NearestFilter as NearestFilter5 } from "./three.module.js?v=0.6.3";
 
 // node_modules/three-gpu-pathtracer/src/uniforms/utils.js
 function getTextureHash(t) {
@@ -6672,7 +6672,7 @@ import {
   RepeatWrapping as RepeatWrapping2,
   LinearFilter as LinearFilter4,
   NoToneMapping as NoToneMapping2
-} from "./three.module.js?v=0.6.2";
+} from "./three.module.js?v=0.6.3";
 var prevColor2 = new Color3();
 var RenderTarget2DArray = class extends WebGLArrayRenderTarget2 {
   constructor(...args) {

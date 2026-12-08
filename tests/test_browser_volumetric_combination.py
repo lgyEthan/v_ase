@@ -251,6 +251,8 @@ def test_renamed_locpot_profile_and_viewport_export(tmp_path):
             page.wait_for_function("!!window.__ASE_APP__.densityGraph.profileView")
             regions = page.evaluate("window.__ASE_APP__.densityGraph.profileView.profile.regions")
             assert [region["mean_eV"] for region in regions] == [4, 6]
+            expect(page.locator("#density-graph-plot .xtitle")).to_contain_text("(Å)")
+            expect(page.locator("#density-graph-plot .ytitle")).to_contain_text("(eV)")
             assert page.evaluate("window.__ASE_APP__.volumetricPlanes().length") == 0
             page.locator("#density-graph-plot .nsewdrag").first.hover()
             page.wait_for_function("!!window.__ASE_APP__.densityGraph.probe")

@@ -102,6 +102,11 @@ and PNG export. The density graph shows the planar mean in e/Å³, the cell
 cross-section integral in e/Å, and cumulative charge in e. Profile distance
 is measured along the reciprocal-cell normal.
 
+For VASP LOCPOT, select **Planar average** to inspect the potential in eV.
+Hover a point to locate its plane in the viewport. For slabs, select a
+region under **Vacuum level** to show the corresponding shaded interval
+and the mean and span from the original samples.
+
 ## Display-only surface finish
 
 Renderer → Quality accepts `display.isosurfaceInterpolation` (integer 0–8) and

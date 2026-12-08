@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.3
+
+- Load saved structures as overlays with independent cells, appearance, and pair distributions.
+- Use the inspector for the current viewport transform and change the pivot while rotating or scaling atoms.
+- Preview GPU Path Tracing with progress and cancellation. Desktop Cycles uses up to two CPU threads by default.
+- Pack editable projects as cluster render jobs with viewport graphs and frame selections.
+- Explore charge redistribution and the vacuum potential above a Cu(111) slab.
+
 ## 0.6.2
 
 - Import, name and combine volumetric datasets with explicit formats and units.

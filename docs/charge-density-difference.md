@@ -6,12 +6,15 @@ Positive Δn is electron accumulation and negative Δn is depletion.
 
 ## Open the CO on Cu example
 
-Download [CO on Cu](https://github.com/lgyEthan/v_ase/raw/v0.6.2/v_ase/data/CO-on-Cu.vase)
+Download [CO on Cu](https://github.com/lgyEthan/v_ase/raw/v0.6.3/v_ase/data/CO-on-Cu.vase)
 and open the project with **File → Open**. It contains four 80 × 80 × 384 grids,
 signed isosurfaces and a (100) section through C and O. Select a dataset in
 **Scene → Volumetric data** to inspect its values or change its appearance.
 
-![Signed charge density difference isosurfaces on a copper slab with a matching section graph](assets/charge_density_difference.png)
+```{vase-animation} assets/readme_charge_density_difference.gif
+:fallback: assets/charge_density_difference.png
+:alt: Signed charge density difference isosurfaces on a copper slab with a section extending across periodic cells
+```
 
 ## Calculate from your own CHGCAR files
 
@@ -118,14 +121,30 @@ quantities.
 
 ## Locate the vacuum level in a slab calculation
 
+Download the [Cu(111) LOCPOT example](https://github.com/lgyEthan/v_ase/raw/v0.6.3/examples/cu111_locpot/Cu111-LOCPOT.zip),
+unzip it, and open `LOCPOT`. The example has six Cu layers in a 1×1
+surface cell with 12 Å of vacuum on each side. The static PBE calculation
+uses VASP 6.4.3, a 15×15×1 Γ-centered mesh, a 500 eV cutoff, and an
+electronic convergence threshold of 10⁻⁷ eV. The ZIP includes the structure
+and calculation settings.
+
 Import **LOCPOT** and select the potential written by your calculation.
 `LVHAR` includes ionic and Hartree contributions. `LVTOT` also includes
 exchange and correlation. Both use eV. Select the appropriate spin channel
 when the calculation writes two potentials. [VASP LOCPOT](https://vasp.at/wiki/LOCPOT)
 
-Choose **Analyze → Volumetric data → Planar average**. Select the normal
-to the slab and hover over the Plotly curve to locate a sample in the 3D
-view. For N VASP layers at perpendicular cell height H, sample i lies at
+Choose **Analyze → Volumetric data → Planar average → Open planar average**.
+Choose **c* · (001)** for this slab. Hover over a sample to show a plane
+at its position in the 3D view. Change **Normal** in the graph settings
+to average along another lattice direction. Drag a box to zoom or use
+**Reset graph view** to return to the initial extent.
+
+```{vase-animation} assets/readme_cu111_locpot.gif
+:fallback: assets/readme_cu111_locpot.png
+:alt: Cu(111) planar potential in eV with a vacuum plateau and a moving probe plane
+```
+
+For N VASP layers at perpendicular cell height H, sample i lies at
 iH/N for i = 0, …, N − 1.
 
 Expand **Vacuum level** and inspect the candidates above and below the atoms.

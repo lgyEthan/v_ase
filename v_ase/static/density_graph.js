@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import {editorIcon} from './editor_interactions.js?v=0.6.2&ui=20261111.1';
-import {floatingPanelRect, installFloatingPanelHandle} from './trajectory_energy.js?v=0.6.2';
-import {displayFieldUnit, populateUnits} from './field_units.js?v=0.6.2';
+import {editorIcon} from './editor_interactions.js?v=0.6.3&ui=20261111.1';
+import {floatingPanelRect, installFloatingPanelHandle} from './trajectory_energy.js?v=0.6.3';
+import {displayFieldUnit, populateUnits} from './field_units.js?v=0.6.3';
 
 const node = id => document.getElementById(id);
 const recipeId = 'charge-density-difference';
@@ -815,8 +815,8 @@ class DensityWindow {
                 line: {color: positive, width: 2,
                     shape: profile.quadrature === 'left-voxel' && options.mode !== 'cumulative' ? 'hv' : 'linear'},
                 hovertemplate: '%{x:.4g} ' + lengthLabel + '<br>%{y:.5g} ' + ordinate + '<extra></extra>'}];
-            layout.xaxis.title = 'Distance from grid origin (' + lengthLabel + ')';
-            layout.yaxis.title = label + ' (' + ordinate + ')';
+            layout.xaxis.title = {text: 'Distance from grid origin (' + lengthLabel + ')'};
+            layout.yaxis.title = {text: label + ' (' + ordinate + ')'};
             layout.uirevision = JSON.stringify([dataset.id, options.mode, options.axis, lengthId, unit.unit]);
             const metrics = plane.profileOnly ? null : viewer.volumetricPlaneMetrics(plane);
             const projection = metrics ? dot(metrics.normal.toArray(), profile.normal) : 0;

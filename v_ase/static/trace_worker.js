@@ -1,5 +1,5 @@
 // A job owns its GL context. Termination also interrupts synchronous BVH construction.
-import * as THREE from './vendor/three.module.js?v=0.6.2';
+import * as THREE from './vendor/three.module.js?v=0.6.3';
 import {preparePathTrace, traceImage} from './path_traced_export.js';
 
 self.onmessage = async ({data}) => {

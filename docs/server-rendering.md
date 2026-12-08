@@ -12,7 +12,7 @@ Use the Python environment containing v_ase. Install the browser used to
 capture the saved scene once.
 
 ```sh
-python -m pip install "v_ase-gui[render] @ git+https://github.com/lgyEthan/v_ase.git@main"
+python -m pip install "v_ase-gui[render]"
 python -m playwright install chromium
 python -m v_ase.render_job model.vase job.zip --width 1920 --height 1080 --frames all --fps 24
 ```
