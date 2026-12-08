@@ -1,1 +1,3 @@
 v_ase/static/vendor/PATH_TRACER_LICENSES text eol=lf
+v_ase/render.pbs text eol=lf
+v_ase/render.slurm text eol=lf

@@ -19,6 +19,12 @@ SOURCE_STATE = '''() => {
 
 
 def preserve_dirty_source(frame):
+    # Wait for the initial workspace resize baseline before simulating edits
+    # directly in state. Synthetic edits do not increment the input counter.
+    frame.wait_for_function("""() => {
+        const app = window.__ASE_APP__;
+        return !app.workspaceChild || (app.workspaceBaselineSettled && app.workspaceBaselineTimer == null);
+    }""")
     frame.evaluate('''() => {
         const a=window.__ASE_APP__;
         a.markProjectSavedContent();

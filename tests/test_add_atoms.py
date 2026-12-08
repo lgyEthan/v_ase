@@ -2329,6 +2329,7 @@ def test_browser_add_molecules_homogeneous_transform_rigid_relax_and_finish():
                 after_rotation[len(host):],
             )
 
+            open_editor_route(page, 'add-atoms')
             page.locator('#add-atoms-relax-host').scroll_into_view_if_needed()
             assert page.locator('#add-atoms-relax-host #btn-relax').is_visible()
             page.locator('#relaxation-workflow .relax-calculator-details').evaluate('el=>el.open=true')

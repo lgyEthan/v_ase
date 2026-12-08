@@ -73,7 +73,7 @@ jobs:
         if: runner.os == 'Windows'
         with:
           msystem: MINGW64
-          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-pkgconf curl make tar
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-pkgconf curl diffutils make tar
       - name: Build the Mac encoder from source
         if: runner.os == 'macOS'
         shell: bash

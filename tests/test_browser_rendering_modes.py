@@ -3155,7 +3155,7 @@ def test_empty_workspace_opens_a_complete_trajectory_from_the_browser(tmp_path):
             page.wait_for_function("window.__ASE_APP__?.state?.atoms?.metadata?.natoms === 3")
             page.wait_for_function("window.__ASE_APP__?.state?.atoms?.metadata?.frame_count === 2")
             page.wait_for_function("document.getElementById('busy-overlay').classList.contains('hidden')")
-            assert page.locator('#modal-container').is_hidden()
+            expect(page.locator('#modal-container')).to_be_hidden()
             assert page.locator('[data-runtime-mode="view"]').get_attribute('aria-pressed') == 'true'
             assert not page.locator('#empty-workspace').is_visible()
             assert not page.locator('#btn-export-pickle').is_disabled()
@@ -4886,8 +4886,7 @@ def test_commensurate_common_cell_preview_has_core_halo_boundary_bonds_and_can_b
             assert preview["atomCountBeforeApply"] == 4
             assert preview["showAtomsChecked"] is True
 
-            page.keyboard.press('Escape')
-            page.wait_for_function("!document.body.classList.contains('inspector-collapsed')")
+            assert page.evaluate("window.__ASE_APP__.editorRoute") == 'transform'
             open_editor_route(page, 'build-match')
             assert page.locator('#commensurate-supercell-proposal').is_visible()
             assert not page.locator('#btn-apply-commensurate-cell').is_disabled()

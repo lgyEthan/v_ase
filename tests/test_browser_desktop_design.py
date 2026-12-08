@@ -115,12 +115,16 @@ def test_camera_toolbar_collapses_sideways_without_moving_the_view(desktop_desig
         const camera = JSON.stringify(app.cameraSettingsSnapshot());
         const right = trigger.getBoundingClientRect().right;
         const expanded = content.getBoundingClientRect();
+        const settle = async () => {
+            content.getBoundingClientRect();
+            await Promise.allSettled(content.getAnimations().map(animation => animation.finished));
+        };
         trigger.click();
-        await new Promise(resolve => setTimeout(resolve, 250));
+        await settle();
         const collapsed = content.getBoundingClientRect();
         const inert = content.inert;
         trigger.click();
-        await new Promise(resolve => setTimeout(resolve, 250));
+        await settle();
         const reopened = content.getBoundingClientRect();
         return {width: expanded.width, collapsed: collapsed.width, inert,
             height: reopened.height, equal: Math.abs(reopened.width - expanded.width) < 1,
