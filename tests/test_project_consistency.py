@@ -247,7 +247,7 @@ def test_readme_uses_checkout_media_and_index_metadata_uses_public_links():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "raw.githubusercontent.com/lgyEthan/v_ase" not in readme
     media = re.findall(r'(?:\]\(|src=")(docs/assets/[^)"\s]+)', readme)
-    assert "docs/assets/github/v_ase-castle-cycles.gif" in media
+    assert "docs/assets/github/v_ase-castle.gif" in media
     assert "docs/assets/github/readme_phosphorene_twist.gif" in media
     assert all((ROOT / path).is_file() for path in media)
 
