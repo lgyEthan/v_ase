@@ -16,7 +16,9 @@ function fixture(t, decisions, localBuildLabel) {
     let userData = root;
     let quitRequests = 0;
     const revoked = [];
+    const switches = new Map();
     Object.assign(app, {
+        commandLine: { appendSwitch: (key, value) => switches.set(key, value) },
         setName() {}, getPath: () => userData, setPath: (_, value) => { userData = value; },
         requestSingleInstanceLock: () => true,
         whenReady: () => ({ then: () => ({ catch() {} }) }),
@@ -36,6 +38,7 @@ function fixture(t, decisions, localBuildLabel) {
         fetch: async () => ({ ok: true }),
     });
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../main.cjs'), 'utf8'), context);
+    assert.equal(switches.get('num-raster-threads'), '1');
     const targets = decisions.map((allowed, id) => ({
         destroyed: false, show() {}, focus() {}, isDestroyed() { return this.destroyed; },
         webContents: { id, executeJavaScript: async () => allowed,
