@@ -61,7 +61,7 @@ compare with zero passes when those features matter. Increasing subdivision
 alone does not remove ripples in the original mesh. Anti-aliasing smooths pixel
 edges but cannot make a coarse sphere silhouette round.
 
-Use **Style → Isosurfaces** to change an isovalue, extraction settings, signed
+Use **Style → Volumetric data** to change an isovalue, extraction settings, signed
 levels, color or opacity. The Renderer controls only finish the resulting mesh
 and are disabled when no corresponding surface is visible. Coordination
 polyhedra keep their planar faces.

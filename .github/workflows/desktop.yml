@@ -122,7 +122,6 @@ jobs:
         with:
           name: desktop-release-${{ matrix.platform }}
           path: |
-            desktop/dist/*.dmg
             desktop/dist/*.zip
             desktop/dist/*.exe
           if-no-files-found: error

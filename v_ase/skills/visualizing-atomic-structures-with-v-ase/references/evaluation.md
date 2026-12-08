@@ -926,7 +926,7 @@ GUI and saved trajectory must agree; a successful immediate move is insufficient
 
 ### Experimental surface finish and Style classification
 
-1. Open Style → Isosurfaces with a real scalar dataset; require the original
+1. Open Style → Volumetric data with a real scalar dataset; require the original
    dataset/isovalue controls, not duplicate state. Style → Vector layers must show the
    stored-data vectors without invoking a calculator. Analyze retains field
    combinations and displacement comparisons.

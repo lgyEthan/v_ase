@@ -142,6 +142,7 @@ jobs:
             > desktop/smoke-output/signed-release/scientific-payload.json
           spctl --assess --type open --context context:primary-signature --verbose=2 \
             "signed-downloads/v_ase-${RELEASE_TAG#v}-mac-${RELEASE_ARCH}.dmg"
+          xcrun stapler validate "signed-downloads/v_ase-${RELEASE_TAG#v}-mac-${RELEASE_ARCH}.dmg"
       - name: Exercise the final signed app on a dedicated Mac
         run: python desktop/scripts/test_packaged.py --app signed-app/v_ase.app
       - name: Recheck the sealed bundle after use

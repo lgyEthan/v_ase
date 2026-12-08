@@ -1,6 +1,6 @@
 # Tools by feature
 
-This reference describes the v_ase 0.5.4 tool catalog.
+This reference describes the v_ase 0.6.2 tool catalog.
 See [scene workflows](ai-scene.md) for compact inspection and visual edits.
 
 The catalog below is generated from the same schemas used by MCP and native
@@ -340,7 +340,7 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
   - Restores the exact pre-mode coordinates and exits without a history entry. Prerequisites: active-registry-relaxation.
 ```
 
-## Volumetric fields
+## Volumetric data
 
 ```{list-table}
 :header-rows: 1

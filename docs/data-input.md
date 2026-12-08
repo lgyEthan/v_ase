@@ -191,7 +191,7 @@ v_ase gui LOCPOT --volumetric-precision fp64
 ```
 
 FP32 is the lower-memory default. FP64 preserves double-precision input values
-and uses twice the scalar-grid memory. See [Volumetric fields](volumetric-guide.md).
+and uses twice the scalar-grid memory. See [Volumetric data](volumetric-guide.md).
 
 ## Open failures
 

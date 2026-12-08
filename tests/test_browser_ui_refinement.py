@@ -13,7 +13,7 @@ from tests.ui_navigation import open_editor_route
 GROUPS={
  'Style':['appearance','bonding','cell-replication','polyhedra','water','isosurfaces','scene-vectors','view','settings'],
  'Build':['add-atoms','transform','cell-transform','constraints','build-match','scientific-tools','build-rigid'],
- 'Analyze':['selection','rdf','displacement','volumetric','registry-map'],
+ 'Analyze':['selection','rdf','trajectory-energy','displacement','forces','volumetric','registry-map'],
  'Render':['export','render-image','render-video','render-html','render-geometry']}
 
 

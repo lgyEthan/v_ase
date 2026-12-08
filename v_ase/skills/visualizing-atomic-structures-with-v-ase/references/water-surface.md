@@ -93,7 +93,7 @@ More than 8,000,000 output triangles per surface or 12,000,000 combined is rejec
 before expansion; reduce subdivision before retrying. Image/movie capture waits
 for current finished geometry; fast live trajectories keep the last completed
 surface while refinement runs. Renderer controls are disabled without a visible
-matching surface; enable an actual isosurface in Style → Isosurfaces first.
+matching surface; enable an actual isosurface in Style → Volumetric data first.
 Isovalue and field generation belong there, not in Renderer → Quality. A section
 plane alone is insufficient. `capabilities().rendererQuality` reports the
 subdivisionRange, smoothing fields/range, isovalueRoute and availability rule.

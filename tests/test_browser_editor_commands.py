@@ -334,25 +334,25 @@ def test_scene_field_objects_expose_real_surface_and_plane_properties():
             page = windows_page(browser)
             page.goto(editor.url)
             page.wait_for_function('window.__ASE_APP__?.volumetricDatasets()?.length === 1')
-            page.evaluate("window.__ASE_APP__.openEditorRoute('scene-fields')")
+            page.evaluate("window.__ASE_APP__.openEditorRoute('isosurfaces')")
             assert page.locator('#volume-tool-surface').evaluate(
-                'element => element.parentElement.id') == 'scene-field-surface-properties'
+                'element => element.parentElement.id') == 'volume-controls'
             assert page.locator('#volume-level').is_visible()
             assert page.locator('#volume-surface-mode').is_visible()
             page.evaluate('''() => {
                 const app = window.__ASE_APP__;
                 app.createVolumetricPlane();
-                app.renderSceneContextObjects();
+                app.renderSceneNavigatorObjects();
             }''')
-            plane = page.locator('#scene-field-list button').filter(has_text='plane').first
+            plane = page.locator('#objects-list [data-object-id^="plane:"]').first
             plane.click()
             assert page.locator('#volume-plane-editor').evaluate(
-                'element => element.parentElement.id') == 'scene-field-plane-properties'
+                'element => element.closest("#volume-tool-planes > #slice-category")?.id') == 'slice-category'
             assert page.locator('#volume-plane-h').is_visible()
             assert page.locator('#volume-plane-colormap').is_visible()
             page.evaluate("window.__ASE_APP__.openEditorRoute('volumetric')")
             assert page.locator('#volume-plane-editor').evaluate(
-                'element => element.parentElement.id') == 'volume-tool-planes'
+                'element => element.closest("#volume-tool-planes > #slice-category")?.id') == 'slice-category'
             browser.close()
     finally:
         editor.close()
@@ -528,12 +528,12 @@ def test_build_and_analyze_routes_expose_distinct_property_bodies():
                 "element => element.parentElement.id") == 'scene-displacement-style'
             page.locator('#scene-displacement-visible').check()
             assert page.locator('#chk-displacement').is_checked()
-            page.evaluate("window.__ASE_APP__.openEditorRoute('scene-fields')")
+            page.evaluate("window.__ASE_APP__.openEditorRoute('isosurfaces')")
             assert page.locator('#displacement-style-controls').evaluate(
                 "element => element.parentElement.dataset.panel") == 'displacement'
-            assert 'No field datasets loaded' in page.locator('#scene-field-list').inner_text()
+            assert page.locator('#volume-empty').is_visible()
             assert page.locator('#volume-tool-surface').evaluate(
-                "element => element.parentElement.id") == 'scene-field-surface-properties'
+                "element => element.parentElement.id") == 'volume-controls'
             assert not page.locator('#volume-level').is_visible()
             page.evaluate("window.__ASE_APP__.openEditorRoute('volumetric')")
             assert page.locator('#volume-tool-surface').evaluate(

@@ -181,7 +181,7 @@ export class ASEApi {
         const tracked = emitMutation && (
             this.isUndoableMutation(path, options)
             || this.isCollaborationMutation(path, options)
-            || ['/api/volumetric/difference/', '/api/volumetric/delete/']
+            || ['/api/volumetric/difference/', '/api/volumetric/identify-units/', '/api/volumetric/delete/']
                 .some(prefix => path.includes(prefix))
         );
         const token = tracked ? this.onScientificRequestStart?.({ path }) : null;
@@ -1706,7 +1706,8 @@ export class ASEApi {
         );
     }
 
-    async encodeImage(image, format = 'png', onProgress = null) {
+    async encodeImage(image, format = 'png', onProgress = null, signal = null) {
+        signal?.throwIfAborted();
         if (this.mock) {
             onProgress?.({ phase: 'complete', ratio: 1 });
             return image;
@@ -1734,6 +1735,9 @@ export class ASEApi {
             xhr.open('POST', url);
             xhr.responseType = 'blob';
             xhr.setRequestHeader('Content-Type', 'image/png');
+            const abort = () => xhr.abort();
+            signal?.addEventListener('abort', abort, {once:true});
+            xhr.addEventListener('loadend', () => signal?.removeEventListener('abort', abort), {once:true});
             xhr.upload.addEventListener('progress', event => {
                 onProgress({
                     phase: 'upload',
@@ -1923,6 +1927,19 @@ export class ASEApi {
         }, { expect: 'arrayBuffer' });
     }
 
+    async fetchFieldUnits() {
+        return this.request('/api/volumetric/units/{session_id}');
+    }
+
+    async identifyFieldUnits(options) {
+        return this.jsonPost('/api/volumetric/identify-units/{session_id}', options);
+    }
+
+    async fetchDensityProfile(datasetId, axis, options = {}) {
+        const query = new URLSearchParams({dataset_id: datasetId, axis, ...options});
+        return await this.request(`/api/volumetric/density-profile/{session_id}?${query}`);
+    }
+
     async createVolumetricDifference(options = {}) {
         return await this.jsonPost(
             `/api/volumetric/difference/{session_id}`,
@@ -1976,13 +1993,14 @@ export class ASEApi {
         inputFormat = '',
         index = ':',
         volumetricPrecision = 'float32',
-        { emitMutation = true } = {}
+        { emitMutation = true, volumeOptions = null } = {}
     ) {
         const params = new URLSearchParams({
             filename: file?.name || 'structure',
             index: index || ':',
             volumetric_precision: volumetricPrecision || 'float32'
         });
+        if (volumeOptions) params.set('volume_options', JSON.stringify(volumeOptions));
         if (inputFormat) params.set('input_format', inputFormat);
         return await this.request(`/api/file/append/{session_id}?${params.toString()}`, {
             method: 'POST',

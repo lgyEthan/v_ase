@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.2
+
+- Import, name and combine volumetric datasets with explicit formats and units.
+  Open the CO on Cu project to explore charge accumulation and depletion.
+- View 2D slices and planar averages together. Move or rotate a selected plane,
+  fit it through atoms, and display its contours over viewport repeats or
+  across periodic cells. Save plots as PNG or CSV.
+- Set separate positive and negative isovalues and export images at full
+  volumetric detail.
+- Choose a renderer for still-image export independently of the viewport.
+  With Cycles, the CPU can render in parallel and the export dialog shows
+  samples, elapsed time, an estimated remaining time, and a cancel button.
+
 ## 0.5.4
 
 - Match atoms across trajectory frames before comparing displacements or

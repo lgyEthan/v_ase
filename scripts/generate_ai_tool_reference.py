@@ -15,7 +15,7 @@ def section(spec):
     if 'scene' in name or name == 'vase_select_volumetric_planes': return 'Rendered scene and visual transactions'
     if spec.export_format or spec.method == 'render': return 'Render and export'
     if any(word in name for word in ('commensurate', 'registry')): return 'Periodic interfaces'
-    if any(word in name for word in ('volumetric', 'insertion_domain')) and 'insertion' not in name: return 'Volumetric fields'
+    if any(word in name for word in ('volumetric', 'insertion_domain')) and 'insertion' not in name: return 'Volumetric data'
     if any(word in name for word in ('scatter', 'added_atoms', 'add_atoms', 'molecule', 'insertion')): return 'Atomic and molecular distributions'
     if any(word in name for word in ('relaxation', 'calculator', 'constraints')): return 'Constraints and relaxation'
     if any(word in name for word in ('rdf', 'scalar', 'properties', 'force_vectors', 'colormap', 'displacements')): return 'Analysis and stored properties'

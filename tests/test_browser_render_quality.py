@@ -24,13 +24,13 @@ def test_numeric_quality_surface_cancel_capture_and_restore(tmp_path):
             page.wait_for_function('window.__ASE_APP__?.state?.atoms?.positions?.length===324')
             quality=page.evaluate('async()=> (await window.v_aseAI.capabilities()).rendererQuality')
             assert quality['subdivisionRange']==[0,8] and quality['smoothingPasses']==[0,100]
-            assert quality['isovalueRoute']=='Style → Isosurfaces'
+            assert quality['isovalueRoute']=='Style → Volumetric data'
             assert quality['inactiveSurfaceControls']=='disabled'
             page.evaluate("window.__ASE_APP__.openEditorRoute('export')")
             expect(page.locator('#renderer-isosurface-interpolation')).to_be_disabled()
             expect(page.locator('#renderer-isosurface-smoothing')).to_be_disabled()
             expect(page.locator('#renderer-water-smoothing')).to_be_disabled()
-            page.get_by_role('button',name='Style → Isosurfaces',exact=True).click()
+            page.get_by_role('button',name='Style → Volumetric data',exact=True).click()
             expect(page.locator('#btn-volume-add')).to_be_visible()
             expect(page.locator('#volume-empty')).to_be_visible()
             assert page.locator('#volume-level').count()==1
@@ -149,3 +149,42 @@ def test_extreme_closeup_quality_is_rejected_before_gpu_submission():
             browser.close()
     finally:
         sessions.pop(editor.session_id,None)
+
+
+def test_modeling_unmasks_live_scene_and_rejects_late_preview():
+    editor = view(Atoms("OH", positions=[[0, 0, 0], [1, 0, 0]]), notebook=True, block=False,
+                  port=find_free_port(), close_on_disconnect=False)
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.goto(editor.url)
+            page.wait_for_function("window.__ASE_APP__?.collaborationReady")
+            page.evaluate("""() => {
+                const r = window.__ASE_APP__.renderer;
+                r.renderPathTraced = async (_w, _h, _opts, callbacks) => {
+                    const source = document.createElement('canvas');
+                    callbacks.onPreview(source, 1);
+                    await new Promise(resolve => window.finishDraft = resolve);
+                    callbacks.onPreview(source, 16);
+                };
+                r.setLightingOptions({...r.lightingOptions, lightingMode:'gpu-path-tracing'});
+            }""")
+            expect(page.locator('.path-trace-preview')).to_be_visible()
+            page.evaluate("""() => {
+                const app = window.__ASE_APP__, r = app.renderer;
+                window.before = [r.renderCount, r.camera.position.toArray(), app.currentPositionsFromScene()];
+                app.rotateCameraView('right', 15);
+                r.setLightingOptions({...r.lightingOptions, lightingMode:'modeling'});
+                window.finishDraft();
+            }""")
+            page.wait_for_function("window.__ASE_APP__.renderer.renderCount > window.before[0]")
+            expect(page.locator('.path-trace-preview')).to_be_hidden()
+            assert page.evaluate("""() => {
+                const app = window.__ASE_APP__, r = app.renderer;
+                return !r.exportCaptureActive && String(r.camera.position.toArray()) !== String(before[1])
+                    && JSON.stringify(app.currentPositionsFromScene()) === JSON.stringify(before[2]);
+            }""")
+            browser.close()
+    finally:
+        editor.close()

@@ -1,5 +1,13 @@
 # Volumetric data
 
+## Contents
+
+- [Scientific meaning and coordinates](#scientific-meaning-and-coordinates)
+- [Isosurfaces and sections](#isosurfaces-and-sections)
+- [Combining fields](#combining-fields)
+- [Charge density difference and section graphs](#charge-density-difference-and-section-graphs)
+- [Display-only surface finish](#display-only-surface-finish)
+
 ## Scientific meaning and coordinates
 
 Inspect dataset ID, source quantity/units, shape, origin, cell, PBC, precision and
@@ -10,11 +18,8 @@ not automatically a signed wavefunction. Preserve units and provenance.
 
 ## Isosurfaces and sections
 
-GUI: Style → Isosurfaces owns the surface definition. Analyze → Fields owns
-import and combinations; Objects → Fields is a contextual view of the same state.
-Select a dataset to edit its **Positive (+) color** and **Negative (−) color**.
-Each dataset retains its color pair in a project. A one-sided field exposes
-only its applicable color, while a signed combination can show both.
+Style → Volumetric data provides import, units, individual signed surfaces
+and combinations. Analyze → Volumetric data provides slices and averages.
 
 Use discovered show-volumetric tools with explicit level, signed/single mode,
 step size, smearing, smoothing, colors and opacity. Smearing is in voxel units;
@@ -43,7 +48,7 @@ the border. A scene patch can replace the explicit plane specification list.
 
 ## Combining fields
 
-GUI: **Analyze → Fields → Combine** or **Objects → Fields → Combine fields…**.
+GUI: **Style → Volumetric data → Combine**.
 Use **+ Add**, **− Subtract**, and **Exclude** per dataset. The **Scale**
 multiplier retains weighted terms such as `A + B − 0.5 × C`. Verify the
 expression and confirm equivalent quantities and units when unspecified.
@@ -71,6 +76,32 @@ document; it is not necessary for a visual-only change.
 Origins must agree within an absolute 1e-6 Å tolerance, independent of a common
 translation; source precision and this alignment check are separate concerns.
 
+## Charge density difference and section graphs
+
+Use three co-registered total electron densities in e/Å³. Compute the total
+minus the two frozen fragments with coefficients `[1, -1, -1]` and
+`precision:"float64"`. Choose FP64 on import if the difference is small
+relative to the source fields. Positive Δn is electron accumulation. In the GUI
+the preset is **Style → Volumetric data → Combine → Charge density difference**.
+Open `v_ase/data/CO-on-Cu.vase` as a project for the original grids.
+
+A plane's `plot` state in the scene description records whether its graph is
+open and the selected view. Pass the plane object in the typed display settings to
+restore its graph appearance. The plot's `extent` uses `cell`, `viewport` or
+`periodic`. The periodic view extends only periodic lattice directions.
+`lengthUnit` and `valueUnit` convert the plot and CSV; the saved
+`volumetricLevel` uses the dataset's canonical units. In **Analyze → Volumetric data**, select a plane,
+choose **Open 2D slice plot** and use G or R in the viewport. Each plane
+can keep its plot open alongside `display.volumetricProfile`. Use `plot.cell`,
+`plot.atoms` and `plot.labels` independently. Repeated image indices start
+at −floor((n − 1)/2) on each axis. Keep offsets relative to the original grid.
+A successful combination hides only its inputs. Exclude unrelated datasets
+from the term list before validating dimensions and units. The graph samples the same
+unmodified scalar grid, clips samples to the cell section and offers CSV
+and PNG export. The density graph shows the planar mean in e/Å³, the cell
+cross-section integral in e/Å, and cumulative charge in e. Profile distance
+is measured along the reciprocal-cell normal.
+
 ## Display-only surface finish
 
 Renderer → Quality accepts `display.isosurfaceInterpolation` (integer 0–8) and
@@ -78,5 +109,5 @@ Renderer → Quality accepts `display.isosurfaceInterpolation` (integer 0–8) a
 the extracted mesh, not the isovalue or scalar dataset. Fairing runs before
 subdivision; the renderer allows at most 8,000,000 resulting triangles per surface
 and 12,000,000 combined. GUI controls are disabled without a visible isosurface.
-Use Style → Isosurfaces to create/show one. See [water-surface.md](water-surface.md)
+Use Style → Volumetric data to create/show one. See [water-surface.md](water-surface.md)
 for progress, cancellation, recovery and scientific limitations.

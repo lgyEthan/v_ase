@@ -10,7 +10,7 @@ CLI and native function adapters share the same scientific backend.
 Install the complete Skill in the client's documented local directory; keep
 personal client configuration outside shared projects and release artifacts.
 The optional `npx skills` installer is documented in
-`references/agent-setup.md`. This Skill describes v_ase 0.5.4. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
+`references/agent-setup.md`. This Skill describes v_ase 0.6.2. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
 The optional macOS/Windows desktop host uses the same GUI and API. To attach
 to an existing desktop document, use Help → Copy agent connection URL and the
 normal CLI/HTTP contract. Keep the app open; do not start another viewer or
@@ -367,9 +367,12 @@ editable HTML project's separate output profile. A child-tab reload retains
 its project provenance, including a new target adopted by Save As. The
 Image, Video and Interactive HTML GUI routes have format-specific draft controls;
 Cancel in their export dialogs leaves the saved project profile unchanged. The
-Style → Isosurfaces route edits the scalar-field surface definition; Objects →
-Fields selects the same live dataset/plane properties. Analyze → Fields owns
-import and combinations. Style → Vector layers provides force visibility, style,
+Style → Volumetric data route imports, names, combines and styles datasets.
+Scene → Volumetric data opens individual layers. Analyze → Volumetric data
+provides simultaneous 2D slice plots, a planar average and LOCPOT vacuum levels.
+Each plane has its own plot layout, extent and annotation controls. Use the
+graph header to reset zoom or reveal that graph’s settings in the inspector.
+Style → Vector layers provides force visibility, style,
 and availability. The Scene rows for Force vectors and Displacements open it.
 Analyze → Displacements retains trajectory reference, MIC and statistics.
 Unavailable comparisons clear arrows without blocking renders.
@@ -388,7 +391,9 @@ effective mapping and readiness before rendering. For example, apply
 `{"operation":{"name":"set-atom-radius-mapping","field":"array::fraction::scalar","rangeMode":"current","minMultiplier":0,"maxMultiplier":1}}`.
 
 `vase_render` returns an artifact URI plus exact camera/options/dimensions.
-One-off render arguments do not commit the full image profile to a project.
+For a CPU still with optional Cycles installed, pass `renderMode: "cycles"`
+and `renderComputeDevice: "cpu"` in the render options. The viewport can stay
+in Modeling. One-off render arguments do not commit the full image profile to a project.
 For a deliverable that must reproduce on reopening, commit the output profile
 through the GUI Renderer or `load-settings`, then export the project and render
 again with omitted options. A fixed Studio profile uses raw
@@ -439,7 +444,7 @@ Parameter definitions belong in tools, not copied JSON manuals.
 | polyhedra | 2D/3D faces, periodic ligand sites, connectors, color and opacity | [Polyhedra](references/polyhedra.md) |
 | structures | Load, build, edit, measure lattice parameters, wrap, transform and replicate | [Structures](references/structures.md) |
 | trajectories | Frames, atom-index matching (permutation), saved energy, ASE NEB fits and tangents, graph PNG/CSV, scalar colors, vectors | [Trajectories](references/trajectories.md) |
-| volumetric | DFT grids, signed surface colors, sections and weighted field combinations | [Volumetric data](references/volumetric.md) |
+| volumetric | DFT grids, charge density differences, signed surfaces, sections and density profiles | [Volumetric data](references/volumetric.md) |
 | rdf | Bulk, partial-PBC and finite distributions, floating plots and CSV | [RDF](references/rdf.md) |
 | interfaces | Commensurate cells, registry maps and rigid translations | [Interfaces](references/interfaces.md) |
 | insertion | Random/homogeneous atoms, molecules and repulsion | [Insertion](references/insertion.md) |

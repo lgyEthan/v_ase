@@ -152,7 +152,9 @@ RENDER_OPTIONS = _object({
     "pixelsPerAngstrom": {"type": "number", "exclusiveMinimum": 0},
     "sphereQuality": {"enum": ["viewport", "auto", "low", "medium", "high", "ultra"]},
     "sphereQualityScale": {"type": "number", "exclusiveMinimum": 0},
-    "renderMode": {"enum": ["modeling", "studio", "studio-shadow"]},
+    "renderMode": {"enum": ["modeling", "studio", "studio-shadow", "gpu-path-tracing", "cycles"]},
+    "renderComputeDevice": {"enum": ["auto", "gpu", "cpu"]},
+    "pathTraceSamples": {"type": "integer", "minimum": 1, "maximum": 256},
     "sunIntensity": {"type": "number", "minimum": 0},
     "sunPosition": VECTOR, "sunTarget": VECTOR, "camera": CAMERA_SCHEMA,
 })

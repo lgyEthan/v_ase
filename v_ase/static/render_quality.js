@@ -195,7 +195,11 @@ export function installRenderQuality(Renderer) {
             };
             if(!level&&!smoothing){setGeometry(record.base);continue;}
             const base=record.base;
-            const source={positions:base.attributes.position.array,normals:base.attributes.normal.array,indices:base.index.array};
+            const normal = base.attributes.normal;
+            const normals = normal.isFloat16BufferAttribute
+                ? Float32Array.from(normal.array, THREE.DataUtils.fromHalfFloat)
+                : normal.array;
+            const source = {positions: base.attributes.position.array, normals, indices: base.index.array};
             const accept=result=>{
                 const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(result.positions,3));
                 geometry.setAttribute('normal',new THREE.BufferAttribute(result.normals,3));geometry.setIndex(new THREE.BufferAttribute(result.indices,1));geometry.computeBoundingSphere();setGeometry(geometry);

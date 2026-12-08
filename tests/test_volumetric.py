@@ -397,6 +397,7 @@ def test_multi_configuration_chg_uses_both_structures_and_grids_at_open(tmp_path
     writer.write(original, format="chg")
     stored_upload.write_bytes(original.read_bytes())
 
+    assert len(read_volumetric_file(stored_upload, fmt="chg")) == 4
     expected = VaspChargeDensity(str(original))
     assert len(expected.atoms) == 2
     session = EditorSession("chg-open", Atoms(), Atoms())
@@ -1234,3 +1235,76 @@ def test_magnetization_requires_same_component_and_verified_spin_basis():
     verified = combine_volumetric_datasets([first, third], [1, -1])
     np.testing.assert_array_equal(verified.metadata["spin_basis"], fixed)
     assert not verified.summary()["combination_requires_confirmation"]
+
+
+def test_export_plane_samples_shifted_oblique_field_at_cartesian_positions():
+    cell = np.array([[4.0, 0.0, 0.0], [1.2, 4.0, 0.0], [0.5, -0.4, 5.0]])
+    origin = np.array([3.5, -2.0, 7.1])
+    fractions = np.stack(np.meshgrid(*[np.linspace(0, 1, n) for n in [9, 7, 11]], indexing="ij"), axis=-1)
+    gradient = np.array([0.31, -0.44, 0.63])
+    dataset = VolumetricData(
+        "affine", (origin + fractions @ cell) @ gradient, cell,
+        origin=origin, pbc=[False] * 3, endpoint_inclusive=True, precision="float64",
+    )
+    for hkl, offset in [([0, 0, 1], 2.0), ([0.3, -0.4, 1], 1.1), ([0.3, -0.4, 1], 2.3)]:
+        section = generate_volumetric_plane(dataset, hkl, offset, resolution=2048, for_export=True)
+        assert max(section.width, section.height) == 2048
+        assert section.offset_angstrom == pytest.approx(offset)
+        np.testing.assert_allclose((section.polygon_vertices - origin) @ section.normal, offset, atol=2e-13)
+        u0, u1, v0, v1 = section.metadata["bounds_uv_angstrom"]
+        u = np.linspace(u0, u1, section.width)
+        v = np.linspace(v0, v1, section.height)
+        rows = np.arange(section.height // 2 - 6, section.height // 2 + 7)
+        columns = np.arange(section.width // 2 - 6, section.width // 2 + 7)
+        coordinates = (
+            section.centroid
+            + u[columns][None, :, None] * section.metadata["basis_u"]
+            + v[rows][:, None, None] * section.metadata["basis_v"]
+        )
+        np.testing.assert_allclose(section.values[np.ix_(rows, columns)], coordinates @ gradient, atol=2e-13)
+    assert not dataset._plane_cache
+    with pytest.raises(ValueError, match="1024"):
+        generate_volumetric_plane(dataset, [0, 0, 1], 2.0, resolution=2048)
+
+
+def test_increasing_levels_and_section_follow_the_same_smeared_grid():
+    cell = np.diag([6.0, 4.0, 3.0])
+    origin = np.array([1.0, 2.0, -3.0])
+    samples = np.linspace(-1, 1, 13)
+    source_values = np.broadcast_to(samples[:, None, None], (13, 9, 7)).copy()
+    dataset = VolumetricData(
+        "signed ramp", source_values, cell, origin=origin, pbc=[False]*3,
+        endpoint_inclusive=True, precision="float64",
+    )
+    sigma = 0.8
+    plane = generate_volumetric_plane(dataset, [0, 0, 1], 1.5, resolution=240, smearing_sigma=sigma)
+    expected = _smear_scalar_grid(dataset, sigma)[:, 0, 0]
+    previous = -np.inf
+    for level in [-0.7, -0.25, 0.25, 0.7]:
+        mesh = generate_isosurface(dataset, level, smearing_sigma=sigma, smoothing_iterations=0)
+        expected_x = np.interp(level, expected, np.linspace(origin[0], origin[0] + cell[0, 0], 13))
+        assert expected_x > previous
+        previous = expected_x
+        np.testing.assert_allclose(mesh.vertices[:, 0], expected_x, atol=1e-6)
+        u0, u1, v0, v1 = plane.metadata["bounds_uv_angstrom"]
+        points = (plane.centroid
+                  + np.linspace(u0, u1, plane.width)[None, :, None] * plane.metadata["basis_u"]
+                  + np.linspace(v0, v1, plane.height)[:, None, None] * plane.metadata["basis_v"])
+        expected_plane_values = np.interp(points[..., 0],
+                                          np.linspace(origin[0], origin[0] + cell[0, 0], 13), expected)
+        np.testing.assert_allclose(plane.values, expected_plane_values, atol=1e-12)
+    np.testing.assert_array_equal(dataset.values, source_values)
+
+
+@pytest.mark.parametrize("reps, lower", [([3, 1, 1], [-1, 0]), ([4, 3, 1], [-1, -1]), ([2, 4, 1], [0, -1])])
+def test_viewport_section_uses_centered_images(reps, lower):
+    cell = np.array([[4., 0, 0], [1.2, 4., 0], [.5, -.4, 5.]])
+    origin = np.array([3.5, -2., 7.1])
+    field = VolumetricData("images", np.indices((8, 8, 8))[0].astype(float), cell, origin=origin, pbc=True)
+    for export in [False, True]:
+        section = generate_volumetric_plane(field, [0, 0, 1], 2.5, repetitions=reps,
+                                           resolution=128, for_export=export)
+        fractional = (section.polygon_vertices - origin) @ np.linalg.inv(cell)
+        np.testing.assert_allclose(fractional.min(axis=0), [*lower, .5], atol=1e-12)
+        np.testing.assert_allclose(fractional.max(axis=0), [*(np.add(lower, reps[:2])), .5], atol=1e-12)
+        np.testing.assert_allclose((section.polygon_vertices - origin) @ section.normal, 2.5)

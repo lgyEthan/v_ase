@@ -4713,7 +4713,7 @@ def capture_volumetric_media(browser) -> None:
                 "C_pi_B": "standard",
             },
         })
-        configure_inspector(page, "analysis", ["isosurfaces", "volumetric"], width=470)
+        configure_inspector(page, "style", ["isosurfaces"])
         loaded = run_external_ai_apply(command_url, {
             "operation": {
                 "name": "load-volumetric",
@@ -4883,7 +4883,7 @@ def capture_volumetric_media(browser) -> None:
         page.evaluate(
             """() => {
                 const app = window.__V_ASE_APP__;
-                app.setVolumetricToolView('planes');
+                app.openEditorRoute('volumetric');
                 const panel = document.querySelector('.volume-plane-panel');
                 panel.scrollIntoView({block: 'start', behavior: 'instant'});
             }"""

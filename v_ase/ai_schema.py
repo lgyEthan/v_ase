@@ -2219,7 +2219,7 @@ AI_RENDER_PARAMETERS = {
     "option_fields": [
         "transparentBackground", "backgroundColor", "includeGrid", "includeAxes",
         "includeCell", "scaleMode", "pixelsPerAngstrom", "sphereQuality",
-        "sphereQualityScale", "renderMode", "sunIntensity", "sunPosition",
+        "sphereQualityScale", "renderMode", "renderComputeDevice", "pathTraceSamples", "sunIntensity", "sunPosition",
         "sunTarget", "camera",
     ],
     "result_fields": [
@@ -2348,7 +2348,82 @@ from .ai_display_schema import DISPLAY_PROPERTIES
 _color_scale = next(b["then"]["properties"] for b in AI_CONTROL_SCHEMA["properties"]["operation"]["oneOf"][1]["allOf"] if b["if"]["properties"]["name"].get("const") == "set-atom-colorscale")
 DISPLAY_PROPERTIES["atomColorScaleCustomMap"] = deepcopy(_color_scale["customMap"])
 _plane = next(b["then"]["properties"] for b in AI_CONTROL_SCHEMA["properties"]["operation"]["oneOf"][1]["allOf"] if b["if"]["properties"]["name"].get("const") == "add-volumetric-plane")
-DISPLAY_PROPERTIES["volumetricPlanes"] = {"type": "array", "items": {"type": "object", "properties": {**{k: v for k, v in deepcopy(_plane).items() if k != "planeName"}, "id": STRING, "name": STRING, "vmin": {"type": ["number", "null"]}, "vmax": {"type": ["number", "null"]}, "offsetMinimum": {"type": ["number", "null"]}, "offsetMaximum": {"type": ["number", "null"]}}, "additionalProperties": False}}
+_section_window = {
+    "type": "array", "minItems": 2, "maxItems": 2,
+    "items": {"type": "number", "minimum": 0, "maximum": 100},
+}
+_section_plot = {
+    "type": "object",
+    "properties": {
+        "open": {"type": "boolean"},
+        "mode": {"enum": ["section", "average", "linear", "cumulative"]},
+        "style": {"enum": ["heatmap", "both", "contours"]},
+        "axis": {"enum": [0, 1, 2]},
+        "extent": {"enum": ["cell", "viewport", "periodic"]},
+        "placement": {"enum": ["side", "viewport"]},
+        "layout": {
+            "type": "object",
+            "properties": {k: {"type": "number"} for k in ("x", "y", "width", "height")},
+            "additionalProperties": False,
+        },
+        "width": {"type": "number", "minimum": 0.25, "maximum": 8},
+        "dash": {"enum": ["solid", "dash", "dot", "signed"]},
+        **{key: {"type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$"}
+           for key in ("background", "positive", "negative")},
+        "vacWidth": {"type": "number", "exclusiveMinimum": 0},
+        "vacEdiff": {"type": "number", "exclusiveMinimum": 0},
+        "region": {"type": "integer", "minimum": -1},
+        "windowScale": {"type": "number", "minimum": 1, "maximum": 8},
+        "lengthUnit": {"enum": ["angstrom", "bohr"]},
+        "valueUnit": STRING,
+        "atoms": {"type": "boolean"},
+        "labels": {"type": "boolean"},
+        "cell": {"type": "boolean"},
+        "tolerance": {"type": "number", "minimum": 0},
+        "step": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "u": _section_window,
+        "v": _section_window,
+    },
+    "additionalProperties": False,
+}
+DISPLAY_PROPERTIES["volumetricLayers"] = {
+    "type": "object",
+    "additionalProperties": {
+        "type": "object",
+        "properties": {name: DISPLAY_PROPERTIES[name] for name in (
+            "showVolumetric", "volumetricLevel", "volumetricNegativeLevel",
+            "volumetricSurfaceMode", "volumetricStepSize", "volumetricSmearingSigma",
+            "volumetricSmoothingIterations", "volumetricOpacity", "volumetricPositiveColor",
+            "volumetricNegativeColor", "volumetricIsovalueUnit",
+        )},
+        "additionalProperties": False,
+    },
+}
+DISPLAY_PROPERTIES["volumetricHidden"] = {"type": "boolean"}
+DISPLAY_PROPERTIES["volumetricProfile"] = {
+    "type": ["object", "null"],
+    "properties": {
+        "datasetId": STRING, "id": STRING, "visible": {"type": "boolean"},
+        "profileOnly": {"type": "boolean"}, "plot": _section_plot,
+    },
+    "additionalProperties": False,
+}
+DISPLAY_PROPERTIES["volumetricPlanes"] = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            **{k: v for k, v in deepcopy(_plane).items() if k != "planeName"},
+            "id": STRING,
+            "name": STRING,
+            **{key: {"type": ["number", "null"]} for key in (
+                "vmin", "vmax", "offsetMinimum", "offsetMaximum"
+            )},
+            "plot": _section_plot,
+        },
+        "additionalProperties": False,
+    },
+}
 AI_CONTROL_SCHEMA["properties"]["display"].update({"properties": DISPLAY_PROPERTIES, "additionalProperties": False})
 AI_CONTROL_SCHEMA["properties"]["camera"]["properties"].update(deepcopy(AI_CONTROL_SCHEMA["properties"]["renderArea"]["properties"]["camera"]["properties"]))
 AI_CONTROL_SCHEMA["properties"]["camera"]["additionalProperties"] = False
@@ -2461,6 +2536,13 @@ def _ai_apply_method_schema() -> Dict[str, Any]:
         'type': 'object', 'description': 'Graph placement, axis limits, style and optional NEB layers. Read the trajectories guide.'}
     properties['display']['properties']['analysisPlots'] = {
         'type': 'object', 'description': 'Analysis plot placement, axis limits and distribution styling. Read the RDF guide.'}
+    properties['display']['properties']['volumetricProfile'] = {
+        'type': ['object', 'null'], 'description': 'Planar average plot. See the full display schema.'}
+    properties['display']['properties']['volumetricLayers'] = {
+        'type': 'object', 'description': 'Surface settings by dataset ID. See the full display schema.'}
+    properties['display']['properties']['volumetricPlanes'] = {
+        'type': 'array', 'items': {'type': 'object'},
+        'description': 'Plane and section settings. See the full display schema.'}
     for key in ('atomSmoothness', 'isosurfaceInterpolation', 'waterInterpolation', 'isosurfaceMeshSmoothing', 'waterMeshSmoothing'):
         properties['display']['properties'][key] = {'type': 'integer'}
     operation_name = {"$ref": "#/$defs/operationName"}

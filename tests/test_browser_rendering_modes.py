@@ -380,8 +380,8 @@ def test_rdf_drawer_controls_and_selected_active_bond_pairs():
                 _expand_inspector(page)
                 open_editor_route(page, 'rdf')
                 assert page.locator('#workbench-tools [data-tool-group]:not([hidden]) button').evaluate_all('(buttons) => buttons.map(button => button.getAttribute("aria-label"))') == [
-                    'Measure', 'Distributions', 'Displacements',
-                    'Fields', 'Registry'
+                    'Measure', 'Distributions', 'Energy graph', 'Displacements',
+                    'Forces', 'Volumetric data', 'Registry'
                 ]
                 open_editor_route(page, 'export')
                 assert page.locator('#workbench-tools [data-tool-group]:not([hidden]) button').evaluate_all('(buttons) => buttons.map(button => button.getAttribute("aria-label"))') == [
@@ -983,13 +983,6 @@ def test_volumetric_isosurface_rdf_drawer_csv_and_supercell_roundtrip(
                 )
                 pre_load_revision = page.evaluate(
                     """async () => {
-                        const precision = document.getElementById(
-                            'volume-import-precision'
-                        );
-                        precision.value = 'float64';
-                        precision.dispatchEvent(new Event('change', {
-                            bubbles: true
-                        }));
                         await window.__ASE_APP__.flushCollaborationEvents();
                         const state = await window.v_aseAI.describe({
                             includePositions: false
@@ -1000,7 +993,7 @@ def test_volumetric_isosurface_rdf_drawer_csv_and_supercell_roundtrip(
                 loaded = page.evaluate(
                     """async path => {
                         await window.v_aseAI.apply({
-                            operation: {name: 'load-volumetric', path}
+                            operation: {name: 'load-volumetric', path, precision: 'float64'}
                         });
                         return await window.v_aseAI.describe({
                             includePositions: false
@@ -1489,7 +1482,7 @@ def test_volumetric_isosurface_rdf_drawer_csv_and_supercell_roundtrip(
                     view_plane_controls["offset"], abs=1e-5
                 )
                 assert view_plane_controls["tool"] == "planes"
-                assert "View mode" in view_plane_controls["modeNote"]
+                assert "G to move" in view_plane_controls["modeNote"]
                 assert view_plane_controls["rendered"] is True
 
                 page.evaluate("window.__ASE_APP__.switchRuntimeMode(false)")
@@ -3647,6 +3640,7 @@ def test_trajectory_selection_persists_and_displacement_vectors_render(unit):
             assert repeated["inputs"] == [1.0, -0.5, 0.25]
 
             open_editor_route(page, 'displacement')
+            page.locator('[data-panel="displacement"] [data-editor-route="scene-vectors"]').click()
             page.select_option("#displacement-style", "2d")
             page.wait_for_function(
                 "window.__ASE_APP__.renderer.displacementGroup.userData.flat === true"

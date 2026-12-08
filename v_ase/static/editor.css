@@ -523,3 +523,11 @@ body.editor-shell .add-atoms-session-actions > button:disabled { display: none; 
     body.editor-shell .viewport-camera-tools { top: 42px; }
     body.editor-shell #app-viewport .orientation-widget { top: 80px; }
 }
+
+.path-trace-preview {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}

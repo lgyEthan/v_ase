@@ -1,6 +1,6 @@
-import { energyCaptureScale, floatingPanelRect } from './trajectory_energy.js?v=0.5.4';
+import { energyCaptureScale, floatingPanelRect } from './trajectory_energy.js?v=0.6.2';
 import { pairKeyLabels } from './label_pairs.js';
-import { rdfTraceKey } from './distribution_plot.js?v=0.5.4';
+import { rdfTraceKey } from './distribution_plot.js?v=0.6.2';
 
 const rdfMetadataKeys = [
     'requested_cutoff', 'cutoff', 'unique_mic_cutoff', 'safe_cutoff', 'pair_mode', 'warnings',
@@ -157,6 +157,42 @@ export async function captureFloatingRdf(app, contract) {
     return { capture, image, verifyCurrent };
 }
 
+export async function captureVolumePlot(app, contract) {
+    const windows = [...(app.densityGraph?.windows.values() || [])];
+    windows.sort((a, b) => Number(a.root.classList.contains('density-front')) - Number(b.root.classList.contains('density-front')));
+    const captures = await Promise.all(windows.map(graph => captureWindow(app, contract, graph)));
+    return captures.filter(Boolean);
+}
+
+async function captureWindow(app, contract, graph) {
+    if (graph?.activePlane()?.plot.placement !== 'viewport') return null;
+    const {root, plot} = graph;
+    const deadline = performance.now() + 10000;
+    while (!graph.lastExport || graph.liveLevels || !plot._fullLayout || !plot.clientWidth || !plot.clientHeight) {
+        if (graph.activePlane()?.plot.placement !== 'viewport') return null;
+        if (performance.now() >= deadline) throw new Error('The volumetric plot did not finish updating.');
+        await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    const plane = graph.activePlane();
+    const placement = graphCapturePlacement(app.renderer, contract, {
+        left: root.offsetLeft, top: root.offsetTop, width: root.offsetWidth, height: root.offsetHeight
+    });
+    if (!placement) return null;
+    const style = getComputedStyle(root);
+    const capture = {
+        ...placement, title: graph.part('density-graph-title').textContent, headerHeight: root.querySelector('header').offsetHeight,
+        palette: {background: style.backgroundColor, ink: style.color, border: style.getPropertyValue('--ui-line')}
+    };
+    const snapshot = graph.lastExport;
+    const image = new Image();
+    image.src = await window.Plotly.toImage(plot, {
+        format: 'png', width: root.clientWidth, height: root.clientHeight - capture.headerHeight, scale: 2
+    });
+    await image.decode();
+    if (snapshot !== graph.lastExport || graph.liveLevels) throw new Error('The volumetric plot changed during export.');
+    return {capture, image};
+}
+
 export async function composeFloatingRdf(blob, width, height, { capture, image }) {
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -187,6 +223,6 @@ export async function composeFloatingRdf(blob, width, height, { capture, image }
     context.fillText(capture.title, left + 9 * scale, top + header / 2, Math.max(0, panel.width - 18 * scale));
     return new Promise((resolve, reject) => canvas.toBlob(result => {
         if (result) resolve(result);
-        else reject(new Error('Could not composite the distribution graph.'));
+        else reject(new Error('Could not composite the graph.'));
     }, 'image/png'));
 }

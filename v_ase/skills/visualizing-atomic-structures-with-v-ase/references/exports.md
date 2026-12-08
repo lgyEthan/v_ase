@@ -68,6 +68,11 @@ The Renderer route exposes these settings directly. Video shows container,
 FPS, interpolation/MIC and an output-duration estimate. HTML's optional
 embedded-project choice affects that export. After a GUI image export,
 Save a copy in the result card writes the completed bytes to another destination.
+The Image dialog can override the viewport device for Cycles. In the saved
+GUI profile, `options.exportDevice` is `current`, `auto`, `cpu` or `gpu`.
+Use `renderComputeDevice` for a one-off render. CPU rendering selects a thread
+count automatically. Cancel or Esc stops a path-traced export before writing.
+The progress card distinguishes sampling, encoding and writing.
 Browser-handle Save checks the accepted file version again immediately before
 writing, but ordinary browser handles are not an atomic compare-and-swap against
 an arbitrary writer racing after that check.

@@ -4,7 +4,12 @@ import { createViewportGrid } from './viewport_grid.js?ui=20261111.1';
 import { installWaterRenderer } from './water_layer.js';
 import { installRenderQuality, normalizeSegments } from './render_quality.js';
 import { bondPairValue, pairKey } from './label_pairs.js';
-import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.5.4';
+import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.6.2';
+
+function isPathTracedMode(mode) {
+    return mode === 'gpu-path-tracing' || mode === 'cycles';
+}
+
 
 export function atomAppearanceOverride(atoms, overrides, index) {
     return atoms?.label_appearance?.[index] ? undefined : overrides?.[index];
@@ -603,6 +608,8 @@ export class ASERenderer {
         this.metalEnvironmentMap = null;
         this.metalEnvironmentRenderTarget = null;
         this.domElement = this.renderer.domElement;
+        this.domElement.addEventListener('webglcontextlost', () => this.cancelPathTracePreview());
+        this.domElement.addEventListener('webglcontextrestored', () => this.requestRender());
         this.domElement.dataset.viewportBackground = this.viewportBackgroundMode;
         this.container.appendChild(this.renderer.domElement);
         this.exportPreviewFrame = document.getElementById('export-preview-frame');
@@ -1258,9 +1265,16 @@ export class ASERenderer {
 
     setLightingOptions(options = {}, { requestRender = true } = {}) {
         const previousMode = this.lightingOptions?.lightingMode || 'modeling';
-        const mode = ['studio', 'studio-shadow'].includes(options.lightingMode)
+        const previousDevice = this.lightingOptions?.renderComputeDevice || 'auto';
+        const mode = ['studio', 'studio-shadow', 'gpu-path-tracing', 'cycles'].includes(options.lightingMode)
             ? options.lightingMode
             : 'modeling';
+        const requestedDevice = options.renderComputeDevice ?? previousDevice;
+        const renderComputeDevice = ['cpu', 'gpu'].includes(requestedDevice) ? requestedDevice : 'auto';
+        if (requestRender && (previousMode !== mode || previousDevice !== renderComputeDevice)) {
+            this.cancelPathTracePreview();
+            this.cyclesActivation = mode === 'cycles' && renderComputeDevice === 'auto' ? crypto.randomUUID() : null;
+        }
         const flatDisplay = this.atomDisplayMode() === '2d';
         const intensity = Math.max(0, Number(options.sunIntensity ?? this.lightingOptions?.sunIntensity ?? 2.2));
         const position = this.normalizedLightingVector(
@@ -1277,7 +1291,8 @@ export class ASERenderer {
             sunIntensity: Number.isFinite(intensity) ? intensity : 2.2,
             sunPosition: position,
             sunTarget: target,
-            sunGizmo
+            sunGizmo,
+            renderComputeDevice
         };
         Object.assign(this.displayOptions, this.lightingOptions);
 
@@ -1291,10 +1306,11 @@ export class ASERenderer {
         this.renderer.toneMapping = studio ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
         this.renderer.toneMappingExposure = studio ? 1.05 : 1.0;
         this.domElement.dataset.lightingMode = flatDisplay ? 'flat' : mode;
-        this.domElement.dataset.shadowMode = !flatDisplay && mode === 'studio-shadow' ? 'true' : 'false';
-        this.setShadowMode(!flatDisplay && mode === 'studio-shadow');
+        const shadow = !flatDisplay && (mode === 'studio-shadow' || isPathTracedMode(mode));
+        this.domElement.dataset.shadowMode = String(shadow);
+        this.setShadowMode(shadow);
         this.syncSunGizmo();
-        if (!flatDisplay && previousMode !== mode && mode === 'studio-shadow') this.fitSunShadowCamera();
+        if (shadow && previousMode !== mode) this.fitSunShadowCamera();
         if (requestRender) this.requestRender();
     }
 
@@ -1365,18 +1381,19 @@ export class ASERenderer {
         const reps = this.displayOptions?.supercell || [1, 1, 1];
         if (reps.some(value => value > 1) && this.hasValidCell()) {
             const cell = this.atomsData.cell.map(vector => new THREE.Vector3(...vector));
-            const shiftA = cell[0].multiplyScalar(Math.max(0, reps[0] - 1));
-            const shiftB = cell[1].multiplyScalar(Math.max(0, reps[1] - 1));
-            const shiftC = cell[2].multiplyScalar(Math.max(0, reps[2] - 1));
+            const bounds = reps.map(count => {
+                const offsets = this.supercellAxisOffsets(count);
+                return [offsets[0], offsets.at(-1)];
+            });
             const baseCorners = this.boxCorners(base);
             const expanded = new THREE.Box3();
-            for (let a = 0; a <= 1; a++) {
-                for (let b = 0; b <= 1; b++) {
-                    for (let c = 0; c <= 1; c++) {
+            for (const a of bounds[0]) {
+                for (const b of bounds[1]) {
+                    for (const c of bounds[2]) {
                         const shift = new THREE.Vector3()
-                            .addScaledVector(shiftA, a)
-                            .addScaledVector(shiftB, b)
-                            .addScaledVector(shiftC, c);
+                            .addScaledVector(cell[0], a)
+                            .addScaledVector(cell[1], b)
+                            .addScaledVector(cell[2], c);
                         baseCorners.forEach(corner => expanded.expandByPoint(corner.clone().add(shift)));
                     }
                 }
@@ -3129,9 +3146,9 @@ export class ASERenderer {
             sunPosition: [...(this.lightingOptions?.sunPosition || [8, -10, 14])],
             sunTarget: [...(this.lightingOptions?.sunTarget || [0, 0, 0])]
         };
-        const requestedMode = ['modeling', 'studio', 'studio-shadow'].includes(options.renderMode)
-            ? options.renderMode
-            : oldLighting.lightingMode;
+        const mode = options.renderMode ?? oldLighting.lightingMode;
+        const requestedMode = isPathTracedMode(mode) ? 'studio-shadow'
+            : ['modeling', 'studio', 'studio-shadow'].includes(mode) ? mode : oldLighting.lightingMode;
         const oldBackground = this.scene.background;
         const oldClearColor = this.renderer.getClearColor(new THREE.Color()).clone();
         const oldClearAlpha = this.renderer.getClearAlpha();
@@ -3217,7 +3234,7 @@ export class ASERenderer {
         };
     }
 
-    renderExportView(exportView, sceneState) {
+    renderExportView(exportView, sceneState, draw = null) {
         const previousFlatOrientationCamera = this.flatOrientationCamera;
         this.flatOrientationCamera = exportView.camera;
         try {
@@ -3234,6 +3251,7 @@ export class ASERenderer {
             this.updateHookeanPositions();
             this.updateViewLighting(exportView.camera, exportView.target);
             this.preparePolyhedraView(exportView.camera);
+            if (draw) return draw(exportView.camera);
             this.renderScientificScene(exportView.camera);
             if (sceneState.requestedMode === 'studio-shadow') {
                 this.renderScientificScene(exportView.camera);
@@ -3243,7 +3261,60 @@ export class ASERenderer {
         }
     }
 
-    beginExportCapture(width, height, options = {}) {
+    stageVolumetricExport(fields) {
+        if (!fields) return null;
+        const original = {
+            volumetricGroup: this.volumetricGroup,
+            volumetricSurfaces: this.volumetricSurfaces,
+            volumetricPlaneGroup: this.volumetricPlaneGroup,
+            volumetricPlanes: this.volumetricPlanes
+        };
+        const surfaceCount = this.domElement.dataset.volumetricSurfaceCount;
+        const planeCount = this.domElement.dataset.volumetricPlaneCount;
+        const visibility = [original.volumetricGroup.visible, original.volumetricPlaneGroup.visible];
+        const surfaces = [];
+        const planes = new Map();
+        const dispose = () => {
+            for (const surface of surfaces) {
+                surface.geometry.dispose();
+                surface.material.dispose();
+            }
+            for (const plane of planes.values()) this.disposeVolumetricPlaneRecord(plane);
+        };
+        const restore = () => {
+            this.volumetricGroup.removeFromParent();
+            this.volumetricPlaneGroup.removeFromParent();
+            Object.assign(this, original);
+            [this.volumetricGroup.visible, this.volumetricPlaneGroup.visible] = visibility;
+            this.domElement.dataset.volumetricSurfaceCount = surfaceCount ?? '0';
+            this.domElement.dataset.volumetricPlaneCount = planeCount ?? '0';
+            this.invalidateSunShadowBounds();
+        };
+        try {
+            for (const spec of fields.surfaces) surfaces.push(this.createVolumetricSurfaceRecord(spec));
+            for (const spec of fields.planes) {
+                const record = this.createVolumetricPlaneRecord(spec);
+                if (record) planes.set(record.planeId, record);
+            }
+            this.volumetricGroup = new THREE.Group();
+            this.volumetricPlaneGroup = new THREE.Group();
+            this.volumetricSurfaces = surfaces;
+            this.volumetricPlanes = planes;
+            this.volumetricPlaneGroup.position.copy(this.visualTranslationVector());
+            for (const plane of planes.values()) this.volumetricPlaneGroup.add(plane.group);
+            original.volumetricGroup.visible = false;
+            original.volumetricPlaneGroup.visible = false;
+            this.scene.add(this.volumetricGroup, this.volumetricPlaneGroup);
+            this.rebuildVolumetricSurfaces();
+            return {restore, dispose};
+        } catch (error) {
+            if (this.volumetricGroup !== original.volumetricGroup) restore();
+            dispose();
+            throw error;
+        }
+    }
+
+    beginExportCapture(width, height, options = {}, fields = null) {
         if (this.exportCaptureActive) throw new Error('Another export capture is already active.');
         if (this.renderRequestId !== null) {
             cancelAnimationFrame(this.renderRequestId);
@@ -3264,9 +3335,12 @@ export class ASERenderer {
         const oldSize = new THREE.Vector2();
         this.renderer.getSize(oldSize);
         let capture = null;
+        let volumetric = null;
         this.exportCaptureActive = true;
         try {
+            volumetric = this.stageVolumetricExport(fields);
             capture = {
+                volumetric,
                 exportView,
                 oldSize,
                 oldPixelRatio: this.renderer.getPixelRatio(),
@@ -3284,6 +3358,8 @@ export class ASERenderer {
             return capture;
         } catch (error) {
             capture?.sceneState?.restore();
+            volumetric?.restore();
+            volumetric?.dispose();
             this.exportCaptureActive = false;
             throw error;
         }
@@ -3322,10 +3398,24 @@ export class ASERenderer {
         finally { frameState.restore(); }
     }
 
-    endExportCapture(capture) {
+    endExportCapture(capture, {repaint = true, keepVolumetricResources = false} = {}) {
         if (!capture || capture.ended) return;
         capture.ended = true;
-        capture.sceneState.restore();
+        try {
+            this.restoreCaptureState(capture, keepVolumetricResources);
+        } finally {
+            this.exportCaptureActive = false;
+            if (repaint) this.requestRender();
+        }
+    }
+
+    restoreCaptureState(capture, keepVolumetricResources) {
+        try {
+            capture.sceneState.restore();
+        } finally {
+            capture.volumetric?.restore();
+            if (!keepVolumetricResources) capture.volumetric?.dispose();
+        }
         this.renderer.setPixelRatio(capture.oldPixelRatio);
         this.renderer.setSize(capture.oldSize.x, capture.oldSize.y, false);
         this.renderer.setViewport(
@@ -3356,7 +3446,6 @@ export class ASERenderer {
             this.exportCaptureResizePending = false;
             this.onResize();
         }
-        this.requestRender();
     }
 
     renderExportPreview() {
@@ -4156,6 +4245,7 @@ export class ASERenderer {
             previous.cellColor !== this.displayOptions.cellColor ||
             previous.cellMaterial !== this.displayOptions.cellMaterial;
         const lightingChanged = previous.lightingMode !== this.displayOptions.lightingMode ||
+            previous.renderComputeDevice !== this.displayOptions.renderComputeDevice ||
             previous.sunIntensity !== this.displayOptions.sunIntensity ||
             previous.sunGizmo !== this.displayOptions.sunGizmo ||
             !numberArrayEqual(previous.sunPosition, this.displayOptions.sunPosition) ||
@@ -4172,9 +4262,17 @@ export class ASERenderer {
             previous.forceVectorScale !== this.displayOptions.forceVectorScale ||
             previous.forceVectorThickness !== this.displayOptions.forceVectorThickness ||
             previous.forceVectorColor !== this.displayOptions.forceVectorColor;
-        const volumetricVisibilityChanged = (
-            previous.showVolumetric !== this.displayOptions.showVolumetric
-        );
+        const volumetricVisibilityChanged = previous.showVolumetric !== this.displayOptions.showVolumetric
+            || previous.volumetricHidden !== this.displayOptions.volumetricHidden;
+        const syncVolumeVisibility = () => {
+            const {volumetricHidden, showVolumetric, volumetricDatasetId, volumetricLayers} = this.displayOptions;
+            // Legacy callers use showVolumetric as the sole visibility switch.
+            const visible = this.volumetricSurfaces.some(({datasetId}) =>
+                datasetId && datasetId !== volumetricDatasetId && volumetricLayers?.[datasetId]
+                    ? volumetricLayers[datasetId].showVolumetric : showVolumetric);
+            this.setVolumetricSurfaceVisibility(!volumetricHidden && visible);
+            this.volumetricPlaneGroup.visible = !volumetricHidden;
+        };
         if (previous.projectionMode !== this.displayOptions.projectionMode) {
             this.setProjectionMode(this.displayOptions.projectionMode);
         }
@@ -4187,7 +4285,7 @@ export class ASERenderer {
             if (antiAliasingChanged) this.updateRenderQuality();
             if (translationChanged) this.applyVisualTranslation();
             if (volumetricVisibilityChanged) {
-                this.setVolumetricSurfaceVisibility(this.displayOptions.showVolumetric === true);
+                syncVolumeVisibility();
             }
             this.updateCellVisibility();
             if (this.axesHelper) this.axesHelper.visible = this.displayOptions.showAxes;
@@ -4274,7 +4372,7 @@ export class ASERenderer {
         }
         if (translationChanged) this.applyVisualTranslation();
         if (volumetricVisibilityChanged) {
-            this.setVolumetricSurfaceVisibility(this.displayOptions.showVolumetric === true);
+            syncVolumeVisibility();
         }
         if ((radiusChanged || supercellChanged) && !visibilityChanged) {
             this.refreshStudioSunForStructure();
@@ -5237,9 +5335,20 @@ export class ASERenderer {
     }
 
     setVolumetricPlaneSlice(specification = {}) {
+        const record = this.createVolumetricPlaneRecord(specification);
+        if (!record) return;
+        this.clearVolumetricPlanes([record.planeId]);
+        this.volumetricPlaneGroup.add(record.group);
+        this.volumetricPlaneGroup.position.copy(this.visualTranslationVector());
+        this.volumetricPlanes.set(record.planeId, record);
+        this.domElement.dataset.volumetricPlaneCount = String(this.volumetricPlanes.size);
+        this.invalidateSunShadowBounds();
+        this.requestRender();
+    }
+
+    createVolumetricPlaneRecord(specification) {
         const planeId = String(specification.planeId || '');
-        if (!planeId) return;
-        this.clearVolumetricPlanes([planeId]);
+        if (!planeId) return null;
         const vertices = Array.isArray(specification.polygonVertices)
             ? specification.polygonVertices
             : [];
@@ -5318,9 +5427,7 @@ export class ASERenderer {
         group.add(mesh, perimeter);
         group.visible = specification.visible !== false;
         group.userData = { volumetricPlane: true, planeId };
-        this.volumetricPlaneGroup.add(group);
-        this.volumetricPlaneGroup.position.copy(this.visualTranslationVector());
-        const record = {
+        return {
             ...specification,
             planeId,
             group,
@@ -5334,10 +5441,6 @@ export class ASERenderer {
             centroid: new THREE.Vector3(...(specification.centroid || [0, 0, 0])),
             normal: new THREE.Vector3(...(specification.normal || [0, 0, 1])).normalize()
         };
-        this.volumetricPlanes.set(planeId, record);
-        this.domElement.dataset.volumetricPlaneCount = String(this.volumetricPlanes.size);
-        this.invalidateSunShadowBounds();
-        this.requestRender();
     }
 
     updateVolumetricPlaneTexture(planeId, rgba, { opacity = null } = {}) {
@@ -5367,8 +5470,46 @@ export class ASERenderer {
         this.requestRender();
     }
 
+    // Screen-space selection handles stay legible edge-on and never
+    // enter exported geometry or change the sampled plane colors.
+    drawPlaneSelection() {
+        const selected = this.volumetricPlaneGroup.visible
+            ? [...this.volumetricPlanes.values()].filter(p => p.selected && p.group.visible) : [];
+        if (!selected.length) {
+            this.planeSelectionSvg?.remove();
+            this.planeSelectionSvg = null;
+            return;
+        }
+        const svg = tag => document.createElementNS('http://www.w3.org/2000/svg', tag);
+        if (!this.planeSelectionSvg) {
+            this.planeSelectionSvg = svg('svg');
+            this.planeSelectionSvg.classList.add('plane-selection');
+            this.planeSelectionSvg.setAttribute('aria-hidden', 'true');
+            this.container.append(this.planeSelectionSvg);
+        }
+        const {width, height} = this.containerSize();
+        const nodes = [];
+        for (const plane of selected) {
+            const points = plane.polygonVertices.map(point => {
+                const v = new THREE.Vector3(...point).applyMatrix4(plane.group.matrixWorld).project(this.camera);
+                return [(1 + v.x) * width / 2, (1 - v.y) * height / 2];
+            });
+            const polygon = svg('polygon');
+            polygon.setAttribute('points', points.join(' '));
+            nodes.push(polygon);
+            for (const [x, y] of points) {
+                const handle = svg('circle');
+                handle.setAttribute('cx', x);
+                handle.setAttribute('cy', y);
+                handle.setAttribute('r', 4);
+                nodes.push(handle);
+            }
+        }
+        this.planeSelectionSvg.replaceChildren(...nodes);
+    }
+
     pickVolumetricPlane(event) {
-        if (!event || !this.volumetricPlanes.size) return null;
+        if (!event || !this.volumetricPlanes.size || !this.volumetricPlaneGroup.visible) return null;
         this.sunRaycaster.setFromCamera(this.sunPointerNdc(event), this.camera);
         const meshes = [...this.volumetricPlanes.values()]
             .filter(record => record.group.visible)
@@ -5377,8 +5518,9 @@ export class ASERenderer {
         return hit?.object?.userData?.planeId || null;
     }
 
-    previewVolumetricPlaneTransforms(transforms = {}) {
+    previewVolumetricPlaneTransforms(transforms = {}, {preserveOtherPlanes = false} = {}) {
         this.volumetricPlanes.forEach((record, planeId) => {
+            if (preserveOtherPlanes && !transforms[planeId]) return;
             record.group.position.set(0, 0, 0);
             record.group.quaternion.identity();
             const transform = transforms[planeId];
@@ -5405,47 +5547,60 @@ export class ASERenderer {
     }
 
     setVolumetricSurfaces(specifications = []) {
-        this.clearVolumetricSurfaces();
-        this.volumetricSurfaces = specifications.map(specification => {
-            const vertices = specification.vertices instanceof Float32Array
-                ? specification.vertices
-                : new Float32Array(specification.vertices || []);
-            const faces = specification.faces instanceof Uint32Array
-                ? specification.faces
-                : new Uint32Array(specification.faces || []);
-            const geometry = new THREE.BufferGeometry();
-            geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
-            geometry.setIndex(new THREE.BufferAttribute(faces, 1));
-            geometry.computeVertexNormals();
-            geometry.computeBoundingSphere();
-            const opacity = Math.max(0.05, Math.min(1, Number(specification.opacity) || 0.72));
-            const material = new THREE.MeshStandardMaterial({
-                color: this.validHexColor(specification.color) ? specification.color : '#2f8fdb',
-                side: THREE.DoubleSide,
-                transparent: opacity < 0.999,
-                opacity,
-                depthWrite: opacity >= 0.96,
-                roughness: 0.42,
-                metalness: 0.04
-            });
-            return {
-                ...specification,
-                cell: (specification.cell || []).map(vector => [...vector]),
-                geometry,
-                material
-            };
-        });
+        const previous = new Set(this.volumetricSurfaces);
+        this.volumetricSurfaces = specifications.map(spec => previous.delete(spec)
+            ? spec : this.createVolumetricSurfaceRecord(spec));
+        for (const record of previous) {
+            record.geometry.dispose();
+            record.material.dispose();
+        }
         this.rebuildVolumetricSurfaces();
-        this.setVolumetricSurfaceVisibility(this.displayOptions.showVolumetric === true);
+    }
+
+    createVolumetricSurfaceRecord(specification) {
+        const vertices = specification.vertices instanceof Float32Array
+            ? specification.vertices
+            : new Float32Array(specification.vertices || []);
+        const faces = specification.faces instanceof Uint32Array
+            ? specification.faces
+            : new Uint32Array(specification.faces || []);
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+        geometry.setIndex(new THREE.BufferAttribute(faces, 1));
+        geometry.computeVertexNormals();
+        // Half precision is limited to lighting. Positions, levels and the scalar grid retain their precision.
+        if (globalThis.Float16Array && THREE.Float16BufferAttribute && this.renderer.capabilities.isWebGL2) {
+            const half = new Float16Array(geometry.attributes.normal.array);
+            geometry.setAttribute('normal', new THREE.Float16BufferAttribute(new Uint16Array(half.buffer), 3));
+        }
+        geometry.computeBoundingSphere();
+        const opacity = Math.max(0.05, Math.min(1, Number(specification.opacity) || 0.72));
+        const material = new THREE.MeshStandardMaterial({
+            color: this.validHexColor(specification.color) ? specification.color : '#2f8fdb',
+            side: THREE.DoubleSide,
+            transparent: opacity < 0.999,
+            opacity,
+            depthWrite: opacity >= 0.96,
+            roughness: 0.42,
+            metalness: 0.04
+        });
+        return {
+            ...specification,
+            cell: (specification.cell || []).map(vector => [...vector]),
+            geometry,
+            material
+        };
     }
 
     updateVolumetricSurfaceStyle({
+        datasetId = null,
         positiveColor = '#2f8fdb',
         negativeColor = '#e05b78',
         opacity = 0.72
     } = {}) {
         const alpha = Math.max(0.05, Math.min(1, Number(opacity) || 0.72));
         this.volumetricSurfaces.forEach(surface => {
+            if (datasetId && datasetId !== surface.datasetId) return;
             const color = Number(surface.level) < 0 ? negativeColor : positiveColor;
             if (this.validHexColor(color)) surface.material.color.set(color);
             surface.material.opacity = alpha;
@@ -5491,7 +5646,7 @@ export class ASERenderer {
             });
         });
         this.volumetricGroup.position.copy(this.visualTranslationVector());
-        this.volumetricGroup.visible = this.displayOptions.showVolumetric === true;
+        this.volumetricGroup.visible = this.volumetricSurfaces.length > 0;
         this.domElement.dataset.volumetricSurfaceCount = String(count);
         this.invalidateSunShadowBounds();
         this.applyShadowFlags();
@@ -9120,8 +9275,17 @@ export class ASERenderer {
         }
     }
 
-    async exportPNGBlob(width, height, options = {}) {
-        const capture = this.beginExportCapture(width, height, options);
+    async exportPNGBlob(width, height, options = {}, onProgress = null, fields = null, signal = null) {
+        const renderMode = options.renderMode ?? this.lightingOptions.lightingMode;
+        if (isPathTracedMode(renderMode) && this.atomDisplayMode() !== '2d') {
+            this.cancelPathTracePreview();
+            try {
+                return await this.renderPathTraced(width, height, {...options, renderMode}, {onProgress, fields, signal});
+            } finally {
+                this.requestRender();
+            }
+        }
+        const capture = this.beginExportCapture(width, height, options, fields);
         try {
             this.renderExportCaptureFrame(capture);
             // toBlob copies the canvas bitmap before encoding it asynchronously.
@@ -9145,6 +9309,7 @@ export class ASERenderer {
         if (this.suspended === next) return;
         this.suspended = next;
         if (next) {
+            this.cancelPathTracePreview();
             if (this.renderRequestId !== null) {
                 cancelAnimationFrame(this.renderRequestId);
                 this.renderRequestId = null;
@@ -9157,6 +9322,7 @@ export class ASERenderer {
     }
 
     beginFrameUpdate() {
+        this.cancelPathTracePreview();
         this.frameUpdateDepth = (this.frameUpdateDepth || 0) + 1;
     }
 
@@ -9176,8 +9342,9 @@ export class ASERenderer {
     }
 
     requestRender() {
-        if (this.suspended || this.exportCaptureActive || this.frameUpdateDepth) return;
-        if (this.renderRequestId !== null) return;
+        if (this.exportCaptureActive) return;
+        this.cancelPathTracePreview();
+        if (this.suspended || this.frameUpdateDepth || this.renderRequestId !== null) return;
         this.renderRequestId = requestAnimationFrame(() => {
             this.renderRequestId = null;
             if (this.suspended) return;
@@ -9185,7 +9352,7 @@ export class ASERenderer {
         });
     }
 
-    renderScientificScene(camera) {
+    withScientificCamera(camera, draw) {
         this.prepareFixedPlaneGuides(camera);
         // Fit clipping to the current geometry, not the geometry from the last
         // Fit View. Orthographic views can safely include geometry behind their
@@ -9220,13 +9387,169 @@ export class ASERenderer {
             }
         }
         camera.updateProjectionMatrix();
-        const restoreQuality = this.prepareQualityDraw(camera);
-        try { if(!restoreQuality.skip) this.renderer.render(this.scene, camera); }
+        try { return draw(); }
         finally {
-            restoreQuality();
             camera.near = near; camera.far = far;
             camera.updateProjectionMatrix();
         }
+    }
+
+    capturePathTraceGuides(capture, tracedObjects) {
+        const canvas = document.createElement('canvas');
+        const view = capture.exportView;
+        canvas.width = view.outputWidth;
+        canvas.height = view.outputHeight;
+        const background = this.scene.background;
+        const depth = new THREE.MeshBasicMaterial({colorWrite: false, depthWrite: true});
+        const objects = tracedObjects.map(object => ({
+            object, material: object.material, visible: object.visible, renderOrder: object.renderOrder
+        }));
+        try {
+            this.scene.background = null;
+            this.renderer.setClearColor(0x000000, 0);
+            for (const entry of objects) {
+                const materials = Array.isArray(entry.material) ? entry.material : [entry.material];
+                entry.object.visible = materials.every(material => material.opacity >= 0.999);
+                entry.object.material = depth;
+                entry.object.renderOrder = -1e6;
+            }
+            this.renderer.clear();
+            this.renderer.render(this.scene, view.camera);
+            canvas.getContext('2d').drawImage(this.renderer.domElement, 0, 0);
+            return canvas;
+        } finally {
+            this.scene.background = background;
+            for (const {object, material, visible, renderOrder} of objects) {
+                Object.assign(object, {material, visible, renderOrder});
+            }
+            depth.dispose();
+        }
+    }
+
+    async renderPathTraced(width, height, options, callbacks = {}) {
+        if (options.renderMode === 'gpu-path-tracing' && options.renderComputeDevice === 'cpu') {
+            throw new Error('GPU Path Tracing requires a GPU. Choose Cycles for CPU rendering, or change Compute device.');
+        }
+        if (options.renderMode === 'cycles' && (!options.renderComputeDevice || options.renderComputeDevice === 'auto')) {
+            options = {...options, rendererActivation: this.cyclesActivation || crypto.randomUUID()};
+        }
+        const engine = await import('./path_traced_export.js?v=1');
+        callbacks.signal?.throwIfAborted();
+        const capture = this.beginExportCapture(width, height, {...options, renderMode: 'studio'}, callbacks.fields);
+        let snapshot, guides;
+        try {
+            const view = capture.exportView;
+            if (view.outputWidth * view.outputHeight > 16_777_216) {
+                throw new Error('Path traced output supports up to 16,777,216 pixels.');
+            }
+            this.renderExportView(view, capture.sceneState, camera => this.withScientificCamera(camera, () => {
+                const bounds = this.lightingStructureBounds();
+                const light = this.lightingOptions;
+                snapshot = engine.preparePathTrace(this.scene, camera, {
+                    center: bounds.getCenter(new THREE.Vector3()),
+                    span: bounds.getSize(new THREE.Vector3()).length(),
+                    position: new THREE.Vector3(...light.sunPosition),
+                    target: new THREE.Vector3(...light.sunTarget),
+                    intensity: light.sunIntensity,
+                    color: this.studioSunLight.color
+                });
+                guides = this.capturePathTraceGuides(capture, snapshot.tracedObjects);
+            }));
+        } catch (error) {
+            snapshot?.dispose();
+            snapshot = null;
+            throw error;
+        } finally {
+            this.endExportCapture(capture, {repaint: false, keepVolumetricResources: Boolean(snapshot)});
+            this.renderScientificScene(this.camera);
+        }
+        const trace = options.renderMode === 'cycles' ? engine.traceCyclesImage : engine.traceImage;
+        try {
+            return await trace(snapshot, capture.exportView, guides, options, callbacks);
+        } finally {
+            capture.volumetric?.dispose();
+        }
+    }
+
+    cancelPathTracePreview() {
+        if (this.pathTraceTimer != null) clearTimeout(this.pathTraceTimer);
+        this.pathTraceTimer = null;
+        this.pathTraceJob?.abort();
+        this.pathTraceJob = null;
+        if (this.pathTraceCanvas) {
+            this.pathTraceCanvas.hidden = true;
+            delete this.domElement.dataset.pathTraceStatus;
+            delete this.domElement.dataset.pathTraceDevice;
+            delete this.domElement.dataset.pathTraceSamples;
+            this.onPathTraceStatus?.('');
+        }
+    }
+
+    schedulePathTracePreview() {
+        const {lightingMode, renderComputeDevice} = this.lightingOptions;
+        if (!this.pathTracingEnabled || !isPathTracedMode(lightingMode) || this.atomDisplayMode() === '2d') return;
+        if (this.pathTraceTimer != null || this.pathTraceJob) return;
+        this.pathTraceTimer = setTimeout(async () => {
+            this.pathTraceTimer = null;
+            if (this.suspended || this.exportCaptureActive || this.frameUpdateDepth) return;
+            const job = new AbortController();
+            this.pathTraceJob = job;
+            const {width, height} = this.containerSize();
+            // Cap the working preview independently of the image export size.
+            const scale = Math.min(1, 900 / Math.max(width, height));
+            const canvas = this.pathTraceCanvas || document.createElement('canvas');
+            if (!this.pathTraceCanvas) {
+                canvas.className = 'path-trace-preview';
+                canvas.setAttribute('aria-hidden', 'true');
+                canvas.hidden = true;
+                this.domElement.after(canvas);
+                this.pathTraceCanvas = canvas;
+            }
+            this.domElement.dataset.pathTraceStatus = 'rendering';
+            this.onPathTraceStatus?.('Rendering preview…');
+            try {
+                await this.renderPathTraced(Math.round(width * scale), Math.round(height * scale), {
+                    renderMode: lightingMode, renderComputeDevice, pathTraceSamples: 16,
+                    includeGrid: this.displayOptions.showGrid !== false,
+                    includeAxes: this.displayOptions.showAxes !== false,
+                    includeCell: this.displayOptions.showCell !== false,
+                    backgroundColor: this.scene.background?.isColor ? this.scene.background.getStyle() : '#ffffff',
+                    selectionAppearance: 'interactive'
+                }, {
+                    signal: job.signal,
+                    onPreview: (source, samples, device = 'GPU') => {
+                        if (job.signal.aborted || this.pathTraceJob !== job
+                            || this.lightingOptions.lightingMode !== lightingMode) return;
+                        canvas.width = source.width;
+                        canvas.height = source.height;
+                        canvas.getContext('2d').drawImage(source, 0, 0);
+                        canvas.hidden = false;
+                        this.domElement.dataset.pathTraceSamples = String(samples);
+                        this.domElement.dataset.pathTraceDevice = device;
+                    }
+                });
+                if (!job.signal.aborted) {
+                    this.domElement.dataset.pathTraceStatus = 'ready';
+                    this.onPathTraceStatus?.('');
+                }
+            } catch (error) {
+                if (!job.signal.aborted) {
+                    canvas.hidden = true;
+                    this.domElement.dataset.pathTraceStatus = 'unavailable';
+                    this.onPathTraceStatus?.(error.message);
+                }
+            } finally {
+                if (this.pathTraceJob === job) this.pathTraceJob = null;
+            }
+        }, 220);
+    }
+
+    renderScientificScene(camera) {
+        this.withScientificCamera(camera, () => {
+            const restoreQuality = this.prepareQualityDraw(camera);
+            try { if (!restoreQuality.skip) this.renderer.render(this.scene, camera); }
+            finally { restoreQuality(); }
+        });
     }
 
     renderFrame() {
@@ -9241,13 +9564,16 @@ export class ASERenderer {
         this.updateViewLighting();
         this.preparePolyhedraView(this.camera);
         this.renderScientificScene(this.camera);
+        this.drawPlaneSelection();
         this.renderExportPreview();
         this.renderCount += 1;
         this.domElement.dataset.renderCount = String(this.renderCount);
+        this.schedulePathTracePreview();
     }
 
     renderNow() {
-        if (this.suspended) return;
+        if (this.suspended || this.exportCaptureActive) return;
+        this.cancelPathTracePreview();
         if (this.renderRequestId !== null) {
             cancelAnimationFrame(this.renderRequestId);
             this.renderRequestId = null;
@@ -9260,6 +9586,9 @@ export class ASERenderer {
     }
 
     dispose() {
+        this.cancelPathTracePreview();
+        this.pathTraceCanvas?.remove();
+        this.planeSelectionSvg?.remove();
         if (this.renderRequestId !== null) {
             cancelAnimationFrame(this.renderRequestId);
             this.renderRequestId = null;

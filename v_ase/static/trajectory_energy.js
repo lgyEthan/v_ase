@@ -125,7 +125,7 @@ export function floatingPanelRect(layout, width, height, minWidth, minHeight) {
 }
 
 function otherFloatingPanels(panel, host) {
-    return [...host.querySelectorAll('.trajectory-energy-overlay:not([hidden]), .analysis-floating:not([hidden])')]
+    return [...host.querySelectorAll('.trajectory-energy-overlay:not([hidden]), .analysis-floating:not([hidden]), .density-floating:not([hidden])')]
         .filter(other => other !== panel);
 }
 
@@ -182,6 +182,13 @@ function snapFloatingPanelSize(panel, host, candidate, minimum, previous, dx, dy
 
 export function installFloatingPanelHandle(element, host, { panel, resize, minimum, current, preview, commit }) {
     let drag = null;
+    let suppressClick = false;
+    element.addEventListener('click', event => {
+        if (!suppressClick || !event.detail) return;
+        suppressClick = false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }, true);
     const adjust = (start, dx, dy) => {
         const x = dx / host.clientWidth, y = dy / host.clientHeight;
         if (resize) {
@@ -206,21 +213,32 @@ export function installFloatingPanelHandle(element, host, { panel, resize, minim
         if (event.button !== 0) return;
         const start = current();
         if (!start) return;
+        suppressClick = false;
         drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start, next: start, snap: {} };
+        panel?.setAttribute('data-panel-dragging', '');
         element.setPointerCapture(event.pointerId);
     });
     element.addEventListener('pointermove', event => {
         if (drag?.id !== event.pointerId) return;
+        if (!resize && !suppressClick && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 3) return;
+        suppressClick = true;
         drag.next = adjust(drag.start, event.clientX - drag.x, event.clientY - drag.y);
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
         element.addEventListener(type, event => {
             if (drag?.id !== event.pointerId) return;
-            const completed = event.type === 'pointerup';
-            const next = completed ? drag.next : drag.start;
+            // Native capture can end before pointerup (including iframe
+            // focus changes). Keep the last displayed position in that case.
+            const moved = drag.next !== drag.start;
+            const next = event.type === 'pointerup' && moved
+                ? adjust(drag.start, event.clientX - drag.x, event.clientY - drag.y)
+                : drag.next;
             drag = null;
-            preview(next);
-            if (completed && next) commit(next);
+            panel?.removeAttribute('data-panel-dragging');
+            if (moved && next) {
+                preview(next);
+                commit(next);
+            }
         });
     }
     element.addEventListener('keydown', event => {
@@ -580,7 +598,9 @@ export class TrajectoryEnergyOverlay {
         for (const type of ['pointerdown', 'pointermove', 'pointerup', 'click', 'dblclick', 'wheel']) {
             this.root.addEventListener(type, event => event.stopPropagation());
         }
-        this.observer = new ResizeObserver(() => this.layout(this.settings.layout));
+        this.observer = new ResizeObserver(() => {
+            if (!this.root.hasAttribute('data-panel-dragging')) this.layout(this.settings.layout);
+        });
         this.observer.observe(host);
     }
 
@@ -593,7 +613,7 @@ export class TrajectoryEnergyOverlay {
         this.settings = normalizeEnergyOverlay(value);
         this.plot = energyPlot(this.data, this.settings);
         this.root.hidden = !this.settings.visible;
-        if (!this.root.hidden) this.layout(this.settings.layout);
+        if (!this.root.hidden && !this.root.hasAttribute('data-panel-dragging')) this.layout(this.settings.layout);
     }
 
     setData(data, message = '') {

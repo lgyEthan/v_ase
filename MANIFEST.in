@@ -87,3 +87,7 @@ global-exclude */.*-plugin/* */.agent-local/* */.agents/*
 include docs/model-output-figures.md
 include docs/assets/model_output_figures.png
 include docs/assets/github/model_output_figures.png
+
+include v_ase/data/CO-on-Cu.vase
+include docs/assets/charge_density_difference.png
+include docs/assets/charge_density_periodic.png

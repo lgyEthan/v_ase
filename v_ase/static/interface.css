@@ -529,6 +529,14 @@ body.editor-shell #busy-overlay .busy-card {
     grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 3px; gap: 10px;
     border-radius: 10px; background: var(--ui-surface); border-color: var(--ui-line); box-shadow: var(--ui-shadow-popover);
 }
+#busy-render-footer:not([hidden]) {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    font-size: var(--type-control); font-variant-numeric: tabular-nums; color: var(--ui-secondary);
+}
+#busy-render-cancel { min-height: 28px; padding: 4px 12px; }
+body.editor-shell #busy-overlay:has(#busy-render-footer:not([hidden])) .busy-card {
+    width: min(390px, calc(100vw - 32px)); grid-template-rows: auto 5px auto;
+}
 body.editor-shell #busy-overlay.busy-compact { place-items: end start; padding: 0 16px 18px; background: transparent; backdrop-filter: none; }
 .image-export-result {
     position: absolute; z-index: 330; left: 68px; bottom: 14px;

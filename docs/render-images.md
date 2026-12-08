@@ -28,7 +28,7 @@ Use this surface composition as the input; the exported image excludes the surro
 ## Render lighting
 
 1. Open **Render → Renderer** (or use `⌘Shift+A` on macOS, `Ctrl+Shift+A` on Windows/Linux). The sphere button in the canvas **View** menu opens the same lighting controls.
-2. Choose **Modeling**, **Studio Sun**, or **Sun + Soft Shadow**.
+2. Choose **Modeling**, **Studio Sun**, **Sun + Soft Shadow**, **GPU Path Tracing**, or **Cycles**.
 3. For the sun modes, adjust **Brightness**, source and target coordinates.
 4. Close with **×**, **Escape**, or a click outside the panel.
 
@@ -40,6 +40,37 @@ These lighting settings apply to the live scene and exported images.
 
 The sphere button opens a separate panel; it remains clickable below the toolbar.
 ```
+
+### Path tracing
+
+**GPU Path Tracing** uses the graphics card and is ready to use when the graphics
+driver supports it. **Cycles** is an optional renderer in the desktop app. It
+offers **Auto**, **GPU only**, and **CPU only** under **Compute device**.
+Auto runs a short comparison when a compatible GPU is available. It uses
+the CPU if the GPU shows no clear speed advantage.
+
+Both modes refine the viewport image after you stop moving the camera. Raise
+**Samples per pixel** for a less noisy still image. Cycles can take longer to
+start and may spend several minutes preparing a GPU on first use.
+
+To render a still on the CPU while navigating in **Modeling**, open
+**Export Image**. Under **Rendering**, choose **Cycles** and set **Compute
+device** to **CPU only**. Set **Samples per pixel** and click **Export**.
+**Renderer setting** follows the device selected for the viewport.
+
+Cycles uses multiple CPU threads automatically. On systems with more than
+two available logical cores it leaves one free. The progress card shows
+the device, elapsed time and sample count. A time estimate appears when the
+renderer has reported enough samples. Export finishes after the image is
+encoded and saved. Choose **Cancel** or press **Esc** before writing begins
+to return to the export dialog with your settings intact.
+
+Cycles runs as a separate, optional renderer. If you have a standalone
+Cycles build for your computer, choose **Cycles** under **Render → Renderer**
+and choose **Install Cycles… → Choose executable…** on Mac or
+**Choose Cycles executable…** on Windows. Select the standalone `cycles`
+or `cycles.exe` and keep it with the files that came with it. The Mac
+installer dialog also accepts a compatible Cycles add-on ZIP.
 
 ## Render Area
 
@@ -113,3 +144,8 @@ Images support:
 Choose dimensions from 64 to 8192 pixels per side. PNG and WebP support a
 transparent background; JPEG and PDF are opaque. The exported image uses the
 render area rather than the size of the application window.
+
+
+### Volumetric detail
+
+With a scalar field loaded, set **Surface & plane detail** to **Full grid · 2048 px planes**. Isosurfaces use every source-grid interval. Visible planar sections are resampled with up to 2048 samples along their longer raster dimension. The export preserves the current level, smoothing, section orientation, repeats and any fixed color range. Use **Viewport detail** to export the visible meshes and textures directly.

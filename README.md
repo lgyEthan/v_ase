@@ -15,7 +15,13 @@ work as an editable project, a figure, or an interactive HTML file.
 
 ## Download and install
 
-**[Download v_ase for macOS or Windows](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
+**[v0.6.2 installation guide](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
+
+| Computer | Installer | ZIP |
+| --- | --- | --- |
+| Apple silicon Mac (M-series), macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-mac-arm64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-mac-arm64.zip) |
+| Intel Mac, macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-mac-x64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-mac-x64.zip) |
+| Windows 10/11, Intel or AMD 64-bit | [EXE](https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-win-x64.exe) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-win-x64.zip) |
 
 In the viewport, select part of a phosphorene ribbon and rotate it. Repeat
 along the ribbon to turn a flat sheet into a twist.
@@ -136,25 +142,37 @@ surface through a trajectory.
 
 [Water surfaces](https://v-ase.readthedocs.io/en/latest/water-surface.html)
 
-### Explore charge, potential and orbital fields
+### Explore volumetric data
 
-Display positive and negative isosurfaces, change the threshold, and control
-color and transparency. The example below changes the isovalue of a fixed
-signed field around a carbon structure.
-
-Use **Analyze → Fields → Combine** to add or subtract compatible grids, such
-as A + B − C. Adjust the **Positive (+) color** and **Negative (−) color** for
-the selected dataset, including the combined result.
+Drop a grid file onto the current frame and choose **Import volumetric data**,
+or start in **Style → Volumetric data**.
+Give each dataset a name and choose its format, units and precision. Expand
+**Volumetric data** in the scene to show individual surfaces or hide the
+whole group. **Combine** adds or subtracts matching grids and groups the
+input surfaces under the result. Use the eye icons to compare them.
 
 ![Positive and negative isosurfaces expand and contract as the isovalue changes](docs/assets/github/readme_volumetric.gif)
 
 [Isosurfaces](https://v-ase.readthedocs.io/en/latest/isosurfaces.html) ·
 [Import and combine fields](https://v-ase.readthedocs.io/en/latest/field-processing.html)
 
-### Slice through a scalar field
+### Map electron accumulation and depletion
 
-Move a colored section through the data to inspect what lies inside. Choose
-Cartesian or crystallographic planes and keep the atomic structure in view.
+Subtract two frozen fragment densities from the combined density in
+**Style → Volumetric data → Combine**. Open the [CO on Cu project](v_ase/data/CO-on-Cu.vase)
+to explore the result. In **Analyze → Volumetric data**, open a plot for each
+slice and compare them with a **Planar average**. Press `G` to move a selected
+plane or `R` to rotate it. Hover over the average to locate a sample in 3D.
+Use **Reset graph view** to undo a zoom without changing the colors or units.
+
+![Charge density difference for CO on Cu shown as signed isosurfaces and a section graph](docs/assets/charge_density_difference.png)
+
+[Charge density difference workflow](https://v-ase.readthedocs.io/en/latest/charge-density-difference.html)
+
+### Slice through selected atoms
+
+Select three atoms to define a plane, or more to fit a plane through their
+positions. Set the contour spacing and compare one cell with a periodic slice.
 
 ![A colored scalar-field plane sweeps through an atomic structure](docs/assets/github/readme_volumetric_plane.gif)
 
@@ -373,6 +391,12 @@ to preview the saved composition. The icon button fills while the view is active
 In flat 2D, **Outline width**
 controls the strokes on both atoms and bond ribbons. Select a frame range to
 export an animation.
+
+In 3D, use **GPU Path Tracing** or the optional **Cycles** renderer to refine the
+live view and save a still image. For a CPU render, keep the viewport in
+**Modeling** and choose **Cycles → CPU only** in **Export Image**. The progress
+card shows how many threads are working and how many samples have finished.
+[Render images](https://v-ase.readthedocs.io/en/latest/render-images.html)
 
 ![Standard, Metal and Rubber materials compared on identical copper clusters](docs/assets/github/readme_materials.png)
 

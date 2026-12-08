@@ -9,11 +9,11 @@ authors:
     orcid: "https://orcid.org/0000-0003-1130-7668"
     affiliation: "The University of Sydney"
     email: "giyeok.lee@sydney.edu.au"
+repository-artifact: "https://pypi.org/project/v-ase-gui/0.6.2/"
 repository-code: "https://github.com/lgyEthan/v_ase"
-repository-artifact: "https://pypi.org/project/v-ase-gui/0.5.4/"
 url: "https://github.com/lgyEthan/v_ase"
 license: AGPL-3.0-or-later
-version: 0.5.4
+version: 0.6.2
 abstract: >-
   v_ase is an ASE-native local browser workspace for interactive atomistic
   structure editing, trajectories, volumetric fields, periodic-interface

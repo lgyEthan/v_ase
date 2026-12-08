@@ -438,3 +438,14 @@ body.editor-shell.editor-search-open #editor-navigator {translate:none;}
 @media (max-width:760px), (max-height:480px) {
  body.editor-shell #analysis-drawer:not(.hidden) {inset:var(--ui-toolbar-bottom,88px) 8px 0;width:auto;height:auto;max-height:none;margin:0;}
 }
+
+:is(.workspace-shell, .scene-navigator) .scene-row[hidden] { display: none; }
+.scene-row[data-parent-id] .scene-select { margin-left: calc(12px * min(3, var(--scene-depth, 1))); border-left: 1px solid var(--ui-line); border-radius: 0; }
+.scene-row:has(.scene-disclosure) .scene-symbol { display: none; }
+:is(.workspace-shell, .scene-navigator) button.scene-disclosure {
+    width: 21px; min-width: 21px; height: 30px; padding: 0; background: none; border: 0;
+    color: var(--ui-secondary); font-size: 19px; cursor: pointer;
+}
+.scene-disclosure[aria-expanded="true"] { transform: rotate(90deg); }
+.scene-row:has(.scene-disclosure) .scene-select { padding-left: 1px; }
+.scene-row[data-parent-id] .scene-symbol { flex-basis: 13px; }

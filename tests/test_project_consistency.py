@@ -259,7 +259,10 @@ def test_readme_uses_checkout_media_and_index_metadata_uses_public_links():
                    for path in media)
         assert f"(https://github.com/lgyEthan/v_ase/blob/{ref}/LICENSE)" in description
         assert "https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download" in description
-        assert "releases/download/" not in description
+        download = f"https://github.com/lgyEthan/v_ase/releases/download/v{__version__}/"
+        for filename in ("mac-arm64.dmg", "mac-arm64.zip", "mac-x64.dmg",
+                         "mac-x64.zip", "win-x64.exe", "win-x64.zip"):
+            assert f"{download}v_ase-{__version__}-{filename}" in description
 
 
 def test_requirements_include_every_runtime_dependency():

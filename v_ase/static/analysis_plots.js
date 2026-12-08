@@ -1,10 +1,10 @@
-import { editorIcon } from './editor_interactions.js?v=0.5.4&ui=20261111.1';
+import { editorIcon } from './editor_interactions.js?v=0.6.2&ui=20261111.1';
 import { energyPalette, floatingPanelRect, installFloatingPanelHandle, normalizeGraphAxes, graphTypography,
-    lineStyles, markerShapes, seriesModes, seriesName } from './trajectory_energy.js?v=0.5.4';
-import { createAxisControls } from './graph_axes_ui.js?v=0.5.4';
-import { installGraphActivation } from './graph_settings_ui.js?v=0.5.4';
+    lineStyles, markerShapes, seriesModes, seriesName } from './trajectory_energy.js?v=0.6.2';
+import { createAxisControls } from './graph_axes_ui.js?v=0.6.2';
+import { installGraphActivation } from './graph_settings_ui.js?v=0.6.2';
 import { pairKey, pairKeyLabels } from './label_pairs.js';
-import { rdfSeriesStyles } from './distribution_plot.js?v=0.5.4';
+import { rdfSeriesStyles } from './distribution_plot.js?v=0.6.2';
 
 const ANALYSIS_PANEL_MINIMUM = { width: 272, height: 184 };
 const number = (value, fallback, least, most) => Number.isFinite(value)
@@ -94,6 +94,21 @@ export function installAnalysisPlots(App) {
                 this.renderer.domElement.focus({ preventScroll: true });
             };
             for (const id of ['btn-analysis-settings', 'btn-analysis-appearance']) {
+                const reset = document.getElementById(id + '-reset');
+                reset.innerHTML = editorIcon('reset');
+                reset.onclick = async () => {
+                    const type = this.state.activeAnalysisPlot;
+                    const plot = this.analysisPlotElement(type);
+                    if (!plot?._fullLayout) return;
+                    if (type === 'rdf') {
+                        this.rdfAxisApplyRevision = (this.rdfAxisApplyRevision || 0) + 1;
+                        await this.drawRdfPlot(this.state.rdfResult, null, this.state.rdfRequestToken);
+                    } else {
+                        const update = plot._fullLayout.scene ? {'scene.camera': null}
+                            : {'xaxis.autorange': true, 'yaxis.autorange': true};
+                        await window.Plotly.relayout(plot, update);
+                    }
+                };
                 document.getElementById(id).onclick = () => this.openAnalysisGraphSettings();
             }
             document.getElementById('btn-analysis-floating-export').onclick = () => {
@@ -124,7 +139,7 @@ export function installAnalysisPlots(App) {
             }
             const observer = new ResizeObserver(entries => {
                 if (panel.hidden) return;
-                if (entries.some(entry => entry.target === host)) this.layoutAnalysisPlot();
+                if (!panel.hasAttribute('data-panel-dragging') && entries.some(entry => entry.target === host)) this.layoutAnalysisPlot();
                 this.resizeActiveAnalysisPlot();
             });
             observer.observe(host);

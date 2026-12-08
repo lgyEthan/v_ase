@@ -10,9 +10,9 @@ folder you own. You can also browse the [desktop releases on GitHub](https://git
 
 | Your computer | Version | Installer | ZIP |
 | --- | --- | --- | --- |
-| Apple silicon Mac (M-series), macOS 15+ | v0.5.4 | [DMG][mac-arm64.dmg] | [ZIP][mac-arm64.zip] |
-| Intel Mac, macOS 15+ | v0.5.4 | [DMG][mac-x64.dmg] | [ZIP][mac-x64.zip] |
-| Windows 10/11, Intel or AMD 64-bit | v0.5.4 | [EXE][win-x64.exe] | [ZIP][win-x64.zip] |
+| Apple silicon Mac (M-series), macOS 15+ | v0.6.2 | [DMG][mac-arm64.dmg] | [ZIP][mac-arm64.zip] |
+| Intel Mac, macOS 15+ | v0.6.2 | [DMG][mac-x64.dmg] | [ZIP][mac-x64.zip] |
+| Windows 10/11, Intel or AMD 64-bit | v0.6.2 | [EXE][win-x64.exe] | [ZIP][win-x64.zip] |
 
 On a Mac, **Apple menu → About This Mac** shows your chip or processor.
 Windows users can check **Settings → System → About → System type**.
@@ -26,9 +26,9 @@ Python environment on another system, use [Python installation](installation.md#
 3. Eject the disk image, then open **v_ase** from **Applications**.
 4. Choose **File → Open** (`Command+O`) to open your structure or project.
 
-For a per-user installation, select the ZIP in the download table and move
-the extracted **v_ase.app** to `~/Applications`.
-[ZIP installation](#run-from-a-zip)
+If Finder asks for an administrator account when copying the app, choose
+the ZIP and extract it to a folder you own, such as `~/Applications`. See
+[Run from a ZIP](#run-from-a-zip).
 
 ## Install on Windows
 
@@ -155,9 +155,9 @@ If a log is requested, `backend.log` is in:
 
 Check logs for private paths before sharing them.
 
-[mac-arm64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.4/v_ase-0.5.4-mac-arm64.dmg
-[mac-arm64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.4/v_ase-0.5.4-mac-arm64.zip
-[win-x64.exe]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.4/v_ase-0.5.4-win-x64.exe
-[win-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.4/v_ase-0.5.4-win-x64.zip
-[mac-x64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.4/v_ase-0.5.4-mac-x64.dmg
-[mac-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.5.4/v_ase-0.5.4-mac-x64.zip
+[mac-arm64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-mac-arm64.dmg
+[mac-arm64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-mac-arm64.zip
+[win-x64.exe]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-win-x64.exe
+[win-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-win-x64.zip
+[mac-x64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-mac-x64.dmg
+[mac-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.2/v_ase-0.6.2-mac-x64.zip

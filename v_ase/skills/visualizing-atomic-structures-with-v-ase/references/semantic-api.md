@@ -1141,6 +1141,11 @@ selected-atom appearance. Bonds update per frame and during interactive edits.
 
 ## Cell, View, Lighting, And Constraints
 
+Use `lightingMode: "gpu-path-tracing"` for hardware-accelerated path tracing and
+`lightingMode: "cycles"` when the optional desktop renderer is installed.
+For Cycles, set `renderComputeDevice` to `"auto"`, `"gpu"`, or `"cpu"`; for a
+still image, set `pathTraceSamples` in the render options.
+
 | Setting | Values |
 | --- | --- |
 | `supercell` | display repetition `[nx,ny,nz]` |

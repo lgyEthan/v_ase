@@ -1,14 +1,33 @@
-import { editorIcon } from './editor_interactions.js?v=0.5.4&ui=20261111.1';
+import { editorIcon } from './editor_interactions.js?v=0.6.2&ui=20261111.1';
 
 // A presentation of the editor's actual scene entries. Both the standalone
 // navigator and workspace parent use the same rows; actions stay in the editor.
 // Keep rows keyed so background updates never replace a focused visibility box.
+function syncTree(root) {
+    const rows = new Map();
+    for (const row of root.querySelectorAll('[data-scene-id]')) {
+        const parent = rows.get(row.dataset.parentId);
+        row.hidden = Boolean(parent && (parent.hidden || parent.querySelector('.scene-disclosure')?.ariaExpanded === 'false'));
+        row.dataset.depth = parent ? Number(parent.dataset.depth) + 1 : 0;
+        row.style.setProperty('--scene-depth', row.dataset.depth);
+        rows.set(row.dataset.sceneId, row);
+    }
+}
+
 export function renderSceneNavigator(root, entries, onAction) {
     if (!root) return;
     root.sceneAction = onAction;
     if (!root.dataset.sceneMounted) {
         root.dataset.sceneMounted = 'true';
         root.addEventListener('click', event => {
+            const disclosure = event.target.closest('.scene-disclosure');
+            if (disclosure) {
+                const row = disclosure.closest('[data-scene-id]');
+                const expanded = disclosure.getAttribute('aria-expanded') !== 'true';
+                disclosure.setAttribute('aria-expanded', String(expanded));
+                syncTree(root);
+                return;
+            }
             const button = event.target.closest('button[data-object-id]');
             if (button && root.contains(button)) root.sceneAction?.(button.dataset.objectId, 'inspect');
         });
@@ -19,7 +38,7 @@ export function renderSceneNavigator(root, entries, onAction) {
         root.addEventListener('keydown', event => {
             if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)
                 || !event.target.matches('button[data-object-id]')) return;
-            const buttons = [...root.querySelectorAll('button[data-object-id]')];
+            const buttons = [...root.querySelectorAll('button[data-object-id]')].filter(button => button.getClientRects().length);
             const index = buttons.indexOf(event.target);
             const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
                 : Math.max(0, Math.min(buttons.length - 1, index + (event.key === 'ArrowUp' ? -1 : 1)));
@@ -42,6 +61,10 @@ export function renderSceneNavigator(root, entries, onAction) {
     entries.forEach(entry => {
         ids.add(entry.id);
         let row = existing.get(entry.id);
+        if (row && Boolean(row.querySelector('.scene-disclosure')) !== Boolean(entry.collection)) {
+            row.remove();
+            row = null;
+        }
         if (!row) {
             row = document.createElement('div');
             row.className = 'objects-row scene-row';
@@ -60,11 +83,22 @@ export function renderSceneNavigator(root, entries, onAction) {
             const eye = document.createElement('span'); eye.className = 'scene-eye';
             eye.innerHTML = editorIcon('view'); eye.setAttribute('aria-hidden', 'true');
             visibility.appendChild(eye);
+            if (entry.collection) {
+                const disclosure = document.createElement('button');
+                disclosure.type = 'button';
+                disclosure.className = 'scene-disclosure';
+                disclosure.setAttribute('aria-label', 'Expand or collapse ' + entry.label);
+                disclosure.setAttribute('aria-expanded', 'true');
+                disclosure.textContent = '›';
+                row.appendChild(disclosure);
+            }
             row.append(button, visibility);
             const group = root.querySelector(`[data-scene-group="${entry.group || 'objects'}"]`);
             group.appendChild(row);
         }
-        const button = row.querySelector('button');
+        if (entry.parent) row.dataset.parentId = entry.parent;
+        else delete row.dataset.parentId;
+        const button = row.querySelector('.scene-select');
         button.dataset.objectId = entry.id;
         button.dataset.editorRoute = entry.route;
         button.setAttribute('aria-current', entry.active ? 'true' : 'false');
@@ -85,4 +119,15 @@ export function renderSceneNavigator(root, entries, onAction) {
         input.setAttribute('aria-label', `Show ${entry.label}`);
     });
     existing.forEach((row, id) => { if (!ids.has(id)) row.remove(); });
+    const rows = new Map([...root.querySelectorAll('[data-scene-id]')].map(row => [row.dataset.sceneId, row]));
+    const previous = new Map();
+    for (const entry of entries) {
+        const group = root.querySelector(`[data-scene-group="${entry.group || 'objects'}"]`);
+        const row = rows.get(entry.id);
+        const anchor = previous.get(group) || group.querySelector('.scene-group-heading');
+        const next = anchor ? anchor.nextElementSibling : group.firstElementChild;
+        if (next !== row) group.insertBefore(row, next);
+        previous.set(group, row);
+    }
+    syncTree(root);
 }

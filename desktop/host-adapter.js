@@ -100,6 +100,8 @@
             if (!selected) throw new DOMException('Save cancelled', 'AbortError');
             return fileHandle(selected);
         } };
+        app.cyclesAddonAvailable = () => native.cyclesOffer();
+        app.installCyclesAddon = () => native.installCycles();
         app.chooseSystemStructureFile = async () => {
             try { await open(await native.chooseOpen()); } catch (error) { report(error); }
         };

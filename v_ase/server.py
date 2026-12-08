@@ -135,6 +135,11 @@ from .trajectory_tools import (
 )
 from ._version import __version__
 from .results import discard_stored_results
+from .field_units import field_units_catalog, identify_field_units
+from .charge_density import (
+    charge_density_difference, fit_section, planar_average, planar_density_profile, vacuum_intervals,
+)
+from .field_units import prepare_import, volumetric_name
 from .volumetric import (
     GRID_GEOMETRY_ATOL,
     GRID_GEOMETRY_RTOL,
@@ -3355,6 +3360,7 @@ async def _append_session_from_file(
     input_format: str | None,
     index: str,
     volumetric_precision: str = "float32",
+    volume_options: dict | None = None,
 ) -> Dict[str, Any]:
     from .io import read_fast_lammps_dump, read_structure_frames, resolve_input_format
 
@@ -3383,6 +3389,10 @@ async def _append_session_from_file(
     units = lammps_units_from_format(format_hint)
     dump_options = {"units": units} if units is not None else {}
 
+    if volume_options is not None:
+        if not volumetric_format:
+            raise ValueError("Choose a supported volumetric format.")
+        is_project = False
     if is_project:
         project_reader = read_project_html if is_html_project else read_project_archive
         project = await asyncio.to_thread(project_reader, source_path)
@@ -3397,6 +3407,8 @@ async def _append_session_from_file(
             normalize_volumetric_precision(volumetric_precision),
             source_name=display_name,
         )
+        if volume_options is not None:
+            datasets = await asyncio.to_thread(prepare_import, datasets, volume_options, display_name)
         with session.mode_transition_lock:
             if was_empty:
                 frames = volumetric_structure_frames(datasets)
@@ -3603,6 +3615,7 @@ async def append_structure_file(
     input_format: str | None = None,
     index: str = ":",
     volumetric_precision: str = "float32",
+    volume_options: str | None = None,
 ):
     """Append uploaded structures as movie frames without replacing visual settings."""
     session = get_session(session_id)
@@ -3618,6 +3631,7 @@ async def append_structure_file(
             input_format,
             index,
             volumetric_precision,
+            json.loads(volume_options) if volume_options else None,
         )
     except HTTPException:
         raise
@@ -3681,18 +3695,23 @@ async def create_volumetric_difference(session_id: str, payload: Dict[str, Any])
                 (dataset.dataset_id for dataset in session.volumetric_datasets),
                 volumetric_frame_assignments([dataset.metadata for dataset in session.volumetric_datasets]),
             ))
-            combined = combine_volumetric_datasets(
-                datasets,
-                coefficients,
-                name=str(payload["name"]) if payload.get("name") else None,
-                assume_compatible=payload.get("assume_compatible") is True,
-                frame_assignments=[assignments[dataset.dataset_id] for dataset in datasets],
-                precision=(
-                    normalize_volumetric_precision(payload["precision"])
-                    if payload.get("precision")
-                    else None
-                ),
-            )
+            name = str(payload["name"]) if payload.get("name") else None
+            frames = [assignments[dataset.dataset_id] for dataset in datasets]
+            if payload.get("recipe") == "charge-density-difference":
+                combined = charge_density_difference(datasets, name=name, frame_assignments=frames)
+            else:
+                combined = combine_volumetric_datasets(
+                    datasets,
+                    coefficients,
+                    name=name,
+                    assume_compatible=payload.get("assume_compatible") is True,
+                    frame_assignments=frames,
+                    precision=(
+                        normalize_volumetric_precision(payload["precision"])
+                        if payload.get("precision")
+                        else None
+                    ),
+                )
             if combined.metadata.get("trajectory_frame", -1) >= session.frame_count:
                 raise ValueError("The reference frame for the selected fields is unavailable in this document.")
             session.volumetric_datasets.append(combined)
@@ -3738,6 +3757,84 @@ async def volumetric_isosurface(session_id: str, payload: Dict[str, Any]):
     )
 
 
+@app.get("/api/volumetric/units/{session_id}")
+async def volumetric_units(session_id: str):
+    get_session(session_id)
+    return field_units_catalog()
+
+
+@app.post("/api/volumetric/identify-units/{session_id}")
+async def volumetric_identify_units(session_id: str, payload: Dict[str, Any]):
+    session = get_session(session_id)
+    try:
+        dataset = dataset_by_id(session.volumetric_datasets, str(payload.get("dataset_id") or ""))
+        calibrated = await asyncio.to_thread(
+            identify_field_units, dataset,
+            producer=str(payload.get("producer") or ""),
+            output=str(payload.get("output") or ""),
+            quantity=str(payload.get("quantity") or ""),
+            source_unit=str(payload.get("source_unit") or ""),
+            software=str(payload.get("software") or ""),
+        )
+        with session.mode_transition_lock:
+            if not any(field is dataset for field in session.volumetric_datasets):
+                raise ValueError("The source scalar field changed while its units were being assigned.")
+            session.volumetric_datasets.append(calibrated)
+            if _volumetric_matches_original_structure(session, calibrated):
+                session.original_volumetric_datasets.append(calibrated)
+            identity = scientific_content_changed(session, auxiliary=True)
+        return {
+            "scientific_content_identity": identity,
+            "dataset": calibrated.summary(),
+            "volumetric_datasets": [field.summary() for field in session.volumetric_datasets],
+        }
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/volumetric/rename/{session_id}")
+async def rename_volume(session_id: str, payload: Dict[str, Any]):
+    session = get_session(session_id)
+    try:
+        name = volumetric_name(str(payload.get("name") or ""))
+        with session.mode_transition_lock:
+            dataset = dataset_by_id(session.volumetric_datasets, str(payload.get("dataset_id") or ""))
+            for item in session.volumetric_datasets + session.original_volumetric_datasets:
+                if item.dataset_id == dataset.dataset_id:
+                    item.name = name
+            identity = scientific_content_changed(session, auxiliary=True)
+        return {"name": name, "scientific_content_identity": identity}
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/volumetric/fit-plane/{session_id}")
+async def fit_plane(session_id: str, payload: Dict[str, Any]):
+    try:
+        dataset = dataset_by_id(get_session(session_id).volumetric_datasets, str(payload.get("dataset_id") or ""))
+        return await asyncio.to_thread(fit_section, dataset, payload.get("positions"))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/volumetric/density-profile/{session_id}")
+async def volumetric_density_profile(
+    session_id: str, dataset_id: str, axis: int = 2, average: bool = False,
+    vacuum: bool = False, width: float = 1.0, threshold: float = 0.002,
+):
+    session = get_session(session_id)
+    try:
+        dataset = dataset_by_id(session.volumetric_datasets, dataset_id)
+        if average:
+            result = await asyncio.to_thread(planar_average, dataset, axis)
+            if vacuum:
+                result["regions"] = vacuum_intervals(dataset, result, width, threshold)
+            return result
+        return await asyncio.to_thread(planar_density_profile, dataset, axis)
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @app.post("/api/volumetric/plane/{session_id}")
 async def volumetric_plane(session_id: str, payload: Dict[str, Any]):
     """Return one compact, cell-clipped scalar plane without the source grid."""
@@ -3754,6 +3851,11 @@ async def volumetric_plane(session_id: str, payload: Dict[str, Any]):
             float(payload.get("offset_angstrom", 0.0)),
             repetitions=payload.get("repetitions") or [1, 1, 1],
             resolution=int(payload.get("resolution", 256)),
+            extent=payload.get("extent", "viewport"),
+            window_scale=payload.get("window_scale", 1.0),
+            window_bounds=payload.get("window_bounds"),
+            smearing_sigma=payload.get("smearing_sigma", 0.0),
+            for_export=payload.get("purpose") == "image",
         )
     except (KeyError, TypeError, ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -6200,6 +6302,43 @@ if FASTAPI_AVAILABLE:
             return await asyncio.to_thread(export)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/render/cycles")
+    async def api_cycles_available():
+        from .cycles_render import CyclesUnavailable, cycles_executable
+        try:
+            cycles_executable()
+        except CyclesUnavailable:
+            return {"installed": False}
+        return {"installed": True}
+
+    @app.post("/api/render/cycles")
+    async def api_render_cycles(request: Request, progress: bool = False):
+        from .cycles_render import CyclesUnavailable, MAX_REQUEST_BYTES, render_scene
+        if request.client and request.client.host not in ("127.0.0.1", "::1", "testclient"):
+            raise HTTPException(status_code=403, detail="Cycles is available to the local workspace.")
+        body = bytearray()
+        async for block in request.stream():
+            body.extend(block)
+            if len(body) > MAX_REQUEST_BYTES:
+                raise HTTPException(status_code=413, detail="This scene exceeds the Cycles input limit.")
+        try:
+            document = json.loads(body)
+            if not isinstance(document, dict):
+                raise ValueError("Invalid Cycles scene.")
+            if progress:
+                from fastapi.responses import StreamingResponse
+                from .cycles_render import stream_render
+                return StreamingResponse(stream_render(document), media_type="application/x-v-ase-render",
+                                         headers={"Cache-Control": "no-store"})
+            result, device = await render_scene(document, request.is_disconnected)
+        except (KeyError, TypeError, ValueError, OverflowError) as exc:
+            raise HTTPException(status_code=400, detail=f"Invalid Cycles scene. {exc}") from exc
+        except CyclesUnavailable as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except InterruptedError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return Response(content=result, media_type="image/png", headers={"X-V-Ase-Render-Device": device})
 
     @app.post("/api/export/image/{session_id}")
     async def api_export_image(

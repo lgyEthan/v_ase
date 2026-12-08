@@ -9,6 +9,7 @@ const readline = require('node:readline');
 const { FileVault } = require('./file-vault.cjs');
 const { argumentFiles, forwardedFiles } = require('./launch-files.cjs');
 const { attachWindowSnapping } = require('./window-snapping.cjs');
+const { installCycles, offerForPlatform } = require('./cycles-addon.cjs');
 const { localBuildLabel, localBuildWheelSha256 } = require('./package.json');
 app.setName('v_ase');
 
@@ -148,7 +149,23 @@ function createMenu(registry = {}) {
     Menu.setApplicationMenu(Menu.buildFromTemplate(menu));
 }
 
+function cyclesAddonDirectory() {
+    return path.join(app.getPath('userData'), 'renderers', 'cycles');
+}
+
 function registerIPC() {
+    ipcMain.handle('vase:cycles-offer', event => {
+        authorized(event);
+        return offerForPlatform() ? 'install' : 'locate';
+    });
+    ipcMain.handle('vase:install-cycles', event => {
+        authorized(event);
+        return installCycles({
+            dialog, window: BrowserWindow.fromWebContents(event.sender),
+            directory: cyclesAddonDirectory(), python: pythonExecutable(),
+            sourceRoot: app.isPackaged ? null : path.resolve(__dirname, '..'),
+        });
+    });
     ipcMain.handle('vase:close-window', async event => {
         authorized(event);
         return closeWindowSafely(BrowserWindow.fromWebContents(event.sender));
@@ -213,7 +230,8 @@ async function launchBackend() {
         }
     }
     const log = fs.createWriteStream(path.join(app.getPath('userData'), 'backend.log'), { flags: 'a' });
-    const environment = { ...process.env, PYTHONUTF8: '1', PYTHONUNBUFFERED: '1' };
+    const environment = { ...process.env, PYTHONUTF8: '1', PYTHONUNBUFFERED: '1',
+        V_ASE_CYCLES_ADDON_DIR: cyclesAddonDirectory() };
     if (localBuildLabel) environment.V_ASE_BUILD_LABEL = localBuildLabel;
     if (smoke || localBuildLabel) environment.V_ASE_CONFIG_DIR = path.join(app.getPath('userData'), 'preferences');
     for (const key of ['PYTHONHOME', 'PYTHONPATH', 'VIRTUAL_ENV', 'CONDA_PREFIX', 'CONDA_DEFAULT_ENV']) delete environment[key];

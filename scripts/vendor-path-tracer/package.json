@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "esbuild": "0.25.12",
+    "three": "0.160.0",
+    "three-gpu-pathtracer": "0.0.17",
+    "three-mesh-bvh": "0.7.0"
+  }
+}

@@ -129,9 +129,10 @@ def test_scene_overlays_follow_new_water_trajectory_and_saved_results():
             page.evaluate('async () => window.__ASE_APP__.ready')
             row = lambda name: page.locator(f'#objects-list [data-scene-id="{name}"]')
             overlays = page.locator('#objects-list [data-scene-group="overlays"]')
-            expect(row('polyhedra')).to_be_visible()
+            objects = page.locator('#objects-list [data-scene-group="objects"]')
+            expect(objects.locator('[data-scene-id="polyhedra"]')).to_be_visible()
             overlays.locator('summary').click()
-            expect(row('polyhedra')).to_be_hidden()
+            expect(row('polyhedra')).to_be_visible()
             for name in ('water', 'trajectory-energy', 'displacements', 'forces'):
                 assert row(name).count() == 0
             page.get_by_role('button', name='Edit structure', exact=True).click()
@@ -140,9 +141,8 @@ def test_scene_overlays_follow_new_water_trajectory_and_saved_results():
                 page.evaluate("([element, position]) => window.v_aseAI.apply({operation:{name:'add-atom', element, position}})",
                               [element, position])
             row('water').wait_for(state='attached')
-            expect(row('water')).to_be_hidden()
-            overlays.locator('summary').click()
-            expect(row('water')).to_be_visible()
+            expect(objects.locator('[data-scene-id="water"]')).to_be_visible()
+            expect(overlays.locator('[data-scene-id="water"]')).to_have_count(0)
             assert row('displacements').count() == 0
 
             page.evaluate('() => window.__ASE_APP__.duplicateTrajectoryFrame()')
@@ -155,7 +155,11 @@ def test_scene_overlays_follow_new_water_trajectory_and_saved_results():
             session.invalidate_scientific_content(all_frames=True)
             page.evaluate('() => window.__ASE_APP__.refresh()')
             row('trajectory-energy').wait_for(state='attached')
-            row('forces').wait_for(state='attached')
+            expect(row('trajectory-energy')).to_be_hidden()
+            expect(objects.locator('[data-scene-id="forces"]')).to_be_visible()
+            expect(objects.locator('[data-scene-id="displacements"]')).to_be_visible()
+            overlays.locator('summary').click()
+            expect(row('trajectory-energy')).to_be_visible()
             browser.close()
     finally:
         editor.close()
@@ -233,11 +237,38 @@ def test_floating_graph_resize_snaps_the_dragged_edges(trajectory_workbench):
     assert energy.bounding_box()['y'] == pytest.approx(original['y'], abs=.1)
 
 
+def test_overlay_keeps_last_drag_position_when_capture_ends_early(trajectory_workbench):
+    page, frame = trajectory_workbench
+    page.locator('#workspace-scene-list [data-scene-id="trajectory-energy"] .scene-visibility').click()
+    header = frame.locator('.trajectory-energy-overlay .energy-overlay-header')
+    header.evaluate("""el => el.addEventListener('pointerdown', event => {
+        el.dataset.testPointer = event.pointerId;
+    }, {once: true})""")
+    box = header.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 64, y + 32, steps=4)
+    moved = header.bounding_box()
+    assert moved["x"] > box["x"] + 30
+    header.evaluate("el => el.releasePointerCapture(Number(el.dataset.testPointer))")
+    page.mouse.move(x + 80, y + 42)
+    page.mouse.up()
+    frame.evaluate("""() => {
+        const graph = window.__ASE_APP__.trajectoryEnergyOverlay;
+        graph.layout(window.__ASE_APP__.energyOverlaySettings().layout);
+    }""")
+    assert header.bounding_box()["x"] == pytest.approx(moved["x"], abs=1)
+    assert header.bounding_box()["y"] == pytest.approx(moved["y"], abs=1)
+
+
 def test_energy_overlay_seeks_moves_resizes_and_exports_offline(trajectory_workbench, tmp_path):
     page, frame = trajectory_workbench
     assert page.locator(".document-brand .document-version").inner_text() == __version__
     overlays = page.locator('#workspace-scene-list [data-scene-group="overlays"]')
-    expect(overlays.locator('[data-scene-id="polyhedra"]')).to_be_visible()
+    objects = page.locator('#workspace-scene-list [data-scene-group="objects"]')
+    expect(objects.locator('[data-scene-id="polyhedra"]')).to_be_visible()
+    expect(overlays.locator('[data-scene-id="polyhedra"]')).to_have_count(0)
     energy_row = overlays.locator('[data-scene-id="trajectory-energy"]')
     energy_row.locator(".scene-visibility").click()
     graph = frame.locator(".trajectory-energy-overlay")

@@ -1,49 +1,51 @@
 import * as THREE from 'three';
-import { ASEApi } from './api.js?v=0.5.4';
-import { ASERenderer, atomAppearanceOverride } from './renderer.js?v=0.5.4&ui=20261111.1';
-import { ASESelection } from './selection.js?v=0.5.4';
-import { ASETransform } from './transform.js?v=0.5.4';
-import { SelectedAppearanceEditor } from './selected_appearance.js?v=0.5.4';
-import { installActivityIndicators } from './ui_activity.js?v=0.5.4';
+import { volumeImportOptions, FieldUnits, displayFieldUnit, fieldUnitLabel, populateUnits } from './field_units.js?v=0.6.2';
+import { DensityGraph, densityCombination, normalizeSectionPlot, renderDensityRecipe } from './density_graph.js?v=0.6.2';
+import { ASEApi } from './api.js?v=0.6.2';
+import { ASERenderer, atomAppearanceOverride } from './renderer.js?v=0.6.2&ui=20261111.1';
+import { ASESelection } from './selection.js?v=0.6.2';
+import { ASETransform } from './transform.js?v=0.6.2';
+import { SelectedAppearanceEditor } from './selected_appearance.js?v=0.6.2';
+import { installActivityIndicators } from './ui_activity.js?v=0.6.2';
 
-import { installPolyhedra } from './polyhedra.js?v=0.5.4&ui=20261111.1';
+import { installPolyhedra } from './polyhedra.js?v=0.6.2&ui=20261111.1';
 import { installWaterUI } from './water_ui.js';
-import { normalizeEnergyOverlay } from './trajectory_energy.js?v=0.5.4';
-import { plotlyAxisBounds } from './graph_axes_ui.js?v=0.5.4';
-import { captureFloatingRdf, composeFloatingRdf, floatingRdfGraphPresent, savedRdfGraph } from './graph_export.js?v=0.5.4';
+import { normalizeEnergyOverlay } from './trajectory_energy.js?v=0.6.2';
+import { plotlyAxisBounds } from './graph_axes_ui.js?v=0.6.2';
+import { captureFloatingRdf, captureVolumePlot, composeFloatingRdf, floatingRdfGraphPresent, savedRdfGraph } from './graph_export.js?v=0.6.2';
 import { bondPairValue, legacyPairCandidates, pairKey, pairKeyLabels } from './label_pairs.js';
-import { rdfPlotlyTrace } from './distribution_plot.js?v=0.5.4';
-import { installTrajectoryTools } from './trajectory_tools_ui.js?v=0.5.4';
-import { installAnalysisPlots, normalizeAnalysisPlots } from './analysis_plots.js?v=0.5.4';
-import { installViewportContextMenu } from './viewport_context.js?v=0.5.4';
-import { installAIScene } from './ai_scene.js?v=0.5.4';
-import { AtomScalarStore } from './atom_properties.js?v=0.5.4';
-import { DirectWorkspace } from './direct_workspace.js?v=0.5.4&ui=20261111.1';
-import { documentTitle } from './workspace_ai.js?v=0.5.4';
-import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.5.4';
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.5.4';
-import { installShortcutCapture } from './shortcut_capture.js?v=0.5.4';
-import { openFileInWindow } from './workspace_windows.js?v=0.5.4';
-import { installEditorInteractions } from './editor_interactions.js?v=0.5.4&ui=20261111.1';
-import { WORKBENCH_ROUTES, WORKBENCH_LABELS, mountWorkbenchTools, syncWorkbenchRoute } from './editor_ui.js?v=0.5.4&ui=20261111.1';
-import { renderSceneNavigator } from './scene_navigator.js?v=0.5.4&ui=20261111.1';
-import { installResizeHandle, refreshRangeFills, updateRangeFill, syncModalIsolation, syncBusyIsolation, hideInterfaceTooltip, syncPanelToggle } from './interface.js?v=0.5.4&ui=20261111.1';
+import { rdfPlotlyTrace } from './distribution_plot.js?v=0.6.2';
+import { installTrajectoryTools } from './trajectory_tools_ui.js?v=0.6.2';
+import { installAnalysisPlots, normalizeAnalysisPlots } from './analysis_plots.js?v=0.6.2';
+import { installViewportContextMenu } from './viewport_context.js?v=0.6.2';
+import { installAIScene } from './ai_scene.js?v=0.6.2';
+import { AtomScalarStore } from './atom_properties.js?v=0.6.2';
+import { DirectWorkspace } from './direct_workspace.js?v=0.6.2&ui=20261111.1';
+import { documentTitle } from './workspace_ai.js?v=0.6.2';
+import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.6.2';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.2';
+import { installShortcutCapture } from './shortcut_capture.js?v=0.6.2';
+import { openFileInWindow } from './workspace_windows.js?v=0.6.2';
+import { installEditorInteractions } from './editor_interactions.js?v=0.6.2&ui=20261111.1';
+import { WORKBENCH_ROUTES, WORKBENCH_LABELS, mountWorkbenchTools, syncWorkbenchRoute } from './editor_ui.js?v=0.6.2&ui=20261111.1';
+import { renderSceneNavigator } from './scene_navigator.js?v=0.6.2&ui=20261111.1';
+import { installResizeHandle, refreshRangeFills, updateRangeFill, syncModalIsolation, syncBusyIsolation, hideInterfaceTooltip, syncPanelToggle } from './interface.js?v=0.6.2&ui=20261111.1';
 import {
     EDITOR_COMMANDS, commandIdForEvent, resolveShortcutPlatform,
     editorShortcutLabel, editorAriaShortcut, editorShortcutSearchTerms,
     viewportNavigationForEvent, DOCUMENT_COMMANDS, documentCommandIdForEvent, documentShortcutLabel
-} from './editor_commands.js?v=0.5.4&ui=20261111.1';
+} from './editor_commands.js?v=0.6.2&ui=20261111.1';
 import {
     DEFAULT_ATOM_RADIUS_MAPPING,
     atomRadiusFactors,
     normalizeAtomRadiusMapping,
     radiusMappingPreset
-} from './radius_mapping.js?v=0.5.4';
+} from './radius_mapping.js?v=0.6.2';
 import {
     interpolateTrajectoryFrames,
     interpolatedFrameCount,
     normalizeInterpolationMultiplier
-} from './trajectory.js?v=0.5.4';
+} from './trajectory.js?v=0.6.2';
 
 const EDITOR_ROUTES = Object.freeze({
     'structure-info': { group: 'inspect', category: 'scene', title: 'Scene overview' },
@@ -53,7 +55,6 @@ const EDITOR_ROUTES = Object.freeze({
     'cell-replication': { group: 'structure', category: 'style', title: 'Cell' },
     polyhedra: { group: 'structure', category: 'scene', title: 'Coordination polyhedra' },
     water: { group: 'structure', category: 'scene', title: 'Water surface' },
-    'scene-fields': { group: 'analysis', category: 'scene', title: 'Scene fields', target: '#scene-field-list' },
     'scene-vectors': { group: 'analysis', category: 'style', title: 'Vector layers', target: '#scene-displacement-visible' },
     view: { group: 'view', category: 'scene', title: 'Display & guides' },
     'add-atoms': { group: 'structure', category: 'build', title: 'Add atoms & molecules' },
@@ -66,9 +67,9 @@ const EDITOR_ROUTES = Object.freeze({
     rdf: { group: 'analysis', category: 'analyze', title: 'Distributions' },
     displacement: { group: 'analysis', category: 'analyze', title: 'Displacements' },
     'trajectory-energy': { group: 'analysis', category: 'analyze', title: 'Energy graph' },
-    forces: { group: 'analysis', category: 'style', title: 'Stored forces' },
-    isosurfaces: { group: 'analysis', category: 'style', title: 'Isosurfaces', panel: 'volumetric' },
-    volumetric: { group: 'analysis', category: 'analyze', title: 'Fields' },
+    forces: { group: 'analysis', category: 'analyze', title: 'Stored forces' },
+    isosurfaces: { group: 'analysis', category: 'style', title: 'Volumetric data', panel: 'volumetric' },
+    volumetric: { group: 'analysis', category: 'analyze', title: 'Volumetric data' },
     'registry-map': { group: 'analysis', category: 'analyze', title: 'Rigid translation map', target: '#registry-metric' },
     export: { group: 'export', category: 'render', title: 'Renderer' },
     'render-image': { group: 'export', category: 'render', title: 'Image export', panel: 'export', target: '#btn-export-image' },
@@ -99,10 +100,11 @@ const EDITOR_SEARCH = Object.freeze({
     'build-match': [['commensurate guest strain periodic matching', '#chk-commensurate-guide']],
     'build-rigid': [['rigid translation fractional cartesian coordinates move atoms', '#rigid-translation-controls'], ['optimize plane relaxation', '#rigid-translation-optional']],
     'registry-map': [['translation map metric grid', '#registry-metric']],
-    isosurfaces: [['isosurface isovalue threshold surface color opacity', '#volume-level'], ['plane section', '#volume-tool-tab-planes']],
-    volumetric: [['add subtract subtraction addition combine field grid linear combination difference arithmetic', '#volume-tool-tab-difference'],
-        ['field import precision fp32 fp64', '#volume-import-precision'],
-        ['isosurface histogram level', '#volume-level'], ['plane hkl', '#volume-plane-h']],
+    isosurfaces: [['isosurface isovalue threshold histogram surface color opacity', '#volume-level'],
+        ['import volumetric data chgcar elfcar locpot cube xsf precision fp32 fp64', '#btn-volume-add'],
+        ['add subtract combine field grid linear combination difference arithmetic', '#volume-tool-tab-difference']],
+    volumetric: [['2d slicing slice plane hkl contour plot', '#volume-open-section'],
+        ['planar average profile vacuum locpot', '#volume-open-average']],
     displacement: [['motion vectors reference minimum image', '#displacement-reference-mode']],
     'trajectory-energy': [['neb md trajectory energy plot graph line preset', '#energy-reference']],
     forces: [['stored forces vectors', '#chk-force-vectors']],
@@ -298,6 +300,14 @@ class VAseApp {
         this.pendingApply = Promise.resolve();
         
         this.renderer = new ASERenderer(document.getElementById('app-viewport'));
+        this.renderer.pathTracingEnabled = true;
+        this.renderer.onPathTraceStatus = message => {
+            const status = document.getElementById('path-tracing-status');
+            if (status) {
+                status.textContent = message;
+                status.hidden = !message;
+            }
+        };
         if (this.workspaceChild) this.renderer.setSuspended(true);
         this.selection = new ASESelection(this.renderer);
         this.transform = new ASETransform(this.renderer.scene);
@@ -513,6 +523,8 @@ class VAseApp {
                 volumetricDatasetId: '',
                 volumetricLevel: null,
                 volumetricSurfaceMode: 'single',
+                volumetricNegativeLevel: null,
+                volumetricIsovalueUnit: '',
                 volumetricStepSize: 1,
                 volumetricSmearingSigma: 0,
                 volumetricSmoothingIterations: 4,
@@ -520,7 +532,10 @@ class VAseApp {
                 volumetricPositiveColor: '#2f8fdb',
                 volumetricNegativeColor: '#e05b78',
                 volumetricDatasetColors: {},
+                volumetricLayers: {},
+                volumetricHidden: false,
                 volumetricPlanes: [],
+                volumetricProfile: null,
                 rdfCutoff: null,
                 rdfUsePbc: true,
                 analysisPlots: normalizeAnalysisPlots(null),
@@ -771,6 +786,16 @@ class VAseApp {
             // progress surface still owns input. This is an internal action.
             if (event.type === 'click' && !event.isTrusted
                 && event.target instanceof HTMLAnchorElement && event.target.dataset.preparedDownload) return;
+            if (event.type === 'keydown' && this.busyOperations?.get(this.activeBusyOwner)?.renderController) {
+                const cancel = document.getElementById('busy-render-cancel');
+                if (event.key === 'Escape' || event.key === 'Tab') {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    if (event.key === 'Escape') cancel.click();
+                    else cancel.focus();
+                    return;
+                }
+            }
             if (event.target instanceof Element && event.target.closest('#busy-overlay [data-busy-allow]')) return;
             event.preventDefault(); event.stopImmediatePropagation();
             if (event.type === 'keydown' && event.key === 'Tab') document.getElementById('busy-overlay')?.focus({ preventScroll: true });
@@ -2625,6 +2650,7 @@ class VAseApp {
                 const option = document.createElement('option');
                 option.value = name;
                 option.textContent = name;
+                option.style.setProperty('--sample', this.atomColormapPreviewCss(name));
                 optgroup.appendChild(option);
             });
             select.appendChild(optgroup);
@@ -5678,12 +5704,6 @@ class VAseApp {
                 this.openEditorRoute(route,{focus:target,fromSearch:Boolean(button.closest('#editor-navigator'))});
             });
         });
-        document.getElementById('scene-field-import')?.addEventListener('click', () =>
-            document.getElementById('btn-volume-add')?.click());
-        document.getElementById('scene-field-combine')?.addEventListener('click', () => {
-            this.openEditorRoute('volumetric');
-            this.setVolumetricToolView('difference', { focus: true });
-        });
         [['scene-displacement-visible', 'chk-displacement'],
             ['scene-force-visible', 'chk-force-vectors']].forEach(([proxyId, sourceId]) => {
             document.getElementById(proxyId)?.addEventListener('change', event => {
@@ -5981,67 +6001,6 @@ class VAseApp {
         if (widget && target && widget.parentElement !== target) target.appendChild(widget);
     }
 
-    renderSceneContextObjects() {
-        const root = document.getElementById('scene-field-list');
-        if (!root) return;
-        root.replaceChildren();
-        const datasets = this.volumetricDatasets();
-        document.getElementById('scene-field-combine').disabled = datasets.length < 2;
-        if (!datasets.length) {
-            const empty = document.createElement('p');
-            empty.className = 'panel-note';
-            empty.textContent = 'No field datasets loaded.';
-            root.appendChild(empty);
-        }
-        datasets.forEach(dataset => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.dataset.objectId = dataset.id;
-            button.textContent = `${dataset.name} · ${dataset.shape?.join(' × ') || 'scalar field'}`;
-            button.addEventListener('click', () => {
-                this.openEditorRoute('scene-fields', { focus: '#volume-level' });
-                const select = document.getElementById('volume-dataset');
-                if (!select) return;
-                select.value = dataset.id;
-                select.dispatchEvent(new Event('change', { bubbles: true }));
-                this.setVolumetricToolView('surface');
-            });
-            root.appendChild(button);
-        });
-        this.volumetricPlanes().forEach(plane => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.dataset.objectId = plane.id;
-            button.textContent = `${plane.visible === false ? '○' : '●'} ${plane.name} · plane`;
-            button.addEventListener('click', () => {
-                this.openEditorRoute('scene-fields', { focus: '#volume-plane-h' });
-                this.setVolumetricPlaneSelection([plane.id]);
-            });
-            root.appendChild(button);
-        });
-    }
-
-    rehomeSceneFieldProperties(sceneRoute = false) {
-        const surface = document.getElementById('volume-tool-surface');
-        const planeEditor = document.getElementById('volume-plane-editor');
-        const surfaceTarget = document.getElementById(sceneRoute
-            ? 'scene-field-surface-properties' : 'volume-controls');
-        const planeTarget = document.getElementById(sceneRoute
-            ? 'scene-field-plane-properties' : 'volume-tool-planes');
-        if (surface && surfaceTarget && surface.parentElement !== surfaceTarget) {
-            if (sceneRoute) surfaceTarget.appendChild(surface);
-            else surfaceTarget.insertBefore(surface, document.getElementById('volume-tool-planes'));
-        }
-        if (planeEditor && planeTarget && planeEditor.parentElement !== planeTarget) {
-            if (sceneRoute) planeTarget.appendChild(planeEditor);
-            else planeTarget.insertBefore(planeEditor, document.getElementById('volume-plane-status'));
-        }
-        if (sceneRoute) {
-            if (surfaceTarget) surfaceTarget.hidden = this.volumetricDatasets().length === 0;
-            if (planeTarget) planeTarget.hidden = this.state.selectedVolumetricPlanes.size === 0;
-        }
-    }
-
     rehomeSceneVectorProperties(sceneRoute = false) {
         [
             ['displacement-style-controls', 'scene-displacement-style', 'displacement-status'],
@@ -6151,6 +6110,7 @@ class VAseApp {
         if (action === 'inspect') {
             this.openEditorRoute(entry.route, { focus: entry.focus });
             entry.activate?.();
+            this.sceneSelectedId = id;
             if (!this.workspaceChild && matchMedia('(max-width: 760px)').matches) this.setSceneNavigatorCollapsed?.(true);
         } else if (action === 'visibility' && typeof checked === 'boolean') {
             if (entry.setVisibility) entry.setVisibility(checked);
@@ -6211,32 +6171,81 @@ class VAseApp {
             checked: () => this.state.display.energyOverlay?.visible === true,
             setVisibility: visible => this.setEnergyOverlay({ ...this.energyOverlaySettings(), visible })
         });
-        this.volumetricDatasets().forEach(dataset => entries.push({
-            id: `dataset:${dataset.id}`, label: `Field · ${dataset.name}`,
-            route: 'scene-fields', focus: '#volume-level', visibility: 'chk-volume-visible',
-            activate: () => {
-                const select = document.getElementById('volume-dataset');
-                if (select) {
-                    select.value = dataset.id;
-                    select.dispatchEvent(new Event('change', { bubbles: true }));
-                }
-                this.setVolumetricToolView('surface');
-            }
-        }));
-        this.volumetricPlanes().forEach(plane => entries.push({
-            id: `plane:${plane.id}`, label: `${plane.name} · plane`,
-            route: 'scene-fields', focus: '#volume-plane-h',
-            checked: () => plane.visible !== false,
+        const datasets = this.volumetricDatasets();
+        if (datasets.length) entries.push({
+            id: 'volumes', label: 'Volumetric data', route: 'isosurfaces', collection: true,
+            checked: () => !this.state.display.volumetricHidden,
             setVisibility: checked => {
-                this.setVolumetricPlaneSelection([plane.id]);
-                const source = document.getElementById('chk-volume-plane-visible');
-                source.checked = checked;
-                source.dispatchEvent(new Event('change', { bubbles: true }));
-            },
-            activate: () => {
-                this.setVolumetricPlaneSelection([plane.id]);
+                this.state.display.volumetricHidden = !checked;
+                this.renderer.volumetricPlaneGroup.visible = checked;
+                this.refreshVolumeLayers();
             }
-        }));
+        });
+        // Provenance is a DAG. Give each source one row under its most
+        // recent result, even when several combinations share an input.
+        const owner = new Map();
+        const byId = new Map(datasets.map(dataset => [dataset.id, dataset]));
+        for (const dataset of datasets) {
+            if (dataset.source_format !== 'linear-combination') continue;
+            for (const source of dataset.metadata?.sources || []) {
+                if (byId.has(source)) owner.set(source, dataset.id);
+            }
+        }
+        const visited = new Set();
+        const addDataset = (dataset, parent = 'volumes') => {
+            if (visited.has(dataset.id)) return;
+            visited.add(dataset.id);
+            const children = datasets.filter(item => owner.get(item.id) === dataset.id);
+            entries.push({
+                id: `dataset:${dataset.id}`, label: dataset.name, parent, collection: children.length > 0,
+                route: 'isosurfaces', focus: '#volume-name',
+                checked: () => this.surfaceOptions(dataset).showVolumetric,
+                setVisibility: visible => {
+                    this.surfaceOptions(dataset).showVolumetric = visible;
+                    this.syncVolumetricControls();
+                    this.refreshVolumeLayers();
+                },
+                activate: () => {
+                    this.setVolumetricPlaneSelection([], {update: false});
+                    this.selectVolumetricSurfaceDataset(dataset, {resetLevel: dataset.id !== this.state.display.volumetricDatasetId});
+                    this.renderVolumetricControls();
+                    this.refreshVolumeLayers(false);
+                }
+            });
+            for (const child of children) addDataset(child, 'dataset:' + dataset.id);
+        };
+        for (const dataset of datasets) if (!owner.has(dataset.id)) addDataset(dataset);
+        for (const dataset of datasets) addDataset(dataset);
+        for (const plane of this.volumetricPlanes()) {
+            entries.push({
+                id: `plane:${plane.id}`, label: plane.name, parent: 'volumes',
+                route: 'volumetric', focus: '#volume-plane-h',
+                checked: () => plane.visible,
+                setVisibility: visible => {
+                    plane.visible = visible;
+                    this.renderVolumetricPlaneControls();
+                    this.renderVolumetricPlane(plane).catch(error => this.toast(error.message, 'error'));
+                    this.renderer.requestRender();
+                    this.scheduleVisualHistoryCommit('volumetric-plane-visible');
+                },
+                activate: () => this.setVolumetricPlaneSelection([plane.id])
+            });
+        }
+        for (const plane of this.densityGraph?.openPlanes() || []) {
+            entries.push({
+                id: 'plot:' + plane.id, group: 'overlays', route: 'volumetric', icon: 'rdf',
+                label: this.densityGraph.plotTitle(plane) + ' · ' + (plane.name || this.volumetricPlaneDataset(plane)?.name),
+                activate: () => this.densityGraph.inspect(plane, true),
+                checked: () => true, setVisibility: visible => this.densityGraph.toggle(plane, visible)
+            });
+        }
+        const plot = this.state.activeAnalysisPlot;
+        if (plot) entries.push({
+            id: 'analysis-' + plot, group: 'overlays', icon: 'rdf',
+            label: document.getElementById('analysis-drawer-title').textContent,
+            route: {rdf: 'rdf', registry: 'registry-map', commensurate: 'build-match'}[plot],
+            checked: () => true, setVisibility: () => this.closeAnalysisDrawer()
+        });
         this.addAtomsRegions().forEach(region => entries.push({
             id: `region:${region.id}`, label: `${region.role === 'reject' ? 'Reject' : 'Allow'} · ${region.name}`,
             route: 'add-atoms', focus: '#add-atoms-region-name',
@@ -6266,11 +6275,15 @@ class VAseApp {
             focus: '#scene-force-visible', visibility: 'scene-force-visible'
         });
         this.sceneNavigatorEntries = new Map(entries.map(entry => [entry.id, entry]));
+        const matches = entries.filter(entry => entry.route === this.editorRoute);
+        const selected = matches.find(entry => entry.id === this.sceneSelectedId) ||
+            (matches.length === 1 ? matches[0] : null);
         const records = entries.map(entry => ({ id: entry.id, label: entry.label,
-            route: entry.route, active: entry.route === this.editorRoute,
+            collection: entry.collection, parent: entry.parent,
+            route: entry.route, active: entry === selected,
             group: ['grid', 'axes', 'cell', 'render-area'].includes(entry.id) ? 'guides'
-                : ['water', 'polyhedra', 'trajectory-energy', 'displacements', 'forces'].includes(entry.id) ? 'overlays' : 'objects',
-            icon: ({ atoms: 'appearance', grid: 'grid', axes: 'axes', cell: 'cell-replication',
+                : entry.id === 'trajectory-energy' ? 'overlays' : entry.group || 'objects',
+            icon: entry.icon || ({ atoms: 'appearance', grid: 'grid', axes: 'axes', cell: 'cell-replication',
                 'render-area': 'export', displacements: 'displacement', forces: 'forces' })[entry.id] || entry.route,
             visible: entry.visibility || entry.setVisibility
                 ? Boolean(entry.checked?.() ?? document.getElementById(entry.visibility)?.checked) : null }));
@@ -6315,6 +6328,7 @@ class VAseApp {
             if (input && (force || document.activeElement !== input)) input.value = `${value}`;
         };
         set('renderer-lighting-mode', display.lightingMode || 'modeling');
+        set('renderer-compute-device', display.renderComputeDevice || 'auto');
         set('renderer-sun-intensity', Number(display.sunIntensity ?? 2.2));
         ['x', 'y', 'z'].forEach((axis, index) => {
             set(`renderer-sun-position-${axis}`, Number(display.sunPosition?.[index] ?? [8, -10, 14][index]));
@@ -6495,7 +6509,7 @@ class VAseApp {
             main.dispatchEvent(new Event('change', {bubbles: true}));
             this.syncRendererProperties();
         });
-        const lightingIds = ['renderer-lighting-mode', 'renderer-sun-intensity',
+        const lightingIds = ['renderer-lighting-mode', 'renderer-compute-device', 'renderer-sun-intensity',
             ...['position', 'target'].flatMap(kind => ['x', 'y', 'z'].map(axis => `renderer-sun-${kind}-${axis}`))];
         const commitLighting = () => {
             const copy = (source, target) => {
@@ -6505,6 +6519,7 @@ class VAseApp {
                 }
             };
             copy('renderer-lighting-mode', 'lighting-mode');
+            copy('renderer-compute-device', 'lighting-compute-device');
             copy('renderer-sun-intensity', 'sun-intensity');
             ['position', 'target'].forEach(kind => ['x', 'y', 'z'].forEach(axis =>
                 copy(`renderer-sun-${kind}-${axis}`, `sun-${kind}-${axis}`)));
@@ -6798,6 +6813,7 @@ class VAseApp {
     }
 
     openEditorRoute(route, { focus = null, fromSearch = false } = {}) {
+        if (route === 'scene-fields') route = 'isosurfaces';
         if (!fromSearch && !focus && route===this.editorRoute && document.body.classList.contains('editor-search-open')) return true;
         const draft = this.invalidDraftInput?.isConnected ? this.invalidDraftInput : document.activeElement;
         if (this.isCommittableInput(draft) && !this.commitInputValue(draft, { restoreInvalid: true })) return;
@@ -6823,8 +6839,8 @@ class VAseApp {
         const previousRoute = this.editorRoute;
         if (previousRoute !== route) this.closeAtomColormapMenu();
         this.editorRoute = route;
+        if (previousRoute !== route) this.sceneSelectedId = null;
         this.syncWorkbenchEditingAvailability();
-        this.rehomeSceneFieldProperties(route === 'scene-fields');
         this.rehomeSceneVectorProperties(route === 'scene-vectors');
         const relaxation = document.getElementById('relaxation-workflow');
         const relaxationHost = document.getElementById(route === 'add-atoms' ? 'add-atoms-relax-host' : 'relaxation-home');
@@ -6847,7 +6863,7 @@ class VAseApp {
             panel.classList.toggle('editor-route-current', active);
             if (active && panel.tagName === 'DETAILS') panel.open = true;
         });
-        document.querySelectorAll('[data-editor-route]').forEach(button => {
+        document.querySelectorAll('[data-editor-route]:not(.scene-select)').forEach(button => {
             const active = button.dataset.editorRoute === route;
             button.classList.toggle('active', active);
             button.setAttribute('aria-current', active ? 'page' : 'false');
@@ -6867,12 +6883,16 @@ class VAseApp {
             this.syncRendererProperties();
             this.syncRendererFormatProperties();
         }
-        if (route === 'isosurfaces' || route === 'scene-fields') this.setVolumetricToolView('surface');
-        if (route === 'volumetric' && focus === '#volume-tool-tab-difference') {
-            this.setVolumetricToolView('difference');
+        if (route === 'isosurfaces') {
+            this.setVolumetricToolView(focus === '#volume-tool-tab-difference' ? 'difference' : 'surface');
+        } else if (route === 'volumetric') {
+            if (this.editorRoute === 'volumetric') this.setVolumetricToolView('planes');
+            const plane = this.volumetricPlanes().find(item => item.datasetId === this.state.display.volumetricDatasetId);
+            if (plane && !this.state.selectedVolumetricPlanes.size && !this.selectionCount()) {
+                this.setVolumetricPlaneSelection([plane.id]);
+            }
         }
         if (route === 'registry-map') document.getElementById('rigid-translation-optional').open = true;
-        if (route === 'scene-fields') this.renderSceneContextObjects();
         if (route === 'scene-vectors') this.syncSceneVectorControls();
         if (route === 'rdf' || route === 'trajectory-energy') {
             this.graphSettings?.show(route === 'rdf' ? 'rdf' : 'energy');
@@ -7447,19 +7467,66 @@ class VAseApp {
         } };
     }
 
-    selectVolumetricSurfaceDataset(dataset, { resetLevel = false } = {}) {
+    surfaceSnapshot(source) {
+        const finite = (value, fallback, min, max) => Number.isFinite(value)
+            ? Math.max(min, Math.min(max, value)) : fallback;
+        return {
+            showVolumetric: source.showVolumetric === true,
+            volumetricLevel: Number.isFinite(source.volumetricLevel) ? source.volumetricLevel : null,
+            volumetricNegativeLevel: source.volumetricNegativeLevel > 0 ? Number(source.volumetricNegativeLevel) : null,
+            volumetricSurfaceMode: source.volumetricSurfaceMode === 'signed' ? 'signed' : 'single',
+            volumetricStepSize: [1, 2, 4].includes(source.volumetricStepSize) ? source.volumetricStepSize : 1,
+            volumetricSmearingSigma: finite(source.volumetricSmearingSigma, 0, 0, 8),
+            volumetricSmoothingIterations: Math.round(finite(source.volumetricSmoothingIterations, 4, 0, 30)),
+            volumetricOpacity: finite(source.volumetricOpacity, 0.72, 0.05, 1),
+            volumetricPositiveColor: this.validHexColor(source.volumetricPositiveColor) ? source.volumetricPositiveColor : '#2f8fdb',
+            volumetricNegativeColor: this.validHexColor(source.volumetricNegativeColor) ? source.volumetricNegativeColor : '#e05b78',
+            volumetricIsovalueUnit: String(source.volumetricIsovalueUnit || '')
+        };
+    }
+
+    surfaceOptions(dataset) {
+        const display = this.state.display;
+        if (display.volumetricDatasetId === dataset.id) return display;
+        const layers = display.volumetricLayers ||= {};
+        if (!Object.hasOwn(layers, dataset.id)) {
+            const colors = display.volumetricDatasetColors?.[dataset.id];
+            layers[dataset.id] = this.surfaceSnapshot({
+                volumetricPositiveColor: colors?.positive, volumetricNegativeColor: colors?.negative,
+                volumetricLevel: this.defaultVolumetricLevel(dataset),
+                volumetricSurfaceMode: dataset.minimum < 0 && dataset.maximum > 0 ? 'signed' : 'single'
+            });
+        }
+        return layers[dataset.id];
+    }
+
+    visibleSurfaceDatasets() {
+        if (this.state.display.volumetricHidden) return [];
+        const assignments = this.volumetricDatasetFrameAssignments();
+        const frame = Number(this.state.atoms?.metadata?.current_frame || 0);
+        return this.volumetricDatasets().filter(dataset =>
+            this.surfaceOptions(dataset).showVolumetric && (assignments.get(dataset.id) ?? frame) === frame
+            && this.volumetricDatasetMatchesDisplayedCell(dataset));
+    }
+
+    refreshVolumeLayers(recordHistory = true) {
+        this.updateVolumetricSurface({readControls: false, recordHistory})
+            .catch(error => this.setVolumeStatus('warning', 'Isosurface unavailable', error.message));
+    }
+
+    selectVolumetricSurfaceDataset(dataset, {resetLevel = false} = {}) {
         const display = this.state.display;
         if (dataset.id !== display.volumetricDatasetId) {
             this.rememberVolumetricDatasetColors();
+            const previous = display.volumetricDatasetId;
+            const next = this.surfaceSnapshot(this.surfaceOptions(dataset));
+            if (previous) display.volumetricLayers[previous] = this.surfaceSnapshot(display);
+            if (resetLevel) Object.assign(display, next);
+            delete display.volumetricLayers[dataset.id];
             display.volumetricDatasetId = dataset.id;
-            const colors = display.volumetricDatasetColors[dataset.id];
-            display.volumetricPositiveColor = colors?.positive || '#2f8fdb';
-            display.volumetricNegativeColor = colors?.negative || '#e05b78';
             this.state.volumetricRequestToken += 1;
             this.state.volumetricSurfaceSummary = null;
-            this.renderer.clearVolumetricSurfaces();
-        }
-        if (resetLevel) {
+        } else if (resetLevel) {
             display.volumetricLevel = this.defaultVolumetricLevel(dataset);
             display.volumetricSurfaceMode = dataset.minimum < 0 && dataset.maximum > 0 ? 'signed' : 'single';
         }
@@ -7564,6 +7631,12 @@ class VAseApp {
             planeDatasetChanged = planeDatasetChanged || replacement.id !== plane.datasetId;
             return { ...plane, datasetId: replacement.id };
         });
+        const profile = this.state.display.volumetricProfile;
+        if (profile?.plot.open && assignments.get(profile.datasetId) != null
+            && assignments.get(profile.datasetId) !== frameIndex) {
+            const replacement = this.matchingVolumetricDataset(this.volumetricPlaneDataset(profile), frameIndex, assignments);
+            if (replacement) this.state.display.volumetricProfile = this.averagePlot(replacement.id, profile.plot);
+        }
         this.state.volumetricFrameHiddenPlaneIds = hiddenPlaneIds;
         this.renderer.volumetricPlanes.forEach((record, planeId) => {
             if (hiddenPlaneIds.has(planeId)) record.group.visible = false;
@@ -7572,7 +7645,7 @@ class VAseApp {
         const activeCellMismatch = active && !this.volumetricDatasetMatchesDisplayedCell(active);
         const signature = JSON.stringify({
             datasetId: active?.id || null,
-            frameIndex: selectedFrame == null ? null : frameIndex,
+            frameIndex: [...assignments.values()].some(value => value !== null) ? frameIndex : null,
             activeUnavailable,
             structureCell: this.state.atoms?.cell || null,
             planes: this.volumetricPlanes().map(plane => [plane.id, plane.datasetId, plane.visible]),
@@ -7580,6 +7653,7 @@ class VAseApp {
         });
         if (signature === this.state.volumetricFrameSignature) return;
         this.state.volumetricFrameSignature = signature;
+        this.densityGraph?.refresh();
         if (activeUnavailable || activeCellMismatch) {
             this.state.volumetricRequestToken += 1;
             this.renderer.clearVolumetricSurfaces();
@@ -7587,16 +7661,16 @@ class VAseApp {
             this.setVolumeStatus(
                 'warning',
                 activeUnavailable
-                    ? `No scalar field for frame ${frameIndex + 1}`
-                    : `Scalar field cell differs at frame ${frameIndex + 1}`,
+                    ? `No volumetric data for frame ${frameIndex + 1}`
+                    : `Grid cell differs at frame ${frameIndex + 1}`,
                 activeUnavailable
-                    ? 'The previous frame field was hidden rather than reused for a different structure.'
-                    : 'Load a field calculated for this frame and unit cell.'
+                    ? 'Showing only data assigned to this frame.'
+                    : 'Load data calculated for this frame and unit cell.'
             );
         }
         if (datasetChanged || planeDatasetChanged) this.renderVolumetricControls();
         const requests = [];
-        if (!activeUnavailable && !activeCellMismatch && this.state.display.showVolumetric) {
+        if (this.visibleSurfaceDatasets().length) {
             requests.push(this.updateVolumetricSurface({ recordHistory: false }));
         }
         if (this.volumetricPlanes().some(plane => (
@@ -7616,7 +7690,8 @@ class VAseApp {
         const assignments = this.volumetricDatasetFrameAssignments();
         const selected = this.selectedVolumetricDataset();
         const selectedFrame = assignments.get(selected?.id);
-        if (selectedFrame !== null && selectedFrame !== undefined && selectedFrame !== frameIndex) {
+        if ((selectedFrame != null && selectedFrame !== frameIndex)
+            || this.renderer.volumetricSurfaces.some(surface => (assignments.get(surface.datasetId) ?? frameIndex) !== frameIndex)) {
             this.state.volumetricFrameSignature = null;
             this.state.volumetricRequestToken += 1;
             this.renderer.clearVolumetricSurfaces();
@@ -7700,6 +7775,10 @@ class VAseApp {
         return Math.max(Number.MIN_VALUE, span / 2400);
     }
 
+    currentIsovalueUnit(dataset = this.selectedVolumetricDataset()) {
+        return displayFieldUnit(this.fieldUnits?.catalog, dataset?.units, this.state.display.volumetricIsovalueUnit);
+    }
+
     syncVolumetricDistribution(dataset = this.selectedVolumetricDataset()) {
         const slider = document.getElementById('volume-level-slider');
         const minimumLabel = document.getElementById('volume-distribution-min');
@@ -7709,6 +7788,7 @@ class VAseApp {
         const profile = this.volumetricDistributionProfile(dataset);
         if (!profile) return;
         const { minimum, maximum } = profile;
+        const {factor, label} = this.currentIsovalueUnit(dataset);
         const requested = Number(this.state.display.volumetricLevel);
         const normalized = profile.signed ? Math.abs(requested) : requested;
         const level = Math.min(maximum, Math.max(minimum, normalized));
@@ -7719,17 +7799,20 @@ class VAseApp {
         if (document.activeElement !== slider) slider.value = `${level}`;
         const number = document.getElementById('volume-level');
         if (number) {
-            number.min = `${minimum}`;
-            number.max = `${maximum}`;
-            number.step = `${this.volumetricLevelStep(dataset, profile)}`;
-            if (document.activeElement !== number) number.value = `${level}`;
+            number.min = `${minimum * factor}`;
+            number.max = `${maximum * factor}`;
+            number.step = 'any';
+            if (document.activeElement !== number) {
+                const exact = level * factor;
+                number.value = String(Number(exact.toPrecision(7)));
+                number.title = String(exact);
+                number.dataset.displayValue = number.value;
+            }
         }
-        if (minimumLabel) minimumLabel.textContent = this.formatScalarValue(minimum);
-        if (maximumLabel) maximumLabel.textContent = this.formatScalarValue(maximum);
+        if (minimumLabel) minimumLabel.textContent = this.formatScalarValue(minimum * factor);
+        if (maximumLabel) maximumLabel.textContent = this.formatScalarValue(maximum * factor);
         const caption = document.getElementById('volume-distribution-caption');
-        if (caption) caption.textContent = profile.signed
-            ? '|voxel value| distribution'
-            : 'voxel value distribution';
+        if (caption) caption.textContent = (profile.signed ? '|voxel value|' : 'Voxel value') + ' (' + label + ')';
         if (marker) {
             const normalized = maximum > minimum ? (level - minimum) / (maximum - minimum) : 0.5;
             marker.style.left = `${Math.max(0, Math.min(1, normalized)) * 100}%`;
@@ -7800,6 +7883,13 @@ class VAseApp {
     }
 
     setVolumetricToolView(view, { focus = false } = {}) {
+        if (view === 'planes' && this.editorRoute === 'isosurfaces') {
+            this.openEditorRoute('volumetric');
+            return;
+        }
+        if (view !== 'planes' && this.editorRoute === 'volumetric') {
+            this.openEditorRoute('isosurfaces');
+        }
         const selected = ['surface', 'planes', 'difference'].includes(view)
             ? view
             : 'surface';
@@ -7820,10 +7910,7 @@ class VAseApp {
     syncVolumetricPlaneModeNote() {
         const modeNote = document.getElementById('volume-plane-mode-note');
         if (!modeNote) return;
-        modeNote.dataset.mode = this.state.vizOnly ? 'view' : 'edit';
-        modeNote.textContent = this.state.vizOnly
-            ? 'View mode · edit (h k l) and distance here without changing ASE coordinates.'
-            : 'Edit mode · use these controls, or select a plane in the viewport and press G or R.';
+        modeNote.textContent = 'Select a plane · G to move · R to rotate · Esc to cancel';
     }
 
     fieldCombinationRows() {
@@ -7837,6 +7924,8 @@ class VAseApp {
     }
 
     syncFieldCombination() {
+        const recipe = densityCombination();
+        if (recipe !== undefined) return recipe;
         const rows = this.fieldCombinationRows().filter(row => row.operation !== 'exclude');
         const terms = rows.map(row => ({ ...row, coefficient: Number(row.scale) * (row.operation === 'subtract' ? -1 : 1) }));
         const unverified = rows.some(row => row.requiresConfirmation);
@@ -7858,6 +7947,7 @@ class VAseApp {
         const list = document.getElementById('volume-difference-terms');
         const signature = JSON.stringify(datasets.map(({id, name, units, combination_requires_confirmation}) => [id, name, units, combination_requires_confirmation]));
         if (list.dataset.signature === signature) return;
+        renderDensityRecipe(datasets);
         const oldRows = new Map(this.fieldCombinationRows().map(row => [row.id, row]));
         const confirmation = document.getElementById('volume-assume-compatible');
         confirmation.checked = false;
@@ -7873,7 +7963,7 @@ class VAseApp {
                 || ['file_native', 'unknown', 'unspecified'].includes(row.dataset.units.toLowerCase()));
             const name = document.createElement('span');
             name.textContent = dataset.name;
-            name.title = `${dataset.name} · ${dataset.quantity || 'scalar field'} · ${row.dataset.units}`;
+            name.title = `${dataset.name} · ${dataset.quantity || 'volumetric data'} · ${row.dataset.units}`;
             const old = oldRows.get(dataset.id);
             const operation = document.createElement('select');
             operation.setAttribute('aria-label', `Operation for ${dataset.name}`);
@@ -7904,7 +7994,7 @@ class VAseApp {
     renderVolumetricControls() {
         const datasets = this.volumetricDatasets();
         this.renderFieldCombination(datasets);
-        if (this.editorRoute === 'scene-fields') this.renderSceneContextObjects();
+        this.renderer.volumetricPlaneGroup.visible = !this.state.display.volumetricHidden;
         const empty = document.getElementById('volume-empty');
         const controls = document.getElementById('volume-controls');
         empty?.classList.toggle('hidden', datasets.length > 0);
@@ -7926,6 +8016,7 @@ class VAseApp {
             this.state.display.showVolumetric = false;
             this.renderer.clearVolumetricSurfaces();
             this.state.display.volumetricPlanes = [];
+            this.state.display.volumetricProfile = null;
             this.state.selectedVolumetricPlanes.clear();
             this.renderer.clearVolumetricPlanes();
             this.renderVolumetricPlaneControls();
@@ -7937,7 +8028,8 @@ class VAseApp {
         const datasetChanged = selected.id !== previousId;
         this.selectVolumetricSurfaceDataset(selected, { resetLevel: datasetChanged });
         select.value = selected.id;
-        if (datasetChanged || !Number.isFinite(Number(this.state.display.volumetricLevel))) {
+        document.getElementById('volume-name').value = selected.name;
+        if (!Number.isFinite(this.state.display.volumetricLevel)) {
             this.state.display.volumetricLevel = this.defaultVolumetricLevel(selected);
         }
 
@@ -7955,7 +8047,8 @@ class VAseApp {
                 ['Grid', (selected.shape || []).join(' x ')],
                 ['Boundaries', pbcSource ? boundaries + ' · ' + pbcSource : boundaries],
                 ['Range', `${this.formatScalarValue(selected.minimum)} to ${this.formatScalarValue(selected.maximum)}`],
-                ['Quantity', `${selected.quantity || 'scalar field'} · ${selected.units || 'file native'}`],
+                ['Quantity', (selected.quantity || 'scalar').replaceAll('_', ' ')],
+                ['Unit', fieldUnitLabel(selected.units)],
                 [
                     'Precision',
                     `${selected.precision === 'float64' ? 'FP64' : 'FP32'} · ${
@@ -7972,9 +8065,12 @@ class VAseApp {
             });
         }
 
+        this.fieldUnits?.sync();
         this.syncVolumetricControls();
         this.renderVolumetricPlaneControls();
-        this.setVolumetricToolView(this.state.volumetricToolView);
+        this.setVolumetricToolView(this.editorRoute === 'volumetric' ? 'planes'
+            : this.state.volumetricToolView === 'difference' ? 'difference' : 'surface');
+        this.renderSceneNavigatorObjects();
     }
 
     syncVolumetricControls() {
@@ -7992,9 +8088,17 @@ class VAseApp {
         };
         const visible = document.getElementById('chk-volume-visible');
         if (visible) visible.checked = Boolean(display.showVolumetric);
-        setValue('volume-import-precision', this.volumetricImportPrecision());
+        if (!document.getElementById('volume-import').open) setValue('volume-import-precision', this.volumetricImportPrecision());
         setValue('volume-surface-mode', display.volumetricSurfaceMode === 'signed' ? 'signed' : 'single');
-        setValue('volume-level', display.volumetricLevel ?? '');
+        const {unit, factor, label, choices} = this.currentIsovalueUnit(dataset);
+        populateUnits(document.getElementById('volume-level-unit'), choices, unit);
+        document.getElementById('volume-level-unit-row').hidden = choices.length < 2;
+        setValue('volume-level', display.volumetricLevel == null ? '' : display.volumetricLevel * factor);
+        setValue('volume-negative-level', display.volumetricNegativeLevel == null ? '' : display.volumetricNegativeLevel * factor);
+        const signedMode = display.volumetricSurfaceMode === 'signed';
+        document.getElementById('volume-negative-level-row').classList.toggle('hidden', !signedMode);
+        document.getElementById('volume-level-label').textContent = (signedMode ? 'Positive isovalue' : 'Isovalue') + ' (' + label + ')';
+        document.getElementById('volume-negative-level-label').textContent = 'Negative magnitude (' + label + ')';
         setValue('volume-step', [1, 2, 4].includes(Number(display.volumetricStepSize))
             ? Number(display.volumetricStepSize)
             : 1);
@@ -8018,14 +8122,17 @@ class VAseApp {
     }
 
     readVolumetricControls() {
-        const level = document.getElementById('volume-level')?.valueAsNumber;
+        const input = document.getElementById('volume-level');
+        // A style change must not round a stored FP64 threshold to its short readout.
+        const level = input.value === input.dataset.displayValue
+            ? this.state.display.volumetricLevel : input.valueAsNumber / this.currentIsovalueUnit().factor;
+        const negative = document.getElementById('volume-negative-level')?.valueAsNumber;
+        const {factor} = this.currentIsovalueUnit();
         Object.assign(this.state.display, {
-            volumetricPrecision: document.getElementById('volume-import-precision')?.value === 'float64'
-                ? 'float64'
-                : 'float32',
             showVolumetric: Boolean(document.getElementById('chk-volume-visible')?.checked),
             volumetricDatasetId: document.getElementById('volume-dataset')?.value || '',
             volumetricLevel: Number.isFinite(level) ? level : null,
+            volumetricNegativeLevel: Number.isFinite(negative) && negative > 0 ? negative / factor : null,
             volumetricSurfaceMode: document.getElementById('volume-surface-mode')?.value === 'signed'
                 ? 'signed'
                 : 'single',
@@ -8053,9 +8160,16 @@ class VAseApp {
         this.syncVolumetricControls();
     }
 
+    averagePlot(datasetId, settings) {
+        const plot = normalizeSectionPlot(settings);
+        if (plot.mode === 'section') plot.mode = 'average';
+        return {id: 'profile:' + datasetId, datasetId, profileOnly: true, visible: true, plot};
+    }
+
     volumetricPlanes() {
         if (!Array.isArray(this.state.display.volumetricPlanes)) {
             this.state.display.volumetricPlanes = [];
+            this.state.display.volumetricProfile = null;
         }
         return this.state.display.volumetricPlanes;
     }
@@ -8086,6 +8200,7 @@ class VAseApp {
                 ? Number(source.offsetAngstrom)
                 : 0,
             resolution,
+            plot: normalizeSectionPlot(source.plot),
             colormap: String(source.colormap || 'viridis'),
             reverse: Boolean(source.reverse),
             autoRange: source.autoRange !== false,
@@ -8237,9 +8352,13 @@ class VAseApp {
         const vectors = cell.map(vector => new THREE.Vector3(...vector.map(Number)));
         const repetitions = this.volumetricPlaneRepetitions();
         const projections = [];
-        for (const a of [0, repetitions[0]]) {
-            for (const b of [0, repetitions[1]]) {
-                for (const c of [0, repetitions[2]]) {
+        const limits = repetitions.map(n => {
+            const first = this.renderer.supercellAxisOffsets(n)[0];
+            return [first, first + n];
+        });
+        for (const a of limits[0]) {
+            for (const b of limits[1]) {
+                for (const c of limits[2]) {
                     projections.push(
                         vectors[0].clone().multiplyScalar(a)
                             .addScaledVector(vectors[1], b)
@@ -8256,7 +8375,7 @@ class VAseApp {
         };
     }
 
-    createVolumetricPlane() {
+    createVolumetricPlane(fit = null) {
         const dataset = this.selectedVolumetricDataset();
         if (!dataset) {
             this.toast('Load a volumetric dataset before adding a plane.', 'warning');
@@ -8266,13 +8385,13 @@ class VAseApp {
         const plane = this.normalizedVolumetricPlane({
             name: `Plane ${index + 1}`,
             datasetId: dataset.id,
-            hkl: [0, 0, 1],
+            hkl: fit?.hkl || [0, 0, 1],
             autoRange: true,
             vmin: dataset.minimum,
             vmax: dataset.maximum
         }, index);
         const metrics = this.volumetricPlaneMetrics(plane);
-        plane.offsetAngstrom = metrics ? (metrics.minimum + metrics.maximum) / 2 : 0;
+        plane.offsetAngstrom = fit?.offset ?? (metrics ? (metrics.minimum + metrics.maximum) / 2 : 0);
         plane.offsetMinimum = metrics?.minimum ?? null;
         plane.offsetMaximum = metrics?.maximum ?? null;
         this.volumetricPlanes().push(plane);
@@ -8303,15 +8422,31 @@ class VAseApp {
             else next.add(id);
         });
         this.state.selectedVolumetricPlanes = next;
-        if (this.editorRoute === 'scene-fields') this.rehomeSceneFieldProperties(true);
+        if (next.size) {
+            const id = [...next].at(-1);
+            this.sceneSelectedId = 'plane:' + id;
+            if (this.densityGraph && this.volumetricPlanes().find(p => p.id === id)?.plot.open) {
+                this.densityGraph.activeId = id;
+            }
+            document.getElementById('slice-category').open = true;
+            const plane = this.volumetricPlanes().find(item => item.id === id);
+            const dataset = this.volumetricPlaneDataset(plane);
+            if (dataset && dataset.id !== this.state.display.volumetricDatasetId) {
+                this.selectVolumetricSurfaceDataset(dataset, {resetLevel: true});
+                this.renderVolumetricControls();
+                this.refreshVolumeLayers(false);
+            }
+        }
         this.renderer.setVolumetricPlaneSelection([...next]);
+        if (this.densityGraph?.pickPlaneId && !next.has(this.densityGraph.pickPlaneId)) this.densityGraph.setPick(null);
+        this.densityGraph?.refresh();
         if (next.size) {
             this.setSunSelected(false, { update: false });
             if (this.selectionCount()) {
                 this.clearAtomSelection();
                 this.updateSelectionVisuals();
             }
-            this.setVolumetricToolView('planes');
+            if (this.editorRoute === 'volumetric') this.setVolumetricToolView('planes');
         }
         if (update) {
             this.renderVolumetricPlaneControls();
@@ -8363,6 +8498,7 @@ class VAseApp {
                 const option = document.createElement('option');
                 option.value = name;
                 option.textContent = name;
+                option.style.setProperty('--sample', this.atomColormapPreviewCss(name));
                 optgroup.appendChild(option);
             });
             select.appendChild(optgroup);
@@ -8370,6 +8506,13 @@ class VAseApp {
         select.value = maps.some(item => item.name === requested)
             ? requested
             : (catalog.default || 'viridis');
+    }
+
+    syncPlaneSwatch() {
+        const select = document.getElementById('volume-plane-colormap');
+        const reverse = document.getElementById('chk-volume-plane-reverse').checked;
+        select.parentElement.style.setProperty('--sample',
+            select.value ? this.atomColormapPreviewCss(select.value, {reverse}) : 'none');
     }
 
     ensureVolumetricColormapCatalog() {
@@ -8393,6 +8536,7 @@ class VAseApp {
 
     renderVolumetricPlaneControls() {
         const planes = this.normalizeVolumetricPlanes();
+        this.densityGraph?.refresh();
         this.syncVolumetricPlaneModeNote();
         const list = document.getElementById('volume-plane-list');
         if (!list) return;
@@ -8419,6 +8563,7 @@ class VAseApp {
                     });
                 }
                 this.renderer.requestRender();
+                this.densityGraph?.refresh();
                 this.scheduleVisualHistoryCommit('volumetric-plane-visible');
             });
             const name = document.createElement('span');
@@ -8426,7 +8571,7 @@ class VAseApp {
             name.textContent = plane.name;
             const indices = document.createElement('span');
             indices.className = 'volume-plane-list-hkl';
-            indices.textContent = `(${plane.hkl.map(value => this.formatScalarValue(value)).join(' ')})`;
+            indices.textContent = `(${plane.hkl.map(value => Number(value.toPrecision(4))).join(' ')})`;
             row.append(visible, name, indices);
             row.addEventListener('click', event => {
                 const additive = event.shiftKey || event.ctrlKey || event.metaKey;
@@ -8444,11 +8589,14 @@ class VAseApp {
             this.setVolumetricPlaneStatus(
                 planes.length ? 'ready' : 'idle',
                 planes.length ? `${planes.length} planar section${planes.length === 1 ? '' : 's'}` : 'No planar section',
-                planes.length ? 'Select a plane to edit its field mapping.' : 'Add one or more planes without transferring the full grid.'
+                planes.length ? 'Select a plane to adjust its colors and range.' : 'Add one or more planes without transferring the full grid.'
             );
             return;
         }
 
+        const selectedUnits = [...new Set(selected.map(plane => fieldUnitLabel(this.volumetricPlaneDataset(plane)?.units)))];
+        document.getElementById('volume-plane-range-label').textContent = selectedUnits.length === 1
+            ? 'Color range (' + selectedUnits[0] + ')' : 'Color range';
         const title = document.getElementById('volume-plane-selection-title');
         const count = document.getElementById('volume-plane-selection-count');
         if (title) title.textContent = selected.length === 1 ? selected[0].name : 'Multiple planes';
@@ -8511,6 +8659,7 @@ class VAseApp {
             select.value = '';
         }
         this.setMixedControl('chk-volume-plane-reverse', this.commonVolumetricPlaneValue(selected, plane => plane.reverse), { checked: true });
+        this.syncPlaneSwatch();
         const rangeFor = plane => {
             const payload = this.state.volumetricPlanePayloads.get(plane.id);
             return {
@@ -8579,10 +8728,7 @@ class VAseApp {
         return [(numeric >> 16) & 255, (numeric >> 8) & 255, numeric & 255];
     }
 
-    async volumetricPlaneRgba(plane, payload) {
-        const colors = await this.volumetricPlanePalette(plane);
-        if (!colors.length) throw new Error(`Colormap '${plane.colormap}' is unavailable.`);
-        const palette = colors.map(color => this.colorStringToRgb(color));
+    volumetricPlaneColorRange(plane, payload) {
         let minimum = plane.autoRange
             ? Number(payload.header.minimum)
             : Number(plane.vmin);
@@ -8598,6 +8744,14 @@ class VAseApp {
             maximum += epsilon;
         }
         if (maximum <= minimum) throw new Error('Plane color maximum must be greater than its minimum.');
+        return {minimum, maximum};
+    }
+
+    async volumetricPlaneRgba(plane, payload) {
+        const colors = await this.volumetricPlanePalette(plane);
+        if (!colors.length) throw new Error(`Colormap '${plane.colormap}' is unavailable.`);
+        const palette = colors.map(color => this.colorStringToRgb(color));
+        const {minimum, maximum} = this.volumetricPlaneColorRange(plane, payload);
         const scale = (palette.length - 1) / (maximum - minimum);
         const rgba = new Uint8Array(payload.values.length * 4);
         for (let index = 0; index < payload.values.length; index++) {
@@ -8615,55 +8769,95 @@ class VAseApp {
         return rgba;
     }
 
-    async renderVolumetricPlane(plane, { preview = false } = {}) {
+    clampVolumetricPlaneOffset(plane, metrics, offset) {
+        const oblique = plane.hkl.filter(component => Math.abs(component) > 1e-8).length > 1;
+        const padding = oblique ? (metrics.maximum - metrics.minimum) * 1e-5 : 0;
+        return THREE.MathUtils.clamp(offset, metrics.minimum + padding, metrics.maximum - padding);
+    }
+
+    volumetricPlaneSmearing(datasetId) {
+        const dataset = this.volumetricDatasets().find(item => item.id === datasetId);
+        const settings = dataset && this.surfaceOptions(dataset);
+        return settings?.showVolumetric ? settings.volumetricSmearingSigma : 0;
+    }
+
+    async sampleVolumetricPlane(plane, {preview = false, forExport = false} = {}) {
+        const metrics = this.volumetricPlaneMetrics(plane);
+        const requestedOffset = metrics
+            ? this.clampVolumetricPlaneOffset(plane, metrics, plane.offsetAngstrom)
+            : plane.offsetAngstrom;
+        const payload = this.decodeVolumetricPlane(await this.api.fetchVolumetricPlane({
+            dataset_id: plane.datasetId,
+            hkl: [...plane.hkl],
+            offset_angstrom: requestedOffset,
+            repetitions: this.volumetricPlaneRepetitions(),
+            smearing_sigma: this.volumetricPlaneSmearing(plane.datasetId),
+            resolution: forExport ? 2048 : preview ? Math.min(72, plane.resolution) : plane.resolution,
+            ...(forExport ? {purpose: 'image'} : {})
+        }));
+        const {header} = payload;
+        return {payload, specification: {
+            planeId: plane.id,
+            polygonVertices: header.polygon_vertices,
+            polygonUv: header.polygon_uv,
+            normal: header.normal,
+            centroid: header.centroid,
+            hkl: [...header.hkl],
+            offsetAngstrom: Number(header.offset_angstrom),
+            width: header.width,
+            height: header.height,
+            rgba: await this.volumetricPlaneRgba(plane, payload),
+            opacity: plane.opacity,
+            visible: plane.visible,
+            selected: !forExport && this.state.selectedVolumetricPlanes.has(plane.id),
+            preview
+        }};
+    }
+
+    volumetricPlaneInCurrentFrame(plane) {
         const fieldFrame = this.volumetricDatasetFrameAssignments().get(plane?.datasetId);
         const currentFrame = Number(this.state.atoms?.metadata?.current_frame || 0);
-        if (!plane?.visible || this.state.volumetricFrameHiddenPlaneIds.has(plane.id)
-            || (fieldFrame != null && fieldFrame !== currentFrame)) {
+        return !this.state.volumetricFrameHiddenPlaneIds.has(plane?.id)
+            && (fieldFrame == null || fieldFrame === currentFrame);
+    }
+
+    async renderVolumetricPlane(plane, { preview = false } = {}) {
+        const token = (this.state.volumetricPlaneRequestTokens.get(plane?.id) || 0) + 1;
+        this.state.volumetricPlaneRequestTokens.set(plane?.id, token);
+        const visible = () => plane?.visible && this.volumetricPlaneInCurrentFrame(plane);
+        if (!visible()) {
             const record = this.renderer.volumetricPlanes.get(plane?.id);
             if (record) record.group.visible = false;
             return null;
         }
-        const token = (this.state.volumetricPlaneRequestTokens.get(plane.id) || 0) + 1;
-        this.state.volumetricPlaneRequestTokens.set(plane.id, token);
-        const resolution = preview ? Math.min(72, plane.resolution) : plane.resolution;
-        const metrics = this.volumetricPlaneMetrics(plane);
-        if (metrics) {
-            plane.offsetMinimum = metrics.minimum;
-            plane.offsetMaximum = metrics.maximum;
-            plane.offsetAngstrom = Math.max(metrics.minimum, Math.min(metrics.maximum, plane.offsetAngstrom));
+        const requestedOffset = plane.offsetAngstrom;
+        const requestedHkl = [...plane.hkl];
+        let sample;
+        try {
+            sample = await this.sampleVolumetricPlane({...plane}, {preview});
+        } catch (error) {
+            if (this.state.volumetricPlaneRequestTokens.get(plane.id) !== token || !visible()) return null;
+            throw error;
         }
-        const buffer = await this.api.fetchVolumetricPlane({
-            dataset_id: plane.datasetId,
-            hkl: plane.hkl,
-            offset_angstrom: plane.offsetAngstrom,
-            repetitions: this.volumetricPlaneRepetitions(),
-            resolution
-        });
-        if (this.state.volumetricPlaneRequestTokens.get(plane.id) !== token) return null;
-        const payload = this.decodeVolumetricPlane(buffer);
-        const rgba = await this.volumetricPlaneRgba(plane, payload);
-        if (this.state.volumetricPlaneRequestTokens.get(plane.id) !== token) return null;
-        plane.offsetAngstrom = Number(payload.header.offset_angstrom);
-        plane.offsetMinimum = Number(payload.header.offset_minimum);
-        plane.offsetMaximum = Number(payload.header.offset_maximum);
+        if (this.state.volumetricPlaneRequestTokens.get(plane.id) !== token || !visible()) return null;
+        const {payload, specification} = sample;
+        const hasMoved = requestedOffset !== plane.offsetAngstrom
+            || requestedHkl.some((value, index) => value !== plane.hkl[index]);
+        if (!hasMoved) {
+            plane.offsetAngstrom = specification.offsetAngstrom;
+            plane.offsetMinimum = Number(payload.header.offset_minimum);
+            plane.offsetMaximum = Number(payload.header.offset_maximum);
+        }
         this.state.volumetricPlanePayloads.set(plane.id, payload);
-        this.renderer.setVolumetricPlaneSlice({
-            planeId: plane.id,
-            polygonVertices: payload.header.polygon_vertices,
-            polygonUv: payload.header.polygon_uv,
-            normal: payload.header.normal,
-            centroid: payload.header.centroid,
-            hkl: [...plane.hkl],
-            offsetAngstrom: plane.offsetAngstrom,
-            width: payload.header.width,
-            height: payload.header.height,
-            rgba,
-            opacity: plane.opacity,
-            visible: plane.visible,
-            selected: this.state.selectedVolumetricPlanes.has(plane.id),
-            preview
-        });
+        specification.opacity = plane.opacity;
+        specification.selected = this.state.selectedVolumetricPlanes.has(plane.id);
+        this.renderer.setVolumetricPlaneSlice(specification);
+        if (hasMoved && this.state.transformSubject === 'volumetric-plane') {
+            this.renderer.previewVolumetricPlaneTransforms({
+                [plane.id]: this.volumetricPlaneDisplayTransform(plane)
+            }, {preserveOtherPlanes: true});
+        }
+        this.densityGraph?.refresh();
         return payload;
     }
 
@@ -8714,38 +8908,43 @@ class VAseApp {
     }
 
     scheduleVolumetricPlanePreview({ settle = false, planeIds = null } = {}) {
-        const requestedIds = Array.isArray(planeIds)
-            ? [...new Set(planeIds.map(String))]
-            : null;
-        if (this.state.volumetricPlanePreviewTimer !== null) {
-            clearTimeout(this.state.volumetricPlanePreviewTimer);
+        const state = this.state;
+        // Keep the latest coordinates and at most one interactive request in flight.
+        state.volumetricPlanePreviewIds = planeIds;
+        const render = preview => this.renderAllVolumetricPlanes({
+            preview, planeIds: state.volumetricPlanePreviewIds, updateControls: false
+        }).catch(error => {
+            this.setVolumetricPlaneStatus('warning', 'Plane update failed', error.message);
+        });
+        const finish = () => {
+            state.volumetricPlaneSettledTimer = null;
+            clearTimeout(state.volumetricPlanePreviewTimer);
+            state.volumetricPlanePreviewTimer = null;
+            state.volumetricPlanePreviewPending = false;
+            void render(false);
+        };
+        clearTimeout(state.volumetricPlaneSettledTimer);
+        if (settle) {
+            finish();
+            return;
         }
-        if (this.state.volumetricPlaneSettledTimer !== null) {
-            clearTimeout(this.state.volumetricPlaneSettledTimer);
-            this.state.volumetricPlaneSettledTimer = null;
-        }
-        this.state.volumetricPlanePreviewTimer = setTimeout(() => {
-            this.state.volumetricPlanePreviewTimer = null;
-            this.renderAllVolumetricPlanes({
-                preview: !settle,
-                planeIds: requestedIds,
-                updateControls: false
-            }).catch(error => {
-                this.setVolumetricPlaneStatus('warning', 'Plane update failed', error.message);
-            });
-        }, settle ? 90 : 45);
-        if (!settle) {
-            this.state.volumetricPlaneSettledTimer = setTimeout(() => {
-                this.state.volumetricPlaneSettledTimer = null;
-                this.renderAllVolumetricPlanes({
-                    preview: false,
-                    planeIds: requestedIds,
-                    updateControls: false
-                }).catch(error => {
-                    this.setVolumetricPlaneStatus('warning', 'Plane update failed', error.message);
-                });
-            }, 260);
-        }
+        state.volumetricPlaneSettledTimer = setTimeout(finish, 260);
+        state.volumetricPlanePreviewPending = true;
+        const queue = () => {
+            if (state.volumetricPlanePreviewTimer !== null || state.volumetricPlanePreviewInFlight
+                || !state.volumetricPlanePreviewPending) return;
+            state.volumetricPlanePreviewTimer = setTimeout(async () => {
+                state.volumetricPlanePreviewTimer = null;
+                state.volumetricPlanePreviewPending = false;
+                state.volumetricPlanePreviewInFlight = true;
+                try { await render(true); }
+                finally {
+                    state.volumetricPlanePreviewInFlight = false;
+                    queue();
+                }
+            }, 45);
+        };
+        queue();
     }
 
     async recolorVolumetricPlanes(planes = this.selectedVolumetricPlaneList()) {
@@ -8786,57 +8985,36 @@ class VAseApp {
         };
     }
 
-    async updateVolumetricSurface({ recordHistory = true } = {}) {
-        this.readVolumetricControls();
-        // Semantic show/hide may update app state without a general display edit.
-        // Keep the renderer flag in sync before it rebuilds the requested mesh.
-        if (this.renderer.displayOptions.showVolumetric !== this.state.display.showVolumetric) {
-            this.renderer.setDisplayOptions({showVolumetric: this.state.display.showVolumetric}, {rebuild: false});
-        }
-        const token = ++this.state.volumetricRequestToken;
-        const dataset = this.selectedVolumetricDataset();
-        if (!dataset || !this.state.display.showVolumetric) {
-            if (dataset) this.renderer.setVolumetricSurfaceVisibility(false);
-            else this.renderer.clearVolumetricSurfaces();
-            this.state.volumetricSurfaceSummary = null;
-            this.setVolumeStatus('idle', dataset ? 'Isosurface hidden' : 'No scalar field', '');
-            return;
-        }
-        const fieldFrame = this.volumetricDatasetFrameAssignments().get(dataset.id);
-        const currentFrame = Number(this.state.atoms?.metadata?.current_frame || 0);
-        if (fieldFrame != null && fieldFrame !== currentFrame) {
-            this.renderer.clearVolumetricSurfaces();
-            this.state.volumetricSurfaceSummary = null;
-            this.setVolumeStatus('warning', `No scalar field for frame ${currentFrame + 1}`,
-                `“${dataset.name}” is attached to frame ${fieldFrame + 1}.`);
-            return;
-        }
-        const requested = this.state.display.volumetricLevel;
-        if (!Number.isFinite(requested)) {
-            throw new Error('Enter a finite isovalue.');
-        }
-        const levels = this.state.display.volumetricSurfaceMode === 'signed'
-            ? [...new Set([Math.abs(requested), -Math.abs(requested)])]
-            : [requested];
+    volumetricSurfaceLevels(display = this.state.display) {
+        const level = display.volumetricLevel;
+        if (!Number.isFinite(level)) return [];
+        return display.volumetricSurfaceMode === 'signed'
+            ? [...new Set([Math.abs(level), -(display.volumetricNegativeLevel ?? Math.abs(level))])]
+            : [level];
+    }
+
+    async sampleVolumetricSurfaces(dataset, {preview = false, forExport = false} = {}) {
+        const display = this.surfaceOptions(dataset);
+        const levels = this.volumetricSurfaceLevels(display);
         const available = levels.filter(level => (
             level > Number(dataset.minimum) && level < Number(dataset.maximum)
         ));
-        if (!available.length) {
-            throw new Error(
-                `Isovalue must be between ${this.formatScalarValue(dataset.minimum)} `
-                + `and ${this.formatScalarValue(dataset.maximum)}.`
-            );
-        }
-        this.state.volumetricSurfaceSummary = null;
-        this.setVolumeStatus('loading', 'Generating isosurface', `${dataset.name}`);
+        const configuredStep = display.volumetricStepSize;
+        const step = forExport ? 1 : configuredStep;
+        const sigma = display.volumetricSmearingSigma;
+        const smoothing = display.volumetricSmoothingIterations;
+        const opacity = display.volumetricOpacity;
+        const colors = [display.volumetricPositiveColor, display.volumetricNegativeColor];
         const generated = await Promise.all(available.map(async level => {
             try {
+                const existing = !forExport && this.renderer.volumetricSurfaces.find(record =>
+                    record.datasetId === dataset.id && record.level === level &&
+                    record.metadata?.step_size === step && record.metadata.smearing_sigma === sigma &&
+                    record.metadata.smoothing_iterations === smoothing);
+                if (existing) return existing;
                 const payload = await this.api.fetchIsosurface({
-                    dataset_id: dataset.id,
-                    level,
-                    step_size: this.state.display.volumetricStepSize,
-                    smearing_sigma: this.state.display.volumetricSmearingSigma,
-                    smoothing_iterations: this.state.display.volumetricSmoothingIterations
+                    dataset_id: dataset.id, level, step_size: step,
+                    smearing_sigma: sigma, smoothing_iterations: smoothing
                 });
                 const decoded = this.decodeIsosurface(payload);
                 return {
@@ -8846,27 +9024,75 @@ class VAseApp {
                     faces: decoded.faces,
                     cell: decoded.header.cell,
                     metadata: decoded.header.metadata || {},
+                    color: colors[Number(level < 0)],
+                    opacity
                 };
             } catch (error) {
-                if (String(error?.message || '').includes('after field smearing')) {
-                    return null;
-                }
+                if (String(error?.message || '').includes('after field smearing')) return null;
                 throw error;
             }
         }));
-        const meshes = generated.filter(Boolean);
-        if (!meshes.length) {
-            throw new Error(
-                'The selected isovalue has no crossing after field smearing. '
-                + 'Reduce smearing or choose another isovalue.'
-            );
+        return generated.filter(Boolean);
+    }
+
+    async updateVolumetricSurface({recordHistory = true, preview = false, readControls = true} = {}) {
+        if (readControls) this.readVolumetricControls();
+        const visible = this.visibleSurfaceDatasets();
+        this.renderer.volumetricPlaneGroup.visible = !this.state.display.volumetricHidden;
+        this.renderSceneNavigatorObjects();
+        const token = ++this.state.volumetricRequestToken;
+        const dataset = this.selectedVolumetricDataset();
+        const changedPlanes = this.volumetricPlanes().filter(plane => plane.visible &&
+            Number(this.state.volumetricPlanePayloads.get(plane.id)?.header.metadata?.smearing_sigma || 0)
+                !== this.volumetricPlaneSmearing(plane.datasetId)).map(plane => plane.id);
+        if (changedPlanes.length && !preview) void this.renderAllVolumetricPlanes({planeIds: changedPlanes});
+        if (preview && dataset && visible.includes(dataset)) this.densityGraph?.previewLevels(dataset);
+        else this.densityGraph?.refresh();
+        if (!visible.length) {
+            this.renderer.clearVolumetricSurfaces();
+            this.state.volumetricSurfaceSummary = null;
+            this.setVolumeStatus('idle', dataset ? 'Isosurfaces hidden' : 'No volumetric data', '');
+            if (recordHistory) this.scheduleVisualHistoryCommit('volumetric');
+            return;
         }
-        if (token !== this.state.volumetricRequestToken) return;
-        for (const mesh of meshes) {
-            mesh.color = mesh.level < 0 ? this.state.display.volumetricNegativeColor : this.state.display.volumetricPositiveColor;
-            mesh.opacity = this.state.display.volumetricOpacity;
+        const requested = this.state.display.volumetricLevel;
+        const levels = this.volumetricSurfaceLevels();
+        if (!preview) this.setVolumeStatus('loading', 'Generating isosurfaces', dataset.name);
+        const all = [];
+        let warning = '';
+        for (const item of visible) {
+            try {
+                all.push(...await this.sampleVolumetricSurfaces(item, {preview}));
+            } catch (error) {
+                warning = item.name + ' · ' + error.message;
+            }
+            if (token !== this.state.volumetricRequestToken) return;
         }
-        this.renderer.setVolumetricSurfaces(meshes);
+        if (all.length !== this.renderer.volumetricSurfaces.length ||
+            all.some((mesh, index) => mesh !== this.renderer.volumetricSurfaces[index])) {
+            this.renderer.setVolumetricSurfaces(all);
+        } else {
+            this.renderer.setVolumetricSurfaceVisibility(all.length > 0);
+        }
+        for (const item of visible) {
+            const settings = this.surfaceOptions(item);
+            if (!all.some(mesh => mesh.datasetId === item.id && (mesh.opacity !== settings.volumetricOpacity
+                || mesh.color !== (mesh.level < 0 ? settings.volumetricNegativeColor : settings.volumetricPositiveColor)))) continue;
+            this.renderer.updateVolumetricSurfaceStyle({
+                datasetId: item.id, positiveColor: settings.volumetricPositiveColor,
+                negativeColor: settings.volumetricNegativeColor, opacity: settings.volumetricOpacity
+            });
+        }
+        const meshes = all.filter(mesh => mesh.datasetId === dataset.id);
+        if (!meshes.length || warning) {
+            this.state.volumetricSurfaceSummary = null;
+            const enabled = visible.includes(dataset);
+            this.setVolumeStatus(warning || enabled ? 'warning' : 'idle',
+                warning || (enabled ? 'No isosurface at this level' : 'Isosurface hidden'),
+                enabled && !warning ? 'Choose a level within the displayed range.' : '');
+            if (recordHistory) this.scheduleVisualHistoryCommit('volumetric');
+            return;
+        }
         const refinements = [];
         if (this.state.display.volumetricSmearingSigma > 0) {
             refinements.push(`σ ${this.state.display.volumetricSmearingSigma.toFixed(2)} voxel`);
@@ -8911,19 +9137,20 @@ class VAseApp {
 
     async addVolumetricFile(file) {
         if (!file) return;
+        this.stopPlayback();
+        const settings = await volumeImportOptions(this, file);
+        if (!settings) return;
         const data = await this.withBusy(
             `Reading ${file.name}...`,
             () => this.api.appendStructureFile(
-                file,
-                '',
-                ':',
-                this.volumetricImportPrecision(),
-                { emitMutation: false }
+                file, settings.format, ':', settings.precision,
+                { emitMutation: false, volumeOptions: settings.options }
             )
         );
         if (data.loaded_file?.source_kind !== 'volumetric') {
             throw new Error('The selected file did not contain supported volumetric data.');
         }
+        this.state.display.volumetricPrecision = settings.precision;
         const wasEmpty = !this.hasLoadedAtoms();
         this.setAtomsData(data, {
             clearSelection: wasEmpty,
@@ -8939,29 +9166,127 @@ class VAseApp {
             summary: 'A volumetric dataset was added.'
         });
         this.toast(
-            `Added ${Number(data.loaded_file?.appended_volumetric_datasets) || 0} scalar field`
+            `Added ${Number(data.loaded_file?.appended_volumetric_datasets) || 0} volumetric dataset`
             + `${Number(data.loaded_file?.appended_volumetric_datasets) === 1 ? '' : 's'}.`,
             'success'
         );
+        return true;
     }
 
     async adoptVolumetricCombination(result, { showResult = false } = {}) {
         this.state.atoms.metadata.volumetric_datasets = result.volumetric_datasets || [];
         this.adoptScientificContentIdentity(result);
         this.selectVolumetricSurfaceDataset(result.dataset, { resetLevel: true });
+        const sources = new Set(result.dataset.metadata?.sources || []);
+        for (const item of this.volumetricDatasets()) {
+            if (sources.has(item.id)) this.surfaceOptions(item).showVolumetric = false;
+        }
+        if (result.dataset.metadata?.expression === 'total - fragment_a - fragment_b') {
+            this.state.display.volumetricPositiveColor = '#d45b34';
+            this.state.display.volumetricNegativeColor = '#3269be';
+            this.rememberVolumetricDatasetColors();
+        }
         const hasLevels = Number.isFinite(this.state.display.volumetricLevel);
         this.state.display.showVolumetric = hasLevels && (showResult || this.state.display.showVolumetric);
         this.renderVolumetricControls();
         if (showResult) this.setVolumetricToolView('surface');
-        if (this.state.display.showVolumetric) {
+        if (this.visibleSurfaceDatasets().length) {
             try { await this.updateVolumetricSurface(); }
             catch (error) { this.setVolumeStatus('warning', 'Isosurface unavailable', error.message); }
         } else if (!hasLevels) {
-            this.setVolumeStatus('idle', 'Constant field', 'The combination has no isosurface crossing.');
+            await this.updateVolumetricSurface({readControls: false});
+            this.setVolumeStatus('idle', 'Constant grid', 'The combination has no isosurface crossing.');
         }
     }
 
+    async removeVolume(datasetId) {
+        const result = await this.api.deleteVolumetricDataset(datasetId);
+        this.state.atoms.metadata.volumetric_datasets = result.volumetric_datasets || [];
+        this.adoptScientificContentIdentity(result);
+        const display = this.state.display;
+        const removed = this.volumetricPlanes().filter(plane => plane.datasetId === datasetId);
+        display.volumetricPlanes = this.volumetricPlanes().filter(plane => plane.datasetId !== datasetId);
+        for (const plane of removed) {
+            this.state.volumetricPlanePayloads.delete(plane.id);
+            this.state.selectedVolumetricPlanes.delete(plane.id);
+            this.state.volumetricPlaneRequestTokens.delete(plane.id);
+        }
+        if (removed.length) this.renderer.clearVolumetricPlanes(removed.map(plane => plane.id));
+        if (display.volumetricProfile?.datasetId === datasetId) display.volumetricProfile = null;
+        delete display.volumetricLayers[datasetId];
+        delete display.volumetricDatasetColors[datasetId];
+        if (display.volumetricDatasetId === datasetId) display.volumetricDatasetId = '';
+        this.renderVolumetricControls();
+        await this.updateVolumetricSurface({readControls: false});
+    }
+
     setupVolumetricAnalysis() {
+        this.fieldUnits = new FieldUnits(this);
+        this.densityGraph = new DensityGraph(this);
+        document.getElementById('volume-name').addEventListener('change', async event => {
+            const dataset = this.selectedVolumetricDataset();
+            if (!dataset || dataset.name === event.target.value) return;
+            try {
+                const result = await this.api.jsonPost('/api/volumetric/rename/{session_id}',
+                    {dataset_id: dataset.id, name: event.target.value});
+                dataset.name = result.name;
+                this.adoptScientificContentIdentity(result);
+                this.renderVolumetricControls();
+                this.scheduleCollaborationEvent({source: this.currentCollaborationActor(),
+                    categories: ['analysis'], changedPaths: ['analysis.volumetricDatasets'],
+                    summary: 'Renamed volumetric data.'});
+            } catch (error) {
+                event.target.value = dataset.name;
+                this.toast(error.message, 'error');
+            }
+        });
+        document.getElementById('volume-fit-selection').onclick = async () => {
+            const dataset = this.selectedVolumetricDataset();
+            const positions = this.selectionEntries().map(ref => this.selectionReferencePosition(ref)?.toArray());
+            if (!dataset || positions.length < 3) return this.toast('Select at least three atoms.', 'warning');
+            try {
+                const fit = await this.api.jsonPost('/api/volumetric/fit-plane/{session_id}', {dataset_id: dataset.id, positions});
+                if (this.selectedVolumetricDataset()?.id !== dataset.id) return;
+                const plane = this.createVolumetricPlane(fit);
+                this.densityGraph.toggle(plane, true);
+                this.toast(`Fitted ${positions.length} atoms · RMS distance ${fit.rms.toPrecision(3)} Å`, 'success');
+            } catch (error) { this.toast(error.message, 'warning'); }
+        };
+        for (const mode of ['section', 'average']) {
+            document.getElementById('volume-open-' + mode).onclick = () => {
+                const id = this.selectedVolumetricDataset()?.id;
+                if (!id) return;
+                if (mode === 'average') {
+                    const display = this.state.display;
+                    if (display.volumetricProfile?.datasetId === id) {
+                        this.densityGraph.toggle(display.volumetricProfile, !display.volumetricProfile.plot.open);
+                        return;
+                    }
+                    const settings = display.volumetricProfile?.plot;
+                    display.volumetricProfile = this.averagePlot(id, {...settings, mode, valueUnit: null});
+                    this.densityGraph.toggle(display.volumetricProfile, true);
+                    return;
+                }
+                const selected = this.selectedVolumetricPlaneList();
+                if (selected.length === 1 && selected[0].datasetId === id && selected[0].plot.open && selected[0].visible) {
+                    this.densityGraph.toggle(selected[0], false);
+                    return;
+                }
+                const plane = selected.find(item => item.datasetId === id)
+                    || this.volumetricPlanes().find(item => item.datasetId === id) || this.createVolumetricPlane();
+                if (!plane) return;
+                plane.plot.mode = mode;
+                if (!plane.visible) {
+                    plane.visible = true;
+                    this.renderVolumetricPlane(plane).catch(error => this.toast(error.message, 'error'));
+                }
+                this.setVolumetricPlaneSelection([plane.id]);
+                this.densityGraph.toggle(plane, true);
+            };
+        }
+        for (const id of ['volume-combination-recipe', 'density-total', 'density-fragment-a', 'density-fragment-b']) {
+            document.getElementById(id).addEventListener('change', () => this.syncFieldCombination());
+        }
         const fileInput = document.getElementById('volume-file');
         document.querySelectorAll('[data-volume-tool]').forEach(button => {
             button.addEventListener('click', () => {
@@ -8970,7 +9295,7 @@ class VAseApp {
             button.addEventListener('keydown', event => {
                 if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
                 event.preventDefault();
-                const views = ['surface', 'planes', 'difference'];
+                const views = ['surface', 'difference'];
                 const current = views.indexOf(this.state.volumetricToolView);
                 const delta = event.key === 'ArrowRight' ? 1 : -1;
                 const next = views[(current + delta + views.length) % views.length];
@@ -8986,10 +9311,39 @@ class VAseApp {
             this.volumetricHistogramObserver.observe(histogramContainer);
         }
         let levelSettleTimer = null;
+        let levelPreviewTimer = null;
+        let previewPending = false;
+        let previewRunning = false;
+        const renderLevel = preview => {
+            if (!this.state.display.showVolumetric) return Promise.resolve();
+            return this.updateVolumetricSurface({preview, readControls: false, recordHistory: !preview}).catch(error => {
+                this.setVolumeStatus('warning', 'Isosurface unavailable', error.message);
+            });
+        };
+        const queueLevelPreview = () => {
+            if (levelPreviewTimer !== null || previewRunning || !previewPending) return;
+            levelPreviewTimer = setTimeout(async () => {
+                levelPreviewTimer = null;
+                previewPending = false;
+                previewRunning = true;
+                try { await renderLevel(true); }
+                finally {
+                    previewRunning = false;
+                    queueLevelPreview();
+                }
+            }, 0);
+        };
+        const settleLevel = () => {
+            clearTimeout(levelPreviewTimer);
+            levelPreviewTimer = null;
+            previewPending = false;
+            void renderLevel(false);
+        };
         const updateLevelFromControl = (source, { settle = false } = {}) => {
             const dataset = this.selectedVolumetricDataset();
             if (!dataset) return;
-            const value = Number(source?.value);
+            const factor = this.currentIsovalueUnit(dataset).factor;
+            const value = source.valueAsNumber / (source.id === 'volume-level' ? factor : 1);
             if (!Number.isFinite(value)) return;
             const profile = this.volumetricDistributionProfile(dataset);
             if (!profile) return;
@@ -8998,22 +9352,16 @@ class VAseApp {
                 Math.min(profile.maximum, profile.signed ? Math.abs(value) : value)
             );
             const number = document.getElementById('volume-level');
-            const slider = document.getElementById('volume-level-slider');
-            if (source !== number && number && document.activeElement !== number) {
-                number.value = `${this.state.display.volumetricLevel}`;
-            }
-            if (source !== slider && slider && document.activeElement !== slider) {
-                slider.value = `${this.state.display.volumetricLevel}`;
-            }
+            if (source === number) delete number.dataset.displayValue;
             this.syncVolumetricDistribution(dataset);
-            if (levelSettleTimer !== null) clearTimeout(levelSettleTimer);
-            levelSettleTimer = setTimeout(() => {
-                levelSettleTimer = null;
-                if (!this.state.display.showVolumetric) return;
-                this.updateVolumetricSurface().catch(error => {
-                    this.setVolumeStatus('warning', 'Isosurface unavailable', error.message);
-                });
-            }, settle ? 0 : 220);
+            clearTimeout(levelSettleTimer);
+            if (settle) {
+                settleLevel();
+            } else {
+                previewPending = true;
+                queueLevelPreview();
+                if (source === number) levelSettleTimer = setTimeout(settleLevel, 240);
+            }
         };
         document.getElementById('volume-level-slider')?.addEventListener('input', event => {
             updateLevelFromControl(event.target);
@@ -9024,11 +9372,10 @@ class VAseApp {
         document.getElementById('volume-level')?.addEventListener('input', event => {
             updateLevelFromControl(event.target);
         });
-        document.getElementById('volume-import-precision')?.addEventListener('change', event => {
-            this.state.display.volumetricPrecision = event.target.value === 'float64'
-                ? 'float64'
-                : 'float32';
-            this.scheduleVisualHistoryCommit('volumetric-import-precision');
+        document.getElementById('volume-level-unit').addEventListener('change', event => {
+            this.state.display.volumetricIsovalueUnit = event.target.value;
+            this.syncVolumetricControls();
+            this.scheduleVisualHistoryCommit('isosurface-unit');
         });
         document.getElementById('btn-volume-add')?.addEventListener('click', () => fileInput?.click());
         fileInput?.addEventListener('change', async () => {
@@ -9037,7 +9384,7 @@ class VAseApp {
             try {
                 await this.addVolumetricFile(file);
             } catch (error) {
-                this.setVolumeStatus('warning', 'Could not load scalar field', error.message);
+                this.setVolumeStatus('warning', 'Could not load volumetric data', error.message);
                 this.toast(`Volumetric data failed: ${error.message}`, 'error');
             }
         });
@@ -9045,13 +9392,11 @@ class VAseApp {
             const id = document.getElementById('volume-dataset').value;
             const dataset = this.volumetricDatasets().find(item => item.id === id);
             if (!dataset) return;
+            this.setVolumetricPlaneSelection([], {update: false});
             this.selectVolumetricSurfaceDataset(dataset, { resetLevel: dataset.id !== this.state.display.volumetricDatasetId });
+            this.sceneSelectedId = 'dataset:' + id;
             this.renderVolumetricControls();
-            if (this.state.display.showVolumetric) {
-                this.updateVolumetricSurface().catch(error => {
-                    this.setVolumeStatus('warning', 'Isosurface unavailable', error.message);
-                });
-            } else this.scheduleVisualHistoryCommit('volumetric-dataset');
+            this.refreshVolumeLayers();
         });
         ['chk-volume-visible', 'volume-surface-mode'].forEach(id => {
             document.getElementById(id)?.addEventListener('change', () => {
@@ -9063,6 +9408,7 @@ class VAseApp {
         });
         [
             'volume-level',
+            'volume-negative-level',
             'volume-step',
             'volume-smearing',
             'volume-smoothing'
@@ -9077,9 +9423,13 @@ class VAseApp {
         ['volume-opacity', 'volume-positive-color', 'volume-negative-color'].forEach(id => {
             document.getElementById(id)?.addEventListener('input', () => {
                 this.readVolumetricControls();
-                if (id !== 'volume-opacity') this.rememberVolumetricDatasetColors();
+                if (id !== 'volume-opacity') {
+                    this.rememberVolumetricDatasetColors();
+                    this.densityGraph?.refresh();
+                }
                 if (this.state.display.showVolumetric) {
                     this.renderer.updateVolumetricSurfaceStyle({
+                        datasetId: this.state.display.volumetricDatasetId,
                         positiveColor: this.state.display.volumetricPositiveColor,
                         negativeColor: this.state.display.volumetricNegativeColor,
                         opacity: this.state.display.volumetricOpacity
@@ -9100,21 +9450,9 @@ class VAseApp {
             const dataset = this.selectedVolumetricDataset();
             if (!dataset) return;
             try {
-                const result = await this.api.deleteVolumetricDataset(dataset.id);
-                this.state.atoms.metadata.volumetric_datasets = result.volumetric_datasets || [];
-                this.adoptScientificContentIdentity(result);
-                const removedPlaneIds = this.volumetricPlanes()
-                    .filter(plane => plane.datasetId === dataset.id)
-                    .map(plane => plane.id);
-                this.state.display.volumetricPlanes = this.volumetricPlanes()
-                    .filter(plane => plane.datasetId !== dataset.id);
-                removedPlaneIds.forEach(id => this.state.volumetricPlanePayloads.delete(id));
-                this.renderer.clearVolumetricPlanes(removedPlaneIds);
-                this.state.display.volumetricDatasetId = '';
-                this.renderer.clearVolumetricSurfaces();
-                this.renderVolumetricControls();
+                await this.removeVolume(dataset.id);
             } catch (error) {
-                this.toast(`Remove scalar field failed: ${error.message}`, 'error');
+                this.toast(`Could not remove volumetric data: ${error.message}`, 'error');
             }
         });
         document.getElementById('btn-volume-plane-add')?.addEventListener('click', () => {
@@ -9140,6 +9478,7 @@ class VAseApp {
             this.renderAllVolumetricPlanes().catch(error => {
                 this.setVolumetricPlaneStatus('warning', 'Plane update failed', error.message);
             });
+            this.densityGraph?.refresh();
             this.scheduleVisualHistoryCommit('volumetric-plane-visible');
         });
         document.getElementById('volume-plane-dataset')?.addEventListener('change', event => {
@@ -9234,6 +9573,7 @@ class VAseApp {
             if (!event.target.value) return;
             const selected = this.selectedVolumetricPlaneList();
             selected.forEach(plane => { plane.colormap = event.target.value; });
+            this.syncPlaneSwatch();
             this.recolorVolumetricPlanes(selected).catch(error => {
                 this.setVolumetricPlaneStatus('warning', 'Colormap unavailable', error.message);
             });
@@ -9242,6 +9582,7 @@ class VAseApp {
         document.getElementById('chk-volume-plane-reverse')?.addEventListener('change', event => {
             const selected = this.selectedVolumetricPlaneList();
             selected.forEach(plane => { plane.reverse = event.target.checked; });
+            this.syncPlaneSwatch();
             this.recolorVolumetricPlanes(selected).catch(error => {
                 this.setVolumetricPlaneStatus('warning', 'Colormap unavailable', error.message);
             });
@@ -9278,6 +9619,7 @@ class VAseApp {
                 plane.vmin = minimum;
                 plane.vmax = maximum;
             });
+            this.syncPlaneSwatch();
             this.recolorVolumetricPlanes(selected).catch(error => {
                 this.setVolumetricPlaneStatus('warning', 'Color range unavailable', error.message);
             });
@@ -9293,6 +9635,7 @@ class VAseApp {
                 plane.vmin = null;
                 plane.vmax = null;
             });
+            this.syncPlaneSwatch();
             this.recolorVolumetricPlanes(selected).catch(error => {
                 this.setVolumetricPlaneStatus('warning', 'Color range unavailable', error.message);
             });
@@ -9322,13 +9665,14 @@ class VAseApp {
         document.getElementById('btn-volume-difference')?.addEventListener('click', async () => {
             const combination = this.syncFieldCombination();
             if (!combination) return;
-            const { terms, assumeCompatible } = combination;
+            const { terms, assumeCompatible, recipe } = combination;
             try {
                 const result = await this.withBusy(
                     'Calculating field combination...',
                     () => this.api.createVolumetricDifference({
                         dataset_ids: terms.map(term => term.id),
                         coefficients: terms.map(term => term.coefficient),
+                        recipe,
                         assume_compatible: assumeCompatible
                     })
                 );
@@ -10041,6 +10385,7 @@ class VAseApp {
         drawer.dataset.analysisType = type;
         const floating = this.presentAnalysisPlot(type, title);
         drawer.classList.toggle('hidden', floating);
+        this.renderSceneNavigatorObjects();
         if (!floating) this.syncAnalysisDrawerSize?.();
         return this.analysisPlotElement(type);
     }
@@ -10058,6 +10403,7 @@ class VAseApp {
         document.getElementById('analysis-drawer')?.classList.add('hidden');
         this.state.activeAnalysisPlot = null;
         this.presentAnalysisPlot(null);
+        this.renderSceneNavigatorObjects();
         const drawer = document.getElementById('analysis-drawer');
         if (drawer) delete drawer.dataset.analysisType;
         const exportButton = document.getElementById('btn-analysis-export');
@@ -12240,6 +12586,42 @@ class VAseApp {
         });
     }
 
+    async syncCyclesInstallButton(mode) {
+        const buttons = ['install-cycles-addon', 'lighting-install-cycles']
+            .map(id => document.getElementById(id)).filter(Boolean);
+        buttons.forEach(button => { button.hidden = true; });
+        if (mode !== 'cycles' || !this.cyclesAddonAvailable) return;
+        try {
+            const [available, status] = await Promise.all([
+                this.cyclesAddonAvailable(), fetch('/api/render/cycles').then(response => response.json())
+            ]);
+            if (this.state.display.lightingMode === 'cycles' && available && !status.installed) {
+                buttons.forEach(button => {
+                    button.textContent = available === 'locate' ? 'Choose Cycles executable…' : 'Install Cycles…';
+                    button.hidden = false;
+                });
+            }
+        } catch {
+            // The editor continues to work while the backend starts or reconnects.
+        }
+    }
+
+    async openCyclesInstaller() {
+        if (!this.installCyclesAddon || this.installingCycles) return;
+        this.installingCycles = true;
+        try {
+            if (await this.installCyclesAddon()) {
+                this.toast('Cycles is ready.');
+                this.renderer.requestRender();
+            }
+        } catch (error) {
+            this.toast(error.message, 'error');
+        } finally {
+            this.installingCycles = false;
+            await this.syncCyclesInstallButton(this.state.display.lightingMode);
+        }
+    }
+
     syncLightingControls(options = this.state.display) {
         this.syncFlatDisplayControls();
         const mode = options.lightingMode || 'modeling';
@@ -12249,6 +12631,19 @@ class VAseApp {
             if (element && document.activeElement !== element) element.value = `${value}`;
         };
         setValue('lighting-mode', mode);
+        const compute = options.renderComputeDevice || 'auto';
+        setValue('lighting-compute-device', compute);
+        setValue('renderer-compute-device', compute);
+        for (const id of ['lighting-device-row', 'renderer-lighting-device-row']) {
+            const row = document.getElementById(id);
+            if (row) row.hidden = flatDisplay || !['cycles', 'gpu-path-tracing'].includes(mode);
+        }
+        if (this.cyclesInstallMode !== mode) {
+            this.cyclesInstallMode = mode;
+            this.syncCyclesInstallButton(mode);
+        }
+        const pathStatus = document.getElementById('path-tracing-status');
+        if (pathStatus && !['gpu-path-tracing', 'cycles'].includes(mode)) pathStatus.hidden = true;
         setValue('sun-intensity', Number(options.sunIntensity ?? 2.2));
         const intensityValue = document.getElementById('sun-intensity-value');
         if (intensityValue) intensityValue.textContent = Number(options.sunIntensity ?? 2.2).toFixed(2);
@@ -12262,7 +12657,10 @@ class VAseApp {
         if (cardMode) {
             cardMode.textContent = flatDisplay
                 ? 'Disabled in 2D'
-                : (mode === 'studio-shadow' ? 'Soft Shadow' : mode === 'studio' ? 'Studio Sun' : 'Modeling');
+                : ({
+                    'studio-shadow': 'Soft Shadow', studio: 'Studio Sun',
+                    'gpu-path-tracing': 'GPU Path Tracing', cycles: 'Cycles'
+                }[mode] || 'Modeling');
         }
         const widget = document.getElementById('lighting-widget');
         if (widget) {
@@ -12282,6 +12680,7 @@ class VAseApp {
         const fallbackPosition = this.state.display.sunPosition || [8, -10, 14];
         const fallbackTarget = this.state.display.sunTarget || [0, 0, 0];
         this.state.display.lightingMode = document.getElementById('lighting-mode')?.value || 'modeling';
+        this.state.display.renderComputeDevice = document.getElementById('lighting-compute-device')?.value || 'auto';
         this.state.display.sunIntensity = Math.max(0, Number(document.getElementById('sun-intensity')?.value || 2.2));
         this.state.display.sunPosition = this.lightingVectorFromInputs('sun-position', fallbackPosition);
         this.state.display.sunTarget = this.lightingVectorFromInputs('sun-target', fallbackTarget);
@@ -12403,7 +12802,12 @@ class VAseApp {
             if (!card?.classList.contains('hidden') && widget
                 && !widget.contains(event.target) && !card?.contains(event.target)) setOpen(false);
         });
-        document.getElementById('lighting-mode')?.addEventListener('change', () => this.applyLightingControls());
+        ['install-cycles-addon', 'lighting-install-cycles'].forEach(id => {
+            document.getElementById(id)?.addEventListener('click', () => this.openCyclesInstaller());
+        });
+        ['lighting-mode', 'lighting-compute-device'].forEach(id => {
+            document.getElementById(id)?.addEventListener('change', () => this.applyLightingControls());
+        });
         document.getElementById('sun-intensity')?.addEventListener('input', () => this.applyLightingControls());
         ['sun-position-x', 'sun-position-y', 'sun-position-z', 'sun-target-x', 'sun-target-y', 'sun-target-z'].forEach(id => {
             document.getElementById(id)?.addEventListener('input', () => this.applyLightingControls());
@@ -12498,7 +12902,7 @@ class VAseApp {
                 initialFieldRequests.push(this.updateAtomColorScale({ refreshCatalog: true })
                     .catch(error => this.handleAtomColorScaleError(error)));
             }
-            if (this.state.display.showVolumetric) {
+            if (this.visibleSurfaceDatasets().length) {
                 initialFieldRequests.push(this.updateVolumetricSurface().catch(error => {
                     this.setVolumeStatus('warning', 'Isosurface unavailable', error.message);
                 }));
@@ -13651,7 +14055,7 @@ class VAseApp {
             ])
         );
         if (nextVolumeSignature !== previousVolumeSignature) {
-            if (!this.volumetricDatasets().length || !this.state.display.showVolumetric) {
+            if (!this.visibleSurfaceDatasets().length) {
                 this.renderer.clearVolumetricSurfaces();
             } else {
                 queueMicrotask(() => {
@@ -16615,7 +17019,7 @@ class VAseApp {
         });
     }
 
-    volumetricPlaneTransformMoveScalar(originals) {
+    volumetricPlaneTransformMoveScalar(originals, pointerDelta = this.transform.pointerDelta) {
         const numeric = this.transform.getNumericValue();
         if (numeric !== null) return numeric;
         const primary = originals[0];
@@ -16634,11 +17038,11 @@ class VAseApp {
         const width = camera.isOrthographicCamera
             ? (camera.right - camera.left) / zoom
             : height * (camera.aspect || this.renderer.viewportAspect?.() || 1);
-        const screenDelta = right.clone().multiplyScalar(this.transform.pointerDelta.x * width)
-            .add(up.clone().multiplyScalar(this.transform.pointerDelta.y * height));
+        const screenDelta = right.clone().multiplyScalar(pointerDelta.x * width)
+            .add(up.clone().multiplyScalar(pointerDelta.y * height));
         let scalar = screenDelta.dot(normal);
         const visibleNormal = Math.hypot(normal.dot(right), normal.dot(up));
-        if (visibleNormal < 0.08) scalar = this.transform.pointerDelta.y * height;
+        if (visibleNormal < 0.08) scalar = pointerDelta.y * height;
         return this.state.moveIncrement > 0
             ? this.snapScalar(scalar, this.state.moveIncrement)
             : scalar;
@@ -16707,8 +17111,23 @@ class VAseApp {
         selected.forEach(plane => {
             const row = document.querySelector(`[data-plane-id="${CSS.escape(plane.id)}"]`);
             const label = row?.querySelector('.volume-plane-list-hkl');
-            if (label) label.textContent = `(${plane.hkl.map(value => this.formatScalarValue(value)).join(' ')})`;
+            if (label) label.textContent = `(${plane.hkl.map(value => Number(value.toPrecision(4))).join(' ')})`;
         });
+    }
+
+    volumetricPlaneDisplayTransform(plane) {
+        const record = this.renderer.volumetricPlanes.get(plane.id);
+        const metrics = this.volumetricPlaneMetrics(plane);
+        if (!record || !metrics) return {};
+        const normal = metrics.normal;
+        const origin = new THREE.Vector3(...this.volumetricPlaneDataset(plane).origin);
+        return {
+            quaternion: new THREE.Quaternion().setFromUnitVectors(record.normal, normal).toArray(),
+            pivot: record.centroid.toArray(),
+            translation: normal.clone().multiplyScalar(
+                plane.offsetAngstrom - normal.dot(record.centroid.clone().sub(origin))
+            ).toArray()
+        };
     }
 
     applyVolumetricPlaneTransformPreview() {
@@ -16722,15 +17141,10 @@ class VAseApp {
                 if (!plane) return;
                 const minimum = Number.isFinite(original.offsetMinimum) ? original.offsetMinimum : -Infinity;
                 const maximum = Number.isFinite(original.offsetMaximum) ? original.offsetMaximum : Infinity;
-                plane.offsetAngstrom = Math.max(minimum, Math.min(maximum, original.offsetAngstrom + scalar));
-                const record = this.renderer.volumetricPlanes.get(plane.id);
-                const renderedOffset = Number.isFinite(Number(record?.offsetAngstrom))
-                    ? Number(record.offsetAngstrom)
-                    : original.offsetAngstrom;
-                const applied = plane.offsetAngstrom - renderedOffset;
-                transforms[plane.id] = {
-                    translation: new THREE.Vector3(...original.normal).multiplyScalar(applied).toArray()
-                };
+                const wanted = Math.max(minimum, Math.min(maximum, original.offsetAngstrom + scalar));
+                const metrics = this.volumetricPlaneMetrics(plane);
+                plane.offsetAngstrom = metrics ? this.clampVolumetricPlaneOffset(plane, metrics, wanted) : wanted;
+                transforms[plane.id] = this.volumetricPlaneDisplayTransform(plane);
             });
             this.state.transformReadout = `normal ${this.formatNumber(scalar)} A`;
         } else if (this.transform.mode === 'ROTATE') {
@@ -16749,21 +17163,10 @@ class VAseApp {
                 const metrics = this.volumetricPlaneMetrics(plane);
                 plane.offsetMinimum = metrics?.minimum ?? plane.offsetMinimum;
                 plane.offsetMaximum = metrics?.maximum ?? plane.offsetMaximum;
-                plane.offsetAngstrom = Math.max(
-                    plane.offsetMinimum,
-                    Math.min(plane.offsetMaximum, plane.offsetAngstrom)
-                );
-                const record = this.renderer.volumetricPlanes.get(plane.id);
-                const renderedNormal = record?.normal?.clone() || new THREE.Vector3(...original.normal);
-                const renderedCentroid = record?.centroid?.toArray() || original.centroid;
-                const displayQuaternion = new THREE.Quaternion().setFromUnitVectors(
-                    renderedNormal.normalize(),
-                    normal
-                );
-                transforms[plane.id] = {
-                    quaternion: displayQuaternion.toArray(),
-                    pivot: renderedCentroid
-                };
+                if (metrics) {
+                    plane.offsetAngstrom = this.clampVolumetricPlaneOffset(plane, metrics, plane.offsetAngstrom);
+                }
+                transforms[plane.id] = this.volumetricPlaneDisplayTransform(plane);
             });
             this.state.transformReadout = this.formatRotateReadout(angle);
         }
@@ -16778,10 +17181,6 @@ class VAseApp {
     }
 
     enterVolumetricPlaneTransformMode(mode) {
-        if (this.state.vizOnly) {
-            this.toast('Switch to Edit mode to move or rotate volumetric planes.', 'warning');
-            return;
-        }
         const selected = this.selectedVolumetricPlaneList().filter(plane => plane.visible);
         if (!selected.length) return;
         const originals = selected.map(plane => {
@@ -16796,7 +17195,8 @@ class VAseApp {
                 );
             }
             const normal = metrics?.normal?.clone() || record?.normal?.clone() || new THREE.Vector3(0, 0, 1);
-            const centroid = record?.centroid?.clone() || normal.clone().multiplyScalar(plane.offsetAngstrom);
+            const origin = new THREE.Vector3(...(this.volumetricPlaneDataset(plane)?.origin || [0, 0, 0]));
+            const centroid = record?.centroid?.clone() || origin.addScaledVector(normal, plane.offsetAngstrom);
             return {
                 id: plane.id,
                 hkl: [...plane.hkl],
@@ -16829,6 +17229,7 @@ class VAseApp {
     }
 
     finishVolumetricPlaneTransform() {
+        this.state.volumetricPlanePreviewPending = false;
         if (this.state.volumetricPlanePreviewTimer !== null) {
             clearTimeout(this.state.volumetricPlanePreviewTimer);
             this.state.volumetricPlanePreviewTimer = null;
@@ -21169,7 +21570,8 @@ class VAseApp {
                     autoRange: plane.autoRange,
                     vmin: plane.vmin,
                     vmax: plane.vmax,
-                    opacity: plane.opacity
+                    opacity: plane.opacity,
+                    plot: this.clonePlain(plane.plot)
                 }))),
                 rdf: this.currentRdfPlot() ? {
                     schema: this.state.rdfResult.schema,
@@ -21865,7 +22267,7 @@ class VAseApp {
             rendererQuality: {control: 'display.atomSmoothness', segments: [8,128], legacyValue: 0,
                 linkedBonds: true, screenSpaceErrorPixels: 0.2,
                 surfaces: ['display.isosurfaceInterpolation','display.waterInterpolation'], subdivisionRange: [0,8], smoothing: ['display.isosurfaceMeshSmoothing','display.waterMeshSmoothing'], smoothingPasses: [0,100],
-                isovalueRoute: 'Style → Isosurfaces', inactiveSurfaceControls: 'disabled',
+                isovalueRoute: 'Style → Volumetric data', inactiveSurfaceControls: 'disabled',
                 cancel: 'Escape or Cancel restores the previous quality; Lightweight uses 12 segments and original meshes.'},
             waterSurface: {
                 experimental: false, control: 'display.waterSurface',
@@ -23536,15 +23938,7 @@ class VAseApp {
         if (name === 'remove-volumetric') {
             const datasetId = String(operation.datasetId || '').trim();
             if (!datasetId) throw new Error('remove-volumetric requires datasetId.');
-            const result = await this.api.deleteVolumetricDataset(datasetId);
-            this.state.atoms.metadata.volumetric_datasets = result.volumetric_datasets || [];
-            this.adoptScientificContentIdentity(result);
-            if (this.state.display.volumetricDatasetId === datasetId) {
-                this.state.display.volumetricDatasetId = '';
-                this.state.display.showVolumetric = false;
-                this.renderer.clearVolumetricSurfaces();
-            }
-            this.renderVolumetricControls();
+            await this.removeVolume(datasetId);
             return;
         }
         if (name === 'calculate-rdf') {
@@ -24096,24 +24490,57 @@ class VAseApp {
         });
     }
 
+    async sampleImageExportFields(options) {
+        if (options.volumetricQuality !== 'full') return null;
+        const surfaceRequest = async () => {
+            const meshes = [];
+            for (const dataset of this.visibleSurfaceDatasets()) {
+                meshes.push(...await this.sampleVolumetricSurfaces(dataset, {forExport: true}));
+            }
+            return meshes;
+        };
+        const visible = this.state.display.volumetricHidden ? [] :
+            this.volumetricPlanes().filter(plane => plane.visible && this.volumetricPlaneInCurrentFrame(plane));
+        const planeRequest = async () => {
+            const planes = [];
+            // Convert one high-resolution plane at a time to bound transient memory.
+            for (const plane of visible) {
+                const {specification} = await this.sampleVolumetricPlane({...plane}, {forExport: true});
+                planes.push(specification);
+            }
+            return planes;
+        };
+        const [surfaces, planes] = await Promise.all([surfaceRequest(), planeRequest()]);
+        return {surfaces, planes};
+    }
+
     async renderOptimizedImage(
         width,
         height,
         options = {},
         format = 'png',
-        onProgress = null
+        onProgress = null,
+        signal = null
     ) {
         onProgress?.({ phase: 'render', ratio: 0 });
         if (options.includeGraph !== false) await this.waitForRdfExport();
-        const graph = options.includeGraph !== false ? captureFloatingRdf(this, { width, height, options }) : null;
-        const [image, rdf] = await Promise.all([this.renderer.exportPNGBlob(width, height, options), graph]);
+        const contract = {width, height, options};
+        const fields = await this.sampleImageExportFields(options);
+        signal?.throwIfAborted();
+        const [image, rdf, volume] = await Promise.all([
+            this.renderer.exportPNGBlob(width, height, options, onProgress, fields, signal),
+            options.includeGraph !== false ? captureFloatingRdf(this, contract) : null,
+            options.includeGraph !== false && captureVolumePlot(this, contract)
+        ]);
+        signal?.throwIfAborted();
         rdf?.verifyCurrent();
         const annotated = await this.compositeStructureAnnotations(
             image, this.renderer.exportCameraSetup(width, height, options), options
         );
-        const source = rdf ? await composeFloatingRdf(annotated, width, height, rdf) : annotated;
+        let source = rdf ? await composeFloatingRdf(annotated, width, height, rdf) : annotated;
+        for (const item of volume || []) source = await composeFloatingRdf(source, width, height, item);
         onProgress?.({ phase: 'capture', ratio: 1, bytes: source.size });
-        return await this.api.encodeImage(source, format, onProgress);
+        return await this.api.encodeImage(source, format, onProgress, signal);
     }
 
     async aiApplyCollaboratively(command = {}) {
@@ -25181,12 +25608,15 @@ class VAseApp {
                 ? 'float64'
                 : 'float32',
             volumetricDatasetId: String(nextDisplay.volumetricDatasetId || ''),
+            volumetricIsovalueUnit: String(nextDisplay.volumetricIsovalueUnit || ''),
             volumetricLevel: Number.isFinite(Number(nextDisplay.volumetricLevel))
                 ? Number(nextDisplay.volumetricLevel)
                 : null,
             volumetricSurfaceMode: nextDisplay.volumetricSurfaceMode === 'signed'
                 ? 'signed'
                 : 'single',
+            volumetricNegativeLevel: Number.isFinite(nextDisplay.volumetricNegativeLevel)
+                && nextDisplay.volumetricNegativeLevel > 0 ? nextDisplay.volumetricNegativeLevel : null,
             volumetricStepSize: [1, 2, 4].includes(Number(nextDisplay.volumetricStepSize))
                 ? Number(nextDisplay.volumetricStepSize)
                 : 1,
@@ -25203,10 +25633,17 @@ class VAseApp {
             volumetricNegativeColor: this.validHexColor(nextDisplay.volumetricNegativeColor)
                 ? nextDisplay.volumetricNegativeColor
                 : '#e05b78',
+            volumetricHidden: nextDisplay.volumetricHidden === true,
+            volumetricLayers: Object.fromEntries(Object.entries(nextDisplay.volumetricLayers || {})
+                .filter(([id, layer]) => availableVolumeIds.has(id) && layer && typeof layer === 'object')
+                .map(([id, layer]) => [id, this.surfaceSnapshot(layer)])),
             volumetricDatasetColors: Object.fromEntries(Object.entries(nextDisplay.volumetricDatasetColors || {})
                 .filter(([id, colors]) => availableVolumeIds.has(id)
                     && this.validHexColor(colors?.positive) && this.validHexColor(colors?.negative))),
             volumetricPlanes,
+            volumetricProfile: availableVolumeIds.has(nextDisplay.volumetricProfile?.datasetId)
+                ? this.averagePlot(nextDisplay.volumetricProfile.datasetId, nextDisplay.volumetricProfile.plot)
+                : null,
             rdfCutoff: Number.isFinite(Number(nextDisplay.rdfCutoff)) && Number(nextDisplay.rdfCutoff) > 0
                 ? Number(nextDisplay.rdfCutoff)
                 : null,
@@ -25387,7 +25824,7 @@ class VAseApp {
             }
             restoreCameraScale();
             this.renderVolumetricControls();
-            if (this.state.display.showVolumetric) {
+            if (this.visibleSurfaceDatasets().length) {
                 this.updateVolumetricSurface({ recordHistory: false }).catch(error => {
                     this.setVolumeStatus('warning', 'Isosurface unavailable', error.message);
                 });
@@ -25645,7 +26082,7 @@ class VAseApp {
 
     formatRemainingTime(seconds) {
         const value = Number(seconds);
-        if (!Number.isFinite(value) || value < 0) return 'Estimating time remaining...';
+        if (seconds == null || !Number.isFinite(value) || value < 0) return 'Estimating time remaining...';
         const rounded = Math.max(0, Math.ceil(value));
         if (rounded < 60) return `About ${rounded} s remaining`;
         const minutes = Math.floor(rounded / 60);
@@ -25686,17 +26123,20 @@ class VAseApp {
         bar.dataset.mode = 'determinate';
         bar.setAttribute('aria-valuemin', '0');
         bar.setAttribute('aria-valuemax', '100');
-        bar.setAttribute('aria-valuenow', `${Math.round(next)}`);
+        bar.setAttribute('aria-valuenow', `${Math.floor(next)}`);
         fill.style.width = `${next}%`;
         percent.textContent = `${Math.floor(next)}%`;
-        eta.textContent = complete && next >= 100 ? 'Complete' : this.formatRemainingTime(etaSeconds);
+        eta.textContent = complete && next >= 100 ? 'Complete'
+            : operation.renderController?.signal.aborted ? 'Cancelling…'
+            : operation.renderController && next >= 90 && etaSeconds == null ? 'Finishing…'
+            : this.formatRemainingTime(etaSeconds);
         meta.classList.remove('hidden');
         if (text) text.textContent = operation.message;
     }
 
     setBusy(message = 'Working...', {
         title = 'Working', progress = null, etaSeconds = null,
-        compact = false, revealAfter = 0
+        compact = false, revealAfter = 0, renderController = null
     } = {}) {
         this.busyOperations ||= new Map();
         if (!this.busyOperations.size) {
@@ -25714,7 +26154,7 @@ class VAseApp {
         }
         const owner = Symbol('busy-operation');
         this.busyOperations.set(owner, {
-            title, message, progress, etaSeconds, compact, complete: false,
+            title, message, progress, etaSeconds, compact, renderController, complete: false,
             revealAt: performance.now() + Math.max(0, Number(revealAfter) || 0)
         });
         this.activeBusyOwner = owner;
@@ -25741,6 +26181,15 @@ class VAseApp {
         const text = document.getElementById('busy-message');
         const bar = document.getElementById('busy-progress');
         const fill = bar?.querySelector('span');
+        const footer = document.getElementById('busy-render-footer');
+        const cancel = document.getElementById('busy-render-cancel');
+        footer.hidden = !operation.renderController;
+        cancel.disabled = !operation.renderController || operation.renderController.signal.aborted || Boolean(operation.writing);
+        cancel.onclick = operation.renderController ? () => {
+            cancel.disabled = true;
+            operation.renderController.abort();
+            this.setBusyProgress(operation.progress, {owner, message:'Cancelling render…'});
+        } : null;
         if (heading) heading.textContent = operation.title;
         if (text) text.textContent = operation.message;
         delete document.body.dataset.busyProgress;
@@ -25767,6 +26216,8 @@ class VAseApp {
         const overlay = document.getElementById('busy-overlay');
         overlay?.classList.add('hidden');
         overlay?.classList.remove('busy-pending');
+        document.getElementById('busy-render-footer').hidden = true;
+        document.getElementById('busy-render-cancel').onclick = null;
         delete document.body.dataset.busy;
         delete document.body.dataset.busyProgress;
         syncBusyIsolation(overlay, false);
@@ -27857,7 +28308,7 @@ class VAseApp {
                 backgroundColor: source.options?.backgroundColor || '#ffffff'
             }
         });
-        const distribution = floatingRdfGraphPresent(this);
+        const distribution = floatingRdfGraphPresent(this) || this.densityGraph?.openPlanes().some(p => p.plot.placement === 'viewport');
         const energy = this.loadedFrameCount() > 1;
         normalized.options.includeGraph = typeof source.options?.includeGraph === 'boolean'
             ? source.options.includeGraph : distribution || (energy && this.energyOverlaySettings().visible);
@@ -27896,6 +28347,7 @@ class VAseApp {
         if (includeGraph) await this.waitForRdfExport();
         const energyTask = includeGraph && includeEnergyGraph ? this.captureHtmlEnergyGraph(contract) : null;
         const rdfTask = includeGraph ? captureFloatingRdf(this, contract) : null;
+        const volumeTask = includeGraph ? captureVolumePlot(this, contract) : null;
         const key = previewCache ? JSON.stringify({
             width, height, options,
             source: this.rdfTimelineSource(),
@@ -27906,8 +28358,8 @@ class VAseApp {
         const reuse = previewCache && previewCache.key === key;
         const preview = reuse ? previewCache.blob : this.renderer.exportPNGBlob(width, height, options);
         if (previewCache && !reuse) Object.assign(previewCache, {key, blob: preview});
-        let blob, energy, distribution;
-        try { [blob, energy, distribution] = await Promise.all([preview, energyTask, rdfTask]); }
+        let blob, energy, distribution, volume;
+        try { [blob, energy, distribution, volume] = await Promise.all([preview, energyTask, rdfTask, volumeTask]); }
         catch (error) {
             if (previewCache?.blob === preview) delete previewCache.key;
             throw error;
@@ -27924,6 +28376,7 @@ class VAseApp {
             contract.rdfGraph = distribution.capture;
             blob = await composeFloatingRdf(blob, width, height, distribution);
         }
+        for (const item of volume || []) blob = await composeFloatingRdf(blob, width, height, item);
         const url = await this.blobToDataUrl(blob);
         distribution?.verifyCurrent();
         return {
@@ -28167,8 +28620,8 @@ class VAseApp {
     }
 
     htmlFieldExportNotice() {
-        return this.state.display.showVolumetric || this.volumetricPlanes().some(plane => plane.visible)
-            ? 'Scalar-field surfaces and slices appear in the saved poster only. Open an embedded editable project in v_ase to inspect the fields interactively.'
+        return this.visibleSurfaceDatasets().length > 0 || this.volumetricPlanes().some(plane => plane.visible)
+            ? 'The HTML poster includes volumetric data and floating slice plots. Open the editable project in v_ase to explore them in 3D.'
             : '';
     }
 
@@ -28241,9 +28694,9 @@ class VAseApp {
                             <span>Include graph</span>
                             <input id="html-include-graph" type="checkbox"
                                    ${initialProfile.options.includeGraph ? 'checked' : ''}
-                                   ${this.loadedFrameCount() < 2 && !floatingRdfGraphPresent(this) ? 'disabled' : ''}>
+                                   ${this.loadedFrameCount() < 2 && !floatingRdfGraphPresent(this) && !this.densityGraph?.openPlanes().some(p => p.plot.placement === 'viewport') ? 'disabled' : ''}>
                         </label>
-                        <small id="html-graph-note" class="panel-note" hidden>No visible distribution or saved trajectory energies to include.</small>
+                        <small id="html-graph-note" class="panel-note" hidden>Open a graph in the viewport to include it.</small>
                     </div>
                 </div>
                 ${projectSave ? '' : `
@@ -28479,7 +28932,7 @@ class VAseApp {
     }
 
     async showOpenFilesModal(entries, options = {}) {
-        const { queueFileOpen } = await import('./file_open_batch.js?v=0.5.4&ui=20261111.2');
+        const { queueFileOpen } = await import('./file_open_batch.js?v=0.6.2&ui=20261111.2');
         return queueFileOpen(this, entries, options);
     }
 
@@ -28545,6 +28998,10 @@ class VAseApp {
                             ? 'Keep your current document open. The new tab has its own structure, view and undo history.'
                             : 'Available when v_ase is running in its multi-tab workspace.'}</small>
                     </span>
+                </label>
+                <label class="open-file-mode">
+                    <input type="radio" name="open-file-mode" value="volume">
+                    <span><strong>Import volumetric data</strong><small>Add a grid to this frame. Choose the format, units and precision next.</small></span>
                 </label>
                 <label class="open-file-mode">
                     <input type="radio" name="open-file-mode" value="append">
@@ -28635,11 +29092,13 @@ class VAseApp {
             const labels = {
                 replace: 'Replace',
                 'structure-only': 'Replace Structure',
-                append: 'Add Frames',
+                append: 'Add Frames', volume: 'Import volumetric data',
                 'new-tab': 'Open New Tab', 'new-window': 'Open New Window'
             };
             if (confirm) confirm.textContent = hasDocument ? labels[mode] : 'Open';
-            document.querySelector('.open-file-runtime').hidden = mode === 'structure-only';
+            document.querySelector('.open-file-runtime').hidden = ['structure-only', 'volume'].includes(mode);
+            const reader = document.getElementById('open-file-format').parentElement;
+            reader.hidden = reader.nextElementSibling.hidden = mode === 'volume';
         };
         syncConfirmLabel();
         document.querySelectorAll('input[name="open-file-mode"]').forEach(input => {
@@ -28655,7 +29114,11 @@ class VAseApp {
             this.modalDismiss = null;
             this.closeModal();
             try {
-            if (mode === 'new-window') {
+            if (mode === 'volume') {
+                this.openEditorRoute('isosurfaces');
+                try { await this.addVolumetricFile(file); }
+                catch (error) { this.toast(error.message, 'error'); }
+            } else if (mode === 'new-window') {
                 await this.openStructureFileInNewWindow(file, inputFormat, index, runtimeMode, { handle });
             } else if (mode === 'append') {
                 await this.appendStructureFile(file, inputFormat, index, runtimeMode);
@@ -28866,7 +29329,7 @@ class VAseApp {
                     summary: 'A volumetric dataset was added.'
                 });
                 this.toast(
-                    `Added ${addedVolumes} scalar field${addedVolumes === 1 ? '' : 's'} `
+                    `Added ${addedVolumes} volumetric dataset${addedVolumes === 1 ? '' : 's'} `
                     + `from ${data.loaded_file?.filename || file.name}.`,
                     'success'
                 );
@@ -29062,6 +29525,7 @@ class VAseApp {
             scaleMode: display.imageFramingMode === 'physical' ? 'physical' : 'viewport',
             pixelsPerAngstrom,
             sphereQuality: display.imageSphereQuality || 'viewport',
+            volumetricQuality: 'viewport',
             sphereQualityScale: Math.max(0.5, Math.min(2,
                 Number(display.imageSmoothnessScale) || 1)),
             renderMode: display.lightingMode || 'modeling',
@@ -29084,9 +29548,10 @@ class VAseApp {
         const dimensions = profile
             ? { width: profile.width, height: profile.height }
             : this.imageOutputDimensions();
-        const renderModeSelection = ['current', 'modeling', 'studio', 'studio-shadow'].includes(
+        const renderModeSelection = ['current', 'modeling', 'studio', 'studio-shadow', 'gpu-path-tracing', 'cycles'].includes(
             source.renderModeSelection
         ) ? source.renderModeSelection : 'current';
+        const exportDevice = ['cpu', 'gpu', 'auto'].includes(source.exportDevice) ? source.exportDevice : 'current';
         const renderMode = renderModeSelection === 'current'
             ? (this.state.display.lightingMode || 'modeling')
             : renderModeSelection;
@@ -29113,6 +29578,7 @@ class VAseApp {
                 scaleMode: source.scaleMode === 'physical' ? 'physical' : 'viewport',
                 pixelsPerAngstrom: Math.max(0.1, Math.min(5000,
                     Number(source.pixelsPerAngstrom) || fallback.pixelsPerAngstrom)),
+                volumetricQuality: source.volumetricQuality === 'full' ? 'full' : 'viewport',
                 sphereQuality: ['viewport', 'auto', 'low', 'medium', 'high', 'ultra'].includes(
                     source.sphereQuality
                 ) ? source.sphereQuality : fallback.sphereQuality,
@@ -29120,6 +29586,12 @@ class VAseApp {
                     Number(source.sphereQualityScale) || fallback.sphereQualityScale)),
                 renderModeSelection,
                 renderMode,
+                exportDevice,
+                renderComputeDevice: renderMode === 'gpu-path-tracing' ? 'gpu'
+                    : exportDevice !== 'current' ? exportDevice
+                    : ['cpu', 'gpu'].includes(this.state.display.renderComputeDevice)
+                        ? this.state.display.renderComputeDevice : 'auto',
+                pathTraceSamples: Math.min(256, Math.max(1, Math.round(Number(source.pathTraceSamples) || 64))),
                 sunIntensity: Math.max(0, Number(source.sunIntensity ?? fallback.sunIntensity)),
                 sunPosition: vector(source.sunPosition, fallback.sunPosition),
                 sunTarget: vector(source.sunTarget, fallback.sunTarget),
@@ -29282,6 +29754,17 @@ class VAseApp {
                     </div>
                     <p id="export-smoothness-note" class="export-note"></p>
                 </div>
+                    ${this.volumetricDatasets().length ? `
+                    <div class="export-render-section">
+                        <div class="export-section-title">Volumetric data</div>
+                        <div class="export-grid">
+                            <label for="export-volumetric-quality">Surface &amp; plane detail</label>
+                            <select id="export-volumetric-quality">
+                                <option value="viewport" ${selected('viewport', imageOptions.volumetricQuality)}>Viewport detail</option>
+                                <option value="full" ${selected('full', imageOptions.volumetricQuality)}>Full grid · 2048 px planes</option>
+                            </select>
+                        </div>
+                    </div>` : ''}
                 </div>
                 <div class="export-image-column">
                 <div class="export-render-section">
@@ -29293,7 +29776,19 @@ class VAseApp {
                         <option value="modeling" ${selected('modeling', imageOptions.renderModeSelection)}>Modeling</option>
                         <option value="studio" ${selected('studio', imageOptions.renderModeSelection)}>Studio Sun</option>
                         <option value="studio-shadow" ${selected('studio-shadow', imageOptions.renderModeSelection)}>Sun + Soft Shadow</option>
+                        <option value="gpu-path-tracing" ${selected('gpu-path-tracing', imageOptions.renderModeSelection)}>GPU Path Tracing</option>
+                        <option value="cycles" ${selected('cycles', imageOptions.renderModeSelection)}>Cycles</option>
                     </select>
+                    <label id="export-device-label" for="export-device" hidden>Compute device</label>
+                    <select id="export-device" hidden>
+                        <option value="current" ${selected('current', imageOptions.exportDevice)}>Renderer setting</option>
+                        <option value="auto" ${selected('auto', imageOptions.exportDevice)}>Auto</option>
+                        <option value="cpu" ${selected('cpu', imageOptions.exportDevice)}>CPU only</option>
+                        <option value="gpu" ${selected('gpu', imageOptions.exportDevice)}>GPU only</option>
+                    </select>
+                    <label id="export-path-samples-label" for="export-path-samples" hidden>Samples per pixel</label>
+                    <input type="number" id="export-path-samples" min="1" max="256" step="1"
+                        value="${imageOptions.pathTraceSamples}" hidden>
                     <label for="export-sun-intensity">Brightness</label>
                     <input type="number" id="export-sun-intensity" value="${Number(imageOptions.sunIntensity).toFixed(2)}" min="0" max="8" step="0.05">
                 </div>
@@ -29340,9 +29835,12 @@ class VAseApp {
                     pixelsPerAngstrom: Math.max(0.1, Math.min(5000,
                         Number(document.getElementById('export-pixels-per-angstrom')?.value) || pixelsPerAngstrom)),
                     sphereQuality: document.getElementById('export-sphere-quality')?.value || 'viewport',
+                    volumetricQuality: document.getElementById('export-volumetric-quality')?.value || 'viewport',
                     sphereQualityScale: Math.max(0.5, Math.min(2,
                         Number(document.getElementById('export-smoothness-scale')?.value) || smoothnessScale)),
                     renderModeSelection,
+                    exportDevice: document.getElementById('export-device').value,
+                    pathTraceSamples: Number(document.getElementById('export-path-samples')?.value) || 64,
                     renderMode: renderModeSelection === 'current'
                         ? (this.state.display.lightingMode || 'modeling')
                         : renderModeSelection,
@@ -29360,6 +29858,14 @@ class VAseApp {
             this.syncFlatDisplayControls();
             const profile = readImageProfile();
             this.state.exportPreviewProfile = profile;
+            const traced = ['gpu-path-tracing', 'cycles'].includes(profile.options.renderMode);
+            for (const id of ['export-device-label', 'export-device']) {
+                document.getElementById(id).hidden = profile.options.renderMode !== 'cycles';
+            }
+            for (const id of ['export-path-samples-label', 'export-path-samples']) {
+                const field = document.getElementById(id);
+                if (field) field.hidden = !traced;
+            }
             if (this.state.exportPreviewEnabled) this.syncImageExportPreview();
             const transparency = document.getElementById('export-transparent');
             if (transparency) {
@@ -29405,6 +29911,7 @@ class VAseApp {
         };
         [
             'export-width', 'export-height', 'export-pixels-per-angstrom', 'export-smoothness-scale',
+            'export-path-samples',
             'export-sun-intensity', 'export-sun-position-0', 'export-sun-position-1',
             'export-sun-position-2', 'export-sun-target-0', 'export-sun-target-1',
             'export-sun-target-2'
@@ -29417,7 +29924,7 @@ class VAseApp {
         });
         [
             'export-image-format', 'export-transparent', 'export-grid', 'export-axes', 'export-cell', 'export-framing-mode',
-            'export-sphere-quality', 'export-render-mode'
+            'export-sphere-quality', 'export-volumetric-quality', 'export-render-mode', 'export-device'
         ]
             .forEach(id => document.getElementById(id)?.addEventListener('change', updateExportSummary));
         updateExportSummary();
@@ -29428,7 +29935,7 @@ class VAseApp {
             exportButton.disabled = true;
             const dialog = exportButton.closest('#modal-container');
             let rendering = false;
-            let busyOwner = null;
+            let busyOwner = null, renderController = null, elapsedTimer = null;
             try {
                 const profile = readImageProfile();
                 const { width: exportWidth, height: exportHeight, format, options } = profile;
@@ -29437,25 +29944,33 @@ class VAseApp {
                 const destination = await this.chooseSaveDestination(filename, mimeType);
                 if (!destination || !exportButton.isConnected || dialog.classList.contains('hidden')) return;
                 const startedAt = performance.now();
-                const updateProgress = (progress, message, complete = false) => {
+                const traced = ['cycles','gpu-path-tracing'].includes(options.renderMode);
+                const engine = options.renderMode === 'cycles' ? 'Cycles' : 'GPU Path Tracing';
+                if (traced) renderController = new AbortController();
+                const signal = renderController?.signal;
+                let sampleStart = null;
+                const updateProgress = (progress, message, complete = false, eta = null) => {
+                    if (signal?.aborted) return;
                     this.setBusyProgress(progress, {
-                        owner: busyOwner,
-                        message,
-                        etaSeconds: complete
-                            ? 0
-                            : this.estimatedRemainingFromProgress(startedAt, progress),
-                        complete
+                        owner: busyOwner, message, complete,
+                        etaSeconds: traced ? eta : this.estimatedRemainingFromProgress(startedAt, progress)
                     });
                 };
                 busyOwner = this.setBusy(
-                    `Preparing ${exportWidth} x ${exportHeight} image...`,
-                    {
-                        title: 'Exporting image',
-                        compact: true,
-                        progress: 2,
-                        etaSeconds: null
-                    }
+                    `Preparing ${exportWidth} × ${exportHeight} image…`,
+                    {title: traced ? engine : 'Exporting image', compact: !traced, progress: 2, renderController}
                 );
+                if (traced) {
+                    const elapsed = () => {
+                        if (busyOwner !== this.activeBusyOwner) return;
+                        const seconds = Math.floor((performance.now() - startedAt) / 1000);
+                        const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+                        document.getElementById('busy-render-time').textContent =
+                            `${exportWidth} × ${exportHeight} px · ${time} elapsed`;
+                    };
+                    elapsed();
+                    elapsedTimer = setInterval(elapsed, 1000);
+                }
                 rendering = true;
                 dialog.inert = true;
                 await new Promise(resolve => requestAnimationFrame(resolve));
@@ -29467,20 +29982,50 @@ class VAseApp {
                     event => {
                         const ratio = Math.max(0, Math.min(1, Number(event?.ratio) || 0));
                         if (event?.phase === 'render') {
-                            updateProgress(8, 'Rendering the exact Render Area...');
+                            updateProgress(traced ? 3 : 8, 'Preparing the Render Area…');
+                        } else if (event?.phase === 'trace-queued') {
+                            updateProgress(4, 'Waiting for the active Cycles render…');
+                        } else if (event?.phase === 'trace-benchmark') {
+                            updateProgress(5, 'Comparing CPU and GPU speed…');
+                        } else if (event?.phase === 'trace-start') {
+                            const device = event.device === 'CPU' ? `CPU · ${event.threads} thread${event.threads === 1 ? '' : 's'}`
+                                : event.device === 'GPU' ? '' : `GPU · ${event.device}`;
+                            const operation = this.busyOperations.get(busyOwner);
+                            operation.title = device ? engine + ' · ' + device : engine;
+                            if (busyOwner === this.activeBusyOwner) document.getElementById('busy-title').textContent = operation.title;
+                            sampleStart = null;
+                            updateProgress(6, 'Starting renderer…');
+                        } else if (event?.phase === 'trace-kernels') {
+                            updateProgress(6, 'Loading render kernels…');
+                        } else if (event?.phase === 'trace-scene') {
+                            updateProgress(4, 'Preparing geometry and materials…');
+                        } else if (event?.phase === 'trace-samples') {
+                            const now = performance.now();
+                            sampleStart ??= {now, ratio};
+                            const elapsed = (now - sampleStart.now) / 1000;
+                            const eta = elapsed >= .4 && ratio > sampleStart.ratio && ratio < 1
+                                ? elapsed * (1 - ratio) / (ratio - sampleStart.ratio) : null;
+                            const detail = event.total ? `${event.samples} / ${event.total} samples per pixel`
+                                : `${Math.floor(ratio * 100)}% of render`;
+                            updateProgress(6 + ratio * 84, ratio >= 1 ? 'Compositing image…' : detail, false, eta);
                         } else if (event?.phase === 'capture') {
-                            updateProgress(48, 'Captured the full-resolution scene.');
+                            updateProgress(traced ? 91 : 48, 'Captured the full-resolution scene.');
                         } else if (event?.phase === 'upload') {
-                            updateProgress(50 + ratio * 20, 'Sending pixels to the image encoder...');
+                            updateProgress(traced ? 91 + ratio * 2 : 50 + ratio * 20, 'Sending pixels to the image encoder…');
                         } else if (event?.phase === 'encoding') {
-                            updateProgress(74, `Encoding ${format.toUpperCase()} without changing dimensions...`);
+                            updateProgress(traced ? 94 : 74, `Encoding ${format.toUpperCase()}…`);
                         } else if (event?.phase === 'download') {
-                            updateProgress(80 + ratio * 14, 'Receiving the encoded image...');
+                            updateProgress(traced ? 94 + ratio * 2 : 80 + ratio * 14, 'Receiving the encoded image…');
                         } else if (event?.phase === 'complete') {
-                            updateProgress(95, 'Image encoding finished.');
+                            updateProgress(traced ? 96 : 95, 'Image encoding finished.');
                         }
-                    }
+                    }, signal
                 );
+                signal?.throwIfAborted();
+                if (traced) {
+                    this.busyOperations.get(busyOwner).writing = true;
+                    document.getElementById('busy-render-cancel').disabled = true;
+                }
                 updateProgress(97, 'Writing the selected output file...');
                 const saved = await this.savePreparedBlob(
                     blob,
@@ -29505,8 +30050,12 @@ class VAseApp {
                     );
                 }
             } catch (err) {
-                this.toast(`Image export failed: ${err.message}`, 'error');
+                const cancelled = renderController?.signal.aborted;
+                renderController?.abort();
+                if (cancelled) this.toast('Image export cancelled.');
+                else this.toast(`Image export failed: ${err.message}`, 'error');
             } finally {
+                clearInterval(elapsedTimer);
                 if (rendering) {
                     this.clearBusy(busyOwner);
                     if (!dialog.classList.contains('hidden')) dialog.inert = false;
@@ -30303,7 +30852,7 @@ class VAseApp {
             this.state.frameAnalysisRefreshTimer = null;
             if (token !== this.state.frameAnalysisRequestToken) return;
             this.refreshVolumetricDataForCurrentFrame().catch(error => {
-                this.setVolumeStatus('warning', 'Frame field update failed', error.message);
+                this.setVolumeStatus('warning', 'Volumetric data update failed', error.message);
             });
             if (refreshRdf && !cachedRdf && this.state.activeAnalysisPlot === 'rdf') {
                 this.calculateRdf({ quiet: true }).catch(error => {
@@ -31656,6 +32205,7 @@ class VAseApp {
                     this.renderer.supercellGroup,
                     true
                 );
+                if (this.densityGraph?.pickAtom(picked)) return;
                 if (this.measureToolArmed) {
                     this.appendMeasurementPoint(picked);
                     return;
@@ -31665,6 +32215,7 @@ class VAseApp {
                     : null;
                 if (pickedPlane) {
                     this.clearAtomSelection();
+                    this.openEditorRoute('volumetric');
                     this.setVolumetricPlaneSelection([pickedPlane], {
                         additive: e.shiftKey || e.ctrlKey || e.metaKey
                     });
@@ -31741,6 +32292,11 @@ class VAseApp {
                 )));
             const isFormControl = isEditableControl || tag === 'button' || tag === 'summary';
             const inspectorCollapsed = document.body.classList.contains('inspector-collapsed');
+            if (e.key === 'Escape' && this.densityGraph?.pickPlaneId) {
+                e.preventDefault();
+                this.densityGraph.setPick(null);
+                return;
+            }
             if (e.key === 'Escape' && this.transform.mode === 'IDLE' && (this.orbitToolActive || this.measureToolArmed)) {
                 e.preventDefault(); this.activateViewportTool('select'); return;
             }
@@ -31901,10 +32457,6 @@ class VAseApp {
                 if (this.state.selectedVolumetricPlanes.size &&
                     (this.isPhysicalKey(e, 'KeyG', ['g']) || this.isPhysicalKey(e, 'KeyR', ['r']))) {
                     e.preventDefault();
-                    if (!this.canEditAtoms()) {
-                        this.editOnlyToast();
-                        return;
-                    }
                     const mode = this.isPhysicalKey(e, 'KeyR', ['r']) ? 'ROTATE' : 'MOVE';
                     this.enterVolumetricPlaneTransformMode(mode);
                     return;

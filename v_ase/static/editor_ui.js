@@ -1,24 +1,24 @@
-import { editorIcon } from './editor_interactions.js?v=0.5.4&ui=20261111.1';
+import { editorIcon } from './editor_interactions.js?v=0.6.2&ui=20261111.1';
 // The workbench is a presentation adapter. Route IDs and mounted scientific
 // controls belong to the editor; no project state is stored here.
 export const WORKBENCH_ROUTES = Object.freeze({
     style: ['appearance', 'bonding', 'cell-replication', 'polyhedra', 'water', 'isosurfaces', 'scene-vectors', 'view', 'settings'],
     build: ['add-atoms', 'transform', 'cell-transform', 'constraints',
         'build-match', 'scientific-tools', 'build-rigid'],
-    analyze: ['selection', 'rdf', 'displacement', 'volumetric', 'registry-map'],
+    analyze: ['selection', 'rdf', 'trajectory-energy', 'displacement', 'forces', 'volumetric', 'registry-map'],
     render: ['export', 'render-image', 'render-video', 'render-html', 'render-geometry']
 });
 
 export const WORKBENCH_LABELS = Object.freeze({
     appearance: 'Atoms', bonding: 'Bonds', 'cell-replication': 'Cell',
-    isosurfaces: 'Isosurfaces', water: 'Water', polyhedra: 'Polyhedra', view: 'Display & guides',
+    isosurfaces: 'Volumetric data', water: 'Water', polyhedra: 'Polyhedra', view: 'Display & guides',
     settings: 'Visual presets', 'scene-vectors': 'Vector layers',
     'add-atoms': 'Add atoms', transform: 'Transform',
     'cell-transform': 'Cell matrix', constraints: 'Constraints',
     'build-match': 'Match cells', 'scientific-tools': 'Relax',
     'build-rigid': 'Rigid translation', selection: 'Measure',
     rdf: 'Distributions', displacement: 'Displacements', forces: 'Forces', 'trajectory-energy': 'Energy graph',
-    volumetric: 'Fields', 'registry-map': 'Registry', export: 'Renderer',
+    volumetric: 'Volumetric data', 'registry-map': 'Registry', export: 'Renderer',
     'render-image': 'Image', 'render-video': 'Video',
     'render-html': 'Interactive HTML', 'render-geometry': 'Geometry'
 });
@@ -27,7 +27,7 @@ const descriptions = Object.freeze({
     appearance: 'Atom size, color and property mapping',
     bonding: 'Bond topology, cutoffs and appearance',
     'cell-replication': 'Display cell, repeat and materialize a supercell',
-    isosurfaces: 'Create and style scalar-field isosurfaces and sections',
+    isosurfaces: 'Import, combine and style isosurfaces',
     water: 'Continuous water surface from H₂O coordinates',
     polyhedra: 'Coordination surfaces and edges', view: 'Camera, background and viewport guides',
     settings: 'Export, import or apply a visual preset to an open tab',
@@ -44,7 +44,7 @@ const descriptions = Object.freeze({
     'trajectory-energy': 'Appearance and presets for the trajectory energy overlay',
     forces: 'Inspect stored forces and their vectors',
     'scene-vectors': 'Style displacement and force vectors',
-    volumetric: 'Import and process fields, isosurfaces and planes',
+    volumetric: '2D slices, planar averages and vacuum levels',
     'registry-map': 'Calculate a rigid-translation landscape',
     export: 'Framing, output scale, lighting and quality',
     'render-image': 'Export an image with exact dimensions',

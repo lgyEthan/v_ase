@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { editorShortcutLabel } from './editor_commands.js?v=0.5.4';
+import { editorShortcutLabel } from './editor_commands.js?v=0.6.2';
 
 function atomReference(renderer, index, offset) {
     if (!Number.isInteger(index)) return null;
@@ -186,9 +186,9 @@ function contextItems(app, target, timeline = false) {
         case 'field': {
             const sceneId = `${target.kind === 'plane' ? 'plane' : 'dataset'}:${target.id}`;
             const available = app.sceneNavigatorEntries?.has(sceneId);
-            group('pointer', target.kind === 'plane' ? 'Field plane' : 'Isosurface', [
-                item('Field settings…', () => available ? app.performSceneNavigatorAction(sceneId, 'inspect') : open('scene-fields')),
-                ...(available ? [item('Hide field', () => visibility(sceneId, false))] : [])
+            group('pointer', target.kind === 'plane' ? 'Slice plane' : 'Isosurface', [
+                item('Volumetric data…', () => available ? app.performSceneNavigatorAction(sceneId, 'inspect') : open('isosurfaces')),
+                ...(available ? [item(target.kind === 'plane' ? 'Hide plane' : 'Hide isosurface', () => visibility(sceneId, false))] : [])
             ]);
             break;
         }

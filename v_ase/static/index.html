@@ -61,16 +61,16 @@
     } catch {}
 })();
     </script>
-    <link id="app-style" rel="stylesheet" href="static/style.css?v=0.5.4&ui=20261111.2">
-    <link id="editor-style" rel="stylesheet" href="static/editor.css?v=0.5.4">
-    <link id="direct-workspace-style" rel="stylesheet" href="static/direct_workspace.css?v=0.5.4">
-    <link id="interface-style" rel="stylesheet" href="static/interface.css?v=0.5.4&ui=20261111.1">
-    <link id="workspace-layout-style" rel="stylesheet" href="static/workspace_layout.css?v=0.5.4&ui=20261111.1">
+    <link id="app-style" rel="stylesheet" href="static/style.css?v=0.6.2&ui=20261111.2">
+    <link id="editor-style" rel="stylesheet" href="static/editor.css?v=0.6.2">
+    <link id="direct-workspace-style" rel="stylesheet" href="static/direct_workspace.css?v=0.6.2">
+    <link id="interface-style" rel="stylesheet" href="static/interface.css?v=0.6.2&ui=20261111.1">
+    <link id="workspace-layout-style" rel="stylesheet" href="static/workspace_layout.css?v=0.6.2&ui=20261111.1">
     <script>
         window.__V_ASE_MOCK__ = new URLSearchParams(window.location.search).has('v_ase_mock');
         const threeModulePath = window.location.protocol === 'file:'
             ? './vendor/three.module.js'
-            : '/static/vendor/three.module.js?v=0.5.4';
+            : '/static/vendor/three.module.js?v=0.6.2';
         const importMap = document.createElement('script');
         importMap.type = 'importmap';
         importMap.textContent = JSON.stringify({
@@ -88,8 +88,9 @@
             document.getElementById('ui-palettes-style').href = './ui_palettes.css';
         }
     </script>
-    <link id="ui-palettes-style" rel="stylesheet" href="/static/ui_palettes.css?v=0.5.4&ui=20261111.1">
-    <link rel="stylesheet" href="/static/trajectory_energy.css?v=0.5.4">
+    <link id="ui-palettes-style" rel="stylesheet" href="/static/ui_palettes.css?v=0.6.2&ui=20261111.1">
+    <link rel="stylesheet" href="/static/trajectory_energy.css?v=0.6.2">
+    <link rel="stylesheet" href="/static/density_graph.css?v=0.6.2">
 </head>
 <body class="editor-shell" data-viewport-background="white">
     <header id="editor-document-strip" class="document-strip" aria-label="Documents">
@@ -141,7 +142,8 @@
             <header class="analysis-floating-header">
                 <strong id="analysis-floating-title" tabindex="0" title="Drag or use arrow keys to move the graph">Analysis graph</strong>
                 <div class="analysis-floating-actions">
-                    <button id="btn-analysis-appearance" type="button" aria-label="Graph settings" title="Graph settings"></button>
+                    <button id="btn-analysis-appearance-reset" class="btn icon-btn" type="button" title="Reset graph view" aria-label="Reset graph view"></button>
+                <button id="btn-analysis-appearance" type="button" aria-label="Graph settings" title="Graph settings"></button>
                     <button id="btn-analysis-floating-export" type="button" aria-label="Save graph data as CSV" title="Save graph data as CSV"></button>
                     <button id="btn-analysis-dock" type="button" aria-label="Dock graph below the viewport" title="Dock graph below the viewport"></button>
                     <button id="btn-analysis-floating-close" type="button" aria-label="Close analysis graph" title="Close analysis graph"></button>
@@ -208,8 +210,28 @@
             </div>
             <div id="busy-progress" class="busy-progress" data-mode="indeterminate"
                  role="progressbar" aria-label="Working"><span></span></div>
+            <div id="busy-render-footer" hidden>
+                <span id="busy-render-time" aria-live="off"></span>
+                <button class="btn" id="busy-render-cancel" type="button" data-busy-allow>Cancel</button>
+            </div>
         </div>
     </div>
+
+    <div id="density-dock" hidden></div>
+    <template id="density-window">
+    <section id="density-graph" aria-label="Volumetric plot" hidden>
+            <header>
+                <strong id="density-graph-title" tabindex="0">2D slice</strong>
+                <button id="density-reset" type="button" aria-label="Reset graph view" title="Reset graph view"></button>
+                <button id="density-settings" type="button" aria-label="Graph settings" title="Graph settings"></button>
+                <button id="density-placement" type="button"></button>
+                <button id="density-graph-close" type="button" title="Close graph" aria-label="Close graph">×</button>
+            </header>
+            <button type="button" id="density-resize" class="energy-overlay-resize" aria-label="Resize graph"></button>
+            <div id="density-graph-plot" title="In Periodic fill, drag to pan and scroll to zoom" aria-label="Volumetric data plot"></div>
+            <output id="density-graph-status" aria-live="polite"></output>
+    </section>
+    </template>
 
     <!-- Top Status Bar -->
     <header id="top-bar" class="glass-panel">
@@ -439,8 +461,19 @@
                                 <option value="modeling">Modeling</option>
                                 <option value="studio">Studio Sun</option>
                                 <option value="studio-shadow">Sun + Soft Shadow</option>
+                                <option value="gpu-path-tracing">GPU Path Tracing</option>
+                                <option value="cycles">Cycles</option>
                             </select>
                         </label>
+                        <label id="lighting-device-row" class="lighting-field" for="lighting-compute-device" hidden>
+                            <span>Compute device</span>
+                            <select id="lighting-compute-device">
+                                <option value="auto">Auto</option>
+                                <option value="gpu">GPU only</option>
+                                <option value="cpu">CPU only</option>
+                            </select>
+                        </label>
+                        <button type="button" id="lighting-install-cycles" class="btn" hidden>Install Cycles…</button>
                         <label class="lighting-range" for="sun-intensity">
                             <span>Brightness</span>
                             <output id="sun-intensity-value">2.20</output>
@@ -493,7 +526,7 @@
                 <button type="button" data-editor-route="bonding">Bonding</button>
                 <button type="button" data-editor-route="cell-replication">Cell &amp; Supercell</button>
                 <button type="button" data-editor-route="polyhedra">Coordination polyhedra</button>
-                <button type="button" data-editor-route="scene-fields">Fields</button>
+
                 <button type="button" data-editor-route="scene-vectors">Vectors</button>
                 <button type="button" data-editor-route="view" data-inspector-group="view">Display &amp; guides</button>
                 <div id="scene-context-objects" class="editor-context-objects" aria-label="Scene objects"></div>
@@ -515,7 +548,7 @@
                 <button type="button" data-editor-route="displacement" data-inspector-group="analysis">Displacements</button>
                 <button type="button" data-editor-route="trajectory-energy">Trajectory energy</button>
                 <button type="button" data-editor-route="forces">Stored forces</button>
-                <button type="button" data-editor-route="volumetric">Fields</button>
+                <button type="button" data-editor-route="volumetric">Volumetric analysis</button>
                 <button type="button" data-editor-route="registry-map">Rigid translation</button>
             </details>
             <details open data-editor-category="render">
@@ -992,6 +1025,7 @@
                 <input id="displacement-color" type="color" value="#e58b2a">
             </div>
             </div>
+            <button type="button" class="btn-block" data-editor-route="scene-vectors">Style vector layers →</button>
             <div id="displacement-status" class="analysis-status" data-state="idle">
                 <span class="analysis-status-title">No displacement data</span>
                 <span class="analysis-status-detail">Load a trajectory with at least two frames.</span>
@@ -1037,6 +1071,7 @@
                 <input id="force-vector-color" type="color" value="#c43f5e">
             </div>
             </div>
+            <button type="button" class="btn-block" data-editor-route="scene-vectors">Style vector layers →</button>
             <div id="force-vector-status" class="analysis-status" data-state="idle">
                 <span class="analysis-status-title">Force vectors hidden</span>
                 <span class="analysis-status-detail">Enable Show vectors when per-atom forces are available.</span>
@@ -1045,33 +1080,99 @@
 
         <details class="panel-section" open data-panel="volumetric" data-panel-group="analysis">
             <summary class="section-header">Volumetric Data</summary>
-            <p class="panel-note">CHGCAR, LOCPOT, PARCHG, ELFCAR, Cube, and XSF scalar fields.</p>
-            <div class="prop-row">
-                <label for="volume-import-precision">Import precision</label>
-                <select id="volume-import-precision">
-                    <option value="float32">FP32 · lower memory</option>
-                    <option value="float64">FP64 · full precision</option>
-                </select>
-            </div>
-            <p class="panel-note">Applied while reading the next scalar field. FP64 uses twice the grid memory.</p>
-            <button id="btn-volume-add" class="btn-block" type="button">Add Grid Data</button>
+            <button id="btn-volume-add" class="btn-block" type="button">Import volumetric data…</button>
+            <dialog id="volume-import" aria-labelledby="volume-import-title">
+                <form method="dialog">
+                    <h2 id="volume-import-title">Import volumetric data</h2>
+                    <p id="volume-import-file"></p>
+                    <label>Name<input id="import-name" required maxlength="100"></label>
+                    <label>Format<select id="import-format" required>
+                        <option value="">Choose format…</option>
+                        <option value="chgcar">VASP · CHGCAR</option>
+                        <option value="chg">VASP · CHG</option>
+                        <option value="parchg">VASP · PARCHG</option>
+                        <option value="elfcar">VASP · ELFCAR</option>
+                        <option value="locpot">VASP · LOCPOT</option>
+                        <option value="cube">Gaussian Cube</option>
+                        <option value="xsf">XCrySDen XSF</option>
+                    </select></label>
+                    <label>Precision<select id="volume-import-precision">
+                        <option value="float32">FP32</option><option value="float64">FP64</option>
+                    </select></label>
+                    <label id="import-potential-row">Potential<select id="import-potential">
+                        <option value="unknown">Unspecified</option>
+                        <option value="LVHAR">LVHAR · ionic + Hartree</option>
+                        <option value="LVTOT">LVTOT · total local potential</option>
+                        <option value="other">Other VASP output</option>
+                    </select></label>
+                    <div id="import-source">
+                        <label>Boundaries<select id="import-pbc">
+                            <option value="">From file / structure</option>
+                            <option value="ppp">Periodic · a, b, c</option><option value="fff">Finite</option>
+                            <option value="ppf">Periodic · a, b</option><option value="pfp">Periodic · a, c</option>
+                            <option value="fpp">Periodic · b, c</option><option value="pff">Periodic · a</option>
+                            <option value="fpf">Periodic · b</option><option value="ffp">Periodic · c</option>
+                        </select></label>
+                        <label>Producer<select id="import-producer">
+                            <option value="raw">Unassigned · raw values</option>
+                            <option value="quantum-espresso">Quantum ESPRESSO · pp.x</option>
+                            <option value="cp2k">CP2K</option><option value="gpaw">GPAW</option>
+                            <option value="manual">Specify units manually</option>
+                        </select></label>
+                        <label id="import-output-row">Output<select id="import-output"></select></label>
+                        <div id="import-manual">
+                            <label>Software<input id="import-software" maxlength="80"></label>
+                            <label>Quantity<select id="import-quantity"></select></label>
+                            <label>Scalar unit<select id="import-unit"></select></label>
+                        </div>
+                    </div>
+                    <output id="import-conversion"></output>
+                    <footer><button type="button" id="import-cancel">Cancel</button>
+                        <button type="submit" class="primary" value="import">Import</button></footer>
+                </form>
+            </dialog>
             <input id="volume-file" class="hidden" type="file">
-            <div id="volume-empty" class="analysis-empty">No scalar field loaded.</div>
+            <div id="volume-empty" class="analysis-empty">Import a VASP, Cube or XSF grid to get started.</div>
             <div id="volume-controls" class="hidden">
                 <div class="prop-row">
                     <label for="volume-dataset">Dataset</label>
                     <select id="volume-dataset"></select>
                 </div>
-                <div id="volume-summary" class="volume-summary"></div>
+                <div class="prop-row volume-style-only"><label for="volume-name">Name</label><input id="volume-name" type="text" maxlength="100" required></div>
+                <button class="btn-block volume-style-only" type="button" data-editor-route="volumetric">2D slices &amp; planar averages →</button>
+                <details class="volume-style-only" id="volume-metadata"><summary>Grid details</summary>
+                    <div id="volume-summary" class="volume-summary"></div>
+                </details>
+                <details id="volume-source-details" class="volume-field-units">
+                    <summary>Source &amp; units</summary>
+                    <p id="volume-source-provenance" class="panel-note"></p>
+                    <div id="volume-source-calibration" hidden>
+                        <div class="prop-row"><label for="volume-source-producer">DFT output</label><select id="volume-source-producer">
+                            <option value="quantum-espresso">Quantum ESPRESSO · pp.x</option>
+                            <option value="cp2k">CP2K</option>
+                            <option value="gpaw">GPAW</option>
+                            <option value="manual">Other · specify units</option>
+                        </select></div>
+                        <div id="volume-source-output-row" class="prop-row"><label for="volume-source-output">Quantity</label><select id="volume-source-output"></select></div>
+                        <div id="volume-source-manual" hidden>
+                            <div class="prop-row"><label for="volume-source-software">Software / exporter</label><input id="volume-source-software" type="text" maxlength="80" placeholder="e.g. GPAW"></div>
+                            <div class="prop-row"><label for="volume-source-quantity">Quantity</label><select id="volume-source-quantity"></select></div>
+                            <div class="prop-row"><label for="volume-source-unit">Source unit</label><select id="volume-source-unit"></select></div>
+                        </div>
+                        <p id="volume-source-factor" class="panel-note"></p>
+                        <button id="volume-source-apply" class="btn-block" type="button">Add calibrated copy</button>
+                    </div>
+                </details>
+                <button class="btn-block volume-analysis-only" type="button" data-editor-route="isosurfaces">Edit data &amp; isosurfaces →</button>
                 <div class="volume-tool-tabs" role="tablist" aria-label="Volumetric display">
                     <button id="volume-tool-tab-surface" type="button" role="tab" data-volume-tool="surface" aria-controls="volume-tool-surface" aria-selected="true">Isosurface</button>
-                    <button id="volume-tool-tab-planes" type="button" role="tab" data-volume-tool="planes" aria-controls="volume-tool-planes" aria-selected="false">Planes</button>
+                    <button id="volume-tool-tab-planes" type="button" role="tab" data-volume-tool="planes" aria-controls="volume-tool-planes" aria-selected="false">2D slices</button>
                     <button id="volume-tool-tab-difference" type="button" role="tab" data-volume-tool="difference" aria-controls="volume-tool-difference" aria-selected="false">Combine</button>
                 </div>
                 <section id="volume-tool-surface" class="volume-tool-view" data-volume-tool-view="surface" role="tabpanel" aria-labelledby="volume-tool-tab-surface">
                     <div class="volume-tool-heading">
                         <strong>Isosurface definition</strong>
-                        <span>Thresholded 3D field</span>
+                        <span></span>
                     </div>
                 <div class="prop-row">
                     <label for="chk-volume-visible">Show isosurface</label>
@@ -1084,9 +1185,10 @@
                         <option value="signed">Positive + negative</option>
                     </select>
                 </div>
+                <div id="volume-level-unit-row" class="prop-row" hidden><label for="volume-level-unit">Isovalue unit</label><select id="volume-level-unit"></select></div>
                 <div class="volume-level-control">
                     <div class="volume-level-head">
-                        <label for="volume-level">Isovalue</label>
+                        <label id="volume-level-label" for="volume-level">Isovalue</label>
                         <input id="volume-level" type="number" step="any">
                     </div>
                     <div class="volume-distribution" aria-label="Scalar value distribution">
@@ -1100,6 +1202,10 @@
                         <span id="volume-distribution-max">1</span>
                     </div>
                 </div>
+                <div id="volume-negative-level-row" class="prop-row hidden">
+                    <label id="volume-negative-level-label" for="volume-negative-level">Negative magnitude</label>
+                    <input id="volume-negative-level" type="number" min="0" step="any" placeholder="Same as positive">
+                </div>
                 <div class="prop-row">
                     <label for="volume-step">Mesh detail</label>
                     <select id="volume-step">
@@ -1109,7 +1215,7 @@
                     </select>
                 </div>
                 <div class="prop-row">
-                    <label for="volume-smearing">Field smearing σ (voxels)</label>
+                    <label for="volume-smearing">Grid smearing σ (voxels)</label>
                     <input id="volume-smearing" type="number" min="0" max="8" step="0.05" value="0">
                 </div>
                 <div class="prop-row">
@@ -1117,7 +1223,7 @@
                     <input id="volume-smoothing" type="number" min="0" max="30" step="1" value="4">
                 </div>
                 <p class="panel-note">
-                    Smearing filters only the displayed field. Mesh smoothing refines the extracted surface.
+                    Smearing filters the displayed grid. Mesh smoothing refines the extracted surface.
                     Set either value to 0 to preserve that stage exactly.
                 </p>
                 <div class="prop-row" id="volume-positive-color-row">
@@ -1136,27 +1242,21 @@
                     <input id="volume-opacity" type="range" min="0.05" max="1" step="0.01" value="0.72">
                 </div>
                 <div class="btn-stack-row two volume-primary-actions">
-                    <button id="btn-volume-refresh" type="button">Update Isosurface</button>
-                    <button id="btn-volume-delete" class="danger-soft" type="button">Remove Dataset</button>
+                    <button id="btn-volume-refresh" type="button">Refresh</button>
+                    <button id="btn-volume-delete" class="danger-soft" type="button">Remove data</button>
                 </div>
                 </section>
                 <section id="volume-tool-planes" class="volume-tool-view volume-plane-panel hidden" data-volume-tool-view="planes" role="tabpanel" aria-labelledby="volume-tool-tab-planes" aria-hidden="true">
-                    <div class="volume-tool-heading">
-                        <strong>Planar Sections</strong>
-                        <span>Cell-clipped field maps</span>
-                    </div>
-                    <p class="panel-note">
-                        In View and Edit modes, set the reciprocal-space normal and signed distance from
-                        the grid origin here. Edit mode also supports viewport G and R transforms.
-                    </p>
-                    <div id="volume-plane-mode-note" class="volume-plane-mode-note" data-mode="view">
-                        Panel controls are available in both modes.
-                    </div>
+                    <details class="volume-category" id="slice-category" open>
+                    <summary>2D slice plots</summary>
+                    <div id="volume-plane-mode-note" class="panel-note"></div>
+                    <button type="button" id="volume-fit-selection" class="btn-block">Slice through selected atoms</button>
                     <div class="volume-plane-toolbar">
                         <button id="btn-volume-plane-add" type="button">Add Plane</button>
-                        <button id="btn-volume-plane-remove" class="danger-outline" type="button" disabled>Remove Selected</button>
+                        <button id="btn-volume-plane-remove" class="danger-outline" type="button" disabled>Remove selected</button>
                     </div>
                     <div id="volume-plane-list" class="volume-plane-list" role="listbox" aria-label="Volumetric planes" aria-multiselectable="true"></div>
+                    <button id="volume-open-section" class="btn-block" type="button">Open 2D slice plot</button>
                     <div id="volume-plane-editor" class="volume-plane-editor hidden">
                         <div class="volume-plane-selection-head">
                             <strong id="volume-plane-selection-title">Plane 1</strong>
@@ -1178,15 +1278,21 @@
                                 <input id="volume-plane-l" type="number" step="0.01" value="1" aria-label="Plane l">
                             </div>
                         </div>
+                        <div class="density-plane-actions" aria-label="Place plane">
+                            <button type="button" data-density-plane-axis="0">(100)</button>
+                            <button type="button" data-density-plane-axis="1">(010)</button>
+                            <button type="button" data-density-plane-axis="2">(001)</button>
+                            <button id="density-plane-pick-atom" type="button" aria-pressed="false">Through atom…</button>
+                        </div>
                         <div class="volume-plane-offset-control">
                             <div class="volume-level-head">
-                                <label for="volume-plane-offset">Distance from grid origin / Å</label>
+                                <label for="volume-plane-offset">Offset / Å</label>
                                 <input id="volume-plane-offset" type="number" step="0.01" value="0">
                             </div>
                             <input id="volume-plane-offset-slider" type="range" min="0" max="1" step="0.01" value="0">
                         </div>
                         <div class="prop-row">
-                            <label for="volume-plane-resolution">Settled resolution</label>
+                            <label for="volume-plane-resolution">Resolution</label>
                             <select id="volume-plane-resolution">
                                 <option value="128">128 · fast</option>
                                 <option value="256" selected>256 · balanced</option>
@@ -1205,7 +1311,7 @@
                             <input id="chk-volume-plane-reverse" type="checkbox">
                         </div>
                         <div class="volume-plane-range-head">
-                            <strong>Color range</strong>
+                            <strong id="volume-plane-range-label">Color range</strong>
                             <button id="btn-volume-plane-fit" type="button">Fit Selected</button>
                         </div>
                         <div class="volume-plane-range">
@@ -1227,23 +1333,114 @@
                         <span class="analysis-status-title">No planar section</span>
                         <span class="analysis-status-detail">Add one or more planes without transferring the full grid.</span>
                     </div>
+                    </details>
+                    <details class="volume-category" id="average-category" open>
+                        <summary>Planar average</summary>
+                        <button id="volume-open-average" class="btn-block" type="button">Open planar average</button>
+                    </details>
+                    <div id="density-inspector" hidden>
+                        <strong id="density-inspector-title"></strong>
+            <div class="density-graph-toolbar">
+                <label><span class="density-option-label">Plot</span>
+                    <select id="density-graph-mode">
+                        <option value="section">Section</option>
+                        <option value="average">Planar average</option>
+                        <option value="linear">Cross-section integral</option>
+                        <option value="cumulative">Cumulative charge</option>
+                    </select>
+                </label>
+                <label id="density-graph-axis-control" hidden><span class="density-option-label">Normal</span>
+                    <select id="density-graph-axis">
+                        <option value="0">a* · (100)</option>
+                        <option value="1">b* · (010)</option>
+                        <option value="2">c* · (001)</option>
+                    </select>
+                </label>
+                <label id="density-graph-style-control"><span class="density-option-label">Display</span>
+                    <select id="density-graph-style">
+                        <option value="heatmap">Color map</option>
+                        <option value="both">Map + contours</option>
+                        <option value="contours">Contours</option>
+                    </select>
+                </label>
+                <label id="density-graph-extent-control"><span class="density-option-label">Section extent</span>
+                    <select id="density-graph-extent">
+                        <option value="cell">Unit cell</option>
+                        <option value="viewport">Viewport repeats</option>
+                        <option value="periodic">Periodic fill</option>
+                    </select>
+                </label>
+                <button id="density-graph-csv" type="button" title="Save plot data as CSV">CSV</button>
+                <button id="density-graph-png" type="button" title="Save plot as PNG">PNG</button>
+            </div>
+            <details id="density-graph-section-settings" open>
+                <summary>Contours &amp; annotations</summary>
+                <div class="density-graph-options">
+                    <label id="density-graph-window-scale-control" hidden>Window scale <input id="density-graph-window-scale" type="number" min="1" max="8" step="0.25" value="2"></label>
+                    <label><span id="density-graph-step-label">Contour interval</span> <input id="density-graph-step" type="number" min="0" step="any" placeholder="Auto"></label>
+                    <label>Line style<select id="density-dash"><option value="signed">Signed</option><option value="solid">Solid</option><option value="dash">Dashed</option><option value="dot">Dotted</option></select></label>
+                    <label>Width / px<input id="density-width" type="number" min="0.25" max="8" step="0.25"></label>
+                    <label>Positive<input id="density-positive" type="color"></label>
+                    <label>Negative<input id="density-negative" type="color"></label>
+                    <label>Background<input id="density-background" type="color"></label>
+                    <button type="button" id="density-reset-colors">Use scene colors</button>
+                    <label>Atom positions <input id="density-graph-atoms" type="checkbox" checked></label>
+                    <label>Element labels <input id="density-labels" type="checkbox" checked></label>
+                    <label>Unit cell <input id="density-cell" type="checkbox"></label>
+                    <label>Atom distance / Å <input id="density-graph-tolerance" type="number" min="0" step="any" value="0.45"></label>
+                    <label>u window (%) <span><input id="density-u-min" aria-label="u minimum percent" type="number" min="0" max="100" value="0"><input id="density-u-max" aria-label="u maximum percent" type="number" min="0" max="100" value="100"></span></label>
+                    <label>v window (%) <span><input id="density-v-min" aria-label="v minimum percent" type="number" min="0" max="100" value="0"><input id="density-v-max" aria-label="v maximum percent" type="number" min="0" max="100" value="100"></span></label>
+                </div>
+            </details>
+            <details id="density-graph-unit-settings">
+                <summary>Units</summary>
+                <div class="density-graph-options">
+                    <label>Distance <select id="density-graph-length-unit"><option value="angstrom">Å</option><option value="bohr">bohr</option></select></label>
+                    <label>Value <select id="density-graph-value-unit"></select></label>
+                </div>
+            </details>
+            <details id="density-vacuum" hidden>
+                <summary>Vacuum level</summary>
+                <div class="density-graph-options">
+                    <label>Min. width / Å<input id="vac-width" type="number" step="0.1" min="0.001"></label>
+                    <label>ΔE / eV per step<input id="vac-ediff" type="number" step="0.001" min="0.000001"></label>
+                    <label>Region<select id="vac-region"></select></label>
+                    <output id="vac-result"></output>
+                </div>
+            </details>
+                    </div>
                 </section>
                 <section id="volume-tool-difference" class="volume-tool-view hidden" data-volume-tool-view="difference" role="tabpanel" aria-labelledby="volume-tool-tab-difference" aria-hidden="true">
                     <div class="volume-tool-heading">
-                        <strong>Field Arithmetic</strong>
+                        <strong>Combine datasets</strong>
                         <span>Linear combinations</span>
                     </div>
+                    <div class="prop-row">
+                        <label for="volume-combination-recipe">Calculation</label>
+                        <select id="volume-combination-recipe">
+                            <option value="linear">Linear combination</option>
+                            <option value="charge-density-difference">Charge density difference</option>
+                        </select>
+                    </div>
+                    <div id="volume-density-recipe" hidden>
+                        <p class="panel-note">Δn = total − fragment A − fragment B. Use frozen fragments on the same real-space grid. Positive values show electron accumulation.</p>
+                        <div class="prop-row"><label for="density-total">Total system</label><select id="density-total"></select></div>
+                        <div class="prop-row"><label for="density-fragment-a">Fragment A</label><select id="density-fragment-a"></select></div>
+                        <div class="prop-row"><label for="density-fragment-b">Fragment B</label><select id="density-fragment-b"></select></div>
+                    </div>
+                    <div id="volume-linear-recipe">
                     <p class="panel-note">Add or subtract each compatible grid. Scale multiplies that term.</p>
                     <div class="volume-difference-term volume-difference-labels" aria-hidden="true"><span>Dataset</span><span>Operation</span><span>Scale</span></div>
                     <div id="volume-difference-terms" class="volume-difference-terms"></div>
-                    <output id="volume-combination-expression" class="panel-note" aria-label="Field expression"></output>
+                    <output id="volume-combination-expression" class="panel-note" aria-label="Dataset expression"></output>
                     <label id="volume-assume-compatible-row" class="check-row hidden"><input id="volume-assume-compatible" type="checkbox"> <span>I verified the quantities, units, and any spin axes match</span></label>
-                    <button id="btn-volume-difference" class="btn-block" type="button">Combine Fields</button>
+                    </div>
+                    <button id="btn-volume-difference" class="btn-block" type="button">Combine datasets</button>
                 </section>
             </div>
             <div id="volume-status" class="analysis-status" data-state="idle">
                 <span class="analysis-status-title">Ready</span>
-                <span class="analysis-status-detail">Grid values remain on the local v_ase server.</span>
+                <span class="analysis-status-detail">Choose a dataset to configure its surface.</span>
             </div>
         </details>
 
@@ -1784,28 +1981,17 @@
             <button id="btn-apply-supercell-matrix" class="btn-block">Apply make_supercell Matrix</button>
         </details>
 
-        <section class="panel-section" data-panel="scene-fields" data-panel-group="analysis">
-            <div class="section-header static-header">Scene fields</div>
-            <p class="panel-note">Select a dataset or plane to edit its surface, visibility, or map properties.</p>
-            <div id="scene-field-list" class="scene-object-list"></div>
-            <div id="scene-field-surface-properties"></div>
-            <div id="scene-field-plane-properties"></div>
-            <button type="button" id="scene-field-import" class="btn-block">Import field…</button>
-            <button type="button" id="scene-field-combine" class="btn-block">Combine fields…</button>
-            <button type="button" data-editor-route="volumetric" class="btn-block">Field statistics…</button>
-        </section>
-
         <section class="panel-section" data-panel="scene-vectors" data-panel-group="analysis">
             <div class="section-header static-header">Vector layers</div>
             <div class="export-group"><strong>Displacements</strong>
                 <label class="check-row" for="scene-displacement-visible"><span>Show layer</span><input id="scene-displacement-visible" type="checkbox"></label>
                 <div id="scene-displacement-style"></div>
-                <button type="button" data-editor-route="displacement" class="btn-block">Reference &amp; statistics…</button>
+                <button type="button" class="btn-block" data-editor-route="displacement">Analyze displacements →</button>
             </div>
             <div class="export-group"><strong>Stored forces</strong>
                 <label class="check-row" for="scene-force-visible"><span>Show layer</span><input id="scene-force-visible" type="checkbox"></label>
                 <div id="scene-force-style"></div>
-                <button type="button" data-editor-route="forces" class="btn-block">Stored-data status…</button>
+                <button type="button" class="btn-block" data-editor-route="forces">Inspect forces →</button>
             </div>
         </section>
 
@@ -2485,7 +2671,19 @@
                 <div class="export-group renderer-lighting-group">
                     <div class="panel-subhead">Lighting</div>
                     <div class="prop-row"><label for="renderer-lighting-mode">Mode</label>
-                        <select id="renderer-lighting-mode"><option value="modeling">Modeling</option><option value="studio">Studio Sun</option><option value="studio-shadow">Sun + Soft Shadow</option></select></div>
+                        <select id="renderer-lighting-mode"><option value="modeling">Modeling</option><option value="studio">Studio Sun</option><option value="studio-shadow">Sun + Soft Shadow</option>
+                                <option value="gpu-path-tracing">GPU Path Tracing</option>
+                                <option value="cycles">Cycles</option></select></div>
+                    <div class="prop-row" id="renderer-lighting-device-row" hidden>
+                        <label for="renderer-compute-device">Compute device</label>
+                        <select id="renderer-compute-device">
+                            <option value="auto">Auto</option>
+                            <option value="gpu">GPU only</option>
+                            <option value="cpu">CPU only</option>
+                        </select>
+                    </div>
+                    <p id="path-tracing-status" class="panel-note" role="status" hidden></p>
+                    <button type="button" id="install-cycles-addon" class="btn" hidden>Install Cycles…</button>
                     <div class="prop-row"><label for="renderer-sun-intensity">Sun brightness</label>
                         <input id="renderer-sun-intensity" type="number" min="0" max="8" step="0.05"></div>
                     <div class="prop-row renderer-vector-row"><label>Sun source XYZ</label><span class="renderer-vector">
@@ -2509,7 +2707,7 @@
                         <input id="renderer-sphere-quality" type="number" min="8" max="128" step="2" inputmode="numeric"></div>
                     <p class="panel-note">8–128 segments. Shared by canvas and output. Close-ups gain detail up to this limit; distant atoms stay lightweight.</p>
                     <div class="quality-subhead">Surface finish</div>
-                    <p class="panel-note">Display meshes only. Isovalue and field generation belong to <button class="text-action" type="button" data-editor-route="isosurfaces">Style → Isosurfaces</button>.</p>
+                    <p class="panel-note">Display meshes only. Isovalue and surface generation belong to <button class="text-action" type="button" data-editor-route="isosurfaces">Style → Volumetric data</button>.</p>
                     <div class="quality-surface-heading">Isosurface</div>
                     <div class="prop-row"><label for="renderer-isosurface-interpolation">Subdivision</label><input id="renderer-isosurface-interpolation" type="number" min="0" max="8" step="1" value="0" aria-label="Isosurface subdivision"></div>
                     <div class="prop-row"><label for="renderer-isosurface-smoothing">Smoothing passes</label><input id="renderer-isosurface-smoothing" type="number" min="0" max="100" step="1" value="0" aria-label="Isosurface smoothing passes"></div>
@@ -2550,7 +2748,7 @@
                 <button id="btn-load-settings" type="button">Import Preset</button>
             </div>
             <button id="btn-apply-preset-tab" class="btn-block" type="button">Apply to Open Tab…</button>
-            <p class="panel-note">Share appearance, lighting and framing. Each tab keeps its coordinates, atom-specific styles and field layers.</p>
+            <p class="panel-note">Share appearance, lighting and framing. Each tab keeps its coordinates, atom-specific styles and volumetric data.</p>
             <input type="file" id="settings-file" class="hidden" accept=".json,.pkl,.pickle,.html,.htm,application/json,text/html">
             <div class="personal-defaults-row">
                 <div>
@@ -2606,6 +2804,7 @@
             <div class="analysis-drawer-actions">
                 <button id="btn-results-back" type="button">Back to viewport</button>
                 <button id="btn-analysis-float" class="btn icon-btn" type="button" aria-label="Move graph to viewport" title="Move graph to viewport" hidden></button>
+                <button id="btn-analysis-settings-reset" class="btn icon-btn" type="button" title="Reset graph view" aria-label="Reset graph view"></button>
                 <button id="btn-analysis-settings" class="btn icon-btn" type="button" aria-label="Graph settings" title="Graph settings"></button>
                 <select id="commensurate-plot-view" class="analysis-view-select hidden"
                         aria-label="Commensurate graph view" title="Commensurate graph view">
@@ -2767,7 +2966,7 @@
         }
         const modulePath = (window.location.protocol === 'file:' || window.location.pathname.endsWith('/static/index.html'))
             ? './main.js'
-            : './static/main.js?v=0.5.4&ui=20261111.2';
+            : './static/main.js?v=0.6.2&ui=20261111.2';
         import(modulePath).catch(error => {
             console.error('v_ase failed to initialize:', error?.stack || error);
         });

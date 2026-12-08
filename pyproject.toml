@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "v_ase-gui"
-version = "0.5.4"
+version = "0.6.2"
 description = "A local 3D viewer, editor, and analysis workspace for atomistic structures, trajectories, and DFT fields."
 dynamic = ["readme"]
 license = "AGPL-3.0-or-later"
@@ -83,6 +83,7 @@ testpaths = ["tests"]
 [tool.setuptools.package-data]
 v_ase = [
   "skills_v_ase.md",
+  "data/CO-on-Cu.vase",
   "skills/visualizing-atomic-structures-with-v-ase/SKILL.md",
   "skills/visualizing-atomic-structures-with-v-ase/references/*.md",
   "skills/visualizing-atomic-structures-with-v-ase/agents/*.yaml",
@@ -94,4 +95,5 @@ v_ase = [
   "static/vendor/*.mjs",
   "static/vendor/THREE_LICENSE",
   "static/vendor/PAKO_LICENSE",
+  "static/vendor/PATH_TRACER_LICENSES",
 ]

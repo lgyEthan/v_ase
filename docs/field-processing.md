@@ -1,10 +1,17 @@
-# Import and process scalar fields
+# Import and combine volumetric data
 
-Inspect grid geometry, precision and integrals, or combine compatible fields.
-Use **Analyze → Fields** after opening Cube, CHGCAR or another supported
-field. **Objects → Fields** lists actual datasets and planes and opens their
-isosurface and plane property controls. See [Isosurfaces](isosurfaces.md) or
-[Planes](field-planes.md) for display details.
+Use **Style → Volumetric data → Import volumetric data…**. Confirm the
+format even if the filename has changed, choose a name and precision,
+and check the quantity and source units. For LOCPOT, use the INCAR settings
+to identify the potential. For Cube and XSF, use the exporter's definition
+of the stored values. Leave unspecified values in native units until you
+can identify the quantity. **Source & units** can add a calibrated copy.
+
+Select a dataset under **Scene → Volumetric data** to rename it or style its
+[isosurface](isosurfaces.md). Choose **2D slices & planar averages** to
+[cut a section](field-planes.md) or inspect a profile.
+
+For frozen-fragment electron densities, use the [charge density difference workflow](charge-density-difference.md).
 
 ## Supported inputs
 
@@ -28,12 +35,13 @@ v_ase gui potential.dat --format qe-xsf
 ```
 
 Opening a volumetric file creates the associated atomic structure and one or
-more scalar dataset descriptors. In an existing document, use **Analyze →
-Fields → Add Grid Data** or **Objects → Fields → Import field**.
+more scalar dataset descriptors. In an existing document, drop one or more files onto the viewport and
+choose **Import volumetric data**. Review each grid in order. You can also use
+**Style → Volumetric data → Import volumetric data…**.
 
 ## Choose precision before import
 
-**Import precision** and the CLI option select storage precision while reading:
+**Precision** and the CLI option select storage precision while reading:
 
 ```bash
 v_ase gui CHGCAR --volumetric-precision fp32
@@ -70,7 +78,7 @@ isosurface, plane, camera, color, or opacity settings change. Select datasets
 by ID rather than list position when automating a multi-grid document. A
 multi-configuration VASP CHG opens as a trajectory with its fields associated
 with their source frames. To attach it to a trajectory already open, use
-**Analyze → Fields → Add Grid Data**. Its first configuration attaches to the
+**Style → Volumetric data → Import volumetric data…**. Its first configuration attaches to the
 current frame, and later configurations attach to successive frames. Each
 field must match its target frame's cell and PBC. The import stops if there
 are too few frames or any target is incompatible.
@@ -80,9 +88,11 @@ are too few frames or any target is incompatible.
 VASP charge grids are divided by cell volume on import; their integral equals
 the average raw grid value (the electron count for an ordinary total-charge
 grid). LOCPOT values retain eV and are not divided by volume. Cube and XSF
-retain their reported/native scalar units; do not infer an electron count from
-an unlabeled field. For a density in electrons/bohr³, convert the samples to
-electrons/Å³ before multiplying by the Å³ volume. Check VASP total charge
+retain unassigned scalar values until their producer and quantity are known.
+Use **Source & units** to add a calibrated copy. Quantum ESPRESSO, CP2K, and GPAW
+presets apply to the selected original output. Other files can specify the
+software, quantity, and source unit explicitly. Density is normalized to
+e/Å³ and potential energy to eV before combining or integrating fields. Check VASP total charge
 against the calculation's `NELECT`. [VASP CHGCAR definition](https://vasp.at/wiki/CHGCAR).
 
 For noncollinear VASP calculations, the three magnetization grids follow the
@@ -90,6 +100,8 @@ spinor basis set by `SAXIS`. v_ase labels them in file order. Convert them
 before reporting Cartesian components if a rotated spin axis was used.
 [VASP spin-coordinate convention](https://vasp.at/wiki/SAXIS).
 
+Cube positions and grid vectors follow ASE's Bohr geometry convention,
+independent of the scalar units. XSF grid geometry is in Å.
 Ordinary standalone Cube files default to finite axes and record that
 assumption. CASTEP Cube exports retain their recognized periodic convention.
 Choose a **Cube scalar grid** reader with known axes in **File → Open**, or
@@ -116,7 +128,7 @@ combination.
 Download {download}`graphene-pi.cube <assets/examples/graphene-pi.cube>`. Open the same file as two datasets,
 A and B, so their cell, origin and grid match exactly.
 
-1. Open **Analyze → Fields → Combine**. Set A to **+ Add** and B to
+1. Open **Style → Volumetric data → Combine**. Set A to **+ Add** and B to
    **− Subtract**, both with **Scale** 1. Since these are copies of one
    file, confirm their matching native scalar units.
 2. Create a new derived dataset; preserve both sources.
@@ -139,10 +151,15 @@ output precision. FP32 remains the memory-saving default when all inputs are
 FP32; import FP64 before subtraction when small differences matter. Converting
 an already rounded FP32 source later cannot recover lost input digits.
 
-Open **Analyze → Fields → Combine**, or **Objects → Fields → Combine fields…**.
+Open **Style → Volumetric data → Combine**.
 Choose **+ Add**, **− Subtract**, or **Exclude** for each dataset. **Scale**
 multiplies the selected term, with 1 as the default. For A + B − C, add A and B,
-subtract C, and verify the displayed expression before choosing **Combine Fields**.
+subtract C, and verify the displayed expression before choosing **Combine datasets**.
+
+Only included datasets must match in grid dimensions, cell, origin, periodic
+boundaries, endpoint convention and physical quantity. The source surfaces
+are hidden under the result in **Scene**. Expand the result to turn individual
+surfaces back on. A shared input appears under its most recent combination.
 For A + B − 0.5 × C, enter 0.5 in C's Scale field.
 
 A common charge-density difference uses one positive and two negative terms:
@@ -202,19 +219,16 @@ pairing.
 
 ## Save and export volumetric work
 
-Reopening a project restores and samples all visible saved planes before the
-document reports ready, so its first render includes the same planar rasters.
+Save a `.vase` project to keep the original grids, precision, individual
+surface styles and section settings. Open it again to continue moving planes
+and adjusting levels.
 
-A `.vase` project retains stored datasets, precision, current frame, visual
-settings, and supported analysis state without pickle. A project-embedded HTML
-save contains the complete validated `.vase` plus a browser-ready view.
-Lightweight HTML contains the rendered/view-only scene but is not a lossless
-editable scalar-grid interchange.
-
-For a figure with isosurfaces or sampled planes, export a PNG or lossless
-WebP from the Render Area. A project HTML poster can show the field, and its
-embedded project restores it in v_ase. The standalone interactive HTML scene
-does not reconstruct field meshes or plane rasters after the poster disappears.
+For a figure, place the plot in the viewport, position it inside the Render
+Area and export a PNG or lossless WebP with graphs enabled. For the plot
+alone, use its **PNG** or **CSV** button. A project HTML includes the
+volumetric view in its poster and restores the grids when opened in v_ase.
+The interactive browser view shows the atomic structure after the poster
+disappears.
 
 ## Limits and failure behavior
 

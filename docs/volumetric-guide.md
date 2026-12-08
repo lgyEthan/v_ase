@@ -2,7 +2,7 @@
 orphan: true
 ---
 
-# Volumetric fields
+# Volumetric data
 
 :::{note}
 For illustrated, step-by-step instructions, choose a feature:
@@ -44,12 +44,13 @@ v_ase gui potential.dat --format qe-xsf
 ```
 
 Opening a volumetric file creates the associated atomic structure and one or
-more scalar dataset descriptors. In an existing document, use **Analysis >
-Volumetric Data > Add Grid Data**.
+more scalar dataset descriptors. In an existing document, drop one or more files onto the viewport and
+choose **Import volumetric data**. Review each grid in order. You can also use
+**Style → Volumetric data → Import volumetric data…**.
 
 ## Choose precision before import
 
-**Import precision** and the CLI option select storage precision while reading:
+**Precision** and the CLI option select storage precision while reading:
 
 ```bash
 v_ase gui CHGCAR --volumetric-precision fp32
@@ -123,14 +124,14 @@ combination.
 
 ## Create an isosurface
 
-Open **Analysis > Volumetric Data > Isosurface**:
+Open **Style → Volumetric data → Isosurface**:
 
 1. Select a **Dataset**.
 2. Enable **Show isosurface**.
 3. Choose **Single level** or **Positive + negative**.
 4. Set a finite **Isovalue**.
 5. Choose mesh detail, colors, opacity, smearing, and smoothing.
-6. Select **Update Isosurface**.
+6. Drag the level slider to update the surface. Use **Refresh** to request a new mesh.
 7. Inspect the rendered topology from more than one camera direction.
 
 A newly loaded nonconstant dataset is selected and displayed at an in-range
@@ -199,13 +200,14 @@ The active surface summary reports:
 - surface and triangle counts; and
 - whether a signed surface is partial.
 
-An HTTP success is not enough. Render the result, check that it is nonblank,
-inspect cell seams and topology, then compare the source dataset descriptor to
-confirm the display refinement did not replace it.
+If only one lobe appears, compare both thresholds with the displayed
+range after smearing. A threshold outside that range has no crossing.
+To inspect small features, use the finest mesh and compare with zero
+smearing and zero smoothing.
 
 ## Add planar sections
 
-Open **Analysis > Volumetric Data > Planes** and choose **Add Plane**. Each
+Open **Analyze → Volumetric data** and choose **Add Plane**. Each
 plane contains:
 
 - stable ID and editable name;
@@ -247,7 +249,7 @@ fixed manual range when several planes must remain directly comparable.
 Planes can be created and configured in View. This changes only analysis and
 display state, never ASE atom coordinates.
 
-In Edit, a selected plane can also be manipulated in the viewport:
+In either View or Edit, click the plane in the viewport, then use these keys.
 
 - `G` moves each selected plane along its own normal; and
 - `R`, optionally locked with `X`, `Y`, or `Z`, changes the normal and `(hkl)`.
@@ -264,7 +266,7 @@ output precision. FP32 remains the memory-saving default when all inputs are
 FP32; import FP64 before subtraction when small differences matter. Converting
 an already rounded FP32 source later cannot recover lost input digits.
 
-Open **Analysis > Volumetric Data > Combine** and enter finite coefficients.
+Open **Style → Volumetric data → Combine** and enter finite coefficients.
 A common charge-density-difference form is:
 
 ```text
@@ -303,19 +305,16 @@ pairing.
 
 ## Save and export volumetric work
 
-Reopening a project restores and samples all visible saved planes before the
-document reports ready, so its first render includes the same planar rasters.
+Save a `.vase` project to keep the original grids, precision, individual
+surface styles and section settings. Open it again to continue moving planes
+and adjusting levels.
 
-A `.vase` project retains stored datasets, precision, current frame, visual
-settings, and supported analysis state without pickle. A project-embedded HTML
-save contains the complete validated `.vase` plus a browser-ready view.
-Lightweight HTML contains the rendered/view-only scene but is not a lossless
-editable scalar-grid interchange.
-
-For a figure with isosurfaces or sampled planes, export a PNG or lossless
-WebP from the Render Area. A project HTML poster can show the field, and its
-embedded project restores it in v_ase. The standalone interactive HTML scene
-does not reconstruct field meshes or plane rasters after the poster disappears.
+For a figure, place the plot in the viewport, position it inside the Render
+Area and export a PNG or lossless WebP with graphs enabled. For the plot
+alone, use its **PNG** or **CSV** button. A project HTML includes the
+volumetric view in its poster and restores the grids when opened in v_ase.
+The interactive browser view shows the atomic structure after the poster
+disappears.
 
 ## Semantic workflow
 

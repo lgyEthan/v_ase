@@ -52,7 +52,8 @@ MAX_ISOSURFACE_CACHE_ITEMS = 4
 ISOSURFACE_BINARY_MAGIC = b"VASEISO1"
 VOLUMETRIC_HISTOGRAM_BINS = 256
 MAX_VOLUMETRIC_PLANE_RESOLUTION = 1024
-MAX_VOLUMETRIC_PLANE_PIXELS = 1024 * 1024
+MAX_EXPORT_PLANE_RESOLUTION = 2048
+PLANE_SAMPLE_BATCH_PIXELS = 196_608
 MAX_VOLUMETRIC_PLANE_CACHE_BYTES = 48 * 1024 * 1024
 MAX_VOLUMETRIC_PLANE_CACHE_ITEMS = 12
 VOLUMETRIC_PLANE_BINARY_MAGIC = b"VASEPLN1"
@@ -687,6 +688,9 @@ def _plane_geometry(
         ],
         dtype=float,
     )
+    # Match the viewport image indices. Even counts have one extra
+    # positive image. Keep the plane offset relative to the original grid.
+    corners_fractional -= (reps - 1) // 2
     corners = dataset.origin + corners_fractional @ dataset.cell
     projections = (corners - dataset.origin) @ normal
     offset_minimum = float(np.min(projections))
@@ -731,9 +735,10 @@ def _plane_geometry(
 
     polygon = np.asarray(unique, dtype=float)
     centroid = np.mean(polygon, axis=0)
-    reference_axes = np.eye(3)
-    reference = reference_axes[int(np.argmin(np.abs(reference_axes @ normal)))]
-    basis_u = np.cross(normal, reference)
+    # Keep the vertical coordinate aligned as closely as possible with +Z,
+    # except for near-horizontal sections where +Y is the stable reference.
+    vertical = np.array([0.0, 0.0, 1.0] if abs(normal[2]) < 0.95 else [0.0, 1.0, 0.0])
+    basis_u = np.cross(vertical, normal)
     basis_u /= np.linalg.norm(basis_u)
     basis_v = np.cross(normal, basis_u)
     basis_v /= np.linalg.norm(basis_v)
@@ -774,6 +779,63 @@ def _plane_geometry(
     }
 
 
+def _periodic_plane_window(
+    geometry: dict[str, Any], dataset: VolumetricData, window_scale: float,
+    window_bounds: Sequence[float] | None,
+) -> None:
+    """Expand the section rectangle; clip only at nonperiodic boundaries."""
+    basis_u, basis_v = geometry["basis_u"], geometry["basis_v"]
+    if window_bounds is None:
+        for axis in ("u", "v"):
+            low, high = f"minimum_{axis}", f"maximum_{axis}"
+            trim = (geometry[high] - geometry[low]) * (window_scale - 1.0) / 2.0
+            geometry[low] -= trim
+            geometry[high] += trim
+    else:
+        bounds = np.asarray(window_bounds, dtype=float)
+        cell_size = float(np.sum(np.linalg.norm(dataset.cell, axis=1)))
+        if bounds.shape != (4,) or not np.all(np.isfinite(bounds)):
+            raise ValueError("The periodic window needs four finite bounds in Angstrom.")
+        spans = bounds[1::2] - bounds[::2]
+        if np.any(spans <= 1e-9) or np.any(spans > 64 * cell_size) or np.any(np.abs(bounds) > 1e5 * cell_size):
+            raise ValueError("Choose an ordered periodic window within the supported range.")
+        displacement = geometry["centroid"] - dataset.origin
+        relative = bounds - np.repeat([displacement @ basis_u, displacement @ basis_v], 2)
+        keys = ("minimum_u", "maximum_u", "minimum_v", "maximum_v")
+        geometry.update(zip(keys, relative, strict=True))
+    u0, u1 = geometry["minimum_u"], geometry["maximum_u"]
+    v0, v1 = geometry["minimum_v"], geometry["maximum_v"]
+    polygon = np.array([[0., 0.], [1., 0.], [1., 1.], [0., 1.]])
+    corner = geometry["centroid"] + u0 * basis_u + v0 * basis_v
+    origin = (corner - dataset.origin) @ dataset._cell_inverse
+    span_u = ((u1 - u0) * basis_u) @ dataset._cell_inverse
+    span_v = ((v1 - v0) * basis_v) @ dataset._cell_inverse
+    for axis in np.flatnonzero(~dataset.pbc):
+        # Sutherland–Hodgman clipping in the plane basis. Only finite
+        # lattice directions constrain the window, including skew cells.
+        direction = np.array([span_u[axis], span_v[axis]])
+        for side, boundary in ((1, 0.0), (-1, 1.0)):
+            distances = side * (polygon @ direction + origin[axis] - boundary)
+            distances[np.abs(distances) < 1e-12] = 0.0
+            clipped = []
+            for index, point in enumerate(polygon):
+                previous = index - 1
+                start, end = distances[previous], distances[index]
+                if (start < 0 < end) or (end < 0 < start):
+                    fraction = start / (start - end)
+                    clipped.append(polygon[previous] + fraction * (point - polygon[previous]))
+                if end >= 0:
+                    clipped.append(point)
+            polygon = np.asarray(clipped)
+            if len(polygon) < 3:
+                raise ValueError("The expanded section has no finite area inside the nonperiodic axes.")
+    geometry["polygon_uv"] = polygon
+    geometry["polygon"] = (
+        corner + polygon[:, :1] * (u1 - u0) * basis_u
+        + polygon[:, 1:] * (v1 - v0) * basis_v
+    )
+
+
 def generate_volumetric_plane(
     dataset: VolumetricData,
     hkl: Sequence[float],
@@ -781,36 +843,52 @@ def generate_volumetric_plane(
     *,
     repetitions: Sequence[int] | None = None,
     resolution: int = 256,
+    extent: str = "viewport",
+    window_scale: float = 1.0,
+    window_bounds: Sequence[float] | None = None,
+    smearing_sigma: float = 0.0,
+    for_export: bool = False,
 ) -> VolumetricPlaneSlice:
-    """Sample one cell-clipped scalar slice using trilinear interpolation."""
+    """Sample the viewport cell section or a bounded window of a periodic plane."""
 
     try:
         numeric_resolution = int(resolution)
     except (TypeError, ValueError) as exc:
         raise ValueError("Plane resolution must be an integer.") from exc
-    if numeric_resolution < 16 or numeric_resolution > MAX_VOLUMETRIC_PLANE_RESOLUTION:
-        raise ValueError(
-            "Plane resolution must be between 16 and "
-            f"{MAX_VOLUMETRIC_PLANE_RESOLUTION}."
-        )
+    limit = MAX_EXPORT_PLANE_RESOLUTION if for_export else MAX_VOLUMETRIC_PLANE_RESOLUTION
+    if not 16 <= numeric_resolution <= limit:
+        raise ValueError(f"Plane resolution must be between 16 and {limit}.")
+    smear_sigma = _validated_smearing_sigma(smearing_sigma)
     geometry = _plane_geometry(dataset, hkl, offset_angstrom, repetitions)
+    if extent == "periodic":
+        scale = float(window_scale)
+        if not np.isfinite(scale) or not 1.0 <= scale <= 8.0:
+            raise ValueError("Periodic section width must be between 1 and 8 times the displayed extent.")
+        if not np.any(dataset.pbc):
+            raise ValueError("Periodic extension requires at least one periodic grid axis.")
+        _periodic_plane_window(geometry, dataset, scale, window_bounds)
+    elif extent == "viewport":
+        if window_bounds is not None:
+            raise ValueError("Custom window bounds apply to periodic sections only.")
+        scale = 1.0
+    else:
+        raise ValueError("Section extent must be viewport or periodic.")
     span_u = float(geometry["maximum_u"]) - float(geometry["minimum_u"])
     span_v = float(geometry["maximum_v"]) - float(geometry["minimum_v"])
     longest = max(span_u, span_v)
     width = max(2, int(round(numeric_resolution * span_u / longest)))
     height = max(2, int(round(numeric_resolution * span_v / longest)))
-    if width * height > MAX_VOLUMETRIC_PLANE_PIXELS:
-        raise ValueError(
-            f"Plane image would contain {width * height:,} pixels, exceeding "
-            f"the {MAX_VOLUMETRIC_PLANE_PIXELS:,}-pixel safety limit."
-        )
-
     cache_key = (
         tuple(np.round(np.asarray(geometry["hkl"], dtype=float), 10)),
         round(float(geometry["offset"]), 10),
         tuple(int(value) for value in np.asarray(geometry["repetitions"])),
+        extent,
+        scale,
+        tuple(float(geometry[key]) for key in ("minimum_u", "maximum_u", "minimum_v", "maximum_v")),
         width,
         height,
+        numeric_resolution,
+        smear_sigma,
     )
     with dataset._plane_cache_lock:
         cached = dataset._plane_cache.get(cache_key)
@@ -837,30 +915,6 @@ def generate_volumetric_plane(
     fractional_u = np.asarray(geometry["basis_u"], dtype=np.float64) @ inverse_cell
     fractional_v = np.asarray(geometry["basis_v"], dtype=np.float64) @ inverse_cell
     shape = np.asarray(dataset.values.shape, dtype=float)
-    # Build one compact 3 x height x width array directly in fractional space.
-    # This avoids materializing Cartesian points, a second fractional copy, and
-    # two full 2D meshgrid arrays for high-resolution sections.
-    coordinates = np.empty((3, height, width), dtype=np.float64)
-    for axis in range(3):
-        component = (
-            fractional_origin[axis]
-            + samples_u[None, :] * fractional_u[axis]
-            + samples_v[:, None] * fractional_v[axis]
-        )
-        if dataset.pbc[axis]:
-            component = np.mod(component, 1.0)
-        else:
-            component = np.clip(component, 0.0, 1.0)
-        if dataset.endpoint_inclusive:
-            coordinates[axis] = component * max(1.0, shape[axis] - 1.0)
-        elif dataset.pbc[axis]:
-            coordinates[axis] = component * shape[axis]
-        else:
-            coordinates[axis] = np.minimum(
-                component * shape[axis],
-                shape[axis] - 1.0,
-            )
-
     try:
         from scipy.ndimage import map_coordinates
     except ModuleNotFoundError as exc:
@@ -868,17 +922,36 @@ def generate_volumetric_plane(
             "Volumetric plane sampling requires SciPy. Install or repair v_ase "
             "with `python -m pip install -U v_ase-gui`."
         ) from exc
-    sampled = map_coordinates(
-        dataset.values,
-        coordinates.reshape(3, -1),
-        order=1,
-        # Finite coordinates already lie inside their sampled extent. Wrapped
-        # interpolation closes the final interval of exclusive periodic axes
-        # without allocating a padded three-dimensional source grid.
-        mode="grid-wrap",
-        prefilter=False,
-    ).reshape(height, width)
-    sampled = np.ascontiguousarray(sampled, dtype=dataset.values.dtype)
+    values = _smear_scalar_grid(dataset, smear_sigma) if smear_sigma else dataset.values
+
+    def grid_coordinate(component: np.ndarray, axis: int) -> np.ndarray:
+        if dataset.pbc[axis]:
+            component = np.mod(component, 1.0)
+        else:
+            component = np.clip(component, 0.0, 1.0)
+        if dataset.endpoint_inclusive:
+            return component * max(1.0, shape[axis] - 1.0)
+        if dataset.pbc[axis]:
+            return component * shape[axis]
+        return np.minimum(component * shape[axis], shape[axis] - 1.0)
+
+    # Limit temporary coordinate storage independently of the image resolution.
+    sampled = np.empty((height, width), dtype=values.dtype)
+    batch_rows = max(1, PLANE_SAMPLE_BATCH_PIXELS // width)
+    for first in range(0, height, batch_rows):
+        last = min(height, first + batch_rows)
+        coordinates = np.empty((3, last - first, width), dtype=np.float64)
+        for axis in range(3):
+            component = (
+                fractional_origin[axis]
+                + samples_u[None, :] * fractional_u[axis]
+                + samples_v[first:last, None] * fractional_v[axis]
+            )
+            coordinates[axis] = grid_coordinate(component, axis)
+        # Only exclusive periodic axes need interpolation across the closing interval.
+        map_coordinates(values, coordinates, output=sampled[first:last],
+                        order=1, mode="grid-wrap", prefilter=False)
+
     polygon_uv = np.asarray(geometry["polygon_uv"], dtype=np.float64)
     normalized_u = np.linspace(0.0, 1.0, width, dtype=np.float64)[None, :]
     normalized_v = np.linspace(0.0, 1.0, height, dtype=np.float64)[:, None]
@@ -904,22 +977,9 @@ def generate_volumetric_plane(
     ) @ inverse_cell
     vertex_coordinates = np.empty_like(vertex_fractional, dtype=np.float64)
     for axis in range(3):
-        component = vertex_fractional[:, axis]
-        if dataset.pbc[axis]:
-            component = np.mod(component, 1.0)
-        else:
-            component = np.clip(component, 0.0, 1.0)
-        if dataset.endpoint_inclusive:
-            vertex_coordinates[:, axis] = component * max(1.0, shape[axis] - 1.0)
-        elif dataset.pbc[axis]:
-            vertex_coordinates[:, axis] = component * shape[axis]
-        else:
-            vertex_coordinates[:, axis] = np.minimum(
-                component * shape[axis],
-                shape[axis] - 1.0,
-            )
+        vertex_coordinates[:, axis] = grid_coordinate(vertex_fractional[:, axis], axis)
     vertex_values = map_coordinates(
-        dataset.values,
+        values,
         vertex_coordinates.T,
         order=1,
         mode="grid-wrap",
@@ -932,10 +992,10 @@ def generate_volumetric_plane(
         hkl=np.asarray(geometry["hkl"], dtype=float),
         offset_angstrom=float(geometry["offset"]),
         repetitions=np.asarray(geometry["repetitions"], dtype=int),
-        polygon_vertices=np.asarray(geometry["polygon"], dtype=np.float32),
+        polygon_vertices=np.asarray(geometry["polygon"], dtype=np.float64),
         polygon_uv=np.asarray(geometry["polygon_uv"], dtype=np.float32),
-        normal=np.asarray(geometry["normal"], dtype=np.float32),
-        centroid=np.asarray(geometry["centroid"], dtype=np.float32),
+        normal=np.asarray(geometry["normal"], dtype=np.float64),
+        centroid=np.asarray(geometry["centroid"], dtype=np.float64),
         width=width,
         height=height,
         values=sampled,
@@ -946,13 +1006,29 @@ def generate_volumetric_plane(
         metadata={
             "interpolation": "trilinear",
             "value_precision": dataset.precision,
+            "centroid_angstrom": np.asarray(geometry["centroid"], dtype=float).tolist(),
+            "basis_u": np.asarray(geometry["basis_u"], dtype=float).tolist(),
+            "basis_v": np.asarray(geometry["basis_v"], dtype=float).tolist(),
+            "bounds_uv_angstrom": [
+                float(geometry[key])
+                for key in ("minimum_u", "maximum_u", "minimum_v", "maximum_v")
+            ],
+            "extent": extent,
+            "window_scale": scale,
             "requested_resolution": numeric_resolution,
+            "smearing_sigma": smear_sigma,
             "source_shape": [int(value) for value in dataset.values.shape],
             "endpoint_inclusive": bool(dataset.endpoint_inclusive),
         },
     )
+    if for_export:
+        return plane
     plane_bytes = int(plane.values.nbytes)
     with dataset._plane_cache_lock:
+        existing = dataset._plane_cache.get(cache_key)
+        if existing is not None:
+            dataset._plane_cache.move_to_end(cache_key)
+            return existing
         dataset._plane_cache[cache_key] = plane
         dataset._plane_cache.move_to_end(cache_key)
         dataset._plane_cache_bytes += plane_bytes
@@ -1037,6 +1113,10 @@ def _vasp_component_details(
     component_index: int,
     component_count: int,
 ) -> tuple[str, str]:
+    if component_count == 2 and quantity in {"electrostatic_potential", "electron_localization"}:
+        return quantity, ("spin_up", "spin_down")[component_index]
+    if quantity == "electrostatic_potential" and component_count == 4 and component_index:
+        return "magnetic_potential", f"B{component_index}"
     if component_index == 0:
         return quantity, "total"
     if "density" in quantity:
@@ -1082,6 +1162,8 @@ def _read_vasp_grids(
     canonical_format: str,
     precision: str,
     source_name: str,
+    *,
+    reader: str = "",
 ) -> list[VolumetricData]:
     """Read VASP grids with ASE structure parsing and bounded scalar blocks.
 
@@ -1096,9 +1178,8 @@ def _read_vasp_grids(
     datasets: list[VolumetricData] = []
     frames: list[tuple[Atoms, list[np.ndarray]]] = []
     basename = source_name.lower()
-    single_configuration = not (
-        basename == "chg" or basename.startswith(("chg.", "chg_", "chg-"))
-    )
+    chg_filename = basename == "chg" or basename.startswith(("chg.", "chg_", "chg-"))
+    single_configuration = not (reader == "chg" or (reader in {"", "vasp-density"} and chg_filename))
     with path.open("r", encoding="utf-8", errors="strict") as handle:
         while True:
             if frames:
@@ -1175,7 +1256,7 @@ def _read_vasp_grids(
             )
             component_suffix = (
                 ""
-                if component_index == 0
+                if component == "total"
                 else f" {component.replace('_', ' ')}"
             )
             datasets.append(
@@ -1196,6 +1277,10 @@ def _read_vasp_grids(
                         "source_file": source_name,
                         "source_frame": frame_index,
                         "trajectory_frame": frame_index if len(frames) > 1 else None,
+                        "dft_code": "vasp",
+                        "dft_output": canonical_format,
+                        "source_units": units if intensive_values else "samples_times_cell_volume",
+                        "unit_conversion_factor": 1.0 if intensive_values else 1.0 / float(atoms.get_volume()),
                         "grid_order": "x-fastest",
                         "scalar_values": (
                             f"bounded {normalize_volumetric_precision(precision)} "
@@ -1214,6 +1299,11 @@ def _read_cube_grids(
     with path.open("r", encoding="utf-8", errors="strict") as handle:
         handle.readline()
         castep = "castep2cube" in handle.readline()
+        handle.readline()  # Atom count and origin.
+        counts = [handle.readline().split() for _ in range(3)]
+        if any(not count or int(count[0]) < 2 for count in counts):
+            raise ValueError("Cube requires three positive grid counts of at least two. "
+                             "Re-export signed grid counts using ASE-compatible Bohr geometry.")
         handle.seek(0)
         payload = read_cube(handle, read_data=True)
     atoms = payload["atoms"]
@@ -1322,6 +1412,7 @@ def _read_xsf_grids(path: Path, precision: str, pbc: Sequence[bool] | None) -> l
                 "source_file": path.name,
                 "coordinate_units": "angstrom",
                 "scalar_units": "unspecified by XSF format",
+                "source_grid_count": len(datasets),
                 "pbc_source": pbc_source,
             },
         ))
@@ -1357,7 +1448,7 @@ def read_volumetric_file(
     if canonical.startswith("vasp-"):
         if pbc is not None:
             raise ValueError("PBC overrides apply to Cube and XSF fields.")
-        return _read_vasp_grids(source, canonical, normalized_precision, display_name)
+        return _read_vasp_grids(source, canonical, normalized_precision, display_name, reader=(fmt or "").lower())
     if canonical == "cube":
         return _read_cube_grids(source, normalized_precision, pbc)
     if canonical == "xsf":
@@ -1477,6 +1568,8 @@ def combine_volumetric_datasets(
             raise ValueError("Volumetric combination grids must use the same PBC.")
         if dataset.endpoint_inclusive != reference.endpoint_inclusive:
             raise ValueError("Volumetric combination grids use incompatible endpoint conventions.")
+        if dataset.metadata.get("potential_definition") != reference.metadata.get("potential_definition"):
+            raise ValueError("Choose potentials with the same VASP potential definition.")
         if dataset.units != reference.units:
             raise ValueError("Volumetric combination grids must use the same scalar units.")
         if dataset.quantity != reference.quantity:
@@ -1733,22 +1826,16 @@ def _smooth_mesh_vertices(
         ) from exc
 
     triangles = np.asarray(faces, dtype=np.uint32)
-    edges = np.concatenate(
-        (
-            triangles[:, (0, 1)],
-            triangles[:, (1, 2)],
-            triangles[:, (2, 0)],
-        ),
-        axis=0,
-    )
-    edges.sort(axis=1)
-    edges = np.unique(edges, axis=0)
-    rows = np.concatenate((edges[:, 0], edges[:, 1]))
-    columns = np.concatenate((edges[:, 1], edges[:, 0]))
-    adjacency = coo_matrix(
+    # CSR coalesces shared edges in linear time. Count each neighbour once,
+    # including boundary edges that occur in only one triangle.
+    rows = triangles.ravel()
+    columns = triangles[:, [1, 2, 0]].ravel()
+    directed = coo_matrix(
         (np.ones(len(rows), dtype=np.float32), (rows, columns)),
         shape=(len(source), len(source)),
     ).tocsr()
+    adjacency = directed + directed.T
+    adjacency.data.fill(1)
     degree = np.asarray(adjacency.sum(axis=1), dtype=np.float32).reshape(-1)
     movable = degree > 0
     if fixed is not None:
@@ -1758,16 +1845,14 @@ def _smooth_mesh_vertices(
         movable &= ~fixed_mask
 
     result = source.copy()
-    # The negative second pass counters the shrinkage of ordinary Laplacian
-    # smoothing while retaining its high-frequency fairing effect.
+    degree[~movable] = 1
     for _ in range(passes):
-        average = adjacency @ result
-        average[movable] /= degree[movable, None]
-        result[movable] += 0.5 * (average[movable] - result[movable])
-
-        average = adjacency @ result
-        average[movable] /= degree[movable, None]
-        result[movable] -= 0.53 * (average[movable] - result[movable])
+        for weight in (0.5, -0.53):
+            average = adjacency @ result
+            average /= degree[:, None]
+            average -= result
+            average[~movable] = 0
+            result += weight * average
     return result
 
 
@@ -1895,6 +1980,8 @@ def generate_isosurface(
     )
     mesh_bytes = int(mesh.vertices.nbytes + mesh.faces.nbytes)
     with dataset._isosurface_cache_lock:
+        if cache_key in dataset._isosurface_cache:
+            return dataset._isosurface_cache[cache_key]
         dataset._isosurface_cache[cache_key] = mesh
         dataset._isosurface_cache.move_to_end(cache_key)
         dataset._isosurface_cache_bytes += mesh_bytes

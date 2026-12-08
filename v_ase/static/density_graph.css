@@ -1,0 +1,251 @@
+.density-graph {
+    position: relative;
+    grid-area: viewport;
+    z-index: 7;
+    pointer-events: auto;
+    align-self: end;
+    justify-self: end;
+    margin: 0 calc(var(--ui-inspector-distance, 0px) + 12px) 54px 0;
+    width: min(450px, 53%);
+    max-height: calc(100% - 105px);
+    overflow: auto;
+    color: var(--text, #172437);
+    background: var(--panel, #fff);
+    border: 1px solid var(--ui-line, #afbed1);
+    border-radius: 10px;
+    box-shadow: 0 4px 15px #0002;
+    font-size: 12px;
+}
+.density-graph header, .density-graph-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 9px;
+    flex-wrap: wrap;
+}
+.density-graph header { justify-content: space-between; border-bottom: 1px solid var(--ui-line, #afbed1); }
+.density-graph-title { font-size: 13px; }
+.density-graph button, .density-graph select, .density-graph input {
+    min-height: 26px;
+    font-size: inherit;
+    color: inherit;
+    background: var(--ui-field, var(--panel-raised));
+    border: 1px solid var(--ui-border, #aab7ca);
+    border-radius: 5px;
+}
+.density-graph button { padding: 2px 8px; }
+.density-graph button:hover { background: var(--ui-hover, var(--panel-raised)); }
+.density-graph select { padding-inline: 6px; }
+.density-graph-close { font-size: 16px; line-height: 1; }
+.density-option-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+#density-graph-section-settings { padding: 0 9px 5px; }
+#density-graph-section-settings summary { cursor: pointer; }
+.density-graph-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(164px, 1fr));
+    gap: 5px 10px;
+    padding-top: 6px;
+}
+.density-graph-options label { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.density-graph-options input[type="number"] { width: 57px; padding: 0 4px; }
+.density-graph-options label span { display: flex; gap: 2px; }
+.density-graph-plot { height: clamp(160px, 31vh, 360px); }
+.density-graph-status { display: block; padding: 1px 9px 7px; color: var(--muted, #4c5b6d); }
+.density-plane-actions { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0; }
+.density-plane-actions button { flex: 1 0 auto; padding-inline: 5px; }
+#density-plane-graph-toggle { margin-block: 4px 7px; }
+#app-viewport.density-pick-atom canvas { cursor: crosshair !important; }
+@media (max-width: 640px) { .density-graph { width: calc(100% - 24px); } }
+
+@media (min-width: 1080px) {
+    body.editor-shell.density-graph-open:is(.workspace-document, .scene-nav-collapsed) {
+        --density-dock-space: clamp(320px, calc(100vw - 890px), 435px);
+    }
+}
+@media (min-width: 1260px) {
+    body.editor-shell.density-graph-open:not(.workspace-document):not(.scene-nav-collapsed) {
+        --density-dock-space: clamp(332px, calc(100vw - 1140px), 465px);
+    }
+}
+body.editor-shell.density-graph-open #app-viewport {
+    width: calc(100% - var(--ui-inspector-distance) - var(--density-dock-space, -8px) - 24px);
+}
+#density-dock {
+    grid-area:viewport; align-self:stretch; justify-self:end; z-index:7;
+    width:var(--density-dock-space,min(450px,53%)); min-height:0; overflow:auto;
+    margin:50px calc(var(--ui-inspector-distance) + 8px) 12px 0;
+    display:flex; flex-direction:column; gap:8px;
+}
+#density-dock[hidden], #density-inspector[hidden], #density-inspector [hidden] { display:none !important; }
+#density-dock .density-graph { width:100%; margin:0; align-self:stretch; flex:1 0 290px; max-height:none; display:flex; flex-direction:column; }
+#density-dock .density-graph-plot { flex:1; height:0; min-height:160px; }
+#density-graph-unit-settings { padding: 0 9px 5px; }
+#density-graph-unit-settings summary { cursor: pointer; }
+.volume-field-units { margin-block: 6px 10px; }
+.volume-field-units summary { cursor: pointer; }
+.volume-field-units [hidden], #volume-level-unit-row[hidden] { display: none; }
+
+.density-graph[hidden], .density-graph [hidden], #volume-import [hidden],
+body[data-current-editor-route="volumetric"] #inspector :is(.volume-style-only, #volume-source-details, .volume-tool-tabs, #volume-status),
+body:not([data-current-editor-route="volumetric"]) #inspector :is(.volume-analysis-only, #volume-tool-tab-planes),
+body[data-current-editor-route="volumetric"] #volume-controls:not(.hidden) ~ #volume-status { display: none !important; }
+body.editor-shell #inspector [data-panel="volumetric"] :is(.volume-tool-view, #volume-controls, .volume-plane-editor):not(.hidden) {
+    display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; padding-top: 10px;
+}
+body.editor-shell #inspector [data-panel="volumetric"] :is(.prop-row, .volume-level-head) {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.26fr);
+    gap: 10px; align-items: center; margin: 0; min-width: 0;
+}
+body.editor-shell #inspector [data-panel="volumetric"] .prop-row > :is(select, input:not([type=checkbox],[type=color])) {
+    min-width: 0; max-width: 100%; width: 100%;
+}
+body.editor-shell #inspector [data-panel="volumetric"] :is(.prop-row, .volume-level-head) > label {
+    width: auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.4;
+}
+body.editor-shell #inspector [data-panel="volumetric"] .prop-row > :is(input[type=checkbox],input[type=color]) { justify-self: end; }
+body.editor-shell #inspector [data-panel="volumetric"] :is(.volume-quick, .volume-tool-tabs, .volume-plane-toolbar, .volume-primary-actions) {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 0;
+}
+body.editor-shell #inspector [data-panel="volumetric"] button:not(.volume-plane-list-item) {
+    min-width: 0; min-height: 33px; margin: 0; white-space: normal; line-height: 1.35; padding: 6px;
+}
+body.editor-shell #inspector [data-panel="volumetric"] .volume-level-head input { min-width: 0; width: 100%; }
+body.editor-shell #inspector #volume-summary {
+    display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 7px 14px;
+    font-size: 12px; line-height: 1.45; padding: 10px; margin: 6px 0 0;
+}
+#volume-summary > span, #volume-source-provenance, #volume-combination-expression { overflow-wrap: anywhere; }
+#volume-metadata summary, #volume-source-details summary { cursor: pointer; font-weight: 500; padding-block: 5px; }
+#inspector #volume-source-details { margin: 0; }
+#inspector #volume-source-calibration, #inspector #volume-source-manual, #volume-density-recipe:not([hidden]), #volume-linear-recipe:not([hidden]) {
+    display: grid; gap: 9px;
+}
+#inspector #volume-source-details [hidden], #inspector [data-panel="volumetric"] [hidden] { display: none !important; }
+#inspector #volume-controls .volume-tool-heading { margin: 2px 0 0; padding: 5px 0 8px; }
+#inspector #volume-controls .volume-hkl-row { grid-template-columns: max-content minmax(0,1fr); }
+#inspector #volume-controls .volume-hkl-row .num-group { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; gap:5px; }
+#inspector #volume-controls .volume-hkl-row input { width:100%; min-width:0; padding-inline:4px; }
+#inspector #volume-controls .volume-difference-term { grid-template-columns:minmax(0,1fr) 102px 54px; gap:6px; }
+#inspector #volume-controls .volume-difference-term select { width:100%; min-width:0; }
+#inspector #volume-controls .density-plane-actions { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap:6px; margin:0; }
+#density-plane-pick-atom { grid-column: 1 / -1; }
+#inspector #volume-controls .volume-plane-list-hkl { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; max-width:58%; }
+#inspector #volume-controls :is(.volume-plane-list, .volume-plane-list-item) { min-width:0; max-width:100%; }
+#inspector #volume-controls .volume-plane-list-item[aria-selected=true] { background:var(--ui-accent-wash); border-color:var(--ui-accent); }
+body.editor-shell #inspector [data-panel="volumetric"] .btn-block:is(.volume-style-only,.volume-analysis-only) { margin-block:12px; color:var(--ui-accent); }
+#inspector #volume-import {
+    color:var(--ui-ink); background:var(--ui-elevated,var(--panel)); width:min(430px,90vw);
+    max-height:90vh; overflow:auto; border:1px solid var(--ui-line); border-radius:12px;
+    padding:22px; box-shadow:0 18px 65px #0004;
+}
+#volume-import::backdrop { background:rgb(10 18 30 / .42); }
+#inspector #volume-import :is(form, #import-source, #import-manual) { display:grid; gap:12px; }
+#inspector #volume-import :is(h2,p) { margin:0; overflow-wrap:anywhere; }
+#inspector #volume-import h2 { font-size:17px; }
+#inspector #volume-import label { display:grid; grid-template-columns:98px minmax(0,1fr); gap:10px; align-items:center; }
+#inspector #volume-import :is(input,select) { width:100%; min-width:0; min-height:32px; }
+#inspector #volume-import output { background:var(--ui-accent-wash); padding:10px; line-height:1.5; border-radius:6px; }
+#inspector #volume-import footer { display:flex; justify-content:end; gap:8px; }
+#inspector #volume-import footer button { width:96px; }
+.density-graph.density-floating {
+    display:flex; flex-direction:column; position:absolute; margin:0; max-height:none; max-width:none;
+    z-index:30; align-self:auto; justify-self:auto; overflow:auto;
+}
+.density-graph.density-floating .density-graph-plot { flex:1 0 120px; min-height:120px; height:auto; }
+.density-graph.density-floating .density-graph-title { cursor:move; touch-action:none; }
+.density-graph-title { flex:1; min-width:0; }
+.density-graph header { flex-wrap:nowrap; }
+.density-graph .density-placement, .density-graph .density-graph-close { display:grid; place-items:center; width:26px; height:26px; padding:0; border:0; background:none; }
+.density-graph .density-resize { position:absolute; right:3px; bottom:2px; background:none; border:0; min-height:16px; }
+.density-graph #density-vacuum { padding:4px 10px 8px; }
+.density-graph .density-graph-options select { min-width:0; max-width:100%; }
+.density-graph .density-graph-options input[type=color] { width:48px; padding:2px; }
+.density-graph .density-graph-options label:has(#vac-region) { grid-column:1/-1; }
+.density-graph .density-graph-options #vac-result { grid-column:1/-1; }
+
+body[data-current-editor-route="volumetric"] #btn-volume-add:has(~ #volume-controls:not(.hidden)),
+body[data-current-editor-route="forces"] #force-style-controls,
+body[data-current-editor-route="displacement"] #displacement-style-controls { display:none !important; }
+body.editor-shell #inspector #volume-controls .volume-level-head label {
+    max-width:none; white-space:normal; word-break:normal; overflow-wrap:normal;
+}
+body.editor-shell #inspector #volume-controls .volume-plane-list-item {
+    display:grid; grid-template-columns:17px minmax(0,1fr) auto; gap:8px; align-items:center; padding:8px;
+}
+#inspector #volume-controls .volume-plane-list-hkl { max-width:120px; }
+#inspector #volume-controls .volume-plane-list-item input { margin:0; }
+#inspector :is(.volume-quick, .density-plane-actions, #volume-import) button {
+    color:var(--ui-ink); background:var(--ui-field, var(--panel-raised)); border:1px solid var(--ui-line);
+    border-radius:6px; font:inherit; cursor:pointer;
+}
+#inspector :is(.volume-quick, .density-plane-actions, #volume-import) button:hover:not(:disabled) {
+    border-color:var(--ui-accent); background:var(--ui-accent-wash);
+}
+#inspector #volume-import button.primary { color:var(--ui-bg,white); background:var(--ui-accent); }
+#inspector #volume-import button.primary:hover { background:var(--ui-accent); filter:brightness(1.08); }
+
+
+.density-graph-plot { position:relative; }
+.density-graph-plot .section-live-levels { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.density-graph-plot .level-suspended { visibility:hidden; }
+#inspector #volume-controls .prop-row:has(#volume-combination-recipe) { grid-template-columns:auto minmax(0,1fr); }
+body.editor-shell #inspector #volume-controls .btn-block:is(.volume-style-only,.volume-analysis-only) { margin:3px 0; }
+@media (min-width:1080px) and (max-width:1450px) {
+    body.density-graph-open #viewport-camera-tools .camera-rotation-inner { zoom: .80; }
+}
+@media (min-width:1080px) and (max-width:1360px) {
+    body.density-graph-open #viewport-camera-tools .camera-rotation-inner { zoom: .70; }
+}
+
+#inspector #volume-empty:not(.hidden) ~ #volume-status[data-state=idle] { display:none; }
+
+.density-graph header button { display:grid; place-items:center; width:26px; height:26px; padding:0; background:transparent; border:0; }
+.density-graph header button:hover { color:var(--ui-accent); background:var(--ui-accent-wash); }
+.density-graph-title, .density-graph-status { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.density-graph-status { padding-right:22px; }
+.density-graph[data-active=true] { border-color:var(--ui-accent); }
+.density-graph header svg { width:16px; height:16px; }
+#inspector #volume-controls .volume-category {
+    border-top:1px solid var(--ui-line); padding-top:10px;
+}
+#inspector .volume-category summary, #density-inspector summary { cursor:pointer; font-weight:600; padding:4px 0; }
+#inspector .volume-category[open] > :not(summary) { margin-top:9px; }
+#inspector #density-inspector { display:grid; gap:10px; padding-top:12px; border-top:1px solid var(--ui-line); }
+#density-inspector .density-graph-toolbar, #density-inspector .density-graph-options {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; padding:0;
+}
+#density-inspector .density-option-label { position:static; width:auto; height:auto; clip-path:none; margin:0; }
+#inspector #density-inspector label { grid-column:1/-1; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.26fr); align-items:center; gap:10px; }
+#inspector #density-inspector :is(input[type=number],select) { min-width:0; width:100%; }
+#inspector #density-inspector :is(input[type=checkbox],input[type=color]) { justify-self:end; }
+#density-inspector :is(details,summary) { padding-inline:0; }
+#density-inspector summary { margin-bottom:6px; }
+#density-inspector :is(#vac-result,#density-reset-colors) { grid-column:1/-1; }
+#density-inspector button { min-height:30px; color:inherit; border:1px solid var(--ui-line); background:var(--ui-field); border-radius:6px; cursor:pointer; }
+#density-inspector button:hover { border-color:var(--ui-accent); }
+
+#inspector .prop-row:has(> #volume-plane-colormap)::after {
+    content:""; grid-column:2; height:10px; border-radius:3px;
+    background:var(--sample); margin-top:-5px; box-shadow:inset 0 0 0 1px #80808044;
+}
+@supports (appearance:base-select) {
+    #volume-plane-colormap, #volume-plane-colormap::picker(select) { appearance:base-select; }
+    #volume-plane-colormap::picker(select) {
+        background:var(--ui-panel, var(--panel)); color:var(--ui-ink); min-width:235px;
+        border:1px solid var(--ui-line); border-radius:8px; max-height:min(55vh,430px);
+    }
+    #volume-plane-colormap option { display:flex; gap:8px; align-items:center; padding:6px 10px; }
+    #volume-plane-colormap option::after { content:""; width:92px; height:12px; margin-left:auto; border-radius:3px; background:var(--sample); }
+    #volume-plane-colormap option:is(:checked,:hover) { background:var(--ui-accent-wash); }
+}
+body.editor-shell #inspector #volume-controls .volume-category[open] > :not(summary) { margin-block:9px 0; }
+
+.density-graph.density-floating.density-front { z-index:31; }
+.open-file-modes ~ [hidden] { display:none !important; }

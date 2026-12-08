@@ -1,4 +1,4 @@
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.5.4';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.2';
 
 const pause = () => new Promise(resolve => setTimeout(resolve, 100));
 const nameOf = entry => entry.name || entry.file?.name || entry.handle?.name || 'Untitled';
@@ -41,7 +41,7 @@ export async function importFileBatch(workspace, app, entries, mode, { cancelled
                 });
             } catch (error) { throw new Error(`${file.name}: ${error.message}`); }
             if (mode === 'trajectory' && result.loaded_file?.source_kind === 'volumetric') {
-                throw new Error(`${file.name} contains a scalar field. Open scalar-field files in separate tabs.`);
+                throw new Error(`${file.name} contains volumetric data. Open each file in a separate tab.`);
             }
             record.result = result;
             record.state.title = record.state.title === 'Untitled' ? file.name : record.state.title;
@@ -86,6 +86,8 @@ function showBatchChoice(group) {
                 <legend>Open as</legend>
                 <label class="open-file-mode"><input type="radio" name="open-batch-mode" value="tabs" checked>
                     <span><strong>Separate tabs</strong><small>One new tab per file, keeping each file’s frames. Projects restore their saved mode and appearance.</small></span></label>
+                ${app.hasLoadedAtoms() ? `<label class="open-file-mode"><input type="radio" name="open-batch-mode" value="volume">
+                    <span><strong>Import volumetric data</strong><small>Attach grids to this frame. Review each file in order.</small></span></label>` : ''}
                 <label class="open-file-mode"><input type="radio" name="open-batch-mode" value="trajectory">
                     <span><strong>One trajectory</strong><small>Combine all files’ frames in one new tab for movie playback, in the order below. Imports structures only; save as a new project.</small></span></label>
             </fieldset>
@@ -104,7 +106,14 @@ function showBatchChoice(group) {
             (preferred.disabled ? buttons.find(button => !button.disabled) : preferred)?.focus();
         };
         const syncChoice = () => {
-            const trajectory = doc.querySelector('[name="open-batch-mode"]:checked').value === 'trajectory';
+            const mode = doc.querySelector('[name="open-batch-mode"]:checked').value;
+            if (mode === 'volume') {
+                confirm.textContent = 'Import volumetric data';
+                doc.getElementById('open-batch-order-hint').textContent = 'Import order · Use arrows to reorder';
+                list.setAttribute('aria-label', 'Grids in import order');
+                return;
+            }
+            const trajectory = mode === 'trajectory';
             confirm.textContent = trajectory ? 'Open trajectory' : `Open ${group.entries.length} tabs`;
             doc.getElementById('open-batch-order-hint').textContent = trajectory
                 ? 'File order in trajectory · Use arrows to reorder'
@@ -175,6 +184,14 @@ async function runGroup(group) {
     }
     const mode = await showBatchChoice(group);
     if (!mode) return;
+    if (mode === 'volume') {
+        app.stopPlayback();
+        app.openEditorRoute('isosurfaces');
+        for (const entry of group.entries) {
+            if (!await app.addVolumetricFile(await getFile(entry))) break;
+        }
+        return;
+    }
     let cancelled = false;
     app.showModal('<h2>Opening files</h2><p id="open-batch-progress" role="status" aria-live="polite"></p><progress id="open-batch-progress-bar" max="1" value="0"></progress>',
         '<button id="open-batch-stop" class="btn">Cancel</button>');

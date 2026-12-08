@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "packages": {
+    "darwin-arm64": {
+      "sha256": "3ce58dd21d06ba104496f4af2e7b33b87521717348b5bc9ceefbb255aa611b67",
+      "bytes": 13924351
+    },
+    "darwin-x64": {
+      "bytes": 13005607,
+      "sha256": "c4a2759790a867b2d40ede0e4ef5c6780c7e536e7fe7f4d20778c060255ab7fa"
+    }
+  }
+}

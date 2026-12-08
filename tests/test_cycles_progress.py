@@ -1,0 +1,155 @@
+"""Cycles progress protocol and export-only device settings."""
+
+import asyncio
+import io
+import json
+import sys
+from threading import Event
+
+from ase import Atoms
+from PIL import Image
+from playwright.sync_api import expect, sync_playwright
+
+from v_ase import cycles_render as cycles
+from v_ase.viewer import find_free_port, view
+
+
+def test_cpu_threads_respect_process_limits_and_small_hosts(monkeypatch):
+    monkeypatch.delattr(cycles.os, "sched_getaffinity", raising=False)
+    for limit, expected in [(1, 1), (2, 2), (10, 9), (32, 31)]:
+        monkeypatch.setattr(cycles.os, "process_cpu_count", lambda: limit, raising=False)
+        assert cycles.cpu_threads() == expected
+    monkeypatch.setattr(cycles.os, "sched_getaffinity", lambda pid: {1, 2, 3, 4}, raising=False)
+    assert cycles.cpu_threads() == 3
+
+
+def test_render_progress_uses_engine_percent_and_handles_tile_restarts():
+    data = b"message\n\rProgress 00.00   Sample 0/64    \rProgress 51.56   Sample 33/64 "
+    event = cycles._cycles_progress(data, 64)
+    assert event["samples"] == 33 and event["total"] == 64
+    assert abs(event["ratio"] - 0.5156) < 1e-8
+    assert cycles._cycles_progress(data + b"\rProgress 55.00   Sample 1/64", 64) == {
+        "phase": "trace-samples", "ratio": .55}
+    assert cycles._cycles_progress(b"Progress 00.00   Loading render kernels", 32)["phase"] == "trace-kernels"
+    assert cycles._cycles_progress(b"warning 44.50 secret.log", 32) is None
+
+
+def test_cycles_cancellation_reaps_the_render_process(monkeypatch):
+    launch = asyncio.create_subprocess_exec
+    processes = []
+    events = []
+
+    async def start(*args, **kwargs):
+        assert args[args.index("--threads") + 1] == "7"
+        assert "--quiet" not in args
+        child = await launch(sys.executable, "-u", "-c",
+                             "import time; print('Progress 25.00   Sample 8/32'); time.sleep(30)",
+                             **kwargs)
+        processes.append(child)
+        return child
+
+    async def run():
+        started = asyncio.Event()
+
+        def progress(**event):
+            events.append(event)
+            if event.get("samples") == 8:
+                started.set()
+
+        task = asyncio.create_task(cycles._run_cycles(
+            "cycles", "CPU", b"<scene/>", 256, 256, 32, 15, progress=progress))
+        try:
+            await asyncio.wait_for(started.wait(), 8)
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        assert task.cancelled()
+        assert len(processes) == 1 and processes[0].returncode is not None
+        assert events[0]["threads"] == 7 and events[-1]["ratio"] == .25
+
+    monkeypatch.setattr(cycles, "cpu_threads", lambda: 7)
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", start)
+    asyncio.run(run())
+
+
+def test_progress_reader_closes_worker_and_reports_unavailable(monkeypatch):
+    stopped = Event()
+
+    async def fake_render(payload, disconnected, progress):
+        if payload.get("missing"):
+            raise cycles.CyclesUnavailable("Engine unavailable")
+        progress(phase="trace-start", device="CPU", threads=4)
+        try:
+            await asyncio.Event().wait()
+        finally:
+            stopped.set()
+
+    async def run():
+        stream = cycles.stream_render({})
+        assert json.loads(await stream.__anext__())["threads"] == 4
+        await stream.aclose()
+        assert stopped.is_set()
+        events = [json.loads(value) async for value in cycles.stream_render({"missing": True})]
+        assert events == [{"phase": "error", "detail": "Engine unavailable"}]
+
+    monkeypatch.setattr(cycles, "render_scene", fake_render)
+    asyncio.run(run())
+
+
+def test_cycles_cpu_progress_cancel_and_retry_from_modeling(monkeypatch, tmp_path):
+    stopped = Event()
+    calls = []
+
+    async def fake_render(payload, disconnected, progress):
+        calls.append(payload["device"])
+        samples = payload["samples"]
+        progress(phase="trace-start", device="CPU", threads=7)
+        progress(phase="trace-samples", device="CPU", ratio=.25, samples=samples // 4, total=samples)
+        if len(calls) == 1:
+            try:
+                await asyncio.sleep(20)
+            finally:
+                stopped.set()
+        png = io.BytesIO()
+        Image.new("RGBA", (payload["width"], payload["height"]), "blue").save(png, "PNG")
+        return png.getvalue(), "CPU"
+
+    monkeypatch.setattr(cycles, "render_scene", fake_render)
+    editor = view(Atoms("Cu", positions=[[0., 0., 0.]]), notebook=True, block=False,
+                  open_browser=False, port=find_free_port(), close_on_disconnect=False)
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1360, "height": 860}, accept_downloads=True)
+            page.goto(editor.url)
+            page.wait_for_function("window.__ASE_APP__?.collaborationReady")
+            page.evaluate("""async () => {
+                const app = window.__ASE_APP__;
+                await app.ready;
+                app.chooseSaveDestination = async () => ({handle:null, browserDownload:true});
+                app.showExportImageModal();
+            }""")
+            expect(page.locator("#export-device")).to_be_hidden()
+            page.select_option("#export-render-mode", "cycles")
+            page.select_option("#export-device", "cpu")
+            page.fill("#export-path-samples", "128")
+            page.click("#modal-export-image")
+            expect(page.locator("#busy-title")).to_contain_text("CPU · 7 threads")
+            expect(page.locator("#busy-message")).to_contain_text("32 / 128")
+            assert 6 < int(page.locator("#busy-progress-percent").inner_text().strip("%")) < 90
+            page.keyboard.press("Escape")
+            expect(page.locator("#modal-export-image")).to_be_enabled()
+            assert stopped.wait(5)
+            expect(page.locator("#export-device")).to_have_value("cpu")
+            with page.expect_download() as saved:
+                page.click("#modal-export-image")
+            saved.value.save_as(tmp_path / "result.png")
+            expect(page.locator("#busy-overlay")).to_be_hidden()
+            assert calls == ["cpu", "cpu"]
+            assert page.evaluate("window.__ASE_APP__.state.display.lightingMode") == "modeling"
+            assert page.evaluate("window.__ASE_APP__.currentImageExportProfile().options.exportDevice") == "cpu"
+            with Image.open(tmp_path / "result.png") as image:
+                assert image.size == (1920, 1080)
+            browser.close()
+    finally:
+        editor.close()

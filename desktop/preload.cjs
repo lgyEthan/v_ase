@@ -8,6 +8,8 @@ if (process.isMainFrame) contextBridge.exposeInMainWorld('vaseDesktop', Object.f
     platform: process.platform,
     newWindow: payload => ipcRenderer.invoke('vase:new-window', payload),
     closeWindow: () => ipcRenderer.invoke('vase:close-window'),
+    cyclesOffer: () => ipcRenderer.invoke('vase:cycles-offer'),
+    installCycles: () => ipcRenderer.invoke('vase:install-cycles'),
     chooseOpen: () => ipcRenderer.invoke('vase:open-dialog'),
     // webUtils accepts a real OS-backed File, not a renderer-supplied path.
     openDropped: file => {

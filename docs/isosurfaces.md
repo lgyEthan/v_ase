@@ -1,10 +1,11 @@
 # Volumetric isosurfaces
 
-Display a scalar field as a surface at a chosen level. Signed levels show
-positive and negative lobes separately. Open a volumetric file, then use
-**Style → Isosurfaces**, select the dataset, then edit its surface definition.
-**Objects → Fields** opens the same live properties; **Analyze → Fields**
-continues to provide field import, statistics and combinations.
+Open **Style → Volumetric data → Isosurface**. Choose a dataset and set
+its level, colors and opacity. In **Scene → Volumetric data**, the group
+eye hides all the surfaces together and restores the individual visibility
+choices. Expand the group to change one dataset at a time.
+
+See [charge density difference](charge-density-difference.md) for signed isosurfaces, independent thresholds and linked contour colors.
 
 ## Example: signed lobes around graphene
 
@@ -30,14 +31,14 @@ The threshold changes across a fixed analytic graphene field.
 
 ## Create an isosurface
 
-Open **Style → Isosurfaces**:
+Open **Style → Volumetric data**:
 
 1. Select a **Dataset**.
 2. Enable **Show isosurface**.
 3. Choose **Single level** or **Positive + negative**.
 4. Set a finite **Isovalue**.
 5. Choose mesh detail, colors, opacity, smearing, and smoothing.
-6. Select **Update Isosurface**.
+6. Drag the level slider to update the surface. Use **Refresh** to request a new mesh.
 7. Inspect the rendered topology from more than one camera direction.
 
 A newly loaded nonconstant dataset is selected and displayed at an in-range
@@ -49,8 +50,8 @@ threshold before publishing a result.
 ### Single and signed levels
 
 **Single level** requests one finite scalar level. **Positive + negative** uses
-the magnitude of a nonzero level and extracts `+abs(level)` and `-abs(level)`
-with independent colors.
+separate positive and negative colors. Set **Negative magnitude** to choose
+a second threshold. Leave it blank to use equal magnitudes for both signs.
 
 After field smearing, one requested sign may lie outside the displayed range.
 v_ase retains the valid sign, marks the result as a partial signed surface, and
@@ -106,7 +107,7 @@ values. Isosurfaces follow display replication and visual translation with the
 atoms.
 
 Select a dataset, including a combined result, and use **Positive (+) color**
-and **Negative (−) color** in the surface properties. **Objects → Fields**
+and **Negative (−) color** in the surface properties. **Scene → Volumetric data**
 opens the same controls. A one-sided field exposes the color for its sign.
 Each dataset retains its color pair when you switch fields or save a project.
 
@@ -121,6 +122,7 @@ The active surface summary reports:
 - surface and triangle counts; and
 - whether a signed surface is partial.
 
-An HTTP success is not enough. Render the result, check that it is nonblank,
-inspect cell seams and topology, then compare the source dataset descriptor to
-confirm the display refinement did not replace it.
+If only one lobe appears, compare both thresholds with the displayed
+range after smearing. A threshold outside that range has no crossing.
+To inspect small features, use the finest mesh and compare with zero
+smearing and zero smoothing.

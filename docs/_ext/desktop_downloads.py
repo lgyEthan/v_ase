@@ -49,10 +49,6 @@ def desktop_downloads(app, tree):
     version = app.config.release if local else versions.pop()
     caption = nodes.paragraph("", "", nodes.strong(text=f"v_ase {version} downloads"))
     table.parent.insert(table.parent.index(table), caption)
-    if local:
-        table.parent.insert(table.parent.index(table) + 1, nodes.paragraph(
-            text="The Mac downloads in this bundle are signed locally. Apple has not notarized them."
-        ))
 
 
 def setup(app):

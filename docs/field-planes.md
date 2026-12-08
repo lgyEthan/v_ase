@@ -1,10 +1,18 @@
 # Volumetric planes
 
 Cut a scalar field with a crystallographic plane and color the sampled values.
-Select a plane in **Objects → Fields** to edit its visibility, hkl orientation,
-offset, resolution and color properties. **Analyze → Fields → Planes** retains
-the multi-plane list and processing controls. Plane parameters work in View;
-Edit additionally provides `G`/`R` viewport transforms.
+Use **Analyze → Volumetric data → 2D slice plots → Add Plane** for a crystallographic cut.
+Choose **Slice through selected atoms** to fit a plane through three or more
+noncollinear atoms. Choose **Open 2D slice plot** to see the map and contours.
+An amber outline marks the selected plane. Open another slice or a planar
+average to compare them side by side. Choose **Graph settings** on a plot
+to edit it in the right panel. **Reset graph view** restores its initial framing.
+
+A linked section graph can use the viewport's repetitions or extend the
+plane periodically to fill the plot. With three repeats along *a*, the
+viewport shows images −1, 0 and +1. Four repeats show −1, 0, +1 and +2.
+The offset remains relative to the original grid origin. Nonperiodic directions retain their
+physical boundaries. For the heat map, contours, and density profiles, open [a section graph](charge-density-difference.md#explore-and-export-a-section).
 
 ## Example: move a section through the graphene field
 
@@ -15,7 +23,7 @@ Download {download}`graphene-pi.cube <assets/examples/graphene-pi.cube>`. Open i
    symmetric color range at ±30% of the field's maximum absolute value.
 3. Drag the offset slider through the cell. The plane is clipped to the cell;
    its color changes because it samples a different part of the same field.
-4. In Edit, select the plane and press `G` to move along its own normal.
+4. In View or Edit, select the plane and press `G` to move along its own normal.
    Press `R` to change its orientation. Confirm or cancel as for atom transforms.
 5. Compare the live offset/hkl readout with the plane list before saving.
 
@@ -29,8 +37,7 @@ A moving crystallographic section through the analytic graphene field.
 
 ## Add planar sections
 
-Open **Analyze → Fields → Planes** and choose **Add Plane**. The new plane
-also appears in **Objects → Fields** for its direct property controls. Each
+Open **Analyze → Volumetric data** and choose **Add Plane**. Each
 plane contains:
 
 - stable ID and editable name;
@@ -72,7 +79,7 @@ fixed manual range when several planes must remain directly comparable.
 Planes can be created and configured in View. This changes only analysis and
 display state, never ASE atom coordinates.
 
-In Edit, a selected plane can also be manipulated in the viewport:
+In either View or Edit, click the plane in the viewport, then use these keys.
 
 - `G` moves each selected plane along its own normal; and
 - `R`, optionally locked with `X`, `Y`, or `Z`, changes the normal and `(hkl)`.
@@ -81,3 +88,6 @@ The distance, slider, `(hkl)` fields, and list label follow the live transform.
 Interactive motion uses a lower-resolution preview, then restores the
 configured settled resolution. A newly typed `(hkl)` becomes authoritative
 immediately even if an older high-resolution request is still pending.
+
+
+When the same field's isosurface is visible, its positive and negative levels appear as colored lines where they cross the plotted section. Drag the isovalue slider to move these lines and the 3D surfaces together. With Gaussian smearing enabled for that field, the section samples the same smoothed field as the isosurface. Planar averages and integrated charge still use the source data.

@@ -1,4 +1,4 @@
-import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.5.4';
+import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.6.2';
 
 // Defaults give an isolated Gaussian footprint of 1.92 Å, comparable to the
 // sphere-equivalent molecular volume of ambient liquid water (~30 Å³). This
