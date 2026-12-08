@@ -1,0 +1,95 @@
+name: Verify Windows release downloads
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        type: string
+        required: true
+      zip_sha256:
+        description: SHA-256 of the portable ZIP
+        type: string
+        required: true
+      exe_sha256:
+        description: SHA-256 of the installer
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+      ZIP_SHA256: ${{ inputs.zip_sha256 }}
+      EXE_SHA256: ${{ inputs.exe_sha256 }}
+    steps:
+      - name: Download the two release files and check their hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$ZIP_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$EXE_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          stem="v_ase-${RELEASE_TAG#v}-win-x64"
+          mkdir windows-files
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$stem.exe" --pattern "$stem.zip" --dir windows-files
+          cd windows-files
+          printf '%s  %s\n' "$ZIP_SHA256" "$stem.zip" "$EXE_SHA256" "$stem.exe" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-candidates
+          path: windows-files/
+          compression-level: 0
+          retention-days: 1
+
+  verify:
+    needs: download
+    runs-on: windows-2022
+    timeout-minutes: 22
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+      V_ASE_SOFTWARE_GL: "1"
+      V_ASE_SMOKE_VISUAL_REPEATS: "3"
+      V_ASE_SMOKE_DIR: ${{ github.workspace }}/desktop/smoke-output/release
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release-candidates
+          path: desktop/dist
+      - name: Test the portable app, installer and file associations
+        shell: pwsh
+        run: |
+          $version = $env:RELEASE_TAG.Substring(1)
+          $zip = "desktop/dist/v_ase-$version-win-x64.zip"
+          New-Item -ItemType Directory windows-portable -Force
+          tar -xf $zip -C windows-portable
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python desktop/scripts/verify_scientific_payload.py windows-portable/v_ase.exe --version $version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python desktop/scripts/test_packaged.py --app windows-portable/v_ase.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python desktop/scripts/test_windows_associations.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-release-verification
+          path: desktop/smoke-output/
+          retention-days: 14
