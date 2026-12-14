@@ -5,24 +5,17 @@ description: Inspect, edit, analyze and render atomic structures, trajectories a
 
 # Atomic structures with v_ase
 
-Use the live document's structured state. MCP is the primary interface;
-CLI and native function adapters share the same scientific backend.
-Install the complete Skill in the client's documented local directory; keep
-personal client configuration outside shared projects and release artifacts.
-The optional `npx skills` installer is documented in
-`references/agent-setup.md`. This Skill describes v_ase 0.6.4. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
-The optional macOS/Windows desktop host uses the same GUI and API. To attach
-to an existing desktop document, use Help → Copy agent connection URL and the
-normal CLI/HTTP contract. Keep the app open; do not start another viewer or
-change the user's Python environment for this connection.
-Install v_ase.pkg offers offline Cycles. For /Applications/v_ase.app, removal and file associations, see
-`references/cli-and-environments.md`. OS defaults are user choices; do not
-claim that installing the app forcibly takes over `.vase` or `.vasp` files.
-Check the release's current platform-specific signing status in that guide;
-Apple notarization does not establish Windows publisher signing.
-For tutorial support, explain mouse previews before optional exact inputs.
-The default pivot is the selected atoms’ centroid. In a 2D field slice the
-physical scales stay equal when the plot window changes shape.
+Use the live document's structured state. MCP, the CLI and native adapters share one backend.
+This Skill describes v_ase 0.6.4. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
+See `references/agent-setup.md` for the optional `npx skills` installer. Keep personal client
+configuration outside shared projects and release artifacts.
+To attach to a desktop document, use Help → Copy agent connection URL and the normal CLI/HTTP
+contract. Keep the app open and preserve the user's Python environment.
+Install v_ase.pkg offers offline Cycles. See `references/cli-and-environments.md` for
+/Applications/v_ase.app, removal, file associations and signing status.
+Users choose the default app for `.vase` and `.vasp`. Check Windows signing separately from Apple notarization.
+Teach pointer previews first. The selection centroid is the default pivot. Exact inputs are optional.
+Section plots keep equal physical scales on both axes during zoom and resize.
 For side-by-side structures use the GUI's Overlays → Add as Overlay.
 See `references/structures.md` for frame scope and host/guest matching.
 

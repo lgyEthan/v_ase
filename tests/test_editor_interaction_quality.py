@@ -105,7 +105,9 @@ def test_tools_exclusive_and_numeric_transform_after_button(editor_page):
     assert p.evaluate('window.__ASE_APP__.transform.mode') == 'SCALE'
     assert p.locator('#viewport-tools [aria-pressed="true"]').count()==1
     p.keyboard.press('Escape')
-    assert p.locator('#tool-select').get_attribute('aria-pressed')=='true'
+    assert p.evaluate('window.__ASE_APP__.transform.mode') == 'IDLE'
+    assert p.locator('#tool-scale').get_attribute('aria-pressed') == 'true'
+    assert p.locator('#viewport-tools [aria-pressed="true"]').count() == 1
     p.click('#tool-measure'); p.keyboard.press('Escape')
     assert p.locator('#tool-select').get_attribute('aria-pressed')=='true'
 
@@ -213,6 +215,10 @@ def test_toolbar_transforms_wait_for_drag_and_commit_on_release(editor_page):
         p.mouse.up()
         p.wait_for_function('window.__ASE_APP__.transform.mode === "IDLE"')
         p.wait_for_function('(before)=>JSON.stringify(window.__ASE_APP__.renderer.currentPositions())!==JSON.stringify(before)',arg=original)
+        # Toolbar transforms stay armed between drags. Select ends the tool.
+        assert p.locator('#tool-'+tool).get_attribute('aria-pressed') == 'true'
+        assert p.locator('#viewport-tools [aria-pressed="true"]').count() == 1
+        p.click('#tool-select')
         assert p.locator('#tool-select').get_attribute('aria-pressed') == 'true'
         p.evaluate('window.__ASE_APP__.performUndo()')
         p.wait_for_function('(before)=>window.__ASE_APP__.renderer.currentPositions().every((v,i)=>v.every((n,j)=>Math.abs(n-before[i][j])<1e-8))',arg=original)
