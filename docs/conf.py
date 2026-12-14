@@ -80,7 +80,16 @@ latex_documents = [
 ]
 latex_engine = "xelatex"
 # FreeSerif Bold lacks the macOS Command symbol used throughout the shortcuts.
-latex_elements = {"preamble": r"\usepackage{newunicodechar}\newunicodechar{⌘}{Cmd+}"}
+# xetexko provides Hangul line breaking and separate heading, body and code
+# fonts. The standard Sphinx XeLaTeX fonts have no Hangul glyphs.
+latex_elements = {"preamble": r"""
+\usepackage{newunicodechar}
+\newunicodechar{⌘}{Cmd+}
+\usepackage{xetexko}
+\newunicodechar{⋯}{\ldots{}}
+\newunicodechar{▸}{\ensuremath{\triangleright}}
+\newunicodechar{ᵀ}{\textsuperscript{T}}
+"""}
 epub_title = "v_ase Documentation"
 epub_author = author
 epub_exclude_files = ["search.html"]

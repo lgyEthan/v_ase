@@ -93,6 +93,12 @@ async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) 
         await wait(`${appRef}.state.atoms.positions.length === 3`);
     }
     await wait(`${appRef}?.collaborationReady`);
+    // The first-run card lives above the editor iframe. A hit test inside the
+    // iframe cannot detect it covering the appearance checkboxes.
+    await wait(`document.querySelector('.vg-launch [data-l="later"]') ||
+        localStorage.getItem('v_ase.tutorial.card.' + location.port)`);
+    await js(`document.querySelector('.vg-launch [data-l="later"]')?.click()`);
+    await wait(`!document.querySelector('.vg-launch')`);
     const originalMessageBox = require('electron').dialog.showMessageBox;
     let about;
     require('electron').dialog.showMessageBox = async (_window, options) => {
