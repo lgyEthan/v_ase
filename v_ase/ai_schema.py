@@ -622,6 +622,7 @@ AI_CONTROL_SCHEMA = {
                                             "properties": {
                                                 "id": {"type": "string", "minLength": 1},
                                                 "name": {"type": "string", "minLength": 1},
+                                                "basis": {"enum": ["cartesian", "fractional"], "default": "cartesian"},
                                                 "role": {"enum": ["allow", "reject"]},
                                                 "bounds": {
                                                     "type": "array",
@@ -697,6 +698,7 @@ AI_CONTROL_SCHEMA = {
                                             "properties": {
                                                 "id": {"type": "string", "minLength": 1},
                                                 "name": {"type": "string", "minLength": 1},
+                                                "basis": {"enum": ["cartesian", "fractional"], "default": "cartesian"},
                                                 "role": {"enum": ["allow", "reject"]},
                                                 "bounds": {
                                                     "type": "array",
@@ -755,6 +757,7 @@ AI_CONTROL_SCHEMA = {
                                             "properties": {
                                                 "id": {"type": "string", "minLength": 1},
                                                 "name": {"type": "string", "minLength": 1},
+                                                "basis": {"enum": ["cartesian", "fractional"], "default": "cartesian"},
                                                 "role": {"enum": ["allow", "reject"]},
                                                 "bounds": {
                                                     "type": "array",
@@ -825,6 +828,7 @@ AI_CONTROL_SCHEMA = {
                                 "properties": {
                                     "factor": {"type": "number", "exclusiveMinimum": 0},
                                     "axis": {"enum": ["ALL", "X", "Y", "Z"]},
+                                    "mic": {"type": "boolean"},
                                     "pivot": {
                                         "oneOf": [
                                             {"enum": ["com", "active", "origin", "cell"]},
@@ -1626,7 +1630,7 @@ AI_OPERATION_PARAMETERS = {
             "physical nearest-neighbor spacing in angstrom and is the default; fractional "
             "optimizes normalized cell-coordinate spacing. Random sampling remains volume-uniform "
             "under either basis because the cell transform has a constant Jacobian. "
-            "regions defines up to 32 stable-id Cartesian Allow/Reject regions. The exact domain is "
+            "regions defines up to 32 Allow/Reject regions sharing one basis (cartesian Å by default, or fractional a,b,c). The exact domain is "
             "the unit cell intersected with the Allow union (or the full cell when no Allow exists), "
             "minus the Reject union. Periodic region images are clipped to the triclinic primary cell "
             "without voxel approximation. A structure without a finite cell requires an Allow region. "
@@ -1743,20 +1747,23 @@ AI_OPERATION_PARAMETERS = {
     "rotate-selection": {
         "mode": "edit",
         "required": ["angleDeg", "selection-or-indices"],
-        "optional": ["indices", "axis", "pivot", "applyConstraints"],
+        "optional": ["indices", "axis", "pivot", "mic", "applyConstraints"],
         "notes": (
             "axis defaults to [0,0,1]. pivot is com, active, origin, cell, "
-            "or an explicit three-number position."
+            "or an explicit three-number position. mic (default false) uses each "
+            "selected atom's minimum-image offset from the pivot in a periodic cell, "
+            "so a group split by the cell boundary turns as one piece."
         ),
     },
     "scale-selection": {
         "mode": "edit",
         "required": ["factor", "selection-or-indices"],
-        "optional": ["indices", "axis", "pivot", "applyConstraints"],
+        "optional": ["indices", "axis", "pivot", "mic", "applyConstraints"],
         "notes": (
             "Scales physical Cartesian atom coordinates about the pivot without changing "
             "atom or bond radii. axis is X, Y, Z, or ALL and defaults to ALL. pivot is "
-            "com, active, origin, cell, or an explicit three-number position."
+            "com, active, origin, cell, or an explicit three-number position. mic "
+            "(default false) scales minimum-image offsets from the pivot."
         ),
     },
     "scale-add-atoms-regions": {
@@ -1764,7 +1771,7 @@ AI_OPERATION_PARAMETERS = {
         "required": ["regionIds", "factor", "active-add-atoms-session"],
         "optional": ["axis", "pivot", "regionMic", "constrainToDomain", "allowEscape"],
         "notes": (
-            "Scales Cartesian insertion-region bounds about their shared center, or an "
+            "Scales insertion-region bounds in their chosen basis about their shared center, or an "
             "explicit three-number pivot. axis is X, Y, Z, or ALL."
         ),
     },
@@ -2267,7 +2274,7 @@ def _complete_operation_contracts():
         "append-structure": ({"path": STRING, "format": STRING, "index": STRING, "runtimeMode": {"enum": ["view", "edit"]}}, ["path"], "Append structures as trajectory frames or scalar grids as fields, using a relative path below the GUI launch directory. Project visual settings are ignored when appending."),
         "duplicate-selection": ({"indices": INDICES}, [], "Duplicate selected base atoms in Edit mode, preserving per-atom arrays, constraints, and appearance. Newly inserted atoms become selected."),
         "configure-calculator": ({"calculator": _AI_REPULSION_CALCULATOR_SCHEMA}, ["calculator"], "Configure the attached default repulsion calculator without starting optimization. Visual bond cutoffs are independent. Requires Edit mode."),
-        "set-playback": ({"playing": BOOLEAN, "fps": {"type": "number", "minimum": 1, "maximum": 60}, "skip": {"type": "integer", "minimum": 0, "maximum": 999}, "source": {"enum": ["loaded", "relax"]}}, ["playing"], "Start or stop the selected trajectory timeline. Pause before scientific reads or edits; playback advances revisions and frames."),
+        "set-playback": ({"playing": BOOLEAN, "fps": {"type": "number", "minimum": 1, "maximum": 60}, "skip": {"type": "integer", "minimum": 0, "maximum": 999}, "source": {"enum": ["loaded", "relax"]}, "loop": BOOLEAN}, ["playing"], "Start or stop the selected trajectory timeline. Playback stops on the last frame unless loop is true, which repeats from the first frame. Pause before scientific reads or edits; playback advances revisions and frames."),
         "set-atom-radius-mapping": ({
             "enabled": BOOLEAN,
             "field": STRING,
@@ -2297,7 +2304,7 @@ def _complete_operation_contracts():
         "set-identity": {"label": {"type": "string", "minLength": 1}, "element": STRING},
         "set-constraints": {"fixAtoms": BOOLEAN, "kind": {"enum": ["fixed_line", "fixed_plane", "none"]}, "vector": VECTOR, "clearDirectional": BOOLEAN},
         "move-selection": {"vector": VECTOR},
-        "rotate-selection": {"angleDeg": NUMBER, "axis": VECTOR, "pivot": PIVOT},
+        "rotate-selection": {"angleDeg": NUMBER, "axis": VECTOR, "pivot": PIVOT, "mic": BOOLEAN},
         "rotate-to-commensurate": {"angleDeg": NUMBER, "axis": {"type": "string", "enum": ["Z", "z"], "default": "Z"}, "pivot": PIVOT, "maxAngleDifferenceDeg": {"type": "number", "minimum": 0}},
         "exit-relaxation-mode": {"keep": BOOLEAN},
         "refresh-displacements": {"display": AI_CONTROL_SCHEMA["properties"]["display"]},
@@ -2370,6 +2377,9 @@ _section_plot = {
         "dash": {"enum": ["solid", "dash", "dot", "signed"]},
         **{key: {"type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$"}
            for key in ("background", "positive", "negative")},
+        "references": {"type": "array", "items": {
+            "type": "object", "required": ["axis", "distance"], "additionalProperties": False,
+            "properties": {"axis": {"enum": [0, 1, 2]}, "distance": {"type": "number", "minimum": 0}}}},
         "vacWidth": {"type": "number", "exclusiveMinimum": 0},
         "vacEdiff": {"type": "number", "exclusiveMinimum": 0},
         "region": {"type": "integer", "minimum": -1},

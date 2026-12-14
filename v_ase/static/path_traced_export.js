@@ -1,4 +1,4 @@
-import * as THREE from './vendor/three.module.js?v=0.6.3';
+import * as THREE from './vendor/three.module.js?v=0.6.4';
 import { FullScreenQuad, PathTracingRenderer, PathTracingSceneGenerator, PhysicalPathTracingMaterial } from './vendor/path_tracer.mjs';
 import { gpuPathTraceSupportIssue, pathTraceTriangleLimitMessage, visitPathTraceMeshes } from './render_quality.js';
 
@@ -13,12 +13,12 @@ export function normalizePathTraceSamples(value) {
 function addStudioLight(scene, light) {
     const center = light.center;
     const direction = new THREE.Vector3().subVectors(light.position, light.target);
-    if (direction.lengthSq() < 1e-16) direction.set(8, -10, 14);
+    if (direction.lengthSq() < 1e-16) direction.set(0, 0, 1);
     direction.normalize();
     if (light.intensity > 0) {
         // Express the key light as a broad source at a fixed angular size.
         const distance = Math.max(8, light.span * 6);
-        const relativeWidth = 0.30;
+        const relativeWidth = 2 * Math.tan(0.18 / 2); // Match the angular diameter of the Cycles sun.
         const width = distance * relativeWidth;
         const key = new THREE.RectAreaLight(light.color, light.intensity / relativeWidth ** 2, width, width);
         key.position.copy(center).addScaledVector(direction, distance);
@@ -140,15 +140,16 @@ function outputCanvas(view, guides, options) {
             painter.fillStyle = options.backgroundColor || '#ffffff';
             painter.fillRect(0, 0, output.width, output.height);
         }
+        painter.imageSmoothingQuality = 'high';
         painter.drawImage(surface, view.offsetX, output.height - view.offsetY - view.renderHeight,
             view.renderWidth, view.renderHeight);
-        painter.drawImage(guides, 0, 0);
+        if (guides) painter.drawImage(guides, 0, 0);
         return output;
     };
 }
 
 export async function traceImage(snapshot, view, guides, options, {
-    onProgress, onPreview, signal
+    onProgress, onPreview, signal, updates
 } = {}) {
     const { renderWidth, renderHeight, outputWidth, outputHeight } = view;
     const samples = normalizePathTraceSamples(options.pathTraceSamples);
@@ -217,6 +218,28 @@ export async function traceImage(snapshot, view, guides, options, {
             map: tracer.target.texture, transparent: true, blending: THREE.NoBlending,
             depthTest: false, depthWrite: false
         }));
+        if (updates) {
+            // Filter the displayed radiance only. Keep the independent samples,
+            // material colours, alpha silhouette, guides and exported pixels intact.
+            quad.material.onBeforeCompile = shader => {
+                shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+                    vec2 stepUV = 1.0 / vec2(textureSize(map, 0));
+                    vec4 center = texture2D(map, vMapUv);
+                    vec3 sum = vec3(0.);
+                    float weight = 0.;
+                    for (int y = -2; y <= 2; ++y) for (int x = -2; x <= 2; ++x) {
+                        vec2 offset = vec2(float(x), float(y));
+                        vec4 p = texture2D(map, vMapUv + offset * stepUV);
+                        vec3 delta = (p.rgb - center.rgb) / (vec3(.08) + max(p.rgb, center.rgb));
+                        float w = exp(-.32 * dot(offset, offset) - 5. * dot(delta, delta)
+                                      - 32. * abs(p.a - center.a));
+                        sum += w * p.rgb;
+                        weight += w;
+                    }
+                    diffuseColor *= vec4(sum / max(weight, .00001), center.a);
+                `);
+            };
+        }
         const compose = outputCanvas(view, guides, options);
         const draw = () => {
             quad.material.map = tracer.target.texture;
@@ -226,27 +249,59 @@ export async function traceImage(snapshot, view, guides, options, {
             return compose(renderer.domElement);
         };
 
-        const start = performance.now();
+        // Keep the BVH and shaders alive while only the camera changes. Render
+        // moving poses at a lower resolution, then start a fresh full-size sum.
+        let revision = 0, moving = false, lastShown = 0, lastMove = 0;
+        const resize = fraction => {
+            const w = Math.max(1, Math.round(renderWidth * fraction));
+            const h = Math.max(1, Math.round(renderHeight * fraction));
+            renderer.setSize(w, h, false);
+            // A moving frame must finish in one update even on a large screen.
+            // Otherwise each new pose can discard a partially rendered tile.
+            const count = fraction < 1 ? 1 : tiles;
+            tracer.tiles.set(count, count);
+            tracer.setSize(w, h);
+            tracer.reset();
+            lastShown = 0;
+        };
         onProgress?.({phase:'trace-start', device:'GPU'});
-        let lastShown = 0;
-        while (tracer.samples < samples) {
+        while (true) {
             signal?.throwIfAborted();
             if (context.isContextLost()) throw new Error('The graphics context was lost during path tracing.');
-            if (tracer.samples === 0 && performance.now() - start > 30_000) {
-                throw new Error('The graphics driver did not start path tracing.');
+            const pose = updates?.take();
+            if (pose) {
+                revision = pose.revision;
+                // Copy both matrices, including asymmetric frusta and optical zoom.
+                tracer.camera.matrixWorld.fromArray(pose.world);
+                tracer.camera.projectionMatrix.fromArray(pose.projection);
+                tracer.camera.projectionMatrixInverse.copy(tracer.camera.projectionMatrix).invert();
+                moving = true;
+                lastMove = performance.now();
+                resize(0.42);
+            } else if (moving && performance.now() - lastMove >= 135) {
+                moving = false;
+                resize(1);
+                onProgress?.({phase:'trace-start', revision, device:'GPU'});
+            } else if (moving && tracer.samples >= 1) {
+                await new Promise(resolve => setTimeout(resolve, 12));
+                continue;
+            } else if (tracer.samples >= samples) {
+                if (!updates) break;
+                await updates.wait();
+                continue;
             }
             tracer.update();
             verifyGPU();
-            const wholeSamples = Math.floor(tracer.samples);
-            if (wholeSamples > lastShown) {
-                if (onPreview && (wholeSamples === 1 || wholeSamples === samples || wholeSamples % 4 === 0)) {
-                    onPreview(draw(), wholeSamples);
+            const whole = Math.floor(tracer.samples);
+            if (whole > lastShown) {
+                if (onPreview && (whole === 1 || whole === samples || whole % 4 === 0)) {
+                    onPreview(draw(), whole, revision);
                 }
-                lastShown = wholeSamples;
+                lastShown = whole;
             }
-            onProgress?.({phase:'trace-samples', ratio:tracer.samples / samples,
-                samples:wholeSamples, total:samples, device:'GPU'});
-            if (tracer.samples < samples) await new Promise(resolve => setTimeout(resolve, 0));
+            onProgress?.({phase:moving ? 'trace-moving' : 'trace-samples', ratio:tracer.samples / samples,
+                samples:whole, total:samples, revision, device:'GPU'});
+            if (updates || tracer.samples < samples) await new Promise(resolve => setTimeout(resolve, 0));
         }
         if (onPreview) return null;
         return await encodePng(draw());
@@ -396,17 +451,21 @@ export async function traceCyclesImage(snapshot, view, guides, options, {
         const [png, device] = await cyclesResult(response, onProgress);
         signal?.throwIfAborted();
         const source = await createImageBitmap(png);
-        try { return [compose(source), device]; }
+        try {
+            if (source.width !== width || source.height !== height) throw new Error('Cycles returned an unexpected resolution.');
+            return [compose(source), device];
+        }
         finally { source.close(); }
     }
     try {
         onProgress?.({phase: 'trace-scene', ratio: 0});
         if (onPreview && samples > 4) {
-            const width = Math.max(1, Math.round(view.renderWidth * 0.55));
+            const width = Math.max(1, Math.round(view.renderWidth * Math.min(.65,800 / Math.max(view.renderWidth,view.renderHeight))));
             const height = Math.max(1, Math.round(width * view.renderHeight / view.renderWidth));
-            const [draft, device] = await render(width, height, 4);
-            if (!signal?.aborted) onPreview(draft, 4, device);
+            const [draft, device] = await render(width, height, 1);
+            if (!signal?.aborted) onPreview(draft, 1, device);
         }
+        onProgress?.({phase:'trace-refine',ratio:0,samples:0,total:samples});
         const [image, device] = await render(view.renderWidth, view.renderHeight, samples);
         signal?.throwIfAborted();
         onProgress?.({phase: 'trace-samples', ratio: 1, samples, total: samples, device});
@@ -448,8 +507,12 @@ export function captureTraceInputs(scene, camera, light) {
         light:Object.fromEntries(Object.entries(light).map(([k,v]) => [k,v?.toArray?.() ?? v]))};
 }
 
-export async function traceInWorker(snapshot, view, guides, options, {signal,onPreview,onProgress}) {
+export async function traceInWorker(snapshot, view, guides, options, {signal,onPreview,onProgress,onCameraChannel}) {
     signal?.throwIfAborted();
+    // A live viewport idles between camera changes and must not retain
+    // the process-wide export lock while idle.
+    if (onCameraChannel) return runTraceWorker(snapshot, view, guides, options,
+        {signal,onPreview,onProgress,onCameraChannel});
     if (navigator.locks) {
         return navigator.locks.request('v-ase-gpu-trace', signal ? {signal} : {}, () =>
             runTraceWorker(snapshot, view, guides, options, {signal,onPreview,onProgress}));
@@ -457,10 +520,10 @@ export async function traceInWorker(snapshot, view, guides, options, {signal,onP
     return runTraceWorker(snapshot, view, guides, options, {signal,onPreview,onProgress});
 }
 
-async function runTraceWorker(snapshot, view, guides, options, {signal,onPreview,onProgress}) {
-    const bitmap = await createImageBitmap(guides);
-    if (signal?.aborted) { bitmap.close(); signal.throwIfAborted(); }
-    const worker = new Worker(new URL('./trace_worker.js', import.meta.url), {type:'module'});
+async function runTraceWorker(snapshot, view, guides, options, {signal,onPreview,onProgress,onCameraChannel}) {
+    const bitmap = onCameraChannel ? null : await createImageBitmap(guides);
+    if (signal?.aborted) { bitmap?.close(); signal.throwIfAborted(); }
+    const worker = new Worker(new URL('./trace_worker.js?v=2', import.meta.url), {type:'module'});
     let cancel;
     try {
         return await new Promise((resolve, reject) => {
@@ -473,7 +536,7 @@ async function runTraceWorker(snapshot, view, guides, options, {signal,onPreview
                     if (signal?.aborted) return;
                     if (data.error) reject(new Error(data.error));
                     if (data.progress) onProgress?.(data.progress);
-                    if (data.bitmap) onPreview?.(data.bitmap, data.samples);
+                    if (data.bitmap) onPreview?.(data.bitmap, data.samples, 'GPU', data.revision);
                     if (data.done) resolve(data.blob);
                 } catch (error) { reject(error); }
                 finally { data.bitmap?.close(); }
@@ -482,11 +545,12 @@ async function runTraceWorker(snapshot, view, guides, options, {signal,onPreview
             worker.postMessage({scene:snapshot.scene, camera:snapshot.camera, light:snapshot.light,
                 view:{renderWidth,renderHeight,outputWidth,outputHeight,offsetX,offsetY},
                 options:{pathTraceSamples:options.pathTraceSamples, backgroundColor:options.backgroundColor,
-                    transparentBackground:options.transparentBackground}, guides:bitmap, preview:!!onPreview}, [bitmap]);
+                    transparentBackground:options.transparentBackground}, guides:bitmap, preview:!!onPreview, live:!!onCameraChannel}, bitmap ? [bitmap] : []);
+            onCameraChannel?.(pose => worker.postMessage({pose}), snapshot.tracedObjects, guides);
         });
     } finally {
         signal?.removeEventListener('abort', cancel);
         worker.terminate();
-        bitmap.close();
+        bitmap?.close();
     }
 }

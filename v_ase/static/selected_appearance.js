@@ -87,9 +87,18 @@ export class SelectedAppearanceEditor {
         this.context = null;
     }
 
-    valueForRadius(index) {
-        this.selectionChanged();
-        return this.context?.indices.includes(index) ? this.context.scale : this.app.atomRadiusScaleOverride(index);
+    /** The radius scale shown for one atom. A caller looping over the whole
+     * selection checks it once (selectionChanged) and passes checked: true;
+     * re-reading the selection per atom made Select all on 10k atoms take
+     * seconds. The context's indices never change, so a Set is kept beside. */
+    valueForRadius(index, { checked = false } = {}) {
+        if (!checked) this.selectionChanged();
+        const context = this.context;
+        if (context) {
+            context.indexSet ||= new Set(context.indices);
+            if (context.indexSet.has(index)) return context.scale;
+        }
+        return this.app.atomRadiusScaleOverride(index);
     }
 
     contextForSelection() {

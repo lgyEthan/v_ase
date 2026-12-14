@@ -8,6 +8,11 @@ if (process.isMainFrame) contextBridge.exposeInMainWorld('vaseDesktop', Object.f
     platform: process.platform,
     newWindow: payload => ipcRenderer.invoke('vase:new-window', payload),
     closeWindow: () => ipcRenderer.invoke('vase:close-window'),
+    // Focuses the tutorial window if one is open; resolves false otherwise.
+    focusTutorial: target => ipcRenderer.invoke('vase:focus-tutorial', target),
+    tutorialMenu: menu => ipcRenderer.invoke('vase:tutorial-menu', menu),
+    // Interface language for the native menus: 'en' or 'ko'.
+    setLanguage: language => ipcRenderer.invoke('vase:set-language', language),
     cyclesOffer: () => ipcRenderer.invoke('vase:cycles-offer'),
     installCycles: () => ipcRenderer.invoke('vase:install-cycles'),
     chooseOpen: () => ipcRenderer.invoke('vase:open-dialog'),

@@ -15,6 +15,11 @@ energy calculations.
 :depth: 1
 ```
 
+## Surface calculations
+
+- [Where does the density change when CO adsorbs on Cu?](charge-density-difference.md#calculate-from-your-own-chgcar-files) Freeze the fragments, subtract three CHGCAR grids, and inspect the Cu–C–O section.
+- [What is the work function of Cu(111)?](work-function.md) Find a vacuum plateau in LOCPOT and combine it with the slab Fermi level.
+
 ## Rotate a ligand around an active atom
 
 Open the idealized ferrocene trajectory in Edit:
@@ -31,6 +36,10 @@ To keep Fe fixed while rotating a cyclopentadienyl ring:
 4. Press `R`, optionally lock `X`, `Y`, or `Z`, type an exact angle, and press
    `Enter`.
 5. Inspect the Fe coordinate after commit; it must be unchanged.
+
+In a periodic cell where the ligand crosses the cell boundary, also turn on
+**Minimum image (MIC) for R and S** so every atom turns by its
+minimum-image offset from Fe.
 
 The active atom is a pivot, not an automatically fixed ASE constraint. Add an
 explicit constraint when it must also remain fixed during later relaxation.

@@ -336,3 +336,90 @@ def test_boolean_partition_limit_precedes_large_allocations_and_staging(monkeypa
     np.testing.assert_array_equal(session.working_atoms.positions, before)
     assert len(session.history) == history
     assert session.atom_addition is None
+
+
+def _region(bounds, role='allow'):
+    return dict(basis="fractional", bounds=bounds, role=role)
+
+
+@pytest.mark.parametrize('sign', [1, -1])
+@pytest.mark.parametrize('wrap', [True, False])
+def test_fractional_periodic_union_with_tilted_nonperiodic_c(sign, wrap):
+    cell = np.array([[4, .1, 0], [1.3, 3, .5], [-2.4, 1, sign*7.]])
+    domain = build_insertion_domain(cell=cell, pbc=[True, True, False], pbc_aware=wrap,
+        regions=[_region([-1e9, 1e9, .8, 1.2, .3, 1.4]),
+                 _region([0, .7, .85, .94, .55, .7]),
+                 _region([.2, .4, .9, 1.1, .4, .8], 'reject')])
+    expected = (.2*.7 - .2*.1*.4) * (2 if wrap else 1)
+    assert domain.volume == pytest.approx(abs(np.linalg.det(cell)) * expected)
+    assert len(domain.images) == (5 if wrap else 3)
+    assert domain.to_json()['basis'] == 'fractional'
+    for pts in (domain.random_points(5000, seed=12)[0],
+                domain.sobol_points(5000, seed=4, coordinate_basis='cartesian')[0]):
+        a, b, c = (pts @ np.linalg.inv(cell)).T
+        assert np.all((0 <= a) & (a < 1) & (c >= .3) & (c < 1))
+        assert np.all((b >= .8) | (wrap & (b <= .2)))
+        assert not np.any((a >= .2) & (a <= .4) & ((b >= .9) | (b <= .1)) & (c >= .4) & (c <= .8))
+        assert np.mean(b < .2) == pytest.approx(.5 if wrap else 0, abs=.025)
+
+
+def test_fractional_projection_is_cartesian_closest_point_and_rejects_the_seam():
+    cell = np.array([[3., 0, .1], [2., 3., 0], [1.5, .4, 5.]])
+    bounds = [.2, .6, .1, .7, .2, .8]
+    domain = build_insertion_domain(cell=cell, pbc=[True,False,False], regions=[_region(bounds)])
+    points = np.array([[.13,.52,.59],[.99,.2,.7],[.51,.94,.3],[.21,.35,-.1]]) @ cell
+    projected = domain.project_points(points)
+    assert np.all(domain.contains(projected))
+    for point, delta in zip(points, domain.displacements_to_domain(points)):
+        expected = min(minimize(lambda x: np.sum((x @ cell + step*cell[0] - point)**2),
+                                np.full(3,.4), bounds=np.reshape(bounds,(3,2)),
+                                method='SLSQP', tol=1e-12).fun for step in [-1,0,1])
+        assert delta @ delta == pytest.approx(expected, abs=1e-9)
+    seam = build_insertion_domain(cell=cell, pbc=[True,False,False],
+        regions=[_region([.85,1,0,1,0,1],'reject')])
+    assert not seam.contains([[0.,0.,0.]])[0]
+    assert seam.contains(seam.project_points([[0.,0.,0.]]))[0]
+
+
+def test_fractional_tiny_domain_and_validation():
+    regions = [_region([.2,.2001,.6,.6001,.8,.801])]
+    cell = np.diag([8.,9.,10.])
+    domain = build_insertion_domain(cell=cell, pbc=[False]*3, regions=regions)
+    assert domain.volume == pytest.approx(7.2e-9, abs=1e-15)
+    assert domain.contains(domain.random_points(10, seed=8)[0]).all()
+    with pytest.raises(ValueError, match='finite'):
+        build_insertion_domain(cell=np.zeros((3,3)), pbc=[False]*3, regions=regions)
+    with pytest.raises(ValueError, match='one coordinate basis'):
+        build_insertion_domain(cell=cell, pbc=[True]*3, regions=regions+[dict(bounds=[0,1]*3)])
+    with pytest.raises(ValueError, match='no accessible'):
+        build_insertion_domain(cell=cell, pbc=[True]*3, regions=[_region([-3,1]*3,'reject')])
+
+
+@pytest.mark.parametrize("mode", ["random", "homogeneous", "regular"])
+def test_skew_region_all_distributions_respect_fractional_rejection(mode):
+    from v_ase.add_atoms import sample_insertion_positions
+
+    cell = np.array([[7., 0., 0.], [2., 9., 0.], [0.8, -1., 12.]])
+    regions = [_region([-.18, .22, -.3, 1.2, .1, .85]),
+               _region([0., 1., .25, .5, .1, .85], 'reject')]
+    points, _ = sample_insertion_positions(cell, [True, True, False], 25,
+            placement_mode=mode, regions=regions, seed=134, region_mic=True)
+    a, b, c = (points @ np.linalg.inv(cell)).T
+    assert len(points) == 25
+    assert np.all((a <= .22 + 1e-9) | (a >= .82 - 1e-9))
+    assert np.all((b < .25) | (b > .5))
+    assert np.all((c >= .1 - 1e-9) & (c <= .85 + 1e-9))
+    assert np.all((a >= -1e-9) & (a <= 1 + 1e-9) & (b >= -1e-9) & (b <= 1 + 1e-9))
+
+
+def test_fractional_confined_repulsion_force_is_normal_to_skew_face():
+    cell = np.array([[4., 0, 0], [1., 3., 0], [.5, .6, 6.]])
+    domain = build_insertion_domain(cell=cell, pbc=[False]*3,
+                                    regions=[_region([.25, .8, .2, .8, .2, .8])])
+    point = np.array([.2, .5, .5]) @ cell
+    atoms = Atoms('He', positions=[point], cell=cell)
+    atoms.calc = AdditionRepulsionCalculator(insertion_domain=domain, k_repulsion=0, backend='numpy')
+    reciprocal = np.linalg.inv(cell)[:, 0]
+    expected = .05 * reciprocal / (reciprocal @ reciprocal)
+    np.testing.assert_allclose(atoms.get_forces(), [expected], atol=1e-10)
+    np.testing.assert_allclose(atoms.get_forces(), _finite_difference_forces(atoms), atol=2e-9)

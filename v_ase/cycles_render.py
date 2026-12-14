@@ -16,7 +16,7 @@ from xml.etree import ElementTree as ET
 
 import numpy as np
 
-from .render_batch import cpu_budget, render_environment
+from .render_batch import cpu_budget, cycles_display_rgba, render_environment
 
 MAX_REQUEST_BYTES = 32 * 1024 * 1024
 MAX_PIXELS = 16_777_216
@@ -48,13 +48,19 @@ def cycles_executable():
             if candidate.is_file() and not candidate.is_symlink():
                 packaged = candidate
                 break
-    program = configured or installed or selected or packaged or shutil.which("cycles")
+    included = os.environ.get("V_ASE_BUNDLED_CYCLES")
+    if not (directory and (Path(directory) / "bundled-enabled").is_file()):
+        included = None
+    component = Path("/Library/Application Support/org.v-ase.desktop/Cycles/cycles")
+    if sys.platform == "darwin" and component.is_file() and not component.is_symlink():
+        packaged = component
+    program = configured or installed or selected or included or packaged or shutil.which("cycles")
     if not program or not Path(program).is_file():
         raise CyclesUnavailable("The standalone Cycles engine is unavailable in this installation.")
     return str(Path(program).resolve())
 
 
-def _read_gpu_devices(program, timeout):
+def _device_list(program, timeout):
     try:
         result = subprocess.run(
             [program, "--list-devices"], capture_output=True, text=True, timeout=timeout,
@@ -63,11 +69,22 @@ def _read_gpu_devices(program, timeout):
         )
     except (OSError, subprocess.SubprocessError):
         return ()
-    detected = {
-        match[1] for line in result.stdout.splitlines()
-        if "driver outdated" not in line.lower() and (match := re.match(r"^\s*([A-Z]+)\s+", line))
-    }
+    devices = {}
+    for line in result.stdout.splitlines():
+        match = re.match(r"^\s*([A-Z0-9]+)\s+(.+)$", line)
+        if match and match[1] in GPU_DEVICES and "driver outdated" not in line.lower():
+            devices.setdefault(match[1], []).append(match[2].strip()[:192])
+    return devices
+
+
+def _read_gpu_devices(program, timeout):
+    detected = _device_list(program, timeout)
     return tuple(device for device in GPU_DEVICES if device in detected)
+
+
+@lru_cache(maxsize=4)
+def gpu_models(program):
+    return dict(_device_list(program, 12))
 
 
 @lru_cache(maxsize=4)
@@ -266,6 +283,16 @@ def _cycles_progress(data, samples):
     return latest
 
 
+def _display_png(data):
+    from io import BytesIO
+    from PIL import Image
+
+    with Image.open(BytesIO(data)) as raw, cycles_display_rgba(raw) as rgba:
+        result = BytesIO()
+        rgba.save(result, format="PNG", compress_level=2)
+        return result.getvalue()
+
+
 async def _run_cycles(program, device, xml, width, height, samples, timeout, disconnected=None,
                       progress=None):
     threads = cpu_threads()
@@ -431,7 +458,7 @@ async def render_scene(payload, disconnected, progress=None):
             except OSError as exc:
                 raise CyclesUnavailable("The Cycles executable or one of its libraries could not be loaded.") from exc
             if image:
-                return image, device
+                return await asyncio.to_thread(_display_png, image), device
             if key is not None and device != "CPU":
                 _remember_choice(key, "CPU")
         raise CyclesUnavailable("Cycles could not render this scene on the selected device.")

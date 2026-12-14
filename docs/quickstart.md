@@ -66,7 +66,8 @@ Use **Command/Ctrl+Z** to undo. Camera navigation does not fill the undo history
 
 For a file with multiple frames, use the timeline below the canvas.
 **Space** starts or pauses playback. **Option/Alt + Left/Right** steps through
-frames; **FPS** changes playback speed. [Trajectory controls](trajectories.md).
+frames; **FPS** changes playback speed. Playback stops on the last frame;
+turn on **Repeat** to loop. [Trajectory controls](trajectories.md).
 
 ## 7. Save or share
 

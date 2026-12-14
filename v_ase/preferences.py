@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -145,6 +146,63 @@ def graph_presets(graph, name=None, style=None):
             preferences[key] = presets
             _write_preferences(preferences)
         return presets
+
+
+_TUTORIAL_KEY = "tutorial_progress"
+_TUTORIAL_ID = re.compile(r"^[a-z0-9][a-z0-9.:_-]{0,79}$")
+_TUTORIAL_MAX_IDS = 2000
+
+
+def _tutorial_ids(values) -> list[str]:
+    if not isinstance(values, (list, tuple)):
+        return []
+    return [value for value in values if isinstance(value, str) and _TUTORIAL_ID.match(value)]
+
+
+def _tutorial_state(preferences: dict[str, Any]) -> dict[str, Any]:
+    stored = preferences.get(_TUTORIAL_KEY)
+    stored = stored if isinstance(stored, dict) else {}
+    return {
+        "completed": _tutorial_ids(stored.get("completed"))[:_TUTORIAL_MAX_IDS],
+        "skipped": _tutorial_ids(stored.get("skipped"))[:_TUTORIAL_MAX_IDS],
+        "last_step": stored.get("last_step") if isinstance(stored.get("last_step"), str)
+        and _TUTORIAL_ID.match(stored.get("last_step")) else None,
+        "postponed_version": str(stored.get("postponed_version") or "")[:40] or None,
+        "updated": stored.get("updated") if isinstance(stored.get("updated"), (int, float)) else None,
+    }
+
+
+def tutorial_progress(update: dict[str, Any] | None = None, *, reset: bool = False) -> dict[str, Any]:
+    """Read or merge the current OS user's in-app tutorial progress.
+
+    Progress is keyed by stable step identifiers, never by counts, so a later
+    release that adds steps resumes at the first step this user has not seen.
+    """
+    with _preferences_lock:
+        preferences = _read_preferences()
+        state = _tutorial_state(preferences)
+        if reset:
+            state = _tutorial_state({})
+        if update is not None:
+            if not isinstance(update, dict):
+                raise ValueError("Tutorial progress must be a JSON object.")
+            for key in ("completed", "skipped"):
+                added = [item for item in _tutorial_ids(update.get(key)) if item not in state[key]]
+                state[key] = (state[key] + added)[-_TUTORIAL_MAX_IDS:]
+            # A completed step is no longer merely skipped.
+            state["skipped"] = [item for item in state["skipped"] if item not in state["completed"]]
+            if "last_step" in update:
+                value = update.get("last_step")
+                state["last_step"] = value if isinstance(value, str) and _TUTORIAL_ID.match(value) else None
+            if "postponed_version" in update:
+                state["postponed_version"] = str(update.get("postponed_version") or "")[:40] or None
+        if update is not None or reset:
+            import time
+
+            state["updated"] = time.time()
+            preferences[_TUTORIAL_KEY] = state
+            _write_preferences(preferences)
+        return json.loads(json.dumps(state))
 
 
 def graph_background(graph, background=None):

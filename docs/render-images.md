@@ -49,12 +49,14 @@ offers **Auto**, **GPU only**, and **CPU only** under **Compute device**.
 Auto runs a short comparison when a compatible GPU is available. It uses
 the CPU if the GPU shows no clear speed advantage.
 
-Both modes refine the viewport image after you stop moving the camera. Raise
-**Samples per pixel** for a less noisy still image. Cycles can take longer to
-start and may spend several minutes preparing a GPU on first use.
+Move the view to get a quick draft. Pause to refine it at the target
+viewport resolution. The lower-left status reports progress during rendering.
+The draft may show coarse edges. **Complete** appears once the final viewport
+image is ready. The viewport uses up to 1920 pixels on its longer side.
+Use **Samples per pixel** to control the quality of an exported image.
+On first use Cycles can spend several minutes preparing a GPU.
 
-While **GPU Path Tracing** prepares the scene, the current view stays visible.
-The first completed sample appears automatically. Click **Cancel** during
+Click **Cancel** during
 preparation or sampling to restore the previous renderer, or choose a different
 renderer directly. If a graphics feature is unavailable or device allocation
 fails, a message at the lower left identifies the cause and active renderer.
@@ -76,12 +78,13 @@ renderer has reported enough samples. Export finishes after the image is
 encoded and saved. Choose **Cancel** or press **Esc** before writing begins
 to return to the export dialog with your settings intact.
 
-Cycles runs as a separate, optional renderer. If you have a standalone
-Cycles build for your computer, choose **Cycles** under **Render → Renderer**
-and choose **Install Cycles… → Choose executable…** on Mac or
-**Choose Cycles executable…** on Windows. Select the standalone `cycles`
-or `cycles.exe` and keep it with the files that came with it. The Mac
-installer dialog also accepts a compatible Cycles add-on ZIP.
+Cycles runs as a separate, optional renderer. For an Apple silicon disk
+image with a PKG installer, select **Cycles renderer** when installing
+v_ase or reopen **Install v_ase.pkg** later and check **Cycles renderer**. This works offline. On builds
+that offer a separate download,
+choose **Install Cycles…**. The desktop menu lists Cycles when it is installed
+or available to enable or download. The Python package uses a standalone Cycles named by the `CYCLES`
+environment variable or `--cycles PATH` (see [Server rendering](server-rendering.md)).
 
 ## Render Area
 
@@ -135,8 +138,14 @@ width. **Atom & bond segments** controls geometry quality in both modes.
 Lighting and materials apply to 3D spheres.
 
 Image opens with exact dimensions, framing, background and format. Video and
-Interactive HTML expose their own format settings and export action. Expand **Advanced render settings** to change the same Render
-Area, scale, lighting and quality from any of those panels.
+Interactive HTML expose their own format settings and export action. Open
+**Render → Renderer** to set the Render Area, scale, lighting and quality.
+With **Viewport** locked, zoom changes the framing inside a fixed rectangle.
+With **Physical scale** locked, zoom resizes the rectangle on screen while
+preserving the output pixels per Å. The lower-left status identifies the
+compute device used by the renderer. GPU availability depends on the renderer
+and hardware.
+
 After saving an image, its filename appears beside the canvas. Smaller raster
 outputs show a thumbnail. **Save a copy** writes the completed image to another
 destination. Use the close button to dismiss the result.

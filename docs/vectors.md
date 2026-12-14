@@ -17,8 +17,15 @@ for the reference and periodic mapping options.
    GUI.
 3. Keep **Minimum image** enabled for periodic particle motion unless an
    unwrapped Cartesian path is intentionally required.
-4. Choose **3D arrow** or **2D flat arrow**.
-5. Adjust vector scale, thickness, and color.
+4. For a path from the reference site to the current site, set **Arrow
+   origin → Reference position** and choose a vector scale of **1×**.
+5. In **Style → Vector layers** choose **3D arrow** or **2D flat arrow**.
+   Adjust vector scale, thickness, and color.
+
+Start playback to see each set of arrows with its matching atomic positions.
+In the contracting C₆₀ example, the first frame has zero displacement from
+itself. At 1× each arrow runs inward from its original site to the current
+atom. Larger scales exaggerate the movement and can extend past the atom.
 
 When both frames have a common unique particle-ID array, v_ase compares
 the shared IDs and requires the corresponding elements to match. With no ID
@@ -31,10 +38,20 @@ or image counters from the simulation. The two frames must use the same length
 units. For LAMMPS data the reported units may be file-native or reduced
 Lennard-Jones units.
 
-Displacement vectors retain physical values. The renderer anchors them at
-current visible positions, repeats them with displayed supercells, and applies
-the same visual translation to both endpoints. Scaling changes arrow length,
-not the stored displacement.
+The vector is the current position minus the reference position. With the
+default **Current position** origin the tail sits on the visible atom. With
+**Reference position** and MIC, the tail is at the periodic image nearest
+the current site. Both endpoints use the same displayed cell offset.
+Magnification changes the length of the arrow and preserves the measured
+displacement.
+
+Open [Displacements between frames](tutorials/displacement.md) in **Tutorial** or download
+the {download}`C₆₀ trajectory <../v_ase/data/tutorial/C60_contraction.traj>`. The C₆₀ cage contracts
+over eight illustrative frames. Compare 1 → 8 at 1×. All 60 arrows point
+inward. At 2.5× their tips extend past the final atom sites, which makes
+the directions easier to see.
+
+![C₆₀ contraction with arrows pointing inward at 2.5×](assets/surface-analysis/c60-inward.png)
 
 ![Trajectory displacement vectors](assets/readme_displacement.png)
 

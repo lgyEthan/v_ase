@@ -289,8 +289,8 @@ Pass `operation` as a name string or object:
 | `add-atom` | `label`/`element`, `position` | Add one atom |
 | `scatter-atoms` | `entries` or `element`/`label`/`count`; optional `placementMode`, `regularSpacing`, `coordinateBasis`, `pbcAware`, `regions`, `regionMic`, `constrainToDomain`, `seed`, `freezeExisting`, `cutoffBasis`, `cutoffScale`, `pairCutoffs` | Start or append atom populations to one reversible staging session by random, homogeneous, or regular Cartesian placement in an exact multi-region Boolean domain |
 | `scatter-molecules` | `molecules` or `molecule`/`label`/`count`; optional atom-placement fields plus `randomOrientation`, `rigidMolecules`, `quantityMode`, `targetDensityGcm3` | Start or append installed ASE G2 molecules to the same staging session by integer count or exact-volume density with optional unbiased orientation and rigid geometry |
-| `update-add-atoms-region` | Complete `regions`, or `regionId` plus optional `regionName`, `regionRole`, `bounds`; optional `regionMic`, `constrainToDomain` | Atomically move or reconfigure one or more active Cartesian insertion regions without moving staged atoms |
-| `scale-add-atoms-regions` | `regionIds`, positive `factor`; optional `axis`, `pivot`, `regionMic`, `constrainToDomain` | Scale selected Cartesian insertion bounds about their shared center or explicit pivot; never moves staged atoms |
+| `update-add-atoms-region` | Complete `regions`, or `regionId` plus optional `regionName`, `regionRole`, `bounds`; optional `regionMic`, `constrainToDomain` | Atomically move or reconfigure one or more active insertion regions without moving staged atoms |
+| `scale-add-atoms-regions` | `regionIds`, positive `factor`; optional `axis`, `pivot`, `regionMic`, `constrainToDomain` | Scale selected insertion bounds in the region basis about their shared center or explicit pivot; never moves staged atoms |
 | `relax-added-atoms` | optional shared calculator fields plus `freezeExisting`, `fmax`, `steps`, `mic`, `constrainToDomain` | Compatibility alias for placement relaxation using the same calculator/cutoff/device/fmax/steps contract as `start-relaxation` |
 | `stop-added-atoms` | none | Compatibility alias that requests placement-optimizer stop while retaining current staged positions |
 | `finish-add-atoms` | none | Commit staged atoms after optimization is inactive |
@@ -527,7 +527,10 @@ Reject-only domains remain invalid without a finite cell because they do not
 define bounded volume.
 
 Each `regions` entry requires a stable ID, `role:"allow"|"reject"`, and
-`bounds:[xmin,xmax,ymin,ymax,zmin,zmax]` in Angstrom. With a finite cell, the
+`bounds:[xmin,xmax,ymin,ymax,zmin,zmax]` in Å for `basis:"cartesian"` (API
+default). For `basis:"fractional"` use a,b,c min/max pairs in cell fractions
+for every entry. Scale axes X,Y,Z then address the a,b,c intervals and
+explicit pivots use the same units. With a finite cell, the
 domain is exactly
 
 ```text
@@ -539,8 +542,8 @@ with the true cell polyhedron, so the reported `volume_angstrom3` is analytic
 for orthogonal and triclinic cells rather than a voxel estimate. Without a
 finite cell, at least one Allow region is required. `regionMic:true` generates
 lattice-translated region images in periodic directions and clips them to the
-primary cell. The viewport retains one complete unwrapped source cuboid and
-shows only nonzero clipped images on symmetry-equivalent opposite faces;
+primary cell. The viewport clips every piece to the cell, including the
+zero-shift piece. Overlapping periodic spans cover one period at most, and
 shared fragment edges are emitted once. Legacy `regionMode:"box"`, `bounds`, and
 `regionRole:"allowed"|"prohibited"` remain accepted for one-region clients.
 
@@ -1145,9 +1148,12 @@ Use `lightingMode: "gpu-path-tracing"` for hardware-accelerated path tracing and
 `lightingMode: "cycles"` when the optional desktop renderer is installed.
 For Cycles, set `renderComputeDevice` to `"auto"`, `"gpu"`, or `"cpu"`; for a
 still image, set `pathTraceSamples` in the render options.
-The viewport rejects GPU Path Tracing when the scene exceeds the triangle
-limit or graphics support is missing. A preview failure switches the active
-viewport to Sun + Soft Shadow and reports the reason.
+GPU Path Tracing prepares a scene in a worker. When the camera moves, the
+viewport sends the same projection and zoom to the worker at preview resolution.
+Once stationary it accumulates samples and reports completion. Graphics feature
+or allocation errors are reported in the viewport. Check the active lighting
+mode after an error before requesting a render. Apple silicon builds that
+include the optional Cycles engine offer activation on first selection.
 
 | Setting | Values |
 | --- | --- |
@@ -1513,8 +1519,8 @@ await ai.apply({operation: {
 `describe().preferences.interfaceTheme` reports the stored preference, resolved
 appearance, palette and persistence flags. `theme` is required; `palette` is
 optional and retains the current selection when omitted. The GUI offers the
-same choices under Style → Display & guides; native desktop Preferences focuses
-them. Parent/editor frames update synchronously. Offline HTML preserves these
+same choices in Settings ▸ Appearance (desktop Settings…, Ctrl+, / ⌘,), which
+also holds the viewport defaults for new documents. Parent/editor frames update synchronously. Offline HTML preserves these
 chrome choices independently of the scientific canvas background.
 
 To make the current reusable visual setup the OS user's starting style for new

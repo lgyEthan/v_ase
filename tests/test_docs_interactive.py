@@ -253,3 +253,55 @@ def test_published_markdown_animations_require_offline_fallbacks():
         animation.seek(12)
         with Image.open(DOCS / 'assets/water-surface-experiment.png') as still:
             assert still.convert('RGB').tobytes() == animation.convert('RGB').tobytes()
+
+
+def test_bilingual_lessons_cover_the_native_tutorial_tree():
+    from PIL import Image
+
+    tree = _toctree_entries((DOCS / 'index.md').read_text())
+    assert tree[tree.index('desktop') + 1:tree.index('quickstart')] == ['tutorial']
+    chapters = _toctree_entries((DOCS / 'tutorial.md').read_text())
+    assert len(set(chapters)) == len(chapters) == 15
+    for number, name in enumerate(chapters, 1):
+        assert f'```{{vase-lesson}} {number}\n' in (DOCS / f'{name}.md').read_text()
+    tracks = []
+    for lang in ('en', 'ko'):
+        root = DOCS / 'assets/tutorial' / lang
+        steps = json.loads((root / 'lessons.json').read_text(encoding='utf-8'))
+        assert len(steps) == len({s['id'] for s in steps}) == 65
+        assert {s['section'] for s in steps} == set(range(1, len(chapters) + 1))
+        tracks.append([(s['id'], s['section'], s['number']) for s in steps])
+        for step in steps:
+            assert not step['overflow'] and step['phases'] and step['result']
+            assert not step['result'].startswith(('Done', '완료 ·')) and step['result'] != '완료'
+            if step['id'] == 'cdd.slice':
+                assert '3.19524' in ''.join(step['phases'])
+            for suffix in ('.png', '-result.png'):
+                with Image.open(root / (step['id'] + suffix)) as image:
+                    assert image.size == (1440, 940)
+                    image.verify()
+    assert tracks[0] == tracks[1]
+
+
+def test_surface_walkthroughs_use_the_same_local_inputs_in_both_languages():
+    from zipfile import ZipFile
+    import csv
+
+    assets = DOCS / 'assets/surface-analysis'
+    with ZipFile(assets / 'CO-Cu-inputs.zip') as archive:
+        for directory in ('1_total', '2_slab', '3_CO'):
+            assert archive.getinfo(directory + '/POSCAR').file_size > 0
+            assert archive.getinfo(directory + '/CHGCAR').file_size > 0
+    with (assets / 'cu111-potential.csv').open() as f:
+        assert len(list(csv.DictReader(f))) == 504
+    for suffix in ('', '-ko'):
+        cdd = (DOCS / f'charge-density-difference{suffix}.md').read_text()
+        work = (DOCS / f'work-function{suffix}.md').read_text()
+        assert 'CO-Cu-inputs.zip>' in cdd and '3.19524' in cdd
+        assert 'Cu111-LOCPOT.zip>' in work and 'cu111-potential.csv>' in work
+        assert 'hands-on/' not in cdd + work
+        for stem in ('system-0', 'system-1', 'system-2', 'co-ready-1', 'co-ready-2',
+                     'co-ready-3', 'co-iso', 'co-stronger', 'co-cross-section', 'co-contours', 'co-lines'):
+            assert f'assets/surface-analysis/{stem}.png' in cdd
+        for stem in ('cu-open', 'cu-plain', 'cu-edge', 'cu-lower', 'cu-band', 'cu-vacuum'):
+            assert f'assets/surface-analysis/{stem}.png' in work

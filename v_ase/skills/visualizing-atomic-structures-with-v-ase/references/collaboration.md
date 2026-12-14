@@ -163,8 +163,8 @@ for the task remains valid; do not ask again for an already authorized action.
 Atom-label groups retain expansion and unchanged drafts/carets during refresh.
 Their summary exposes swatch, label, count, visibility and selection; expand for
 element, radius, opacity and material. Image dimensions/framing/background are
-directly editable under Render → Image; Advanced render settings holds shared
-quality and lighting. Fast operations defer the visible blocker while rejecting
+directly editable under Render → Image. Render → Renderer holds shared quality
+and lighting. Fast operations defer the visible blocker while rejecting
 conflicting input immediately. No OS-input automation is needed for verification.
 
 Command/Ctrl+F opens command search across all workspaces. Escape returns to

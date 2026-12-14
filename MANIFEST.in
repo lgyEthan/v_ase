@@ -12,7 +12,9 @@ include docs/Makefile
 include docs/conf.py
 include docs/requirements.txt
 recursive-include v_ase/static *.html *.css *.js *.png
+recursive-include v_ase/static/i18n *.json
 recursive-include v_ase/static/vendor *
+include v_ase/skills_v_ase.md
 recursive-include v_ase/skills *.md *.yaml
 recursive-include docs *.md *.html
 recursive-include docs/_ext *.py
@@ -68,6 +70,8 @@ prune tmp
 
 # Illustrated independent feature manuals and portable example inputs.
 recursive-include docs/assets/steps *.png *.json
+recursive-include docs/assets/surface-analysis *.png *.csv
+recursive-include docs/assets/tutorial lessons.json
 recursive-include docs/assets/examples *.traj *.cif *.vasp *.extxyz *.cube *.json *.txt
 include docs/assets/readme_commensurate.png
 include docs/assets/readme_rotate.png
@@ -90,6 +94,7 @@ include docs/assets/model_output_figures.png
 include docs/assets/github/model_output_figures.png
 
 include v_ase/data/CO-on-Cu.vase
+recursive-include v_ase/data/tutorial *.traj *.xyz *.vase *.zip
 include docs/assets/charge_density_difference.png
 include docs/assets/charge_density_periodic.png
 

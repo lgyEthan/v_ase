@@ -61,6 +61,7 @@ Use the bottom timeline or keyboard:
 | Previous/Next buttons | Step one frame |
 | **FPS** | Playback rate |
 | **Skip** | Advance by more than one source frame |
+| **Repeat** | Off: playback stops on the last frame, and Play starts again from the first. On: playback loops |
 
 v_ase can show several timeline kinds without merging them:
 
@@ -72,6 +73,10 @@ v_ase can show several timeline kinds without merging them:
 The selected timeline alone receives playback and modified-arrow input. Plain
 arrow keys orbit or tilt the structure view without changing frames. Optimizer
 timelines are mode state, not silently appended source trajectories.
+
+To add atoms to one source frame, exit any active relaxation, right-click
+its dot on the timeline and choose **Copy frame … to new tab**. Edit the
+new one-frame document. The source tab keeps its original composition.
 
 ### Add or replace frames
 
@@ -114,7 +119,8 @@ and committed `G`/`R`/`S` edits without relying on hover state.
 
 ## Displacement analysis
 
-Open **Analysis > Displacement** and enable **Show vectors**.
+Open **Analyze → Displacements** and enable **Show vectors**. Use
+**Style vector layers** to change arrow size without changing the statistics.
 
 1. Choose **Previous frame** or **Specific frame** as reference.
 2. For a specific reference, enter its displayed one-based frame number in the

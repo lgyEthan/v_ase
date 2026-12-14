@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.4
+
+- Follow the interactive tutorial in English or Korean. Try 65 steps across 15 topics with sample structures, mouse demonstrations and illustrated instructions.
+- Explore charge density differences with a guided CO on Cu example. Slice plots preserve equal distance scales when you zoom or resize. A companion Cu(111) example walks through the vacuum level and work function.
+- Edit structures with a choice of rotation centers, see interpolated frames more clearly and open large structures faster.
+
 ## 0.6.3
 
 - Load saved structures as overlays with independent cells, appearance, and pair distributions.

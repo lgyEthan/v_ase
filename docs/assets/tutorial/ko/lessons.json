@@ -1,0 +1,964 @@
+[
+ {
+  "id": "view.rotate",
+  "section": 1,
+  "number": 1,
+  "lesson": "보기와 카메라",
+  "group": "기본",
+  "title": "회전: 휠 버튼을 누른 채 드래그",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<div class=\"vg-mouse\"> <ul><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>왼쪽 클릭 · 원자 선택 (드래그 = 영역 선택)</li><li class=\"vg-on\"><i style=\"background:#3d7bff\"></i>휠 버튼 드래그 · 회전</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>스크롤 · 확대/축소</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>오른쪽 드래그 또는 Shift + 휠 드래그 · 이동</li></ul></div><p><b>마우스 휠</b>을 누른 채 움직이면 구조가 회전합니다.</p>\n                <div class=\"vg-shortcut\">트랙패드: 두 손가락으로 쓸기 · 키보드: <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> 회전</div>"
+  ],
+  "result": "시점만 회전하고 원자 위치는 그대로입니다."
+ },
+ {
+  "id": "view.zoom",
+  "section": 1,
+  "number": 2,
+  "lesson": "보기와 카메라",
+  "group": "기본",
+  "title": "확대/축소: 휠 스크롤",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<div class=\"vg-mouse\"> <ul><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>왼쪽 클릭 · 원자 선택 (드래그 = 영역 선택)</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>휠 버튼 드래그 · 회전</li><li class=\"vg-on\"><i style=\"background:#3d7bff\"></i>스크롤 · 확대/축소</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>오른쪽 드래그 또는 Shift + 휠 드래그 · 이동</li></ul></div><p>스크롤하면 커서 위치를 향해 확대/축소됩니다.</p>\n                <div class=\"vg-shortcut\">트랙패드: 두 손가락 오므리기/벌리기 · <kbd>Ctrl</kbd> + 스크롤도 확대/축소</div>"
+  ],
+  "result": "포인터가 가리키는 곳을 중심으로 배율이 바뀝니다."
+ },
+ {
+  "id": "view.pan",
+  "section": 1,
+  "number": 3,
+  "lesson": "보기와 카메라",
+  "group": "기본",
+  "title": "이동: 오른쪽 드래그",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<div class=\"vg-mouse\"> <ul><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>왼쪽 클릭 · 원자 선택 (드래그 = 영역 선택)</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>휠 버튼 드래그 · 회전</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>스크롤 · 확대/축소</li><li class=\"vg-on\"><i style=\"background:#3d7bff\"></i>오른쪽 드래그 또는 Shift + 휠 드래그 · 이동</li></ul></div><p><b>오른쪽 버튼</b>을 누른 채 드래그하면 화면이 평행 이동합니다. <b>Shift</b> + 휠 버튼 드래그도 같습니다.</p>"
+  ],
+  "result": "시점이 회전하지 않고 평행 이동했습니다."
+ },
+ {
+  "id": "view.view-keys",
+  "section": 1,
+  "number": 4,
+  "lesson": "보기와 카메라",
+  "group": "기본",
+  "title": "방향 바로 보기: X, Y, Z와 A, B, C",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>마우스를 뷰포트 위에 두고 키를 누르면 해당 축 방향으로 바로 봅니다.</p>\n                    <div class=\"vg-keys\"><div><kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd><span>직교 좌표 x, y, z 축</span></div><div><kbd>A</kbd> <kbd>B</kbd> <kbd>C</kbd><span>셀 벡터 a, b, c (기울어진 셀도 그대로)</span></div></div>\n                    <p>같은 키를 한 번 더 누르면 반대쪽에서 봅니다. 서로 다른 키 두 개를 눌러 보세요. 예를 들어 <kbd>Z</kbd>는 위에서, <kbd>X</kbd>는 옆에서 보는 방향입니다.</p>"
+  ],
+  "result": "편집 모드에서도 변형을 시작하기 전에는 같은 키를 쓸 수 있습니다."
+ },
+ {
+  "id": "view.select",
+  "section": 1,
+  "number": 5,
+  "lesson": "보기와 카메라",
+  "group": "기본",
+  "title": "선택: 왼쪽 클릭",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<div class=\"vg-mouse\"> <ul><li class=\"vg-on\"><i style=\"background:#3d7bff\"></i>왼쪽 클릭 · 원자 선택 (드래그 = 영역 선택)</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>휠 버튼 드래그 · 회전</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>스크롤 · 확대/축소</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>오른쪽 드래그 또는 Shift + 휠 드래그 · 이동</li></ul></div><p>원자를 클릭하면 선택됩니다. <b>Shift</b>+클릭으로 원자를 추가하고, 빈 곳에서 드래그하면 영역으로 선택합니다.</p>\n                <div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>A</kbd> 모두 선택 · <kbd>⌥</kbd>+<kbd>A</kbd> 선택 해제</div>"
+  ],
+  "result": "선택했습니다. 상태 표시줄에 선택된 원자 수가 표시됩니다."
+ },
+ {
+  "id": "appearance.select-substrate",
+  "section": 2,
+  "number": 1,
+  "lesson": "원자 모양과 레이블",
+  "group": "기본",
+  "title": "Cu(111) 기판 선택하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>구리 기판은 맨 아래 두 층입니다. 빈 곳에서 왼쪽 드래그로 한 모서리에서 반대 모서리까지 <b>영역</b>을 그려 감싸세요.</p>\n                    <p class=\"vg-muted\">Shift+드래그로 선택에 추가할 수 있습니다. 한 층만 선택해도 계속 진행할 수 있습니다.</p>"
+  ],
+  "result": "기판을 선택했습니다. 오른쪽 사이드바에 선택한 원자 설정이 나타납니다."
+ },
+ {
+  "id": "appearance.label",
+  "section": 2,
+  "number": 2,
+  "lesson": "원자 모양과 레이블",
+  "group": "기본",
+  "title": "기판에 별도 레이블 붙이기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>레이블</b> 칸에 <b>Cu_sub</b>를 입력하고 <kbd>Enter</kbd>를 누르세요. 칸 위의 추천 값을 클릭해도 됩니다.</p>\n                    <div class=\"vg-note\"><span>레이블은 <b>시각화용 그룹</b>입니다. 원소는 <b>바뀌지 않습니다</b>. Calculator, 분석, 구조 내보내기에서는 여전히 Cu입니다. 레이블로 그룹마다 따로 꾸미고, 선택하고, 결합을 설정할 수 있습니다.</span></div>\n                <div class=\"vg-shortcut\">단축키: <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>로 이곳으로 이동해 선택한 원자의 레이블 편집</div>"
+  ],
+  "result": "새 레이블이 붙었습니다. 원소는 여전히 Cu입니다."
+ },
+ {
+  "id": "appearance.material",
+  "section": 2,
+  "number": 3,
+  "lesson": "원자 모양과 레이블",
+  "group": "기본",
+  "title": "재질 바꾸기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>머티리얼</b>을 <b>금속</b>으로 바꾸세요. 구리 원자에 빛이 반사되는 모습을 비교해 보세요. 반사와 그림자는 렌더러와 조명에 따라 달라집니다.</p>"
+  ],
+  "result": "금속 재질 기판이 되었습니다."
+ },
+ {
+  "id": "appearance.radius",
+  "section": 2,
+  "number": 4,
+  "lesson": "원자 모양과 레이블",
+  "group": "기본",
+  "title": "원자 크게 만들기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>반지름 배율</b> 슬라이더를 오른쪽으로 끌거나 <b>1.4</b> 같은 값을 입력하세요. 선택한 레이블만 크기가 바뀝니다.</p>\n                    <p class=\"vg-muted\">패널 위쪽의 원자 크기 설정은 모든 원자를 한꺼번에 키웁니다.</p>"
+  ],
+  "result": "이 레이블의 원자 크기가 바뀌었습니다."
+ },
+ {
+  "id": "appearance.label-table",
+  "section": 2,
+  "number": 5,
+  "lesson": "원자 모양과 레이블",
+  "group": "기본",
+  "title": "산소 원자 한 번에 선택하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>레이블별 모양</b> 표에서 <b>O</b> 행의 <b>선택</b>를 체크하세요. 같은 레이블의 원자를 한 번에 선택해 모양을 바꿀 수 있습니다.</p>"
+  ],
+  "result": "산소 원자를 모두 선택했습니다."
+ },
+ {
+  "id": "edit.edit-mode",
+  "section": 3,
+  "number": 1,
+  "lesson": "구조 편집: 이동, 회전, 크기 조절",
+  "group": "기본",
+  "title": "구조 편집 켜기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>뷰포트 위 <span class=\"vg-ui\">구조 편집</span> 버튼을 누르세요. 이제 원자 위치를 편집할 수 있습니다.</p>",
+   "<p>페로센의 <b>위쪽 고리</b>를 드래그로 감싸세요. 탄소 5개와 수소 5개를 모두 선택하면 됩니다.</p>"
+  ],
+  "result": "위쪽 고리의 원자 10개를 선택했습니다."
+ },
+ {
+  "id": "edit.grab",
+  "section": 3,
+  "number": 2,
+  "lesson": "구조 편집: 이동, 회전, 크기 조절",
+  "group": "기본",
+  "title": "고리 옮기기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><kbd>G</kbd>를 누르고 마우스를 이리저리 움직여 보세요. 원하는 위치에서 클릭하면 고리가 이동합니다. <kbd>Esc</kbd>로 취소할 수 있습니다.</p><p class=\"vg-muted\"><b>팁</b> · G 다음에 X, Y, Z를 누르면 한 축으로만 움직입니다. Z축으로 정확히 0.5 Å 옮기려면 G → Z → 0.5 → Enter를 누르세요.</p>"
+  ],
+  "result": "고리가 이동했습니다. ⌘+Z로 되돌릴 수 있습니다."
+ },
+ {
+  "id": "edit.rotate",
+  "section": 3,
+  "number": 3,
+  "lesson": "구조 편집: 이동, 회전, 크기 조절",
+  "group": "기본",
+  "title": "고리 중심을 기준으로 회전하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><kbd>R</kbd>을 누르고 고리 주위로 마우스를 둥글게 움직여 보세요. 클릭하면 회전이 확정되고 <kbd>Esc</kbd>를 누르면 취소됩니다.</p>\n                    <p class=\"vg-muted\"><b>팁</b> · 기본 회전 중심인 <b>선택 영역 중심</b>은 선택한 원자 10개의 평균 위치입니다. 이미 설정돼 있습니다.</p>\n                    <p class=\"vg-muted\">R을 누르기 <b>전에</b> <kbd>Z</kbd>를 누르면 고리가 위에서 잘 보입니다. R <b>다음에</b> Z를 누르면 회전축이 Z축으로 고정됩니다. 정확히 36° 돌리려면 R → Z → 36 → Enter를 누르세요.</p>"
+  ],
+  "result": "고리 중심은 그대로 두고 원자들이 회전했습니다."
+ },
+ {
+  "id": "edit.rotate-active",
+  "section": 3,
+  "number": 4,
+  "lesson": "구조 편집: 이동, 회전, 크기 조절",
+  "group": "기본",
+  "title": "철 원자를 중심으로 고리 돌리기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>오른쪽 <b>피벗</b>에서 <b>활성 원자(마지막 선택)</b> 항목을 고르세요. <kbd>Esc</kbd>를 한 번 눌러 키보드 입력을 뷰포트로 돌려주세요. 마지막으로 선택한 원자가 회전 중심이 됩니다.</p>",
+   "<p>고리는 선택된 채로 두세요. <kbd>Shift</kbd>를 누른 채 두 고리 사이의 <b>철 원자</b>를 클릭하세요.</p>",
+   "<p><kbd>R</kbd>을 누르고 마우스를 원을 그리듯 움직여 보세요. 고리가 철 원자를 중심으로 어떻게 움직이는지 보면서 원하는 각도에서 클릭하세요.</p><p class=\"vg-muted\"><b>팁</b> · Y축으로 정확히 30° 돌리려면 R → Y → 30 → Enter를 누르세요.</p>"
+  ],
+  "result": "철은 제자리에 있고 고리만 회전했습니다."
+ },
+ {
+  "id": "edit.scale",
+  "section": 3,
+  "number": 5,
+  "lesson": "구조 편집: 이동, 회전, 크기 조절",
+  "group": "기본",
+  "title": "마우스로 원자 사이 간격 조절하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>다시 고리만 선택했습니다. <kbd>S</kbd>를 누르고 마우스를 고리 중심에서 멀리 또는 가까이 움직인 뒤 클릭하세요. 간격은 증분 없이 연속으로 변합니다. 원자 반지름과 셀 크기는 그대로입니다.</p><p class=\"vg-muted\"><b>팁</b> · 간격을 정확히 10% 늘리려면 뷰포트에서 S → 1.1 → Enter를 입력하세요.</p>"
+  ],
+  "result": "원자 사이 간격을 변경했습니다."
+ },
+ {
+  "id": "open.drag-one",
+  "section": 4,
+  "number": 1,
+  "lesson": "파일 열기와 탭, 재생",
+  "group": "기본",
+  "title": "탭에 파일 열기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>왼쪽 예제 창에서 <b>ferrocene.traj</b>를 뷰포트로 끌어 놓으세요. 위쪽의 빈 탭에 첫 구조를 열어 보겠습니다.</p>\n                <div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>O</kbd></div>",
+   "<p>형식은 자동으로 인식합니다. <span class=\"vg-ui\">열기</span>을 누르면 빈 탭에 <b>ferrocene.traj</b>가 열립니다.</p><div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>O</kbd></div>",
+   "<p>탭마다 구조와 시점을 따로 관리할 수 있습니다. <b>다음</b>을 누르면 두 번째 탭에 C₆₀를 여는 방법을 안내합니다.</p><div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>O</kbd></div>"
+  ],
+  "result": "페로센 탭이 열렸습니다."
+ },
+ {
+  "id": "open.drag-many",
+  "section": 4,
+  "number": 2,
+  "lesson": "파일 열기와 탭, 재생",
+  "group": "기본",
+  "title": "새 탭에 트래젝토리 열고 탭 전환하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>C60_relax_01.xyz</b>를 클릭한 뒤 <b>Shift</b>를 누른 채 <b>C60_relax_08.xyz</b>를 클릭하세요.</p><p>페로센은 현재 탭에 두고 C₆₀는 새 탭에 열겠습니다. 선택한 파일들을 뷰포트에 끌어 놓고 <span class=\"vg-ui\">하나의 트래젝토리</span>를 선택하면 새 탭에서 구조 최적화 과정을 재생할 수 있습니다.</p>",
+   "<p><span class=\"vg-ui\">하나의 트래젝토리</span>를 선택하고 <b>01 → 08</b> 순서를 확인한 뒤 <span class=\"vg-ui\">트래젝토리 열기</span>를 누르세요.</p><p class=\"vg-muted\">새 탭에 파일 하나당 한 프레임이 생깁니다. <span class=\"vg-ui\">현재 탭에 이어 붙이기</span>을 고르면 현재 문서 뒤에 이어 붙습니다. <span class=\"vg-ui\">별도 탭</span>을 선택하면 문서가 8개 열립니다.</p>",
+   "<p>C₆₀ 구조를 불러오는 중입니다…</p>",
+   "<p>새 탭에 C₆₀ 프레임 8개가 열렸습니다. 위쪽에서 <b>다른 탭을 클릭</b>해 문서를 전환하세요.</p><p><b>+</b>를 누르면 빈 탭이 열립니다. 다음 단계에서는 C₆₀ 탭으로 돌아와 재생합니다.</p><div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>Option</kbd>+<kbd>←</kbd> <kbd>/</kbd> <kbd>→</kbd> · <kbd>⌘</kbd>+<kbd>1–9</kbd></div>"
+  ],
+  "result": "탭을 전환했습니다. 다음은 C₆₀ 재생입니다."
+ },
+ {
+  "id": "open.play",
+  "section": 4,
+  "number": 3,
+  "lesson": "파일 열기와 탭, 재생",
+  "group": "기본",
+  "title": "동영상 재생하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>C₆₀ 탭으로 돌아왔습니다. 아래 타임라인에서 <b>▶</b>를 누르세요. 압축된 구조가 원자 간 반발로 팽창하는 과정을 8프레임으로 볼 수 있습니다.</p>\n                    <p class=\"vg-muted\">슬라이더를 끌면 원하는 프레임으로 이동합니다. ↻ 버튼으로 반복 재생을 켜세요. 반복을 끄면 프레임 이동은 양 끝에서 멈춥니다.</p>\n                <div class=\"vg-shortcut\"><kbd>Space</kbd> 재생/일시 정지 · <kbd>Option</kbd>+<kbd>←</kbd> / <kbd>Option</kbd>+<kbd>→</kbd> 한 프레임 이동</div>"
+  ],
+  "result": "재생을 시작했습니다."
+ },
+ {
+  "id": "open.copy",
+  "section": 4,
+  "number": 4,
+  "lesson": "파일 열기와 탭, 재생",
+  "group": "기본",
+  "title": "프레임 하나만 새 탭에서 편집하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>타임라인에서 원하는 점을 오른쪽 클릭하고 <b>…번 프레임을 새 탭으로 복사</b>를 선택하세요. 메뉴의 숫자는 클릭한 프레임 번호입니다. 지금 보는 프레임을 복사하려면 뷰포트를 오른쪽 클릭해도 됩니다.</p><p>새 탭에서 원자를 추가하거나 삭제해도 원래 8프레임은 그대로 유지됩니다.</p>"
+  ],
+  "result": "새 탭에는 한 프레임만 있고 원본에는 여덟 프레임이 남아 있습니다."
+ },
+ {
+  "id": "export.sun-shadow",
+  "section": 5,
+  "number": 1,
+  "lesson": "조명, 렌더링, 저장",
+  "group": "기본",
+  "title": "태양광 켜고 방향 핸들 표시하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<ol class=\"vg-checklist\"><li aria-current=\"step\"><b>1</b><span>뷰포트 위 구 모양 아이콘을 누르세요.</span></li><li><b>2</b><span><span class=\"vg-ui\">렌더러</span>에서 <span class=\"vg-ui\">태양광 + 부드러운 그림자</span>를 고르세요.</span></li><li><b>3</b><span><span class=\"vg-ui\">방향 핸들</span>를 켜세요.</span></li></ol>",
+   "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>뷰포트 위 구 모양 아이콘을 누르세요.</span></li><li aria-current=\"step\"><b>2</b><span><span class=\"vg-ui\">렌더러</span>에서 <span class=\"vg-ui\">태양광 + 부드러운 그림자</span>를 고르세요.</span></li><li><b>3</b><span><span class=\"vg-ui\">방향 핸들</span>를 켜세요.</span></li></ol>",
+   "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>뷰포트 위 구 모양 아이콘을 누르세요.</span></li><li data-complete=\"\"><b>✓</b><span><span class=\"vg-ui\">렌더러</span>에서 <span class=\"vg-ui\">태양광 + 부드러운 그림자</span>를 고르세요.</span></li><li aria-current=\"step\"><b>3</b><span><span class=\"vg-ui\">방향 핸들</span>를 켜세요.</span></li></ol>",
+   "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>뷰포트 위 구 모양 아이콘을 누르세요.</span></li><li data-complete=\"\"><b>✓</b><span><span class=\"vg-ui\">렌더러</span>에서 <span class=\"vg-ui\">태양광 + 부드러운 그림자</span>를 고르세요.</span></li><li data-complete=\"\"><b>✓</b><span><span class=\"vg-ui\">방향 핸들</span>를 켜세요.</span></li></ol>"
+  ],
+  "result": "방향 핸들이 표시됐습니다."
+ },
+ {
+  "id": "export.sun-move",
+  "section": 5,
+  "number": 2,
+  "lesson": "조명, 렌더링, 저장",
+  "group": "기본",
+  "title": "태양광 방향 바꾸기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>해 모양은 광원이고, 선 끝의 청록색 다이아몬드는 빛이 향하는 목표점입니다. 다이아몬드를 클릭하세요.</p>\n                <div class=\"vg-shortcut\">G 이동 · R 회전 · Esc 취소. 왼쪽 이동 또는 회전 도구를 선택해 드래그해도 됩니다.</div>",
+   "<p><kbd>R</kbd>을 누르고 마우스를 움직여 빛의 방향을 돌리세요. 클릭해서 확정한 뒤 그림자가 어떻게 달라졌는지 살펴보세요.</p><p>청록색 다이아몬드(목표점)를 선택하고 <kbd>G</kbd>로 옮기면 빛이 향하는 방향이 달라집니다. 해 모양(광원)을 선택하고 <kbd>G</kbd>를 누르면 두 점이 함께 이동해 방향은 유지됩니다.</p><div class=\"vg-shortcut\">G 이동 · R 회전 · Esc 취소. 왼쪽 이동 또는 회전 도구를 선택해 드래그해도 됩니다.</div>"
+  ],
+  "result": "조명을 조정했습니다. 화면을 돌려 그림자를 확인해 보세요."
+ },
+ {
+  "id": "export.camera-view",
+  "section": 5,
+  "number": 3,
+  "lesson": "조명, 렌더링, 저장",
+  "group": "기본",
+  "title": "렌더 카메라로 보기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>이미지는 화면을 둘러보는 시점과는 별개인 <b>렌더 카메라</b>로 찍힙니다. 이 버튼을 눌러 카메라 시점으로 보세요. 밝은 테두리 안이 이미지에 담길 범위입니다.</p>"
+  ],
+  "result": "렌더 카메라 시점으로 보고 있습니다."
+ },
+ {
+  "id": "export.frame-shot",
+  "section": 5,
+  "number": 4,
+  "lesson": "조명, 렌더링, 저장",
+  "group": "기본",
+  "title": "카메라의 3차원 좌표와 방향 확인하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>마우스 휠 버튼을 누른 채 드래그해 시점을 돌려 보세요. 렌더 영역의 테두리가 보입니다. 화면을 돌려도 저장할 이미지의 구도는 그대로입니다.</p>",
+   "<p>카메라 시점에서 벗어났습니다. 테두리가 보이는 곳이 <b>렌더 영역</b>입니다. 화면을 돌려도 3차원 공간에서 이 평면의 위치와 방향은 그대로입니다.</p><p>카메라 버튼을 다시 눌러 카메라 시점으로 돌아가세요.</p>"
+  ],
+  "result": "같은 구도의 카메라 시점으로 돌아왔습니다."
+ },
+ {
+  "id": "export.camera-lock",
+  "section": 5,
+  "number": 5,
+  "lesson": "조명, 렌더링, 저장",
+  "group": "기본",
+  "title": "내 시점을 따라 카메라 움직이기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>뷰포트 위 <span class=\"vg-ui\">내보내기…</span>를 눌러 렌더 카메라 설정을 여세요.</p>",
+   "<p>앞에서는 화면을 돌려도 카메라의 좌표와 방향이 그대로였습니다. 이번에는 카메라가 내 시점을 따라 움직이도록 해 봅니다.</p>\n                    <ul><li><span class=\"vg-ui\">카메라가 내 시점을 따라가기</span>: 켜져 있는 동안에는 화면을 움직이면 렌더 카메라 자체가 움직입니다. 테두리가 화면에 그대로 따라옵니다.</li>\n                    <li><span class=\"vg-ui\">카메라를 현재 뷰에 맞추기</span>: 한 번 누르면 현재 시점이 카메라로 복사됩니다.</li></ul>\n                    <p><b>카메라가 내 시점을 따라가기</b>를 켠 다음 조금 회전하거나 확대/축소해 보세요.</p>"
+  ],
+  "result": "잠금이 켜져 있는 동안 이미지가 시점을 따라갑니다. 끄면 카메라가 다시 고정됩니다."
+ },
+ {
+  "id": "export.framing",
+  "section": 5,
+  "number": 6,
+  "lesson": "조명, 렌더링, 저장",
+  "group": "기본",
+  "title": "구도 기준: 뷰포트 또는 물리적 배율",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>구도</b>는 이미지 크기(너비 × 높이)가 바뀔 때 무엇을 고정할지 정합니다.</p>\n                    <div class=\"vg-compare\">\n                        <div><b>뷰포트</b><p>카메라가 장면의 같은 영역을 유지합니다. 이미지가 커지면 같은 장면이 더 큰 원자로 담깁니다.</p><span>그림 한 장이나 빠른 스냅샷에 적합합니다.</span></div>\n                        <div><b>물리적 배율</b><p>옹스트롬당 픽셀 수(출력 배율, px/Å)가 고정됩니다. 모든 이미지에서 원자 크기가 같고, 이미지가 커지면 장면이 더 넓게 담깁니다.</p><span>서로 비교해야 하는 이미지에 적합합니다: 논문 그림의 여러 패널, 여러 구조 비교, 동영상 프레임, 스케일 바.</span></div>\n                    </div>\n                    <p>카메라 잠금을 켜고 확대해 보세요. 뷰포트 모드에서는 테두리가 고정됩니다. <b>물리적 배율</b>을 선택하고 다시 확대하면 구조와 테두리가 함께 커집니다.</p>"
+  ],
+  "result": "물리적 배율이 켜졌습니다. 너비나 출력 배율을 바꾸며 테두리를 보세요."
+ },
+ {
+  "id": "export.export-image",
+  "section": 5,
+  "number": 7,
+  "lesson": "조명, 렌더링, 저장",
+  "group": "기본",
+  "title": "Render에서 Image 열기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>오른쪽 <span class=\"vg-ui\">렌더</span> 패널 맨 위의 도구 이름을 누르고 목록에서 <span class=\"vg-ui\">이미지</span> 항목을 선택하세요.</p>",
+   "<p>오른쪽의 <span class=\"vg-ui\">이미지 내보내기…</span> 버튼을 누르세요.</p>",
+   "<p>크기와 파일 형식, 배경을 확인한 뒤 내보내거나 취소하세요.</p>"
+  ],
+  "result": "이미지 내보내기 창이 닫히고 프로젝트는 그대로 열려 있습니다."
+ },
+ {
+  "id": "export.vase-html",
+  "section": 5,
+  "number": 8,
+  "lesson": "조명, 렌더링, 저장",
+  "group": "기본",
+  "title": "프로젝트 저장과 계산용 구조 구분하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>오른쪽 위 <span class=\"vg-ui\">Save</span> 버튼을 누르세요. 작업을 이어가려면 <b>.vase</b>, 브라우저로 공유하려면 뷰어가 포함된 <b>.html</b>을 선택하세요. 확인 후 저장하거나 취소하세요.</p><p class=\"vg-muted\">계산용 좌표는 POSCAR 등 구조 파일로 내보냅니다. POSCAR에는 Cu_sub 같은 표시용 레이블이 실제 원소 Cu로 기록됩니다.</p>"
+  ],
+  "result": "기본 과정을 모두 마쳤습니다."
+ },
+ {
+  "id": "bonds.show",
+  "section": 6,
+  "number": 1,
+  "lesson": "결합",
+  "group": "고급",
+  "title": "결합 표시하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><span class=\"vg-ui\">스타일</span> 아래 도구 목록을 열고 <span class=\"vg-ui\">결합</span>를 선택하세요.</p>\n                <div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>B</kbd></div>",
+   "<p><span class=\"vg-ui\">스타일</span> 아래 도구 목록을 열고 <span class=\"vg-ui\">결합</span>를 선택하세요.</p><div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>B</kbd></div>",
+   "<p><span class=\"vg-ui\">결합 표시</span>를 켜세요.</p><div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>B</kbd></div>"
+  ],
+  "result": "가까운 원자 사이에 결합이 표시됩니다."
+ },
+ {
+  "id": "bonds.pairs",
+  "section": 6,
+  "number": 2,
+  "lesson": "결합",
+  "group": "고급",
+  "title": "원소 쌍별 결합",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>pairwise</b> 모드에서는 레이블 쌍마다 최대 길이 <i>r</i><sub>cut</sub>을 가진 줄이 있습니다. <b>Cu–Cu</b>의 체크를 해제하면 Cu–Cu 연결선이 사라지고 Cu–O 결합은 계속 보입니다.</p>\n                    <p class=\"vg-muted\">레이블은 별도의 쌍으로 취급되므로 Cu_sub 같은 레이블은 자기만의 줄을 가집니다.</p>"
+  ],
+  "result": "Cu–Cu 결합을 숨겼습니다."
+ },
+ {
+  "id": "bonds.style",
+  "section": 6,
+  "number": 3,
+  "lesson": "결합",
+  "group": "고급",
+  "title": "결합 모양 비교하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>스타일</b>에서 원기둥와 평면 리본 중 다른 모양을 고르세요. 남은 Cu–O 결합의 모양을 비교하고 두께도 조절해 보세요.</p>"
+  ],
+  "result": "원자 위치는 그대로이고 결합 모양만 바뀌었습니다."
+ },
+ {
+  "id": "supercell.repeat",
+  "section": 7,
+  "number": 1,
+  "lesson": "슈퍼셀과 복제본 선택",
+  "group": "고급",
+  "title": "2 × 2 × 1 슈퍼셀 미리 보기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>세 칸에 왼쪽부터 <b>2, 2, 1</b>을 입력하세요. 셀의 첫 두 벡터 방향으로 복제된 모습을 미리 봅니다. 원본 셀은 그대로 유지됩니다.</p>\n                <div class=\"vg-shortcut\">단축키: <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd></div>"
+  ],
+  "result": "원래 셀 네 개가 반복되어 보입니다."
+ },
+ {
+  "id": "supercell.view-pick",
+  "section": 7,
+  "number": 2,
+  "lesson": "슈퍼셀과 복제본 선택",
+  "group": "고급",
+  "title": "보기 전용: 복제본은 각각의 원자",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>지금은 <b>보기 전용</b> 모드입니다. <b>복제본</b> 중 하나의 원자를 클릭하면 그 복제본만 선택됩니다. 보기 전용에서는 이미지 하나하나를 측정하거나 숨기거나 레이블을 붙일 수 있습니다.</p>"
+  ],
+  "result": "그 복제본만 강조되었습니다."
+ },
+ {
+  "id": "supercell.edit-pick",
+  "section": 7,
+  "number": 3,
+  "lesson": "슈퍼셀과 복제본 선택",
+  "group": "고급",
+  "title": "편집 모드에서 같은 원자 찾기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><span class=\"vg-ui\">구조 편집</span> 버튼을 누르세요. 편집할 때 복제본을 선택하면 무엇이 달라지는지 확인해 보겠습니다.</p>",
+   "<p>복제본의 원자 하나를 클릭하세요. 원본과 모든 복제본에 표시가 함께 생깁니다. 원본을 옮기면 복제본도 같이 움직입니다.</p>"
+  ],
+  "result": "한 원자의 모든 복제본이 함께 선택됐습니다."
+ },
+ {
+  "id": "supercell.make-real",
+  "section": 7,
+  "number": 4,
+  "lesson": "슈퍼셀과 복제본 선택",
+  "group": "고급",
+  "title": "반복 미리보기를 실제 셀로 만들기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>연습용 문서에서 <b>슈퍼셀을 셀로 설정</b> 버튼을 누르세요. 2 × 2 × 1 셀의 실제 원자 수가 네 배가 되고, 각 원자를 따로 편집할 수 있습니다.</p>"
+  ],
+  "result": "실제 셀에 원자 1216개가 있습니다."
+ },
+ {
+  "id": "overlay.drop-vase",
+  "section": 8,
+  "number": 1,
+  "lesson": "한 뷰포트에 여러 구조",
+  "group": "고급",
+  "title": "CO를 오버레이로 추가하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>CO_adsorbate.vase</b>를 슬래브 위에 끌어 놓은 뒤 <b>오버레이로 추가</b>를 선택하세요.</p>",
+   "<p><b>오버레이로 추가</b>를 선택하고 확인 버튼을 눌러 위치를 설정하세요.</p>",
+   "<p>처음 표시되는 값은 두 구조를 나란히 놓기 위한 자동 오프셋입니다. 저장된 흡착 위치를 사용하려면 <b>X, Y, Z에 각각 0을 입력</b>하고 <span class=\"vg-ui\">오버레이로 추가</span> 버튼을 누르세요.</p>"
+  ],
+  "result": "CO와 슬래브가 한 화면에 보이며 두 구조는 따로 유지됩니다."
+ },
+ {
+  "id": "overlay.scene",
+  "section": 8,
+  "number": 2,
+  "lesson": "한 뷰포트에 여러 구조",
+  "group": "고급",
+  "title": "CO 원자만 숨기고 다시 표시하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>왼쪽 <b>오버레이 → CO_adsorbate.vase</b> 아래 <b>원자</b> 행의 눈 아이콘을 누르세요. 어떤 원자가 사라지는지 확인하세요.</p>",
+   "<p>같은 눈 아이콘을 다시 눌러 CO를 표시하세요. 기판은 그대로입니다. 결합과 셀도 따로 켜고 끌 수 있습니다.</p>"
+  ],
+  "result": "같은 Cu 표면 위에 CO가 다시 보입니다."
+ },
+ {
+  "id": "rdf.calculate",
+  "section": 9,
+  "number": 1,
+  "lesson": "RDF 그래프",
+  "group": "고급",
+  "title": "RDF 계산하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>오른쪽 패널 위 <span class=\"vg-ui\">분석</span>를 누르세요.</p>",
+   "<p>도구 목록에서 Radial / Pair Distribution을 고르세요.</p>",
+   "<p>컷오프, 구간 수, 원소 쌍을 확인하고 <span class=\"vg-ui\">계산 및 플롯</span>을 누르세요.</p>"
+  ],
+  "result": "뷰포트 아래에 그래프가 열립니다."
+ },
+ {
+  "id": "rdf.float",
+  "section": 9,
+  "number": 2,
+  "lesson": "RDF 그래프",
+  "group": "고급",
+  "title": "그래프를 뷰포트로 옮기기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>그래프를 뷰포트로 이동</b>을 누르세요. 머리글을 끌면 이동하고 모서리를 끌면 크기가 바뀝니다. 뷰포트에 띄운 그래프는 이미지와 인터랙티브 HTML에도 함께 들어갑니다.</p>"
+  ],
+  "result": "그래프가 장면의 일부가 되었습니다."
+ },
+ {
+  "id": "planar.axis",
+  "section": 10,
+  "number": 1,
+  "lesson": "격자 데이터의 평면 평균",
+  "group": "고급",
+  "title": "슬래브를 가로지르는 전위 읽기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>오른쪽 <b>평면 평균</b>에서 <b>평면 평균 열기</b> 버튼을 눌러 Cu(111)의 전위 그래프를 여세요.</p>",
+   "<p>그래프에서 마우스를 좌우로 움직여 보세요. 검은 세로선과 셀의 청록색 단면이 같은 높이를 가리킵니다.</p><p>진공 준위를 보려면 <b>진공 준위 → 영역</b>에서 위쪽이나 아래쪽을 선택하세요. 황색 띠는 평균을 낸 구간 전체입니다.</p>"
+  ],
+  "result": "가로축은 표면에 수직인 방향의 거리입니다."
+ },
+ {
+  "id": "planar.place",
+  "section": 10,
+  "number": 2,
+  "lesson": "격자 데이터의 평면 평균",
+  "group": "고급",
+  "title": "뷰포트에 놓기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>RDF처럼 이 그래프도 패널 옆에 두거나 뷰포트에 띄울 수 있고, 뷰포트에 두면 이미지와 함께 렌더링됩니다. 그래프 안에서 마우스를 움직여 단면을 확인하세요. 한 번 클릭하면 고정되고 선에 가까이 가면 − 버튼으로 지울 수 있습니다. 그래프 머리글의 <b>그래프를 뷰포트 안으로 이동</b>을 누르세요.</p>"
+  ],
+  "result": "전위 그래프가 뷰포트 안에 표시됩니다."
+ },
+ {
+  "id": "cdd.intro",
+  "section": 11,
+  "number": 1,
+  "lesson": "전하 밀도 차이",
+  "group": "고급",
+  "title": "CHGCAR 파일 세 개 불러오기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<ol class=\"vg-checklist\"><li aria-current=\"step\"><b>1</b><span>1_total/CHGCAR → CO on Cu</span></li><li><b>2</b><span>2_slab/CHGCAR → Cu slab</span></li><li><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol><p>오른쪽 <b>볼륨 데이터 가져오기…</b>를 누르고 예제 폴더에서 <b>1_total/CHGCAR</b>를 찾으세요.</p><p>세 파일의 이름이 모두 CHGCAR이므로 폴더 이름으로 구분합니다.</p>",
+   "<ol class=\"vg-checklist\"><li aria-current=\"step\"><b>1</b><span>1_total/CHGCAR → CO on Cu</span></li><li><b>2</b><span>2_slab/CHGCAR → Cu slab</span></li><li><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol><p><b>1_total</b> 항목을 두 번 클릭하거나, 선택 후 <b>열기</b>를 누르세요.</p>",
+   "<ol class=\"vg-checklist\"><li aria-current=\"step\"><b>1</b><span>1_total/CHGCAR → CO on Cu</span></li><li><b>2</b><span>2_slab/CHGCAR → Cu slab</span></li><li><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol><p><b>CHGCAR</b> 항목을 두 번 클릭하거나, 선택 후 <b>열기</b>를 누르세요.</p>",
+   "<ol class=\"vg-checklist\"><li aria-current=\"step\"><b>1</b><span>1_total/CHGCAR → CO on Cu</span></li><li><b>2</b><span>2_slab/CHGCAR → Cu slab</span></li><li><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol>",
+   "<ol class=\"vg-checklist\"><li aria-current=\"step\"><b>1</b><span>1_total/CHGCAR → CO on Cu</span></li><li><b>2</b><span>2_slab/CHGCAR → Cu slab</span></li><li><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol><p><span class=\"vg-ui\">이름</span>에 <b>CO on Cu</b>를 입력하고 VASP · CHGCAR와 FP64를 선택한 뒤 <b>가져오기</b>를 누르세요.</p>",
+   "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>1_total/CHGCAR → CO on Cu</span></li><li aria-current=\"step\"><b>2</b><span>2_slab/CHGCAR → Cu slab</span></li><li><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol><p>오른쪽 <b>볼륨 데이터 가져오기…</b>를 누르고 예제 폴더에서 <b>2_slab/CHGCAR</b>를 찾으세요.</p><p>세 파일의 이름이 모두 CHGCAR이므로 폴더 이름으로 구분합니다.</p>",
+   "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>1_total/CHGCAR → CO on Cu</span></li><li aria-current=\"step\"><b>2</b><span>2_slab/CHGCAR → Cu slab</span></li><li><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol><p><b>2_slab</b> 항목을 두 번 클릭하거나, 선택 후 <b>열기</b>를 누르세요.</p>",
+   "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>1_total/CHGCAR → CO on Cu</span></li><li aria-current=\"step\"><b>2</b><span>2_slab/CHGCAR → Cu slab</span></li><li><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol><p><b>CHGCAR</b> 항목을 두 번 클릭하거나, 선택 후 <b>열기</b>를 누르세요.</p>",
+   "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>1_total/CHGCAR → CO on Cu</span></li><li aria-current=\"step\"><b>2</b><span>2_slab/CHGCAR → Cu slab</span></li><li><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol>",
+   "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>1_total/CHGCAR → CO on Cu</span></li><li aria-current=\"step\"><b>2</b><span>2_slab/CHGCAR → Cu slab</span></li><li><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol><p><span class=\"vg-ui\">이름</span>에 <b>Cu slab</b>를 입력하고 VASP · CHGCAR와 FP64를 선택한 뒤 <b>가져오기</b>를 누르세요.</p>",
+   "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>1_total/CHGCAR → CO on Cu</span></li><li data-complete=\"\"><b>✓</b><span>2_slab/CHGCAR → Cu slab</span></li><li aria-current=\"step\"><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol><p>오른쪽 <b>볼륨 데이터 가져오기…</b>를 누르고 예제 폴더에서 <b>3_CO/CHGCAR</b>를 찾으세요.</p><p>세 파일의 이름이 모두 CHGCAR이므로 폴더 이름으로 구분합니다.</p>",
+   "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>1_total/CHGCAR → CO on Cu</span></li><li data-complete=\"\"><b>✓</b><span>2_slab/CHGCAR → Cu slab</span></li><li aria-current=\"step\"><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol><p><b>3_CO</b> 항목을 두 번 클릭하거나, 선택 후 <b>열기</b>를 누르세요.</p>",
+   "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>1_total/CHGCAR → CO on Cu</span></li><li data-complete=\"\"><b>✓</b><span>2_slab/CHGCAR → Cu slab</span></li><li aria-current=\"step\"><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol><p><b>CHGCAR</b> 항목을 두 번 클릭하거나, 선택 후 <b>열기</b>를 누르세요.</p>",
+   "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>1_total/CHGCAR → CO on Cu</span></li><li data-complete=\"\"><b>✓</b><span>2_slab/CHGCAR → Cu slab</span></li><li aria-current=\"step\"><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol>",
+   "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>1_total/CHGCAR → CO on Cu</span></li><li data-complete=\"\"><b>✓</b><span>2_slab/CHGCAR → Cu slab</span></li><li aria-current=\"step\"><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol><p><span class=\"vg-ui\">이름</span>에 <b>CO molecule</b>를 입력하고 VASP · CHGCAR와 FP64를 선택한 뒤 <b>가져오기</b>를 누르세요.</p>",
+   "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>1_total/CHGCAR → CO on Cu</span></li><li data-complete=\"\"><b>✓</b><span>2_slab/CHGCAR → Cu slab</span></li><li data-complete=\"\"><b>✓</b><span>3_CO/CHGCAR → CO molecule</span></li></ol>"
+  ],
+  "result": "격자 세 개를 모두 불러왔습니다."
+ },
+ {
+  "id": "cdd.calculate",
+  "section": 11,
+  "number": 2,
+  "lesson": "전하 밀도 차이",
+  "group": "고급",
+  "title": "세 전자 밀도의 차이 계산하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>볼륨 데이터</b>에서 <b>합치기</b>를 누르세요.</p>",
+   "<p><b>CO on Cu</b>는 <b>+ 더하기</b>, <b>Cu slab</b>과 <b>CO molecule</b>은 <b>− 빼기</b>를 고르세요. 배율은 모두 1로 두고 다른 데이터는 제외하세요.</p>",
+   "<p><b>CO on Cu − Cu slab − CO molecule</b> 식을 확인하고 <span class=\"vg-ui\">데이터셋 합치기</span> 버튼을 누르세요.</p>",
+   "<p>전체 전자 밀도에서 기판과 분자의 밀도를 뺀 값이 Δn입니다. 양수는 전자가 늘어난 곳, 음수는 줄어든 곳입니다.</p>"
+  ],
+  "result": "입력 격자 세 개 옆에 차분 격자가 생겼습니다."
+ },
+ {
+  "id": "cdd.isosurface",
+  "section": 11,
+  "number": 3,
+  "lesson": "전하 밀도 차이",
+  "group": "고급",
+  "title": "Δn의 양·음 등밀도면 비교하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>Isovalue</b> 슬라이더를 움직인 뒤 놓으세요. 전자가 늘어난 곳과 줄어든 곳이 서로 다른 색으로 표시됩니다. 절댓값을 키우면 변화가 큰 곳만 남습니다.</p>"
+  ],
+  "result": "등밀도면 기준값만 바뀌고 격자 데이터는 그대로입니다."
+ },
+ {
+  "id": "cdd.slice",
+  "section": 11,
+  "number": 4,
+  "lesson": "전하 밀도 차이",
+  "group": "고급",
+  "title": "2D 단면에서 전하 밀도 차이 읽기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>평면 추가</b>를 누르고 <b>(100)</b>을 고르세요. <b>오프셋 / Å</b>에 <b>3.19524</b>를 입력하고 Enter를 누르면 단면이 C와 O를 지납니다. 그래프가 닫혀 있으면 <b>2D 단면 플롯 열기</b>를 누르세요.</p><p>단면에서 전자가 늘어난 곳(양수)과 줄어든 곳(음수)을 비교하세요. 평면 평균을 구하면 이 면 전체가 하나의 값으로 표시됩니다.</p>"
+  ],
+  "result": "(100) 단면이 C와 O를 모두 지납니다."
+ },
+ {
+  "id": "create.single",
+  "section": 12,
+  "number": 1,
+  "lesson": "셀 안에 원자와 분자 배치하기",
+  "group": "고급",
+  "title": "좌표로 He 원자 넣기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>왼쪽 원자 + 아이콘에서 <b>단일</b>을 선택하세요. 원소는 <b>He</b>, X와 Y는 그대로 두고 Z에 <b>4 Å</b>를 입력한 뒤 <b>원자 추가</b>를 누르세요.</p><p>직교 좌표로 바로 추가합니다. 잘못 넣었다면 실행 취소로 되돌릴 수 있습니다.</p>"
+  ],
+  "result": "구조에 He 원자가 추가됐습니다."
+ },
+ {
+  "id": "create.water",
+  "section": 12,
+  "number": 2,
+  "lesson": "셀 안에 원자와 분자 배치하기",
+  "group": "고급",
+  "title": "셀 전체에 물 분자 20개 배치하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>원자 +에서 <b>일괄 → 분자 → 개수</b>를 선택하고 H₂O 개수에 <b>20</b>을 입력하세요. 오른쪽 패널을 아래로 스크롤해 <b>분자 배치</b>를 누르세요.</p><p>Allow를 지정하지 않으면 Cu 층 사이를 포함한 셀 전체에 물이 들어갈 수 있습니다. 단위 셀이 없으면 유한한 직교 좌표 영역을 직접 지정해야 일괄 배치가 가능합니다.</p>"
+  ],
+  "result": "Cu 층 사이에 물 분자가 들어갔는지 확인하세요."
+ },
+ {
+  "id": "create.cancel",
+  "section": 12,
+  "number": 3,
+  "lesson": "셀 안에 원자와 분자 배치하기",
+  "group": "고급",
+  "title": "시험 배치 취소하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>Cu 층 사이에도 물이 들어갔는지 살펴보세요. 표면 위에만 놓으려면 Allow로 범위를 정하고, 그 안에서 비워 둘 곳은 Reject로 빼면 됩니다. 이번에는 <b>취소</b>를 눌러 물 분자를 모두 빼고 원래 표면으로 돌아가세요.</p>"
+  ],
+  "result": "원래 Cu 슬래브만 남았습니다."
+ },
+ {
+  "id": "insertion.batch",
+  "section": 12,
+  "number": 4,
+  "lesson": "셀 안에 원자와 분자 배치하기",
+  "group": "고급",
+  "title": "산소 원자와 허용 영역 정하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>지금은 Cu만 있는 4층 Cu(111) 표면입니다. 왼쪽 <b>원자 +</b> 도구에서 <b>일괄</b>을 선택하세요. 표면 위에 산소 원자 100개를 넣어 봅니다. 개수는 바꿔도 됩니다.</p>",
+   "<p><b>원자</b> 첫 줄에서 원소를 <b>O</b>, 개수를 <b>100</b>으로 정해 보세요. <b>무작위</b>와 <b>셀 분율 좌표</b>를 쓰고 주기 경계 연결을 켜세요. 배치하기 전에 영역부터 정합니다.</p>",
+   "<p><b>+ 허용</b>을 누르세요. 기울어진 셀의 격자 벡터를 따라 영역이 생깁니다. 허용 영역이 없으면 셀 전체를 사용합니다.</p>",
+   "<p><b>a, b</b>는 비워 두면(None) 셀 전체 폭을 씁니다. <b>c min</b>에 <b>0.65</b>, <b>c max</b>에 <b>0.95</b>를 입력하세요. 맨 위 Cu 층이 c ≈ 0.64이므로 이번에는 표면 위에만 산소가 들어갑니다.</p>"
+  ],
+  "result": "산소를 배치할 범위가 Cu 표면 위로 제한됐습니다."
+ },
+ {
+  "id": "insertion.reject",
+  "section": 12,
+  "number": 5,
+  "lesson": "셀 안에 원자와 분자 배치하기",
+  "group": "고급",
+  "title": "가운데를 비워 두기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>+ 제외</b>를 누르고 이 영역의 <b>c max</b>에 <b>0.95</b>를 입력하세요. 산소를 넣을 층의 가운데가 빠지면서 배치 가능한 부피가 줄어듭니다. 모든 허용 영역을 합친 다음 제외 영역을 뺍니다.</p><p>영역을 선택하고 입력칸에서 Esc를 누르면 뷰포트로 돌아갑니다. G로 이동하고 S로 크기를 조절합니다. 이번에는 중앙을 비워 두세요.</p>"
+  ],
+  "result": "가운데 영역은 배치 범위에서 빠졌습니다."
+ },
+ {
+  "id": "insertion.place",
+  "section": 12,
+  "number": 6,
+  "lesson": "셀 안에 원자와 분자 배치하기",
+  "group": "고급",
+  "title": "같은 배치 다시 만들기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>시드에 <b>2021</b>을 입력하세요. 기존 원자 고정은 켜 두고, <b>최적화 중 허용 및 제외 영역 적용</b>을 켠 다음 <b>원자 배치</b>를 한 번 누르세요.</p><p>Cu 4층 위에 추가된 O 원자를 확인하세요. 아직 원자가 겹칠 수 있습니다. 다시 누르면 새 원자가 더 추가됩니다. 완료와 취소는 이번에 배치한 원자 전체에 적용됩니다.</p>"
+  ],
+  "result": "시험 배치한 산소가 Cu 표면 위에 보입니다."
+ },
+ {
+  "id": "insertion.relax",
+  "section": 12,
+  "number": 7,
+  "lesson": "셀 안에 원자와 분자 배치하기",
+  "group": "고급",
+  "title": "반발 거리 설정과 배치 완화",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>Calculator 및 접촉 거리</b> 항목을 펼치고 CPU, 원하는 스레드 수, <b>쌍 거리 / Å</b> 항목을 고르세요. 원하는 양의 거리를 입력하고 <b>적용</b>으로 모든 쌍에 적용하세요.</p><p class=\"vg-muted\"><b>팁</b> · 원자들이 밀려나는 모습을 뚜렷하게 보려면 <b>3 Å</b>를 추천합니다. 설정한 거리보다 가까운 쌍에 반발력이 작용합니다.</p>",
+   "<p><b>단계</b>에 원하는 최대 단계 수(예시 150)를 입력하고 <b>배치된 원자 최적화</b>를 누르세요. 최대 힘이 fmax보다 작아지면 일찍 끝납니다.</p>",
+   "<p>가까운 원자들이 서로 밀려나는 모습을 확인하세요. <b>중지</b>는 배치를 유지한 채 계산만 멈춥니다.</p>",
+   "<p>완화 전후에 원자가 겹친 곳을 비교해 보세요. 최대 단계 수에 도달해도 수렴한 것은 아닙니다.</p>"
+  ],
+  "result": "완화 과정을 프레임별로 살펴볼 수 있습니다."
+ },
+ {
+  "id": "insertion.review",
+  "section": 12,
+  "number": 8,
+  "lesson": "셀 안에 원자와 분자 배치하기",
+  "group": "고급",
+  "title": "완화 전후 비교하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>주황색 슬라이더를 맨 왼쪽으로 옮기고 ▶를 눌러 완화 과정을 재생하세요. 첫 프레임이 완화 전의 모습입니다.</p><p><b>원본 프레임</b>은 원본 파일의 프레임이고, 완화와 배치 과정은 별도 기록입니다. 타임라인이 두 개 보이면 먼저 이름을 확인하세요.</p>"
+  ],
+  "result": "시험 배치의 완화 기록을 보고 있습니다."
+ },
+ {
+  "id": "insertion.finish",
+  "section": 12,
+  "number": 9,
+  "lesson": "셀 안에 원자와 분자 배치하기",
+  "group": "고급",
+  "title": "결과를 반영하거나 되돌리기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>완료</b>는 과거 프레임을 보고 있어도 가장 최근 배치를 반영합니다. <b>취소</b>는 첫 배치 전 구조로 되돌립니다.</p><p>이번 실습은 완료를 눌러 마치세요. 패널을 접으면 배치 작업은 열린 채로 남습니다.</p>"
+  ],
+  "result": "마지막 배치 결과가 구조에 반영됐습니다."
+ },
+ {
+  "id": "create.build",
+  "section": 12,
+  "number": 10,
+  "lesson": "셀 안에 원자와 분자 배치하기",
+  "group": "고급",
+  "title": "빈 탭에 결정 만들기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>원자 +에서 <b>ASE로 구성</b>을 여세요. <b>Cu</b>, 구조 자동 선택, <b>입방</b>을 유지하고 <b>구조 구성</b>을 누르면 원자 네 개가 든 면심입방 셀이 만들어집니다.</p><p>이 기능은 기존 구조와 트래젝토리를 교체하므로 실습용 빈 탭에서 시작합니다.</p>"
+  ],
+  "result": "정육면체 셀 안에 Cu 원자 네 개가 있습니다."
+ },
+ {
+  "id": "create.timelines",
+  "section": 12,
+  "number": 11,
+  "lesson": "셀 안에 원자와 분자 배치하기",
+  "group": "고급",
+  "title": "두 타임라인 중 재생할 기록 고르기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>같은 페로센을 두 프레임으로 열고 짧게 반발력 완화를 실행했습니다. <b>구조 최적화</b> 기록은 계산 과정을 보여줍니다. 재생 버튼 옆 목록에서 <b>원본 프레임</b>을 선택하세요.</p><p>주황색 선을 따라가면 완화를 시작한 원본 프레임이 보입니다. ▶는 위쪽 기록을 재생합니다. 원본 재생에서는 해당 프레임에 최신 완화 결과를 임시로 보여 줍니다. 계산 과정을 다시 보려면 <b>구조 최적화</b>를 고르세요.</p>"
+  ],
+  "result": "이제 원본 프레임 두 개가 재생 대상입니다."
+ },
+ {
+  "id": "create.restore",
+  "section": 12,
+  "number": 12,
+  "lesson": "셀 안에 원자와 분자 배치하기",
+  "group": "고급",
+  "title": "원본 프레임으로 돌아가기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>구조 최적화 모드 종료 → 최적화 이전으로 복원</b>을 선택해 이번 계산을 되돌리세요. 슬라이더를 바꾸기만 하면 완화 작업은 계속 열려 있습니다.</p><p>특정 프레임에 원자를 추가하려면 타임라인의 해당 점을 오른쪽 클릭하고 새 탭으로 복사하세요.</p>"
+  ],
+  "result": "원래 프레임 두 개를 복원했습니다."
+ },
+ {
+  "id": "displacement.show",
+  "section": 13,
+  "number": 1,
+  "lesson": "프레임 간 변위 분석",
+  "group": "고급",
+  "title": "7번에서 8번까지의 이동 보기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>여덟 프레임에 걸쳐 C₆₀가 중심 쪽으로 수축합니다. 마지막 프레임에서 <b>분석 → 변위</b>의 <b>벡터 표시</b>를 켜세요.</p><p><b>이전 프레임</b>은 7 → 8의 짧은 이동만 보여 줍니다. 원자 60개가 모두 대응되는지 확인하세요.</p>"
+  ],
+  "result": "두 프레임에서 원자 60개가 모두 대응됩니다."
+ },
+ {
+  "id": "displacement.reference",
+  "section": 13,
+  "number": 2,
+  "lesson": "프레임 간 변위 분석",
+  "group": "고급",
+  "title": "첫 프레임을 기준으로 바꾸기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>기준</b>에서 <b>특정 프레임</b>을 고르고 <b>프레임</b>을 <b>1</b>로 두세요. <b>화살표 시작점</b>은 <b>기준 위치</b>을 사용합니다.</p><p>1배에서 화살표는 1번 프레임의 위치에서 시작해 8번 프레임의 같은 원자까지 이어집니다. 변위 <b>r₈ − r₁</b>은 중심을 향합니다.</p>"
+  ],
+  "result": "화살표가 1번 프레임의 원자 위치에서 시작합니다."
+ },
+ {
+  "id": "displacement.scale",
+  "section": 13,
+  "number": 3,
+  "lesson": "프레임 간 변위 분석",
+  "group": "고급",
+  "title": "화살표만 확대하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>벡터 레이어 스타일 →</b> 버튼을 누르고 변위 벡터 배율을 <b>2배</b>보다 크게 올려 보세요. 화살표만 길어지고 좌표와 변위 통계는 그대로입니다. 아래 슬라이더를 움직여 다른 프레임도 1번과 비교할 수 있습니다.</p>"
+  ],
+  "result": "화살표만 길어지고 측정한 변위는 그대로입니다."
+ },
+ {
+  "id": "measure.angle",
+  "section": 14,
+  "number": 1,
+  "lesson": "거리와 각도, 이면각 측정",
+  "group": "고급",
+  "title": "원자 세 개로 내각 재기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>왼쪽 자 아이콘을 누르고 위쪽 고리에서 이웃한 탄소 세 개를 순서대로 누르세요. 같은 원자를 다시 눌러도 경로에 한 번 더 들어갑니다.</p>",
+   "<p>두 점 사이에 거리가 표시됩니다. 세 번째 원자를 누르면 두 번째 거리와 가운데 원자의 내각이 표시됩니다. 빈 곳을 누르면 처음부터 잴 수 있습니다.</p>"
+  ],
+  "result": "두 번째 원자를 꼭짓점으로 하는 각이 표시됩니다."
+ },
+ {
+  "id": "measure.dihedral",
+  "section": 14,
+  "number": 2,
+  "lesson": "거리와 각도, 이면각 측정",
+  "group": "고급",
+  "title": "네 번째 점으로 이면각 보기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>네 번째 원자를 누르세요. 1–2–3과 2–3–4가 만드는 두 평면의 이면각을 읽을 수 있습니다. 한 평면 위라면 0°나 180°가 될 수 있고, 세 점이 일직선이면 평면이 정해지지 않습니다.</p>"
+  ],
+  "result": "가운데 결합을 축으로 이면각을 측정합니다."
+ },
+ {
+  "id": "measure.longer",
+  "section": 14,
+  "number": 3,
+  "lesson": "거리와 각도, 이면각 측정",
+  "group": "고급",
+  "title": "다섯 번째 점과 그 이후",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p>다섯 번째 원자를 누르세요. 이면각은 네 점일 때만 나타나며 긴 경로에서는 연속된 거리와 내각을 표시합니다. 처음 짚은 원자를 다시 누르면 경로가 닫힙니다. Esc로 선택 도구로 돌아갑니다.</p>"
+  ],
+  "result": "경로를 따라 각 구간의 거리와 각도가 보입니다."
+ },
+ {
+  "id": "path.endpoints",
+  "section": 15,
+  "number": 1,
+  "lesson": "NEB 초기 경로 준비하기",
+  "group": "고급",
+  "title": "최적화된 시작·종료 구조 열기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>Cu_hop_01_start.traj</b>를 선택하고 Shift를 누른 채 <b>Cu_hop_02_end.traj</b>를 클릭하세요. 두 파일을 뷰포트에 끌어 놓고 시작 → 종료 순서를 확인한 뒤 <b>하나의 트래젝토리 → 트래젝토리 열기</b>를 선택하세요.</p><p>Cu(111)의 이웃한 두 흡착 자리에 Cu 원자를 놓고 각각 EMT로 최적화한 구조입니다.</p>"
+  ],
+  "result": "시작 구조와 끝 구조가 한 타임라인에 열렸습니다."
+ },
+ {
+  "id": "path.interpolate",
+  "section": 15,
+  "number": 2,
+  "lesson": "NEB 초기 경로 준비하기",
+  "group": "고급",
+  "title": "프레임 사이 보간하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>프레임 보간</b>을 누르세요. 1~2번 사이에 양 끝을 포함해 5개로 두고 MIC를 끈 채 <b>보간</b>을 누르면 중간 구조 3개가 생깁니다.</p><p>원자 순서가 다르면 먼저 원본 타임라인을 오른쪽 클릭해 인덱스를 맞추세요. MIC를 켜면 각 구간에서 주기 경계를 고려한 최단 경로를 씁니다.</p>",
+   "<p>구간별 구조 수는 양 끝을 포함합니다. <b>5</b>를 입력하면 중간 구조 3개가 추가됩니다. 원하는 개수로 바꿔도 됩니다. 이번에는 MIC를 끈 채 <b>보간</b>을 누르세요.</p>",
+   "<p>슬라이더를 움직여 청록색으로 표시한 Cu 흡착 원자의 경로를 확인하세요. 중간에 다른 원자와 겹치는 곳이 있는지 살펴보세요.</p>"
+  ],
+  "result": "▶로 재생하세요. 속이 찬 점은 원본, 청록색 테두리의 원은 보간한 구조입니다. 이 경로를 외부 NEB 계산의 초기 경로로 쓸 수 있습니다. v_ase에서 NEB 계산은 아직 지원하지 않습니다."
+ },
+ {
+  "id": "path.trim",
+  "section": 15,
+  "number": 3,
+  "lesson": "NEB 초기 경로 준비하기",
+  "group": "고급",
+  "title": "프레임 구간 삭제하기",
+  "overflow": false,
+  "demo": true,
+  "phases": [
+   "<p><b>프레임 삭제</b>를 열고 시작에 2, 끝에 4를 입력하세요. 삭제하면 중간 구조 3개가 사라집니다. 실행 취소로 되돌릴 수 있습니다.</p>"
+  ],
+  "result": "원본 프레임 두 개가 남았습니다."
+ }
+]

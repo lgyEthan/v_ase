@@ -5832,7 +5832,7 @@ body.resizing-pairwise-column * {
 .trajectory-strip {
     width: min(1040px, 100%);
     display: grid;
-    grid-template-columns: minmax(390px, max-content) minmax(180px, 1fr) 172px;
+    grid-template-columns: minmax(390px, max-content) minmax(180px, 1fr) max-content;
     gap: 11px;
     align-items: center;
     padding: 8px 10px;
@@ -5929,12 +5929,42 @@ body.resizing-pairwise-column * {
 
 .timeline-fps {
     display: grid;
-    grid-template-columns: 26px 48px 30px 48px;
+    grid-template-columns: 26px 48px 30px 48px max-content;
     gap: 6px;
     align-items: center;
     color: var(--muted);
     font-size: var(--type-label);
     font-weight: var(--weight-semibold);
+}
+
+.timeline-loop {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    background: var(--field);
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.timeline-loop svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.timeline-loop.active {
+    border-color: var(--teal);
+    color: var(--teal);
+    background: color-mix(in srgb, var(--teal) 12%, var(--field));
 }
 
 .timeline-fps input {
@@ -6849,7 +6879,7 @@ body.resizing-pairwise-column * {
     }
 
     .trajectory-strip {
-        grid-template-columns: minmax(360px, max-content) minmax(140px, 1fr) 160px;
+        grid-template-columns: minmax(360px, max-content) minmax(140px, 1fr) max-content;
     }
 }
 
@@ -7597,3 +7627,10 @@ body.editor-shell #app-viewport .orientation-widget { top: 53px; right: 17px; }
 .open-batch-files .btn { flex: 0 0 30px; min-width: 30px; padding: 4px; }
 #open-batch-progress { overflow-wrap: anywhere; }
 #open-batch-progress-bar { width: 100%; }
+
+/* Esc from a sidebar control: the keyboard is back in the viewport. */
+.viewport-keyboard-cue::after {
+    content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: 4px;
+    box-shadow: inset 0 0 0 2px var(--ui-accent, var(--teal)); animation: viewport-keyboard-cue .7s ease-out forwards;
+}
+@keyframes viewport-keyboard-cue { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }

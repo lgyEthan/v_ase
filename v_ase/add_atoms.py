@@ -43,6 +43,8 @@ from .insertion_regions import (
     build_insertion_domain,
     finite_cell_or_none,
     normalize_insertion_regions,
+    normalize_region_bounds,
+    normalize_region_role,
 )
 from .repulsion import (
     VAseRepulsionCalculator,
@@ -1828,6 +1830,7 @@ class AtomAdditionSession:
             "status": self.status,
             "region_mode": self.region_mode,
             "bounds": list(self.bounds),
+            "bounds_basis": self.domain.basis,
             "region_role": self.region_role,
             "regions": [region.to_json() for region in self.regions],
             "domain": self.domain.to_json(),
@@ -2250,7 +2253,7 @@ def start_atom_addition(session: Any, payload: dict[str, Any]) -> dict[str, Any]
 
 
 def update_atom_addition_region(session: Any, payload: dict[str, Any]) -> dict[str, Any]:
-    """Update all active Cartesian regions without moving staged atoms."""
+    """Update all active insertion regions without moving staged atoms."""
     addition = getattr(session, "atom_addition", None)
     if not isinstance(addition, AtomAdditionSession):
         raise ValueError("There is no active Add Atoms session.")
@@ -2265,7 +2268,7 @@ def update_atom_addition_region(session: Any, payload: dict[str, Any]) -> dict[s
             regions = tuple(addition.regions)
         else:
             if not addition.regions:
-                raise ValueError("There is no Cartesian insertion region to update.")
+                raise ValueError("There is no insertion region to update.")
             region_id = str(payload.get("region_id") or addition.regions[0].id)
             regions = []
             found = False
@@ -2276,18 +2279,11 @@ def update_atom_addition_region(session: Any, payload: dict[str, Any]) -> dict[s
                 found = True
                 regions.append(InsertionRegion(
                     id=region.id,
+                    basis=region.basis,
                     name=str(payload.get("name") or region.name),
-                    role=(
-                        normalize_insertion_regions([{
-                            "id": region.id,
-                            "name": region.name,
-                            "role": payload.get("region_role"),
-                            "bounds": payload.get("bounds") or region.bounds,
-                        }])[0].role
-                        if "region_role" in payload
-                        else region.role
-                    ),
-                    bounds=tuple(normalize_cartesian_bounds(payload.get("bounds") or region.bounds)),
+                    role=(normalize_region_role(payload["region_role"])
+                          if "region_role" in payload else region.role),
+                    bounds=normalize_region_bounds(payload.get("bounds", region.bounds), region.basis),
                 ))
             if not found:
                 raise ValueError(f"Insertion region '{region_id}' was not found.")

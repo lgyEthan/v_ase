@@ -236,8 +236,8 @@ the backend. With **Apply constraints** enabled, ASE constraints remain
 authoritative and can project the confirmed coordinates back to an allowed
 line, plane, scaled direction, or fixed position.
 
-Press `Esc` once to close an open panel and return keyboard focus to the
-viewport without clearing selection. Press `Esc` during an active transform to
+Press `Esc` once to hand keyboard focus from the control panel back to the
+viewport without clearing selection; press it again to hide the panel. Press `Esc` during an active transform to
 cancel that transform.
 
 ## Pair statistics reject the boundary conditions

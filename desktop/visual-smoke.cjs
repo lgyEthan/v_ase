@@ -51,7 +51,7 @@ module.exports = async function visualSmoke({js, active, appRef, win, output, wa
         await ensureFocus(win);
         await diagnostics?.stage(`${mode}:drag`);
         win.webContents.sendInputEvent({type:'mouseDown',x:bounds.x1,y:bounds.y1,button:'left',clickCount:1});
-        for(let i=1;i<=8;i++)win.webContents.sendInputEvent({type:'mouseMove',x:Math.round(bounds.x1+(bounds.x2-bounds.x1)*i/8),y:Math.round(bounds.y1+(bounds.y2-bounds.y1)*i/8),button:'left',buttons:['left']});
+        for(let i=1;i<=8;i++)win.webContents.sendInputEvent({type:'mouseMove',x:Math.round(bounds.x1+(bounds.x2-bounds.x1)*i/8),y:Math.round(bounds.y1+(bounds.y2-bounds.y1)*i/8),button:'left',modifiers:['leftbuttondown']});
         win.webContents.sendInputEvent({type:'mouseUp',x:bounds.x2,y:bounds.y2,button:'left',clickCount:1});
         await wait(`${appRef}.state.selected.size===3`);
         const selected=await waitForVisualFrame(
@@ -157,6 +157,12 @@ module.exports = async function visualSmoke({js, active, appRef, win, output, wa
         win.setContentSize(width,height);win.webContents.setZoomFactor(zoom);
         await js(`new Promise(r=>${active}.requestAnimationFrame(()=>${active}.requestAnimationFrame(r)))`);
         const result=await js(`(async()=>{const a=${appRef},d=${active}.document;a.openEditorRoute('add-atoms');d.getElementById('add-atoms-tab-batch').click();d.getElementById('add-atoms-content-molecules').click();
+          // desktop-fixture.xyz has no unit cell. Check the guard, then give
+          // batch placement a finite Cartesian domain before testing layout.
+          if(!a.addAtomsHasFiniteCell() && !a.addAtomsRegions().some(r=>r.role==='allow')){
+            if(!d.getElementById('btn-add-atoms-scatter').disabled)throw Error('Unbounded batch placement');
+            d.getElementById('btn-add-atoms-allow-region').click();
+          }
           // Route navigation queues its own scroll. Let it finish before scrolling the action.
           await new Promise(r=>${active}.requestAnimationFrame(()=>${active}.requestAnimationFrame(r)));
           const el=d.getElementById('btn-add-atoms-scatter');el.scrollIntoView({block:'center'});

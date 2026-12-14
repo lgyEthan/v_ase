@@ -13,15 +13,19 @@ work as an editable project, a figure, or an interactive HTML file.
 [![Documentation](https://readthedocs.org/projects/v-ase/badge/?version=latest)](https://v-ase.readthedocs.io/en/latest/)
 [![License: AGPL v3+](https://img.shields.io/badge/license-AGPL--3.0--or--later-2f855a.svg)](LICENSE)
 
+## Learn with the tutorial
+
+Choose **Tutorial → Basics** to start with the mouse controls, or open **Advanced tools** to work with your own calculations. The [illustrated guide](https://v-ase.readthedocs.io/en/latest/tutorial.html) follows all 65 steps in English and Korean. Compare the starting view with the result of each step. Two hands-on examples cover [charge redistribution on Cu](https://v-ase.readthedocs.io/en/latest/charge-density-difference.html) and the [Cu(111) work function](https://v-ase.readthedocs.io/en/latest/work-function.html).
+
 ## Download and install
 
-**[v0.6.3 installation guide](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
+**[v0.6.4 installation guide](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
 
 | Computer | Installer | ZIP |
 | --- | --- | --- |
-| Apple silicon Mac (M-series), macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.3/v_ase-0.6.3-mac-arm64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.3/v_ase-0.6.3-mac-arm64.zip) |
-| Intel Mac, macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.3/v_ase-0.6.3-mac-x64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.3/v_ase-0.6.3-mac-x64.zip) |
-| Windows 10/11, Intel or AMD 64-bit | [EXE](https://github.com/lgyEthan/v_ase/releases/download/v0.6.3/v_ase-0.6.3-win-x64.exe) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.3/v_ase-0.6.3-win-x64.zip) |
+| Apple silicon Mac (M-series), macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-mac-arm64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-mac-arm64.zip) |
+| Intel Mac, macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-mac-x64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-mac-x64.zip) |
+| Windows 10/11, Intel or AMD 64-bit | [EXE](https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-win-x64.exe) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-win-x64.zip) |
 
 In the viewport, select part of a phosphorene ribbon and rotate it. Repeat
 along the ribbon to turn a flat sheet into a twist.
@@ -32,6 +36,38 @@ The desktop app includes Python and ASE. Choose the build for your Mac
 processor or the x64 installer for Windows 10/11. Use the Python package on
 Linux or a remote workstation. To try the editor with a small structure,
 download the ethane CIF from [Example inputs](https://v-ase.readthedocs.io/en/latest/example-inputs.html).
+On Windows, choose a dedicated app folder and save projects elsewhere. You can
+cancel while the installer unpacks files. The
+uninstaller keeps your settings unless you tick
+[the box to delete them](https://v-ase.readthedocs.io/en/latest/desktop.html#update-or-uninstall).
+
+On first launch, v_ase offers a [guided tutorial](https://v-ase.readthedocs.io/en/latest/desktop.html#learn-with-the-guided-tutorial)
+in its own window. Follow the highlighted controls or select **Show me**.
+Select **Next** at any time to skip the rest of a step.
+Start by moving around a structure, styling atoms and
+editing a ring in ferrocene. Choose a step from the numbered progress bar
+or click **Show me** to watch the pointer perform it. Use **×** to fold the guide above
+the lower-left category bar. It reopens at the next step. Use **Exit tutorial** to leave.
+In **Files, tabs & playback**, drop the eight C₆₀ snapshots together and choose
+**One trajectory**. Switch between documents, then press **Play** in the C₆₀
+tab. Right-click a frame marker to copy that structure into a new tab.
+To extend an existing trajectory, choose **Append to current tab**.
+In **Planar average**, the turquoise plane follows the black graph cursor.
+Selecting a vacuum region shades the averaging interval in amber.
+In **Advanced tools**, check off the three CHGCAR files as you import them,
+subtract the two fragments and inspect the difference in a 2D slice.
+Zoom into a bond or resize the plot. One ångström stays the same length on both axes.
+Place 20 water molecules across a cell, then use Allow and Reject regions to
+position oxygen above four clean Cu(111) layers. In **Prepare an initial path
+for NEB**, load two optimized endpoints together and interpolate the path. Follow a contracting
+C₆₀ cage with **Arrow origin → Reference position** at 1× to see each
+displacement from its start to its end. Trace distances and angles with
+the ruler, or copy a frame to its own tab to change its composition.
+After editing a field in the right panel, press **Esc** once to use viewport
+shortcuts while keeping the panel open. Replay any lesson from the **Tutorial** menu
+(in a browser, **⋯ ▸ Tutorial**). The interface is available in English (the
+default) and Korean: choose it in **Settings** (Ctrl+, / ⌘,), along with the
+theme, the tutorial language and the viewport defaults for new documents.
 
 ### Python and Jupyter
 
@@ -95,6 +131,12 @@ plot its pair distribution. [Working with structure overlays](docs/data-input.md
 ## Build and edit
 
 Select atoms and press `G`, `R` or `S` to move, rotate or change their spacing.
+Move the pointer to preview the change and click to keep it. The default
+rotation center is the average position of the selected atoms. In the
+ferrocene exercise, try rotating the upper ring first, then choose **Active
+atom (last selected)** and **Shift**-click Fe to see how the pivot changes.
+The shortcuts switch the right panel to **Build → Transform**. If you hid
+the panel, it stays hidden until **Esc** cancels the preview and reveals it.
 The inspector opens the controls for the active object. Change **Pivot** during
 rotation or scaling, then press **Enter** to apply or **Esc** to cancel.
 
@@ -110,7 +152,10 @@ with ASE, or prepare a disordered starting structure and remove close contacts.
 
 ### Add atoms where you need them
 
-Define an insertion region and control composition, density and allowed space.
+Use cell fractions to follow the lattice, including tilted faces. Leave an
+Allow limit empty to extend it to the corresponding cell face. Combine
+**Allow** regions and cut out **Reject** regions, then run a short Repulsion
+relaxation to reduce close contacts before keeping or discarding the trial.
 Here, oxygen is added around an existing copper structure while the host remains in place.
 
 ![Oxygen atoms placed within a chosen region around copper, then relaxed](docs/assets/github/readme_add_atoms_allowed.gif)
@@ -130,7 +175,9 @@ around hydroxylated graphene-oxide layers.
 ### Move, rotate and scale selected atoms
 
 Use `G`, `R` and `S` for direct manipulation, or enter exact values. Rotate a
-fragment about its center, the active atom, or a chosen pivot. Press Enter to
+fragment about its center, the active atom, or a chosen pivot. In a periodic
+cell, **Minimum image (MIC) for R and S** turns a fragment split by the cell
+boundary as one piece. Press Enter to
 apply the preview or Escape to restore the starting positions. Use
 **Build → Rigid translation** to move selected or all atoms by Cartesian Å or
 fractional cell units in the current frame or every frame.
@@ -174,10 +221,12 @@ input surfaces under the result. Use the eye icons to compare them.
 ### Map electron accumulation and depletion
 
 Subtract two frozen fragment densities from the combined density in
-**Style → Volumetric data → Combine**. Open the [CO on Cu project](v_ase/data/CO-on-Cu.vase)
+**Style → Volumetric data → Combine**. Choose **+ Add** for the full system
+and **− Subtract** for each fragment. Open the [CO on Cu project](v_ase/data/CO-on-Cu.vase)
 to explore the result. In **Analyze → Volumetric data**, open a plot for each
 slice and compare them with a **Planar average**. Press `G` to move a selected
-plane or `R` to rotate it. Hover over the average to locate a sample in 3D.
+plane or `R` to rotate it. Move across the plot to locate the
+corresponding plane in 3D. Click to pin it or use the red minus to remove it.
 Use **Reset graph view** to undo a zoom without changing the colors or units.
 
 ![Charge density difference for CO on Cu with signed isosurfaces and a section that extends through periodic cells](docs/assets/github/readme_charge_density_difference.gif)
@@ -294,8 +343,15 @@ Atom radii can also follow a scalar such as charge or fractional existence.
 
 Press **Home** or **End** to jump to the first or last frame. In **Edit
 structure**, **⌘T / Ctrl+T** inserts a copy after the current frame. Add
-**Shift** to put the copy at the end. Click **Delete frame** beside the
-source-frame counter to remove that frame. Undo restores it and its saved data.
+**Shift** to put the copy at the end. **Delete frames** removes a range.
+**Interpolate frames** adds editable intermediate structures between each
+pair. Five images per pair gives three new structures per interval. Turn on
+MIC for the shortest periodic path. Check atom order first.
+
+On the timeline, solid dots mark original frames and teal rings mark
+interpolated frames. The brighter line tracks playback. An orange line links
+a relaxation to its source frame. While you review the result, source playback
+previews the final relaxed geometry there. Turn repeat off to stop at either end.
 
 In **Edit structure**, click **Match atoms…** on the timeline, choose
 **Edit → Match trajectory atom indices…** from the document menu, or search
@@ -423,10 +479,23 @@ live view and save a still image. For a CPU render, keep the viewport in
 **Modeling** and choose **Cycles → CPU only** in **Export Image**. The progress
 card shows how many threads are working and how many samples have finished.
 Desktop Cycles renders use up to two CPU threads by default.
+GPU Path Tracing follows camera motion at preview resolution. Stop moving
+to refine the image and watch the sample count reach **Complete**.
+On Apple silicon, quit v_ase and open **Install v_ase.pkg** in the disk image.
+The installer updates `/Applications/v_ase.app` in place and keeps your settings.
+Check **Cycles renderer** during installation or run the same installer later to add it offline.
+Open **Applications → v_ase → Uninstall v_ase** to remove the app or Cycles
+independently. Saved presets and preferences are kept by default.
+Cycles displays a draft during navigation. When you pause, the viewport
+refines it. Wait for **Complete** before judging fine detail.
 Select **Cancel** during GPU preparation or sampling to return to the previous renderer.
 If GPU Path Tracing is unavailable for the viewport, the renderer selector
 keeps the current mode and a message explains why.
 [Render images](https://v-ase.readthedocs.io/en/latest/render-images.html)
+
+Follow the illustrated guides to [subtract three CO/Cu charge densities](docs/charge-density-difference.md)
+or [measure a Cu(111) vacuum level and calculate the work function](docs/work-function.md).
+The planar-average cursor and pinned planes have a visible edge for side views.
 
 To render a saved scene with its graphs on a cluster, pack one frame or a
 trajectory with `python -m v_ase.render_job model.vase job.zip --frames all`.

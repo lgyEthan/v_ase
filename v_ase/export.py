@@ -838,6 +838,23 @@ def _html_export_profile(value: Any, settings: Dict[str, Any]) -> Dict[str, Any]
             profile["energyGraph"] = energy_capture
         if rdf_capture := _html_rdf_chart(source.get("rdfGraph")):
             profile["rdfGraph"] = rdf_capture
+        volume_graphs = source.get("volumeGraphs")
+        if isinstance(volume_graphs, list):
+            for graph in volume_graphs:
+                panel = _html_graph_panel(graph)
+                if not panel:
+                    continue
+                png = graph.get("png")
+                if not isinstance(png, str) or not re.fullmatch(r"data:image/png;base64,[A-Za-z0-9+/]+=*", png):
+                    continue
+                planes = graph.get("planes")
+                panel.update(title=str(graph.get("title", ""))[:240], png=png,
+                             frame=graph.get("frame") if isinstance(graph.get("frame"), int) else None,
+                             planes=[plane for plane in planes if isinstance(plane, list) and len(plane) == 4
+                                     and all(isinstance(row, list) and len(row) == 3 and
+                                             all(isinstance(x, (int, float)) and math.isfinite(x) for x in row)
+                                             for row in plane)] if isinstance(planes, list) else [])
+                profile.setdefault("volumeGraphs", []).append(panel)
         guests = source.get("overlayGraphs")
         if isinstance(guests, list):
             profile["overlayGraphs"] = [

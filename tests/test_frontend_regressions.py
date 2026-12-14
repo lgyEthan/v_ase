@@ -65,8 +65,11 @@ def test_theme_and_personal_default_controls_are_wired_end_to_end():
     style_css = (ROOT / "v_ase/static/style.css").read_text(encoding="utf-8")
     api_js = (ROOT / "v_ase/static/api.js").read_text(encoding="utf-8")
 
-    assert 'id="ui-theme"' in index_html
-    assert '<option value="system" selected>System</option>' in index_html
+    settings_js = (ROOT / "v_ase/static/app_settings.js").read_text(encoding="utf-8")
+    # Theme is an app-wide setting in the Settings window, not a tab panel row.
+    assert 'id="ui-theme"' not in index_html
+    assert "select('ui-theme', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']])" in settings_js
+    assert "data-open-settings" in index_html
     assert 'id="btn-set-visual-default"' in index_html
     assert 'id="btn-restore-visual-default"' in index_html
     assert 'id="visual-default-status"' in index_html
@@ -425,8 +428,7 @@ def test_rotate_preview_uses_stable_view_axis_and_rejects_nonfinite_positions():
     assert "if (!Number.isFinite(angle)) angle = 0" in main_js
     assert "orig.some(v => !Number.isFinite(v))" in main_js
     assert "every(Number.isFinite)" in main_js
-    assert "rotatedTarget.sub(origVec)" in main_js
-    assert "this.constrainedMoveDelta(idx, rotatedTarget.sub(origVec))" in main_js
+    assert "this.constrainedMoveDelta(idx, after.sub(before))" in main_js
     assert "this.transform.mode === 'MOVE'" in main_js
     assert "this.api.getConstrainedPositions" in main_js
     assert "this.transform.rotationAngle -= delta" in main_js
@@ -1141,7 +1143,7 @@ def test_trajectory_controls_update_live_and_space_toggles_playback():
     assert "currentPlaybackSkip" in main_js
     assert "currentPlaybackStep" in main_js
     assert "playbackTask = this.stepFrame(" in main_js
-    assert "this.currentPlaybackStep()," in main_js
+    assert "playbackTask = this.stepFrame(step, timeline);" in main_js
     assert "this.state.trajectoryPlaybackSource || source" in main_js
     assert "this.state.trajectoryPlaybackTask = playbackTask" in main_js
     assert "setTimeout(tick, 1000 / this.currentPlaybackFps())" in main_js
@@ -1672,8 +1674,8 @@ def test_studio_sun_and_periodic_bond_controls_are_opt_in_and_exportable():
     assert "selectionCount()" in main_js
     assert '<span>Tab / Esc</span><label>Open the control panel while it is collapsed</label>' in index_html
     assert '<span>Tab / Esc</span><label>Open the control panel while it is collapsed</label>' in main_js
-    assert 'close the open control panel and return focus to the viewport' in index_html
-    assert 'close the open control panel and return focus to the viewport' in main_js
+    assert 'hand the keyboard back to the viewport; in the viewport, open or close the control panel' in index_html
+    assert 'hand the keyboard back to the viewport; in the viewport, open or close the control panel' in main_js
     assert "this.setInspectorCollapsed(false);" in main_js
     assert '<span>Sun source + G</span><label>Move source and target together</label>' in main_js
     assert "bondDelta(i, j" in renderer_js
@@ -1869,3 +1871,41 @@ def test_add_atoms_uses_the_shared_relaxation_controls_only():
     assert "document.getElementById('relax-fmax')?.value" in main_js
     assert "document.getElementById('relax-steps')?.value" in main_js
     assert "refreshAddAtomsPairCutoffs" not in main_js
+
+
+def test_movie_playback_stops_at_the_last_frame_unless_repeat_is_on():
+    index_html = (ROOT / "v_ase/static/index.html").read_text(encoding="utf-8")
+    main_js = (ROOT / "v_ase/static/main.js").read_text(encoding="utf-8")
+    style_css = (ROOT / "v_ase/static/style.css").read_text(encoding="utf-8")
+    assert 'id="btn-playback-loop"' in index_html and 'aria-pressed="false"' in index_html
+    assert "setPlaybackLoop(enabled)" in main_js
+    assert "!this.state.playbackLoop && current + step > count - 1" in main_js
+    assert "if (finished) {\n                await this.stopPlayback();" in main_js
+    # The speed column grows to fit the Repeat button instead of clipping it.
+    assert "minmax(180px, 1fr) 172px" not in style_css
+
+
+def test_escape_hands_the_keyboard_to_the_viewport_before_toggling_the_panel():
+    main_js = (ROOT / "v_ase/static/main.js").read_text(encoding="utf-8")
+    start = main_js.index("const keyboardInViewport")
+    block = main_js[start:start + 1200]
+    assert "if (!keyboardInViewport)" in block
+    assert block.index("canvas.focus") < block.index("this.setInspectorCollapsed(!inspectorCollapsed)")
+    assert "showViewportKeyboardFocus" in block
+
+
+def test_rotate_and_scale_can_use_minimum_image_offsets_from_the_pivot():
+    index_html = (ROOT / "v_ase/static/index.html").read_text(encoding="utf-8")
+    main_js = (ROOT / "v_ase/static/main.js").read_text(encoding="utf-8")
+    schema = (ROOT / "v_ase/ai_schema.py").read_text(encoding="utf-8")
+    # Off by default, next to the pivot, and saved with the other transform settings.
+    assert 'id="chk-rotate-mic" type="checkbox">' in index_html
+    assert "rotateMic: false," in main_js
+    assert "'rotatePivot', 'rotateMic'" in main_js
+    # The preview applies only the change of each minimum-image offset, so
+    # atoms stay in their own periodic image.
+    assert "micOffsets?.get(idx)?.clone() || origVec.clone().sub(this.transform.pivot)" in main_js
+    assert "const pivot = this.rotationPivotPosition(indices, gathered);" in main_js
+    # Agents get the same option on rotate-selection and scale-selection.
+    assert '"rotate-selection": {"angleDeg": NUMBER, "axis": VECTOR, "pivot": PIVOT, "mic": BOOLEAN}' in schema
+    assert "const { offsets } = this.aiMicOffsets(operation, indices, current);" in main_js

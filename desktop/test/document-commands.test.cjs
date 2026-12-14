@@ -34,3 +34,25 @@ test('native and DOM document chords match on every supported platform', async (
         }
     }
 });
+
+test('a package upgrade in Applications opens the installed removal tool', async () => {
+    const code = nativeSource.slice(nativeSource.indexOf('function removalMenu('),
+        nativeSource.indexOf('function createMenu('));
+    const helper = '/Applications/v_ase/Uninstall v_ase.app';
+    let present = false, opened;
+    const ctx = vm.createContext({
+        process: { platform: 'darwin' }, path: path.posix,
+        app: { isPackaged: true, getPath: () => '/Applications/v_ase.app/Contents/MacOS/v_ase' },
+        fs: { existsSync: file => present && file === helper + '/Contents/MacOS/Uninstall v_ase' },
+        shell: { openPath: async file => { opened = file; return ''; } },
+    });
+    vm.runInContext(code, ctx);
+    assert.equal(ctx.removalMenu().length, 0);
+    present = true;
+    const [action] = ctx.removalMenu();
+    assert.equal(action.label, 'Uninstall v_ase…');
+    await action.click();
+    assert.equal(opened, helper);
+    ctx.app.getPath = () => '/Volumes/Test/v_ase.app/Contents/MacOS/v_ase';
+    assert.equal(ctx.removalMenu().length, 0);
+});

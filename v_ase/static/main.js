@@ -1,52 +1,52 @@
 import * as THREE from 'three';
-import { volumeImportOptions, FieldUnits, displayFieldUnit, fieldUnitLabel, populateUnits } from './field_units.js?v=0.6.3';
-import { DensityGraph, densityCombination, normalizeSectionPlot, renderDensityRecipe } from './density_graph.js?v=0.6.3';
-import { ASEApi } from './api.js?v=0.6.3';
-import { ASERenderer, atomAppearanceOverride } from './renderer.js?v=0.6.3&ui=20261111.1';
-import { ASESelection } from './selection.js?v=0.6.3';
-import { ASETransform } from './transform.js?v=0.6.3';
-import { SelectedAppearanceEditor } from './selected_appearance.js?v=0.6.3';
-import { installActivityIndicators } from './ui_activity.js?v=0.6.3';
+import { volumeImportOptions, FieldUnits, displayFieldUnit, fieldUnitLabel, populateUnits } from './field_units.js?v=0.6.4';
+import { DensityGraph, normalizeSectionPlot } from './density_graph.js?v=0.6.4';
+import { ASEApi } from './api.js?v=0.6.4';
+import { ASERenderer, atomAppearanceOverride } from './renderer.js?v=0.6.4&ui=20261214.2';
+import { ASESelection } from './selection.js?v=0.6.4';
+import { ASETransform } from './transform.js?v=0.6.4';
+import { SelectedAppearanceEditor } from './selected_appearance.js?v=0.6.4';
+import { installActivityIndicators } from './ui_activity.js?v=0.6.4';
 
-import { installPolyhedra } from './polyhedra.js?v=0.6.3&ui=20261111.1';
+import { installPolyhedra } from './polyhedra.js?v=0.6.4&ui=20261211.1';
 import { installWaterUI } from './water_ui.js';
-import { normalizeEnergyOverlay } from './trajectory_energy.js?v=0.6.3';
-import { plotlyAxisBounds } from './graph_axes_ui.js?v=0.6.3';
-import { captureFloatingRdf, captureVolumePlot, composeFloatingRdf, floatingRdfGraphPresent, savedRdfGraph } from './graph_export.js?v=0.6.3';
+import { normalizeEnergyOverlay } from './trajectory_energy.js?v=0.6.4';
+import { plotlyAxisBounds } from './graph_axes_ui.js?v=0.6.4';
+import { captureFloatingRdf, captureVolumePlot, composeFloatingRdf, floatingRdfGraphPresent, savedRdfGraph } from './graph_export.js?v=0.6.4';
 import { bondPairValue, legacyPairCandidates, pairKey, pairKeyLabels } from './label_pairs.js';
-import { installStructureOverlays } from './structure_overlays.js?v=0.6.3';
-import { rdfPlotlyTrace } from './distribution_plot.js?v=0.6.3';
-import { installTrajectoryTools } from './trajectory_tools_ui.js?v=0.6.3';
-import { installAnalysisPlots, normalizeAnalysisPlots } from './analysis_plots.js?v=0.6.3';
-import { installViewportContextMenu } from './viewport_context.js?v=0.6.3';
-import { installAIScene } from './ai_scene.js?v=0.6.3';
-import { AtomScalarStore } from './atom_properties.js?v=0.6.3';
-import { DirectWorkspace } from './direct_workspace.js?v=0.6.3&ui=20261111.1';
-import { documentTitle } from './workspace_ai.js?v=0.6.3';
-import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.6.3';
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.3';
-import { installShortcutCapture } from './shortcut_capture.js?v=0.6.3';
-import { openFileInWindow } from './workspace_windows.js?v=0.6.3';
-import { installEditorInteractions } from './editor_interactions.js?v=0.6.3&ui=20261111.1';
-import { WORKBENCH_ROUTES, WORKBENCH_LABELS, mountWorkbenchTools, syncWorkbenchRoute } from './editor_ui.js?v=0.6.3&ui=20261111.1';
-import { renderSceneNavigator } from './scene_navigator.js?v=0.6.3&ui=20261111.1';
-import { installResizeHandle, refreshRangeFills, updateRangeFill, syncModalIsolation, syncBusyIsolation, hideInterfaceTooltip, syncPanelToggle } from './interface.js?v=0.6.3&ui=20261111.1';
+import { installStructureOverlays } from './structure_overlays.js?v=0.6.4';
+import { rdfPlotlyTrace } from './distribution_plot.js?v=0.6.4';
+import { installTrajectoryTools } from './trajectory_tools_ui.js?v=0.6.4&ui=20261214.2';
+import { installAnalysisPlots, normalizeAnalysisPlots } from './analysis_plots.js?v=0.6.4';
+import { installViewportContextMenu } from './viewport_context.js?v=0.6.4&ui=20261214.2';
+import { installAIScene } from './ai_scene.js?v=0.6.4';
+import { AtomScalarStore } from './atom_properties.js?v=0.6.4';
+import { DirectWorkspace } from './direct_workspace.js?v=0.6.4&ui=20261211.1';
+import { documentTitle } from './workspace_ai.js?v=0.6.4';
+import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.6.4';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.4';
+import { installShortcutCapture } from './shortcut_capture.js?v=0.6.4';
+import { openFileInWindow } from './workspace_windows.js?v=0.6.4';
+import { installEditorInteractions } from './editor_interactions.js?v=0.6.4&ui=20261211.1';
+import { WORKBENCH_ROUTES, WORKBENCH_LABELS, mountWorkbenchTools, syncWorkbenchRoute } from './editor_ui.js?v=0.6.4&ui=20261211.1';
+import { renderSceneNavigator } from './scene_navigator.js?v=0.6.4&ui=20261211.1';
+import { installResizeHandle, refreshRangeFills, updateRangeFill, syncModalIsolation, syncBusyIsolation, hideInterfaceTooltip, syncPanelToggle } from './interface.js?v=0.6.4&ui=20261211.1';
 import {
     EDITOR_COMMANDS, commandIdForEvent, resolveShortcutPlatform,
     editorShortcutLabel, editorAriaShortcut, editorShortcutSearchTerms,
     viewportNavigationForEvent, DOCUMENT_COMMANDS, documentCommandIdForEvent, documentShortcutLabel
-} from './editor_commands.js?v=0.6.3&ui=20261111.1';
+} from './editor_commands.js?v=0.6.4&ui=20261211.1';
 import {
     DEFAULT_ATOM_RADIUS_MAPPING,
     atomRadiusFactors,
     normalizeAtomRadiusMapping,
     radiusMappingPreset
-} from './radius_mapping.js?v=0.6.3';
+} from './radius_mapping.js?v=0.6.4';
 import {
     interpolateTrajectoryFrames,
     interpolatedFrameCount,
     normalizeInterpolationMultiplier
-} from './trajectory.js?v=0.6.3';
+} from './trajectory.js?v=0.6.4';
 
 const EDITOR_ROUTES = Object.freeze({
     'structure-info': { group: 'inspect', category: 'scene', title: 'Scene overview' },
@@ -83,8 +83,7 @@ const EDITOR_ROUTES = Object.freeze({
 });
 const EDITOR_SEARCH = Object.freeze({
     selection: [['lattice parameters cell lengths unit cell edges angles alpha beta gamma', '#lattice-parameters']],
-    view: [['theme appearance palette graphite slate stone moss interface', '#ui-palette'],
-        ['axes lattice xyz abc cartesian', '#lattice-axes-mode']],
+    view: [['axes lattice xyz abc cartesian', '#lattice-axes-mode']],
     appearance: [['atom radius size scale', '#atom-radius-scale-number'],
         ['radius mapping property scalar color mapping', '#atom-radius-mapping-field'],
         ['material opacity', '#atom-radius-scale-number'],
@@ -136,7 +135,7 @@ const TAB_LOCAL_DISPLAY = new Set([
     'atomRadiusScales', 'atomColors', 'atomOpacities', 'atomMaterials', 'atomBondStyles',
     'hiddenAtomReferences', 'manualBondPairs', 'atomColorScaleIndices', 'showPolyhedra',
     'showVolumetric', 'displacementReferenceMode', 'displacementReferenceFrame',
-    'videoStartFrame', 'videoEndFrame', 'rotatePivot'
+    'videoStartFrame', 'videoEndFrame', 'rotatePivot', 'rotateMic'
 ]);
 
 const CHEMICAL_ELEMENT_SYMBOLS = Object.freeze([
@@ -304,21 +303,37 @@ class VAseApp {
         this.renderer.pathTracingEnabled = true;
         const progress = document.getElementById('gpu-preview-progress');
         progress?.querySelector('button').addEventListener('click', () => {
-            if (this.state.display.lightingMode !== 'gpu-path-tracing') return;
+            if (!['cycles','gpu-path-tracing'].includes(this.state.display.lightingMode)) return;
             this.renderer.cancelPathTracePreview();
             this.state.display.lightingMode = this.renderer.gpuPreviousMode || 'modeling';
             this.state.display.renderComputeDevice = this.renderer.gpuPreviousDevice || 'auto';
             this.commitLightingState({forceControls:true});
         });
-        this.renderer.onPathTraceStatus = (message, { failedMode } = {}) => {
+        this.renderer.onComputeDevice = (mode, selection, actual) => {
+            if (this.state.display.lightingMode !== mode) return;
+            const name = actual === 'GPU' ? this.graphicsAdapterName() : this.cyclesModels?.[actual]?.join(', ');
+            const key = [mode, selection, actual, name].join('/');
+            if (key === this.lastDeviceNotice) return;
+            this.lastDeviceNotice = key;
+            this.historyDeviceResult = actual;
+            const hardware = actual === 'CPU' ? 'CPU' : `GPU${name ? ' · ' + name : ''}${actual === 'GPU' ? '' : ' (' + actual + ')'}`;
+            this.toast(`${mode === 'cycles' ? 'Cycles' : 'GPU Path Tracing'} · ${this.deviceChoice(selection)} → ${hardware}`,'info');
+        };
+        this.renderer.onPathTraceStatus = (message, { failedMode, ratio = null, complete = false } = {}) => {
             if (progress) {
-                progress.hidden = !message || !!failedMode || this.state.display.lightingMode !== 'gpu-path-tracing';
+                progress.hidden = !message || !!failedMode || !['cycles','gpu-path-tracing'].includes(this.state.display.lightingMode);
                 progress.querySelector('span').textContent = message;
+                progress.classList.toggle('is-ready', complete);
+                const bar = progress.querySelector('progress');
+                if (ratio === null) bar.removeAttribute('value');
+                else bar.value = ratio;
+                bar.hidden = complete;
+                progress.querySelector('button').hidden = complete;
             }
-            if (failedMode === 'gpu-path-tracing' && this.state.display.lightingMode === failedMode) {
+            if (['gpu-path-tracing','cycles'].includes(failedMode) && this.state.display.lightingMode === failedMode) {
                 this.state.display.lightingMode = 'studio-shadow';
                 this.commitLightingState({ forceControls: true });
-                this.toast(`GPU Path Tracing stopped. ${message} Showing Sun + Soft Shadow.`, 'warning');
+                this.toast(`${failedMode === 'cycles' ? 'Cycles' : 'GPU Path Tracing'} stopped. ${message} Showing Sun + Soft Shadow.`, 'warning');
                 return;
             }
             const status = document.getElementById('path-tracing-status');
@@ -481,6 +496,7 @@ class VAseApp {
                 atomColorScaleMax: 1,
                 atomColorScaleGamma: 1,
                 rotatePivot: 'selection',
+                rotateMic: false,
                 commensurateGuide: false,
                 commensurateSnap: false,
                 commensurateMode: 'same-lattice',
@@ -529,6 +545,7 @@ class VAseApp {
                 displacementReferenceFrame: 0,
                 displacementMic: true,
                 displacementStyle: '3d',
+                displacementAnchor: 'current',
                 displacementScale: 1,
                 displacementThickness: 0.08,
                 displacementColor: '#e58b2a',
@@ -3364,8 +3381,11 @@ class VAseApp {
                 if (radiusNumber) radiusNumber.value = '';
                 radiusOutput.textContent = '—';
             } else {
+                // One selection check for the whole loop, not one per atom.
+                const editor = this.selectedAppearanceEditor;
+                editor?.selectionChanged();
                 const scales = this.commonSelectedAppearanceValue(
-                    indices, index => Number((this.selectedAppearanceEditor?.valueForRadius(index) ?? this.atomRadiusScaleOverride(index)).toFixed(6))
+                    indices, index => Number((editor?.valueForRadius(index, { checked: true }) ?? this.atomRadiusScaleOverride(index)).toFixed(6))
                 );
                 radiusScale.value = scales.mixed ? '1' : String(scales.value ?? 1);
                 if (radiusNumber) {
@@ -3724,6 +3744,13 @@ class VAseApp {
         this.addAddMoleculeEntry({ name: 'H2O', label: 'water', count: 1 });
         void this.loadAddAtomsMoleculeCatalog();
         const setExpanded = expanded => this.setCreateAtomWidgetExpanded(expanded);
+        document.getElementById('btn-add-atoms-return-relaxation')?.addEventListener('click', () => {
+            this.openEditorRoute('scientific-tools');
+        });
+        document.getElementById('add-atoms-region-basis')?.addEventListener('change', event => {
+            this.addAtomsUI.boundsBasis = event.target.value;
+            this.renderAddAtomsRegions();
+        });
         const setPositionInputs = vector => {
             ['x', 'y', 'z'].forEach((axis, idx) => {
                 const input = document.getElementById(`create-atom-${axis}`);
@@ -3836,6 +3863,11 @@ class VAseApp {
                 this.applyAddAtomsBoundsFromEditor();
             });
             input?.addEventListener('change', () => {
+                try { this.readAddAtomsBounds(); }
+                catch (error) {
+                    this.renderAddAtomsDomainStatus(null, error.message);
+                    return;
+                }
                 void this.commitAddAtomsRegionControls();
             });
         });
@@ -3886,6 +3918,7 @@ class VAseApp {
         }
         if (!this.addAtomsUI) return;
         this.addAtomsUI.pane = target;
+        this.syncInsertionFrameControls();
         const single = target === 'single';
         const batch = target === 'batch';
         const build = target === 'build';
@@ -4188,6 +4221,7 @@ class VAseApp {
     }
 
     syncAddAtomsBounds({ force = false, bounds = null } = {}) {
+        if (this.selectedAddAtomsRegionIds().size) return this.renderAddAtomsRegions();
         const values = Array.isArray(bounds) && bounds.length === 6
             ? bounds.map(Number)
             : this.addAtomsCellBounds();
@@ -4198,14 +4232,24 @@ class VAseApp {
         });
     }
 
+    unrestrictedAllowBounds() {
+        if (!this.addAtomsHasFiniteCell()) return null;
+        return this.insertionBasis() === 'fractional' ? [0,1,0,1,0,1] : this.addAtomsCellBounds();
+    }
+
     readAddAtomsBounds() {
-        const bounds = ['xmin', 'xmax', 'ymin', 'ymax', 'zmin', 'zmax'].map(name => (
-            Number(document.getElementById(`add-atoms-${name}`)?.value)
-        ));
+        const ids = this.selectedAddAtomsRegionIds();
+        const allow = this.addAtomsRegions().some(r=>ids.has(String(r.id)) && r.role === 'allow');
+        const defaults = allow ? this.unrestrictedAllowBounds() : null;
+        const bounds = ['xmin', 'xmax', 'ymin', 'ymax', 'zmin', 'zmax'].map((name,index) => {
+            const input = document.getElementById(`add-atoms-${name}`);
+            return defaults && input?.value === '' && !input.validity.badInput ? defaults[index] : input?.valueAsNumber;
+        });
         if (bounds.some(value => !Number.isFinite(value))) throw new Error('Insertion region bounds must be finite.');
         for (let axis = 0; axis < 3; axis++) {
             if (bounds[axis * 2 + 1] <= bounds[axis * 2]) {
-                throw new Error(`${'xyz'[axis]} max must be greater than ${'xyz'[axis]} min.`);
+                const label = (this.insertionBasis() === 'fractional' ? 'abc' : 'xyz')[axis];
+                throw new Error(`${label} max must be greater than ${label} min.`);
             }
         }
         return bounds;
@@ -4219,8 +4263,36 @@ class VAseApp {
             && Math.abs(a.dot(new THREE.Vector3().crossVectors(b, c))) > 1e-10;
     }
 
+    insertionBasis() {
+        const first = this.addAtomsRegions()[0];
+        if (first) return first.basis || 'cartesian';
+        return this.addAtomsHasFiniteCell() ? this.addAtomsUI?.boundsBasis || 'fractional' : 'cartesian';
+    }
+
+    syncInsertionFrameControls() {
+        if (!this.addAtomsUI) return;
+        const multi = this.loadedFrameCount() > 1;
+        const other = this.state.atoms?.metadata?.relaxation?.active
+            || (this.state.relaxTrajectory?.active && this.state.relaxTrajectory.kind !== 'add-atoms');
+        const note = document.getElementById('add-atoms-frame-note');
+        note?.classList.toggle('hidden', (!multi && !other) || this.addAtomsUI.pane === 'build');
+        document.getElementById('add-atoms-exit-note')?.classList.toggle('hidden', !other);
+        document.getElementById('add-atoms-copy-note')?.classList.toggle('hidden', !multi || !!other);
+        const exit = document.getElementById('btn-add-atoms-return-relaxation');
+        exit?.classList.toggle('hidden', !other);
+        const single = document.getElementById('btn-create-atom-add');
+        if (single) single.disabled = multi || !!other;
+        const place = document.getElementById('btn-add-atoms-scatter');
+        if (place) {
+            const unbounded = !this.addAtomsHasFiniteCell() && !this.addAtomsRegions().some(r=>r.role==='allow');
+            place.disabled = multi || !!other || unbounded || !!this.addAtomsUI.active?.is_relaxing;
+            place.title = unbounded ? 'Define a unit cell or a bounded Cartesian Allow region before batch placement.' : '';
+        }
+    }
+
     addAtomsDefaultRegionBounds(role = 'allow') {
-        let bounds = this.addAtomsCellBounds();
+        if (role === 'allow' && this.addAtomsHasFiniteCell()) return this.unrestrictedAllowBounds();
+        let bounds = this.insertionBasis() === 'fractional' ? [0,1,0,1,0,1] : this.addAtomsCellBounds();
         if (!bounds) {
             const positions = this.state.atoms?.positions || [];
             if (positions.length) {
@@ -4296,6 +4368,7 @@ class VAseApp {
             id: `region-${generated}`,
             name: `${normalizedRole === 'allow' ? 'Allow' : 'Reject'} region ${number}`,
             role: normalizedRole,
+            basis: this.insertionBasis(),
             bounds: this.addAtomsDefaultRegionBounds(normalizedRole)
         };
         this.addAtomsUI.regions = [...this.addAtomsRegions(), region];
@@ -4367,6 +4440,7 @@ class VAseApp {
                 String(region.id) === selected[0] ? { ...region, bounds } : region
             ));
             this.updateAddAtomsRegionPreview();
+            if (!this.addAtomsSessionActive()) this.scheduleAddAtomsDomainPreview();
         } catch {
             // Keep partially edited fields visible; validation runs on commit.
         }
@@ -4375,6 +4449,9 @@ class VAseApp {
     renderAddAtomsRegions() {
         const list = document.getElementById('add-atoms-region-list');
         if (!list || !this.addAtomsUI) return;
+        // The first Cartesian Allow region makes a cell-free document
+        // placeable. Keep the action in sync on add, delete and role changes.
+        this.syncInsertionFrameControls();
         const regions = this.addAtomsRegions();
         const selected = this.selectedAddAtomsRegionIds();
         this.state.addAtomsRegionSelectedIds = selected;
@@ -4410,6 +4487,15 @@ class VAseApp {
         document.getElementById('add-atoms-region-empty')?.classList.toggle('hidden', regions.length > 0);
 
         const editor = document.getElementById('add-atoms-box-fields');
+        const basis = this.insertionBasis();
+        const fractional = basis === 'fractional';
+        const picker = document.getElementById('add-atoms-region-basis');
+        picker.value = basis;
+        picker.disabled = !!regions.length || !this.addAtomsHasFiniteCell() || !!this.addAtomsUI.active?.is_relaxing;
+        document.getElementById('add-atoms-basis-note').textContent = (fractional
+            ? 'a, b, c follow the cell edges. 0 to 1 spans one cell.'
+            : 'x, y, z are Cartesian distances in Å.') + (regions.length && this.addAtomsHasFiniteCell()
+                ? ' Remove all regions to change the basis.' : '');
         const selectedRegions = regions.filter(region => selected.has(String(region.id)));
         editor?.classList.toggle('hidden', selectedRegions.length === 0);
         const single = selectedRegions.length === 1 ? selectedRegions[0] : null;
@@ -4427,11 +4513,19 @@ class VAseApp {
         }
         const boundsInputs = ['xmin', 'xmax', 'ymin', 'ymax', 'zmin', 'zmax']
             .map(key => document.getElementById(`add-atoms-${key}`));
+        const defaults = single?.role === 'allow' ? this.unrestrictedAllowBounds() : null;
         boundsInputs.forEach((input, index) => {
             if (!input) return;
             input.disabled = !single || Boolean(this.addAtomsUI.active?.is_relaxing);
-            input.value = single ? Number(single.bounds[index]).toFixed(6) : '';
-            input.placeholder = single ? '' : 'Multiple';
+            const axis = (fractional ? 'abc' : 'xyz')[Math.floor(index/2)];
+            const label = `${axis} ${index%2 ? 'max' : 'min'}`;
+            input.parentElement.firstChild.textContent = label;
+            input.setAttribute('aria-label',label);
+            input.step = fractional ? '0.05' : '0.1';
+            const open = defaults && Math.abs(single.bounds[index] - defaults[index]) < 1e-12;
+            input.value = single && !open ? String(Number(single.bounds[index].toPrecision(14))) : '';
+            input.placeholder = defaults ? 'None' : single ? '' : 'Multiple';
+            input.title = defaults ? 'Leave blank to use this cell boundary.' : '';
         });
         const allow = document.getElementById('add-atoms-region-allowed');
         const reject = document.getElementById('add-atoms-region-prohibited');
@@ -4454,6 +4548,7 @@ class VAseApp {
                 id: region.id,
                 name: region.name,
                 role: region.role,
+                basis: region.basis || 'cartesian',
                 bounds: region.bounds.map(Number)
             })),
             region_mic: document.getElementById('add-atoms-mic')?.checked !== false
@@ -4480,12 +4575,12 @@ class VAseApp {
         base?.setAttribute('data-state', hasCell ? 'cell' : 'missing');
         if (baseText) {
             baseText.textContent = hasCell
-                ? 'Periodic unit cell; Allow union minus Reject union'
+                ? 'Unit cell ∩ Allow, minus Reject'
                 : 'No finite cell; at least one Allow region is required';
         }
         if (volume) {
             const value = Number(preview?.domain?.volume_angstrom3);
-            volume.textContent = Number.isFinite(value) ? `${value.toFixed(6)} Å³` : '—';
+            volume.textContent = Number.isFinite(value) ? `${(value < 1e-5 ? value.toExponential(4) : value.toFixed(6))} Å³` : '—';
         }
         const previewError = error || preview?.density_error || null;
         if (message) {
@@ -4508,6 +4603,7 @@ class VAseApp {
         if (!this.addAtomsUI || this.addAtomsUI.pane !== 'batch') return;
         this.updateAddAtomsRegionPreview();
         if (this.addAtomsSessionActive()) return;
+        ++this.addAtomsUI.domainRequestToken;
         if (this.addAtomsUI.domainRequestTimer) clearTimeout(this.addAtomsUI.domainRequestTimer);
         const run = () => void this.requestAddAtomsDomainPreview();
         if (immediate) run();
@@ -4543,18 +4639,26 @@ class VAseApp {
             constrain_to_domain: document.getElementById('add-atoms-constrain-domain')?.checked === true
         };
         const signature = JSON.stringify(payload);
+        if (ui.pendingRegionCommit && ui.pendingRegionSignature === signature) return ui.pendingRegionCommit;
         const previous = ui.pendingRegionCommit || Promise.resolve();
+        const sessionId = ui.active.id;
         const commit = previous.catch(() => {}).then(async () => {
-            if (ui.lastRegionCommitSignature === signature) return;
+            if (ui.active?.id !== sessionId || ui.lastRegionCommitSignature === signature) return;
             try {
                 const data = await this.api.updateAtomAdditionRegion(payload);
-                this.syncAddAtomsSessionFromData(data);
+                if (ui.active?.id !== sessionId) return;
+                ui.active = data.metadata.atom_addition;
+                if (ui.pendingRegionCommit === commit) {
+                    this.syncAddAtomsSessionFromData(data);
+                }
                 ui.lastRegionCommitSignature = signature;
             } catch (error) {
+                if (ui.active?.id !== sessionId || ui.pendingRegionCommit !== commit) return;
                 this.toast(`Insertion-domain update failed: ${error.message}`, 'error');
                 this.syncAddAtomsSessionFromData({ metadata: { atom_addition: ui.active } });
             }
         });
+        ui.pendingRegionSignature = signature;
         ui.pendingRegionCommit = commit;
         try {
             await commit;
@@ -4579,7 +4683,8 @@ class VAseApp {
                 selectedIds: [...this.selectedAddAtomsRegionIds()],
                 visible: true
             });
-        } catch {
+        } catch (error) {
+            this.renderAddAtomsDomainStatus(null, error.message);
             this.renderer.clearAddAtomsRegion();
         }
     }
@@ -4601,7 +4706,6 @@ class VAseApp {
         const active = Boolean(summary?.active);
         const running = Boolean(summary?.is_relaxing);
         document.getElementById('add-atoms-mode-badge')?.classList.toggle('hidden', !active);
-        const scatter = document.getElementById('btn-add-atoms-scatter');
         const cancel = document.getElementById('btn-add-atoms-cancel');
         const finish = document.getElementById('btn-add-atoms-finish');
         const persistentActions = document.getElementById('active-add-session-controls');
@@ -4615,7 +4719,7 @@ class VAseApp {
             if (finish) formActions.appendChild(finish);
         }
         const selectAdded = document.getElementById('btn-add-atoms-select-added');
-        if (scatter) scatter.disabled = running;
+        this.syncInsertionFrameControls();
         if (cancel) cancel.disabled = !active || running;
         if (finish) finish.disabled = !active || running;
         if (selectAdded) selectAdded.disabled = !active;
@@ -4637,7 +4741,10 @@ class VAseApp {
             + '#add-atoms-region-prohibited, #add-atoms-constrain-domain, #add-atoms-mic, '
             + '#btn-add-atoms-allow-region, #btn-add-atoms-reject-region, '
             + '#btn-add-atoms-delete-region, #add-atoms-region-list button'
-        ).forEach(control => { control.disabled = running; });
+        ).forEach(control => {
+            control.disabled = running || (control.closest('#add-atoms-box-fields') != null
+                && this.selectedAddAtomsRegionIds().size !== 1);
+        });
     }
 
     syncAddAtomsSessionFromData(data) {
@@ -4652,6 +4759,7 @@ class VAseApp {
         );
         this.addAtomsUI.active = summary?.active ? { ...summary } : null;
         if (summary?.active) {
+            ++this.addAtomsUI.domainRequestToken;
             this.addAtomsUI.pane = 'batch';
             if (!sameSession) {
                 this.addAtomsUI.contentKind = summary.last_content_kind === 'molecules'
@@ -4666,6 +4774,7 @@ class VAseApp {
                     id: String(region.id),
                     name: String(region.name || region.id),
                     role: region.role === 'reject' ? 'reject' : 'allow',
+                    basis: region.basis || 'cartesian',
                     bounds: region.bounds.map(Number)
                 }))
                 : [];
@@ -4742,6 +4851,7 @@ class VAseApp {
         }
         try {
             await this.addAtomsUI?.pendingRegionCommit;
+            if (this.selectedAddAtomsRegionIds().size === 1) this.readAddAtomsBounds();
             if (!this.addAtomsHistoryToken) {
                 this.addAtomsHistoryToken = `add-atoms:${crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`}`;
             }
@@ -4806,6 +4916,8 @@ class VAseApp {
     } = {}) {
         if (!this.addAtomsSessionActive()) return;
         try {
+            await this.addAtomsUI.pendingRegionCommit;
+            if (this.selectedAddAtomsRegionIds().size === 1) this.readAddAtomsBounds();
             if (
                 !this.state.relaxTrajectory?.active
                 || this.state.relaxTrajectory?.kind !== 'add-atoms'
@@ -4913,6 +5025,8 @@ class VAseApp {
 
     async finishAddedAtomsSession() {
         try {
+            await this.addAtomsUI.pendingRegionCommit;
+            this.stopPlayback();
             const data = await this.api.finishAtomAddition();
             const result = data.metadata?.atom_addition_result || {};
             const added = Number(result.added || 0);
@@ -5330,6 +5444,17 @@ class VAseApp {
         });
     }
 
+    /** A brief outline around the viewport: the keyboard is there now. */
+    showViewportKeyboardFocus() {
+        const host = this.renderer?.domElement?.parentElement;
+        if (!host) return;
+        host.classList.remove('viewport-keyboard-cue');
+        void host.offsetWidth;
+        host.classList.add('viewport-keyboard-cue');
+        clearTimeout(this.viewportCueTimer);
+        this.viewportCueTimer = setTimeout(() => host.classList.remove('viewport-keyboard-cue'), 700);
+    }
+
     setInspectorCollapsed(collapsed, persist = true) {
         const next = Boolean(collapsed);
         if (!next && window.matchMedia('(max-width: 860px)').matches) {
@@ -5337,7 +5462,7 @@ class VAseApp {
             document.getElementById('editor-navigator-toggle')?.setAttribute('aria-expanded', 'false');
         }
         document.body.classList.toggle('inspector-collapsed', next);
-        syncPanelToggle(document.getElementById('editor-inspector-toggle'),!next,'right','inspector');
+        syncPanelToggle(document.getElementById('editor-inspector-toggle'),!next,'right','inspector','Esc');
         const pane = document.getElementById('inspector-pane');
         const desktop = window.matchMedia('(min-width: 761px)');
         if (pane) {
@@ -5752,14 +5877,15 @@ class VAseApp {
             ['append-frame-copy', 'Duplicate frame to end', 'trajectory add copy append'],
             ['match-trajectory', 'Match trajectory atom indices…',
                 'permutation permute reorder reindex atom order atom correspondence index matching particle mapping'],
-            ['shortcuts','Keyboard shortcuts','help keys formats'],['preferences','Interface appearance','theme palette preferences appearance graphite slate stone moss']
+            ['shortcuts','Keyboard shortcuts','help keys formats'],
+            ['preferences','Settings','settings preferences options language english korean 한국어 언어 설정 tutorial theme dark light palette appearance graphite slate stone moss viewport defaults']
         ]) {
             const button=document.createElement('button');button.type='button';button.dataset.commandAction=action;
             button.dataset.searchName=label;button.dataset.searchTerms=terms;button.textContent=label;
             const path=document.createElement('small');path.className='command-result-path';path.textContent='Commands';button.appendChild(path);
             button.addEventListener('click',()=>{closeCommandSearch();
                 if(action==='shortcuts')this.showShortcutsModal();
-                else if(action==='preferences')this.openEditorRoute('view',{focus:'#ui-palette'});
+                else if(action==='preferences')void this.openAppSettings();
                 else this.executeEditorCommand(action);
             });
             actionGroup.appendChild(button);
@@ -5894,7 +6020,7 @@ class VAseApp {
                 else if (action === 'reset-coordinates') document.getElementById('btn-reset-coords')?.click();
                 else if (action === 'reset-all') document.getElementById('btn-reset')?.click();
                 else if (action === 'shortcuts') this.showShortcutsModal();
-                else if (action === 'preferences') this.openEditorRoute('view',{focus:'#ui-palette'});
+                else if (action === 'preferences') void this.openAppSettings();
             });
         });
         document.querySelectorAll('[data-editor-menu-route]').forEach(button => {
@@ -6775,6 +6901,7 @@ class VAseApp {
     }
 
     activateViewportTool(tool) {
+        this.stickyAtomTool = null;
         const canvas = this.renderer.domElement;
         const previous = this.activeViewportTool;
         if (this.transform.mode !== 'IDLE') this.cancelTransform();
@@ -6786,7 +6913,10 @@ class VAseApp {
         if (tool === previous && tool !== 'select') tool = 'select';
         if (['move', 'rotate', 'scale'].includes(tool)) {
             this.enterTransformMode(tool.toUpperCase());
-            if (this.transform.mode !== 'IDLE') this.pointerTransformGesture = 'armed';
+            if (this.transform.mode !== 'IDLE') {
+                this.pointerTransformGesture = 'armed';
+                if (this.state.transformSubject === 'atoms' && !this.state.registryRelaxation) this.stickyAtomTool = tool;
+            }
         } else if (tool === 'orbit') {
             this.orbitToolActive = true;
         } else if (tool === 'measure') {
@@ -6832,7 +6962,7 @@ class VAseApp {
         }
     }
 
-    openEditorRoute(route, { focus = null, fromSearch = false } = {}) {
+    openEditorRoute(route, { focus = null, fromSearch = false, reveal = true } = {}) {
         if (route === 'scene-fields') route = 'isosurfaces';
         if (!fromSearch && !focus && route===this.editorRoute && document.body.classList.contains('editor-search-open')) return true;
         const draft = this.invalidDraftInput?.isConnected ? this.invalidDraftInput : document.activeElement;
@@ -6846,7 +6976,7 @@ class VAseApp {
             this.editOnlyToast();
             return false;
         }
-        this.setInspectorCollapsed(false);
+        if (reveal) this.setInspectorCollapsed(false);
         this.editorRouteNavigation = true;
         try {
             this.setInspectorGroup(description.group, false);
@@ -6899,7 +7029,7 @@ class VAseApp {
         if (['export', 'render-image', 'render-video', 'render-html'].includes(route)) {
             this.rehomeImageFrameSettings(route);
             const shared = document.getElementById('render-shared-settings');
-            if (shared && previousRoute !== route) shared.open = route === 'export';
+            if (shared) shared.hidden = route !== 'export';
             this.syncRendererProperties();
             this.syncRendererFormatProperties();
         }
@@ -6927,7 +7057,7 @@ class VAseApp {
         if (focusTarget) {
             const target = document.querySelector(focusTarget);
             const shared = target?.closest('#render-shared-settings');
-            if (shared) shared.open = true;
+            if (shared) shared.hidden = false;
             if (target && !target.disabled && target.offsetParent !== null) {
                 target.scrollIntoView({ block: 'nearest' });
                 target.focus({ preventScroll: true });
@@ -7061,6 +7191,7 @@ class VAseApp {
         document.getElementById('displacement-reference-mode')?.addEventListener('change', recompute);
         document.getElementById('displacement-reference-frame')?.addEventListener('change', recompute);
         document.getElementById('chk-displacement-mic')?.addEventListener('change', recompute);
+        document.getElementById('displacement-anchor')?.addEventListener('change', restyle);
         document.getElementById('displacement-style')?.addEventListener('change', restyle);
         document.getElementById('displacement-scale')?.addEventListener('input', restyle);
         document.getElementById('displacement-thickness')?.addEventListener('input', restyle);
@@ -7092,6 +7223,7 @@ class VAseApp {
             displacementReferenceMode: mode,
             displacementReferenceFrame: referenceFrame,
             displacementMic: document.getElementById('chk-displacement-mic')?.checked !== false,
+            displacementAnchor: document.getElementById('displacement-anchor')?.value === 'reference' ? 'reference' : 'current',
             displacementStyle: document.getElementById('displacement-style')?.value === '2d' ? '2d' : '3d',
             displacementScale: scale,
             displacementThickness: thickness,
@@ -7122,6 +7254,7 @@ class VAseApp {
         setChecked('chk-displacement-mic', display.displacementMic !== false);
         setValue('displacement-reference-mode', display.displacementReferenceMode === 'frame' ? 'frame' : 'previous');
         setValue('displacement-reference-frame', (Number(display.displacementReferenceFrame) || 0) + 1);
+        setValue('displacement-anchor', display.displacementAnchor === 'reference' ? 'reference' : 'current');
         setValue('displacement-style', display.displacementStyle === '2d' ? '2d' : '3d');
         setValue('displacement-scale', Number(display.displacementScale) || 1);
         setValue('displacement-thickness', Number(display.displacementThickness) || 0.08);
@@ -7156,6 +7289,7 @@ class VAseApp {
     clearDisplacementStats({ resolvedFrame = -1 } = {}) {
         this.state.displacementRenderedFrame = resolvedFrame;
         this.state.displacementStats = null;
+        if (!this.state.display.showDisplacements) this.displacementCache = null;
         document.getElementById('displacement-stats')?.classList.add('hidden');
         this.renderer.clearDisplacementVectors();
     }
@@ -7259,7 +7393,23 @@ class VAseApp {
             };
             if (Array.isArray(positions)) payload.positions = positions;
             else if (!this.state.vizOnly) payload.positions = this.backendPositionsPayload();
-            const data = await this.api.fetchDisplacements(payload);
+            // Reuse only immutable, view-only source frames. Cache identity
+            // changes on file replacement, reordering and trajectory edits.
+            const owner = !payload.positions && this.state.vizOnly
+                ? this.state.atoms.trajectory_positions || this.state.trajectoryBinaryCache : null;
+            const atoms = this.state.atoms.positions.length;
+            const capacity = Math.min(64, Math.floor(32000 / Math.max(1, atoms)));
+            const key = owner && capacity ? JSON.stringify(payload) : null;
+            if (this.displacementCache?.owner !== owner) this.displacementCache = {owner, frames:new Map()};
+            const frames = this.displacementCache.frames;
+            let data = key && frames.get(key);
+            if (!data) {
+                data = await this.api.fetchDisplacements(payload);
+                if (key && data.status === 'ok' && token === this.state.displacementRequestToken) {
+                    if (frames.size >= capacity) frames.delete(frames.keys().next().value);
+                    frames.set(key,data);
+                }
+            }
             if (token !== this.state.displacementRequestToken) return;
             if (data.status !== 'ok') {
                 this.setDisplacementStatus('warning', 'Displacement unavailable', data.message || 'No data.');
@@ -7655,7 +7805,7 @@ class VAseApp {
         if (profile?.plot.open && assignments.get(profile.datasetId) != null
             && assignments.get(profile.datasetId) !== frameIndex) {
             const replacement = this.matchingVolumetricDataset(this.volumetricPlaneDataset(profile), frameIndex, assignments);
-            if (replacement) this.state.display.volumetricProfile = this.averagePlot(replacement.id, profile.plot);
+            if (replacement) this.state.display.volumetricProfile = this.averagePlot(replacement.id, {...profile.plot,references:[]});
         }
         this.state.volumetricFrameHiddenPlaneIds = hiddenPlaneIds;
         this.renderer.volumetricPlanes.forEach((record, planeId) => {
@@ -7944,8 +8094,6 @@ class VAseApp {
     }
 
     syncFieldCombination() {
-        const recipe = densityCombination();
-        if (recipe !== undefined) return recipe;
         const rows = this.fieldCombinationRows().filter(row => row.operation !== 'exclude');
         const terms = rows.map(row => ({ ...row, coefficient: Number(row.scale) * (row.operation === 'subtract' ? -1 : 1) }));
         const unverified = rows.some(row => row.requiresConfirmation);
@@ -7967,7 +8115,6 @@ class VAseApp {
         const list = document.getElementById('volume-difference-terms');
         const signature = JSON.stringify(datasets.map(({id, name, units, combination_requires_confirmation}) => [id, name, units, combination_requires_confirmation]));
         if (list.dataset.signature === signature) return;
-        renderDensityRecipe(datasets);
         const oldRows = new Map(this.fieldCombinationRows().map(row => [row.id, row]));
         const confirmation = document.getElementById('volume-assume-compatible');
         confirmation.checked = false;
@@ -9155,10 +9302,10 @@ class VAseApp {
         if (recordHistory) this.scheduleVisualHistoryCommit('volumetric');
     }
 
-    async addVolumetricFile(file) {
+    async addVolumetricFile(file, importSettings = null) {
         if (!file) return;
         this.stopPlayback();
-        const settings = await volumeImportOptions(this, file);
+        const settings = importSettings ?? await volumeImportOptions(this, file);
         if (!settings) return;
         const data = await this.withBusy(
             `Reading ${file.name}...`,
@@ -9283,7 +9430,7 @@ class VAseApp {
                         return;
                     }
                     const settings = display.volumetricProfile?.plot;
-                    display.volumetricProfile = this.averagePlot(id, {...settings, mode, valueUnit: null});
+                    display.volumetricProfile = this.averagePlot(id, {...settings, mode, references:[], valueUnit: null});
                     this.densityGraph.toggle(display.volumetricProfile, true);
                     return;
                 }
@@ -9303,9 +9450,6 @@ class VAseApp {
                 this.setVolumetricPlaneSelection([plane.id]);
                 this.densityGraph.toggle(plane, true);
             };
-        }
-        for (const id of ['volume-combination-recipe', 'density-total', 'density-fragment-a', 'density-fragment-b']) {
-            document.getElementById(id).addEventListener('change', () => this.syncFieldCombination());
         }
         const fileInput = document.getElementById('volume-file');
         document.querySelectorAll('[data-volume-tool]').forEach(button => {
@@ -12081,6 +12225,32 @@ class VAseApp {
         return this.applyInterfacePresentation({palette:value},options);
     }
 
+    /** App-wide Settings (language, tutorial language, theme, viewport
+     * defaults). It opens in the workspace window so it covers every tab. */
+    async openAppSettings(section = 'general') {
+        // Transient popovers of this tab close first, as for any other route.
+        document.body.classList.remove('editor-search-open');
+        document.getElementById('editor-search-toggle')?.setAttribute('aria-expanded', 'false');
+        document.querySelectorAll('#editor-menu-bar details[open]').forEach(menu => menu.removeAttribute('open'));
+        const owner = this.workspaceChild ? window.parent.__V_ASE_WORKSPACE__ : this.directWorkspace;
+        if (owner?.openAppSettings) return owner.openAppSettings(section);
+        const module = await import('./app_settings.js?v=0.6.4-2');
+        return module.openAppSettings(document, {
+            app: () => this,
+            setLanguage: value => this.applyLanguagePreference(value),
+            setTheme: patch => this.applyInterfacePresentation(patch)
+        }, section);
+    }
+
+    /** Interface language is shared by every window and document, like the theme. */
+    async applyLanguagePreference(value) {
+        const owner = this.workspaceChild ? window.parent.__V_ASE_WORKSPACE__ : this.directWorkspace;
+        if (owner?.applyWorkspaceLanguage) return owner.applyWorkspaceLanguage(value);
+        const i18n = window.v_aseI18n;
+        if (!i18n) return null;
+        return i18n.apply(i18n.resolve(i18n.store(value)));
+    }
+
     applyConfiguredTheme(value) {
         const info = window.v_aseTheme?.info?.() || {};
         if (info.persisted) return;
@@ -12088,11 +12258,19 @@ class VAseApp {
     }
 
     setupThemeControls() {
+        document.querySelectorAll('[data-open-settings]').forEach(button => {
+            button.addEventListener('click', () => void this.openAppSettings(button.dataset.openSettings || 'general'));
+        });
         this.syncThemeControl();
         document.getElementById('ui-theme')?.addEventListener('change', event => {
             this.applyThemePreference(event.target.value);
         });
         document.getElementById('ui-palette')?.addEventListener('change', event => this.applyPalettePreference(event.target.value));
+        const languageSelect = document.getElementById('ui-language');
+        const syncLanguage = () => { if (languageSelect && window.v_aseI18n) languageSelect.value = window.v_aseI18n.preference(); };
+        languageSelect?.addEventListener('change', event => { void this.applyLanguagePreference(event.target.value); });
+        window.addEventListener('v_ase-language-change', syncLanguage);
+        syncLanguage(); setTimeout(syncLanguage, 600);
         this.handleThemeChange = () => {
             this.syncThemeControl();
             this.refreshActiveAnalysisTheme();
@@ -12609,9 +12787,45 @@ class VAseApp {
         document.querySelectorAll(selectors.join(',')).forEach(input => {
             if (flat && !input.disabled) { input.dataset.flatDisabled = 'true'; input.disabled = true; }
             else if (!flat && input.dataset.flatDisabled) { delete input.dataset.flatDisabled; input.disabled = false; }
-            if (flat) input.title = 'Available in 3D; flat view does not use lighting or materials.';
-            else if (input.title.startsWith('Available in 3D;')) input.removeAttribute('title');
+            if (flat) { input.title = 'Available in 3D; flat view does not use lighting or materials.'; input.dataset.flatTitle = 'true'; }
+            else if (input.dataset.flatTitle) { delete input.dataset.flatTitle; input.removeAttribute('title'); }
         });
+    }
+
+    deviceChoice(value) {
+        return value === 'cpu' ? 'CPU only' : value === 'gpu' ? 'GPU only' : 'Auto';
+    }
+
+    graphicsAdapterName() {
+        const gl = this.renderer.renderer?.getContext?.();
+        const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+        return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
+    }
+
+    syncDeviceOptions(mode) {
+        const path = mode === 'gpu-path-tracing';
+        const gpuOK = mode === 'cycles' ? !!Object.keys(this.cyclesModels || {}).length
+            : !this.renderer.viewportGpuPathTraceIssue('gpu');
+        for (const id of ['lighting-compute-device', 'renderer-compute-device']) {
+            const select = document.getElementById(id);
+            if (!select) continue;
+            select.querySelector('[value="gpu"]').disabled = !gpuOK;
+            select.querySelector('[value="cpu"]').disabled = path;
+        }
+    }
+
+    async detectCyclesModels() {
+        if (this.deviceDetection) return;
+        this.deviceDetection = true;
+        try {
+            const response = await fetch('/api/render/cycles/devices');
+            if (response.ok) this.cyclesModels = await response.json();
+        } catch { this.cyclesModels = {}; }
+        finally { this.deviceDetection = false; }
+        if (this.state.display.lightingMode !== 'cycles') return;
+        this.syncDeviceOptions('cycles');
+        if (this.historyDeviceResult) this.renderer.onComputeDevice('cycles',
+            this.state.display.renderComputeDevice, this.historyDeviceResult);
     }
 
     async syncCyclesInstallButton(mode) {
@@ -12623,9 +12837,12 @@ class VAseApp {
             const [available, status] = await Promise.all([
                 this.cyclesAddonAvailable(), fetch('/api/render/cycles').then(response => response.json())
             ]);
-            if (this.state.display.lightingMode === 'cycles' && available && !status.installed) {
+            // Only a one-click install is offered. Where no Cycles package
+            // exists for this platform, the renderer is hidden instead of
+            // asking people to find an executable themselves.
+            if (this.state.display.lightingMode === 'cycles' && available === 'install' && !status.installed) {
                 buttons.forEach(button => {
-                    button.textContent = available === 'locate' ? 'Choose Cycles executable…' : 'Install Cycles…';
+                    button.textContent = 'Install Cycles…';
                     button.hidden = false;
                 });
             }
@@ -12634,12 +12851,62 @@ class VAseApp {
         }
     }
 
-    async openCyclesInstaller() {
+    /** Offer Cycles only where it is installed or installs in one click. */
+    async refreshCyclesAvailability() {
+        let installed = false, offer = null;
+        try { installed = (await fetch('/api/render/cycles').then(response => response.json())).installed === true; } catch {}
+        try { offer = this.cyclesAddonAvailable ? await this.cyclesAddonAvailable() : null; } catch {}
+        this.cyclesInstalled = installed;
+        this.cyclesOffer = offer;
+        this.cyclesOffered = installed || offer === 'install' || offer === 'bundled';
+        this.syncCyclesOptions();
+        return this.cyclesOffered;
+    }
+
+    syncCyclesOptions() {
+        const keep = this.cyclesOffered !== false || this.state.display.lightingMode === 'cycles';
+        document.querySelectorAll('option[value="cycles"]').forEach(option => {
+            if (option.closest('#lighting-mode, #renderer-lighting-mode, #export-render-mode, #video-render-mode, [data-cycles-option]') || option.parentElement?.id?.includes('render-mode')) {
+                option.hidden = !keep; option.disabled = !keep;
+            }
+        });
+    }
+
+    bindExportCycles(selectId, buttonId, update) {
+        const select = document.getElementById(selectId);
+        const submit = document.getElementById(buttonId);
+        if (!select || !submit) return;
+        this.syncCyclesOptions();
+        let previous = select.value === 'cycles' ? 'current' : select.value;
+        const enable = async () => {
+            if (select.value !== 'cycles') { previous = select.value; return; }
+            if (!this.installCyclesAddon || this.cyclesInstalled ||
+                !['bundled','install'].includes(this.cyclesOffer)) return;
+            submit.disabled = true;
+            try {
+                await this.openCyclesInstaller();
+                if (!select.isConnected) return;
+                if (!this.cyclesInstalled && select.value === 'cycles') select.value = previous;
+            } finally {
+                if (select.isConnected) { submit.disabled = false; update(); }
+            }
+        };
+        select.addEventListener('change',enable);
+        if (select.value === 'cycles') void enable();
+    }
+
+    async openCyclesInstaller(activate = false) {
         if (!this.installCyclesAddon || this.installingCycles) return;
         this.installingCycles = true;
         try {
             if (await this.installCyclesAddon()) {
+                await this.refreshCyclesAvailability();
+                if (!this.cyclesInstalled) throw new Error('Cycles could not be started. Check the app installation.');
                 this.toast('Cycles is ready.');
+                if (activate) {
+                    document.getElementById('lighting-mode').value = 'cycles';
+                    this.applyLightingControls();
+                }
                 this.renderer.requestRender();
             }
         } catch (error) {
@@ -12647,6 +12914,7 @@ class VAseApp {
         } finally {
             this.installingCycles = false;
             await this.syncCyclesInstallButton(this.state.display.lightingMode);
+            void this.refreshCyclesAvailability();
         }
     }
 
@@ -12669,8 +12937,11 @@ class VAseApp {
         }
         if (this.cyclesInstallMode !== mode) {
             this.cyclesInstallMode = mode;
+            if (mode === 'cycles') void this.detectCyclesModels();
             this.syncCyclesInstallButton(mode);
+            this.syncCyclesOptions();
         }
+        if (['cycles','gpu-path-tracing'].includes(mode)) this.syncDeviceOptions(mode);
         const pathStatus = document.getElementById('path-tracing-status');
         if (pathStatus && !['gpu-path-tracing', 'cycles'].includes(mode)) pathStatus.hidden = true;
         setValue('sun-intensity', Number(options.sunIntensity ?? 2.2));
@@ -12711,6 +12982,12 @@ class VAseApp {
         const mode = document.getElementById('lighting-mode')?.value || 'modeling';
         const device = document.getElementById('lighting-compute-device')?.value || 'auto';
         const display = this.state.display;
+        if (mode === 'cycles' && mode !== display.lightingMode && this.cyclesInstalled === false &&
+            ['install', 'bundled'].includes(this.cyclesOffer)) {
+            this.syncLightingControls(display, {force:true});
+            void this.openCyclesInstaller(true);
+            return false;
+        }
         if (mode === 'gpu-path-tracing' && (mode !== display.lightingMode || device !== display.renderComputeDevice)) {
             const issue = this.renderer.viewportGpuPathTraceIssue(device);
             if (issue) {
@@ -12720,13 +12997,23 @@ class VAseApp {
                 return false;
             }
         }
+        const changed = display.lightingMode !== mode || display.renderComputeDevice !== device;
         display.lightingMode = mode;
         display.renderComputeDevice = device;
+        if (changed) {
+            this.lastDeviceNotice = null;
+            this.historyDeviceResult = null;
+            if (['gpu-path-tracing','cycles'].includes(mode)) {
+                this.toast(`${mode === 'cycles' ? 'Cycles' : 'GPU Path Tracing'} · ${this.deviceChoice(device)} · Preparing…`,'info');
+            }
+        }
         this.state.display.sunIntensity = Math.max(0, Number(document.getElementById('sun-intensity')?.value || 2.2));
         this.state.display.sunPosition = this.lightingVectorFromInputs('sun-position', fallbackPosition);
         this.state.display.sunTarget = this.lightingVectorFromInputs('sun-target', fallbackTarget);
         this.state.display.sunGizmo = Boolean(document.getElementById('chk-sun-gizmo')?.checked);
-        this.commitLightingState();
+        // Enabling bundled Cycles completes after the focused picker was reset.
+        // Commit both renderer menus together, including that focused picker.
+        this.commitLightingState({ forceControls: changed });
         return true;
     }
 
@@ -12851,6 +13138,8 @@ class VAseApp {
         ['install-cycles-addon', 'lighting-install-cycles'].forEach(id => {
             document.getElementById(id)?.addEventListener('click', () => this.openCyclesInstaller());
         });
+        // The desktop adapter attaches its Cycles hooks after setup.
+        setTimeout(() => { void this.refreshCyclesAvailability(); }, 1200);
         ['lighting-mode', 'lighting-compute-device'].forEach(id => {
             document.getElementById(id)?.addEventListener('change', () => this.applyLightingControls());
         });
@@ -12915,6 +13204,7 @@ class VAseApp {
             this.syncTrajectoryIdentity(data);
             this.rebuildLabelIndexCache(data.symbols || []);
             this.state.cachedFmax = this.computeFmax(data.forces || []);
+            this.state.cachedResultFrame = data.metadata?.current_frame ?? 0;
             this.clearRelaxTrajectoryIfTopologyChanged(data);
             this.state.originalPositions = this.state.vizOnly
                 ? data.positions
@@ -13031,7 +13321,6 @@ class VAseApp {
             : (this.state.vizOnly ? 'VIEW' : 'SELECT');
         setHtml('val-mode', this.transform.mode === 'IDLE' ? idleMode : this.transform.mode);
         this.syncTrajectoryEnergyStatus();
-        setHtml('val-fmax', Number.isFinite(this.state.cachedFmax) ? this.state.cachedFmax.toFixed(4) : "-");
         
         const pbc = this.state.atoms.pbc.map(p => p ? 'T' : 'F').join('');
         setHtml('prop-pbc', pbc);
@@ -13603,7 +13892,7 @@ class VAseApp {
         const running = Boolean(this.state.isRelaxing || addition?.is_relaxing);
         device.disabled = !isRepulsion || running;
         cpus.disabled = !isRepulsion || running || device.value !== 'cpu';
-        const preserveSharedValues = additionTarget && !details.is_default_repulsion;
+        const preserveSharedValues = additionTarget && !running;
         if (document.activeElement !== cutoffMode && !preserveSharedValues) {
             cutoffMode.value = ['scaled', 'bonding'].includes(addition?.cutoff_mode || details.cutoff_mode)
                 ? 'scaled'
@@ -13612,7 +13901,7 @@ class VAseApp {
         const basis = addition?.cutoff_basis || details.cutoff_basis || this.state.repulsionPairBasis;
         if (document.activeElement !== cutoffBasis) cutoffBasis.value = basis === 'vdw' ? 'vdw' : 'covalent';
         this.state.repulsionPairBasis = cutoffBasis.value;
-        this.hydrateRepulsionPairRanges(
+        if (!preserveSharedValues) this.hydrateRepulsionPairRanges(
             addition?.pair_cutoffs || details.pair_cutoffs,
             this.state.repulsionPairBasis
         );
@@ -13652,6 +13941,7 @@ class VAseApp {
         atoms.forces = Array.isArray(data?.forces) ? data.forces : [];
         this.state.atoms = atoms;
         this.state.cachedFmax = this.computeFmax(atoms.forces || []);
+        this.state.cachedResultFrame = atoms.metadata?.current_frame ?? 0;
         this.invalidateForceVectorData();
         this.invalidateAtomColorScaleData({ preserveRange: true });
         this.updateUI();
@@ -13672,10 +13962,9 @@ class VAseApp {
     applyCalculatorControls({ quiet = false } = {}) {
         const payload = this.currentCalculatorPayload();
         if (!payload) return Promise.resolve();
-        if (
-            this.addAtomsSessionActive()
-            && !this.repulsionCalculatorDetails().is_default_repulsion
-        ) {
+        // Staged relaxation sends its own calculator payload. Never write the
+        // trial settings to the locked host calculator.
+        if (this.addAtomsSessionActive()) {
             this.syncRepulsionCutoffControls();
             return Promise.resolve(payload);
         }
@@ -13915,9 +14204,11 @@ class VAseApp {
             'volumetric-plane': ['volumetric', 'volume-plane-offset', 'volume-plane-h'],
             'add-atoms-region': ['add-atoms', 'add-atoms-box-fields'],
             atoms: ['transform', ...(mode === 'MOVE' ? ['move-increment'] :
-                mode === 'ROTATE' ? ['rotate-pivot', 'rotate-increment'] : ['rotate-pivot'])]
+                mode === 'ROTATE' ? ['rotate-pivot', 'chk-rotate-mic', 'rotate-increment'] : ['rotate-pivot', 'chk-rotate-mic'])]
         }[subject];
-        this.openEditorRoute(route);
+        // Route the hidden inspector too, so Esc can reveal the relevant controls
+        // without resizing the viewport underneath a pointer gesture.
+        this.openEditorRoute(route, {reveal: false});
         if (subject === 'volumetric-plane') {
             const section = document.getElementById('slice-category');
             if (section) section.open = true;
@@ -13927,9 +14218,11 @@ class VAseApp {
             for (let el = control.parentElement; el; el = el.parentElement) {
                 if (el.tagName === 'DETAILS') el.open = true;
             }
-            (control.closest('.prop-row') || control).classList.add('transform-control-active');
+            (control.closest('.prop-row, .check-row') || control).classList.add('transform-control-active');
         }
-        controls[0]?.scrollIntoView({block: 'center', behavior: 'instant'});
+        if (!document.body.classList.contains('inspector-collapsed')) {
+            controls[0]?.scrollIntoView({block: 'center', behavior: 'instant'});
+        }
         this.focusTransformCanvas();
     }
 
@@ -14099,6 +14392,7 @@ class VAseApp {
         this.syncTrajectoryIdentity(data, { reset: resetTrajectoryIdentity });
         this.rebuildLabelIndexCache(data.symbols || []);
         this.state.cachedFmax = this.computeFmax(data.forces || []);
+        this.state.cachedResultFrame = data.metadata?.current_frame ?? 0;
         this.clearRelaxTrajectoryIfTopologyChanged(data);
         this.reconcileLabelOrder(data.symbols || []);
         this.state.originalPositions = this.state.vizOnly
@@ -14453,7 +14747,9 @@ class VAseApp {
             detail.textContent = addition?.active
                 ? (additionMode
                     ? (addition.is_relaxing
-                        ? 'Only staged content is moving; the structure present before Add Atoms remains fixed.'
+                        ? (addition.freeze_existing
+                            ? 'Only staged content is moving; the structure present before Add Atoms remains fixed.'
+                            : 'Existing atoms can move with staged content, subject to the active constraints.')
                         : 'Review the placement timeline. Place more content, relax again, or Finish/Cancel Add Atoms.')
                     : 'Start here to relax all staged atoms and molecules with the shared calculator, cutoff, device, fmax, and step settings.')
                 : generalMode
@@ -14633,6 +14929,12 @@ class VAseApp {
     }
 
     async loadRelaxFrame(index) {
+        this.renderer.beginFrameUpdate();
+        try { return await this.loadRelaxFrameData(index); }
+        finally { this.renderer.endFrameUpdate(); }
+    }
+
+    async loadRelaxFrameData(index) {
         if (this.transform.mode !== 'IDLE') this.cancelTransform();
         const count = this.relaxFrameCount();
         if (count <= 0) return;
@@ -14757,6 +15059,7 @@ class VAseApp {
         this.state.display.atomBondStyles = config.atom_bond_styles || {};
         this.state.display.selectedAppearanceAffectsBonds = config.selected_appearance_affects_bonds !== false;
         this.state.display.rotatePivot = config.rotate_pivot || this.state.display.rotatePivot;
+        this.state.display.rotateMic = Boolean(config.rotate_mic ?? this.state.display.rotateMic);
         this.state.display.commensurateGuide = Boolean(
             config.commensurate_guide ?? config.unit_cell_aware_rotate ?? this.state.display.commensurateGuide
         );
@@ -14824,6 +15127,8 @@ class VAseApp {
         const radiusNumber = document.getElementById('atom-radius-scale-number');
         if (radiusNumber) radiusNumber.value = this.state.display.atomRadiusScale;
         document.getElementById('rotate-pivot').value = this.state.display.rotatePivot;
+        const rotateMic = document.getElementById('chk-rotate-mic');
+        if (rotateMic) rotateMic.checked = Boolean(this.state.display.rotateMic);
         document.getElementById('chk-commensurate-guide').checked = this.state.display.commensurateGuide;
         document.getElementById('chk-commensurate-snap').checked = this.state.display.commensurateSnap;
         document.getElementById('commensurate-mode').value = this.state.display.commensurateMode;
@@ -14886,10 +15191,11 @@ class VAseApp {
         select.value = source;
         select.disabled = available.length <= 1;
         select.classList.toggle('relax', source === 'relax');
-        select.title = `${this.timelineSourceName(source)} controls playback, Space, and Left/Right arrow keys.`;
+        select.title = `${this.timelineSourceName(source)} controls playback, Space, and Alt/Option+Left/Right.`;
     }
 
     updateTrajectoryUI() {
+        this.syncInsertionFrameControls();
         const meta = this.state.atoms?.metadata || {};
         const loadedCount = meta.frame_count || 1;
         const relaxCount = this.relaxFrameCount();
@@ -14923,18 +15229,16 @@ class VAseApp {
         const next = document.getElementById('btn-frame-next');
         if (prev) {
             prev.disabled = count <= 1;
-            prev.title = `Previous ${this.timelineSourceName(source)} frame (Left Arrow)`;
+            prev.title = `Previous ${this.timelineSourceName(source)} frame (Alt/Option+←)`;
         }
         if (next) {
             next.disabled = count <= 1;
-            next.title = `Next ${this.timelineSourceName(source)} frame (Right Arrow)`;
+            next.title = `Next ${this.timelineSourceName(source)} frame (Alt/Option+→)`;
         }
         const fps = document.getElementById('movie-fps');
         if (fps) fps.disabled = count <= 1;
         const skip = document.getElementById('movie-skip');
         if (skip) skip.disabled = count <= 1;
-        this.syncTrajectoryTools();
-
         const secondary = this.secondaryTimelineSource();
         const secondaryRow = document.getElementById('secondary-trajectory-row');
         if (secondaryRow) {
@@ -14943,7 +15247,9 @@ class VAseApp {
         }
         const secondarySourceLabel = document.getElementById('secondary-timeline-source-label');
         if (secondarySourceLabel && secondary) {
-            secondarySourceLabel.innerText = this.timelineSourceName(secondary, { compact: true });
+            const origin = Number(this.state.relaxTrajectory?.sourceFrame);
+            secondarySourceLabel.innerText = this.timelineSourceName(secondary, { compact: true })
+                + (secondary === 'relax' && Number.isInteger(origin) ? ` · #${origin+1}` : '');
             secondarySourceLabel.classList.toggle('relax', secondary === 'relax');
             secondarySourceLabel.title = `${this.timelineSourceName(secondary)}. Select it above to use playback and arrow-key controls.`;
         }
@@ -14963,6 +15269,7 @@ class VAseApp {
             const secondaryIndex = this.timelineFrameIndex(secondary);
             secondaryLabel.innerText = `${Math.min(secondaryIndex + 1, secondaryCount)} / ${secondaryCount}`;
         }
+        this.syncTrajectoryTools();
         const exportVideo = document.getElementById('btn-export-video');
         if (exportVideo) {
             exportVideo.disabled = loadedCount <= 1;
@@ -15349,9 +15656,11 @@ class VAseApp {
                 * Math.tan(THREE.MathUtils.degToRad(value.fov) / 2) / value.zoom;
         const ratio = Math.max(1e-8, span(after) / Math.max(1e-8, span(before)));
         const scale = Math.abs(ratio - 1) < 1e-6 ? 1 : ratio;
-        this.state.exportPreviewCamera = this.cameraPoseTransform(before, after, saved, scale);
         const profile = this.currentImageExportProfile();
-        if (profile.options.scaleMode === 'physical') profile.options.pixelsPerAngstrom /= scale;
+        // A locked physical camera follows the view pose but keeps the output
+        // pixels per Å. Zoom changes the on-screen frame, not the export scale.
+        const physical = profile.options.scaleMode === 'physical';
+        this.state.exportPreviewCamera = this.cameraPoseTransform(before, after, saved, physical ? 1 : scale);
         profile.options.camera = this.clonePlain(this.state.exportPreviewCamera);
         this.state.imageExportProfile = this.normalizedImageExportProfile(profile);
         if (this.state.exportPreviewEnabled) this.syncImageExportPreview();
@@ -15489,7 +15798,7 @@ class VAseApp {
         const help = document.getElementById('render-area-mode-help');
         if (help) help.textContent = this.state.exportPreviewFollowViewport
             ? 'Locked to the viewport. Navigation changes the camera composition.'
-            : 'Camera fixed in the scene. Navigate freely without changing the render.';
+            : 'The camera keeps its world coordinates and orientation as you change your view.';
         this.syncCameraViewIndicator();
         this.renderer.controls.zoomInPlace = () => Boolean(
             !this.state.exportPreviewFollowViewport && this.state.exportPreviewEnabled
@@ -16743,6 +17052,11 @@ class VAseApp {
     showMarquee(left, top, width, height) {
         const marquee = document.getElementById('marquee');
         if (!marquee) return;
+        const bounds = this.renderer.domElement.getBoundingClientRect();
+        width = Math.max(0,Math.min(bounds.right,left + width)-Math.max(bounds.left,left));
+        height = Math.max(0,Math.min(bounds.bottom,top + height)-Math.max(bounds.top,top));
+        left = Math.max(bounds.left,left);
+        top = Math.max(bounds.top,top);
         marquee.classList.remove('hidden');
         marquee.style.left = `${left}px`;
         marquee.style.top = `${top}px`;
@@ -17475,6 +17789,7 @@ class VAseApp {
         }
 
         const changed = [];
+        const micOffsets = this.state.transformSubject === 'atoms' ? this.state.transformMicOffsets : null;
         this.renderer.forEachAtomProxy((mesh, idx) => {
             if (this.state.selected.has(idx) && this.isEditableIndex(idx)) {
                 const orig = this.state.originalPositions[idx];
@@ -17483,16 +17798,13 @@ class VAseApp {
                 
                 if (this.transform.mode === 'MOVE') {
                     mesh.position.copy(origVec).add(this.constrainedMoveDelta(idx, moveDelta));
-                } else if (this.transform.mode === 'ROTATE') {
-                    const offset = origVec.clone().sub(this.transform.pivot);
-                    offset.applyQuaternion(q);
-                    const rotatedTarget = this.transform.pivot.clone().add(offset);
-                    const constrainedDelta = this.constrainedMoveDelta(idx, rotatedTarget.sub(origVec));
-                    mesh.position.copy(origVec).add(constrainedDelta);
-                } else if (this.transform.mode === 'SCALE') {
-                    const offset = origVec.clone().sub(this.transform.pivot).multiply(scaleVector);
-                    const scaledTarget = this.transform.pivot.clone().add(offset);
-                    const constrainedDelta = this.constrainedMoveDelta(idx, scaledTarget.sub(origVec));
+                } else if (this.transform.mode === 'ROTATE' || this.transform.mode === 'SCALE') {
+                    // Offset from the pivot: direct, or its minimum image with MIC.
+                    const before = micOffsets?.get(idx)?.clone() || origVec.clone().sub(this.transform.pivot);
+                    const after = this.transform.mode === 'ROTATE'
+                        ? before.clone().applyQuaternion(q)
+                        : before.clone().multiply(scaleVector);
+                    const constrainedDelta = this.constrainedMoveDelta(idx, after.sub(before));
                     mesh.position.copy(origVec).add(constrainedDelta);
                 }
                 if (![mesh.position.x, mesh.position.y, mesh.position.z].every(Number.isFinite)) {
@@ -17639,6 +17951,10 @@ class VAseApp {
             positionsIncludeDisplayRotation: true
         } : null;
         const newPositions = this.currentPositionsFromScene();
+        const committedTransform = {
+            mode: this.transform.mode, axis: this.transform.axis,
+            pivot: this.state.display.rotatePivot, before: this.state.originalPositions
+        };
         this.state.atoms.positions = newPositions.map(p => [...p]);
         this.state.originalPositions = newPositions.map(p => [...p]);
         this.state.transformReadout = '';
@@ -17663,6 +17979,7 @@ class VAseApp {
             if (proposalContext) {
                 await this.prepareCommensurateSupercellProposal(proposalContext);
             }
+            document.dispatchEvent(new CustomEvent('v_ase:atom-transform', { detail: committedTransform }));
             return data;
         }).catch(async err => {
             this.pendingScientificError = err;
@@ -17681,6 +17998,7 @@ class VAseApp {
     }
 
     enterTransformMode(mode) {
+        this.stickyAtomTool = null;
         if (this.transform.mode !== 'IDLE') this.cancelTransform();
         this.orbitToolActive = false;
         this.measureToolArmed = false;
@@ -17742,7 +18060,9 @@ class VAseApp {
         this.state.originalPositions = this.currentPositionsFromScene().map(p => [...p]);
         this.readTransformSettings();
         this.safeApplyDisplayOptions();
-        const pivot = this.rotationPivotPosition(editableSelection);
+        const pivot = mode === 'MOVE'
+            ? (this.state.transformMicOffsets = null, this.rotationPivotPosition(editableSelection))
+            : this.prepareTransformPivot(editableSelection);
         this.state.transformReadout = '';
         this.state.transformStartPointer.copy(this.state.lastPointer);
         this.state.rotationScreenPivot.copy(
@@ -17779,6 +18099,7 @@ class VAseApp {
     }
 
     cancelTransform() {
+        this.stickyAtomTool = null;
         if (this.state.transformSubject === 'sun') {
             this.cancelSunTransform();
             return;
@@ -17866,7 +18187,14 @@ class VAseApp {
             0.5 * (lower[2] + upper[2])
         );
         this.readTransformSettings();
-        this.state.addAtomsRegionTransformOriginal = { regions, selected };
+        const axes = moving[0].basis === 'fractional'
+            ? this.renderer.insertionRegionBasis(this.state.atoms.cell) : null;
+        this.state.addAtomsRegionTransformOriginal = { regions, selected, axes, basisPivot:pivot.clone() };
+        if (axes) {
+            const [a,b,c] = pivot.toArray();
+            pivot.copy(axes.basis[0]).multiplyScalar(a)
+                .addScaledVector(axes.basis[1],b).addScaledVector(axes.basis[2],c);
+        }
         this.state.transformSubject = 'add-atoms-region';
         this.state.transformReadout = '';
         this.state.transformStartPointer.copy(this.state.lastPointer);
@@ -17892,7 +18220,9 @@ class VAseApp {
             ? this.transformScaleFactor()
             : 1;
         const scale = this.scaleVector(scaleFactor);
-        const pivot = this.transform.pivot;
+        const pivot = original.basisPivot;
+        const offset = original.axes
+            ? new THREE.Vector3(...original.axes.reciprocal.map(row => row.dot(delta))) : delta;
         this.addAtomsUI.regions = original.regions.map(region => {
             if (!original.selected.has(String(region.id))) return { ...region, bounds: [...region.bounds] };
             if (this.transform.mode === 'SCALE') {
@@ -17908,9 +18238,9 @@ class VAseApp {
             return {
                 ...region,
                 bounds: [
-                    region.bounds[0] + delta.x, region.bounds[1] + delta.x,
-                    region.bounds[2] + delta.y, region.bounds[3] + delta.y,
-                    region.bounds[4] + delta.z, region.bounds[5] + delta.z
+                    region.bounds[0] + offset.x, region.bounds[1] + offset.x,
+                    region.bounds[2] + offset.y, region.bounds[3] + offset.y,
+                    region.bounds[4] + offset.z, region.bounds[5] + offset.z
                 ]
             };
         });
@@ -18149,8 +18479,12 @@ class VAseApp {
     }
 
     updateToolState() {
+        if (this.stickyAtomTool && (!this.state.selected.size || this.state.vizOnly || this.state.sunSelected ||
+                this.state.renderAreaSelected || this.state.selectedVolumetricPlanes.size || this.selectedAddAtomsRegionIds().size)) {
+            this.stickyAtomTool = null;
+        }
         const tool = this.transform.mode !== 'IDLE' ? this.transform.mode.toLowerCase()
-            : this.orbitToolActive ? 'orbit' : this.measureToolArmed ? 'measure' : 'select';
+            : this.orbitToolActive ? 'orbit' : this.measureToolArmed ? 'measure' : this.stickyAtomTool || 'select';
         this.activeViewportTool = tool;
         this.renderer.domElement.dataset.viewportTool = tool;
         if (this.transform.mode === 'IDLE') {
@@ -18974,7 +19308,14 @@ class VAseApp {
     }
 
     hiddenAtomReferenceSet() {
-        return new Set(this.state.display.hiddenAtomReferences || []);
+        // Called once per atom by selection checks. The list is always
+        // replaced, never edited in place, so its identity keys the cache.
+        const list = this.state.display.hiddenAtomReferences || [];
+        const cache = this.hiddenReferenceCache;
+        if (cache?.list === list && cache.length === list.length) return cache.set;
+        const set = new Set(list);
+        this.hiddenReferenceCache = { list, length: list.length, set };
+        return set;
     }
 
     isSelectionReferenceVisible(reference) {
@@ -20431,6 +20772,7 @@ class VAseApp {
         this.state.antiAliasing = document.getElementById('chk-antialias').checked;
         this.state.sphereQuality = document.getElementById('sphere-quality').value;
         this.state.display.rotatePivot = document.getElementById('rotate-pivot')?.value || 'selection';
+        this.state.display.rotateMic = Boolean(document.getElementById('chk-rotate-mic')?.checked);
         this.state.display.commensurateGuide = Boolean(document.getElementById('chk-commensurate-guide')?.checked);
         this.state.display.commensurateSnap = document.getElementById('chk-commensurate-snap')?.checked !== false;
         this.state.display.commensurateMode = document.getElementById('commensurate-mode')?.value === 'host-guest'
@@ -21206,7 +21548,7 @@ class VAseApp {
             playing: Boolean(this.state.trajectoryTimer || this.state.trajectoryPlaybackTask),
             source: this.primaryTimelineSource(), frame: this.timelineFrameIndex(),
             frameCount: this.timelineFrameCount(), fps: this.currentPlaybackFps(),
-            skip: this.currentPlaybackSkip()
+            skip: this.currentPlaybackSkip(), loop: Boolean(this.state.playbackLoop)
         };
     }
 
@@ -22640,6 +22982,25 @@ class VAseApp {
         return pivot.divideScalar(totalWeight || 1);
     }
 
+    /** Agent R/S with MIC: gather around the last index, find the pivot, and
+     * return each atom's minimum-image offset from it. */
+    aiMicOffsets(operation, indices, positions) {
+        if (!this.renderer?.periodicGeometry?.()?.closest) {
+            throw new Error('mic requires a unit cell with at least one periodic direction.');
+        }
+        const anchor = new THREE.Vector3(...positions[indices[indices.length - 1]]);
+        const gathered = positions.map(position => [...position]);
+        indices.forEach(index => {
+            gathered[index] = anchor.clone()
+                .add(this.renderer.minimumImageVector(new THREE.Vector3(...positions[index]).sub(anchor))).toArray();
+        });
+        const pivot = this.aiRotationPivot(operation, indices, gathered);
+        const offsets = new Map(indices.map(index => [
+            index, this.renderer.minimumImageVector(new THREE.Vector3(...positions[index]).sub(pivot))
+        ]));
+        return { pivot, offsets };
+    }
+
     aiRotatedPositions(positions, indices, axis, angleDeg, pivot) {
         const axisVector = new THREE.Vector3(...axis);
         if (axisVector.lengthSq() <= 1e-16) throw new Error('Rotation axis must be non-zero.');
@@ -22758,6 +23119,7 @@ class VAseApp {
             }
             if (operation.fps !== undefined) document.getElementById('movie-fps').value = `${operation.fps}`;
             if (operation.skip !== undefined) document.getElementById('movie-skip').value = `${operation.skip}`;
+            if (operation.loop !== undefined) this.setPlaybackLoop(operation.loop === true);
             this.updateTrajectoryUI();
             if (operation.playing === true) await this.togglePlayback();
             return;
@@ -23406,6 +23768,20 @@ class VAseApp {
             if (!Number.isFinite(angle)) throw new Error('rotate-selection requires finite angleDeg.');
             const indices = this.aiOperationIndices(operation);
             const current = positions();
+            if (operation.mic === true) {
+                const { offsets } = this.aiMicOffsets(operation, indices, current);
+                const unit = new THREE.Vector3(...axis);
+                if (unit.lengthSq() <= 1e-16) throw new Error('Rotation axis must be non-zero.');
+                const q = new THREE.Quaternion().setFromAxisAngle(unit.normalize(), THREE.MathUtils.degToRad(angle));
+                indices.forEach(index => {
+                    const before = offsets.get(index);
+                    if (!before) return;
+                    const delta = before.clone().applyQuaternion(q).sub(before);
+                    current[index] = new THREE.Vector3(...current[index]).add(delta).toArray();
+                });
+                setData(await this.api.applyPositions(current, applyConstraints));
+                return;
+            }
             const pivot = this.aiRotationPivot(operation, indices, current);
             const next = this.aiRotatedPositions(current, indices, axis, angle, pivot);
             setData(await this.api.applyPositions(next, applyConstraints));
@@ -23423,11 +23799,22 @@ class VAseApp {
             }
             const indices = this.aiOperationIndices(operation);
             const current = positions();
-            const pivot = this.aiRotationPivot(operation, indices, current);
-            const pivotComponents = pivot.toArray();
             const scale = axis === 'ALL'
                 ? [factor, factor, factor]
                 : ['X', 'Y', 'Z'].map(candidate => candidate === axis ? factor : 1);
+            if (operation.mic === true) {
+                const { offsets } = this.aiMicOffsets(operation, indices, current);
+                indices.forEach(index => {
+                    const before = offsets.get(index);
+                    if (!before) return;
+                    const m = before.toArray();
+                    current[index] = current[index].map((value, k) => value + m[k] * (scale[k] - 1));
+                });
+                setData(await this.api.applyPositions(current, applyConstraints));
+                return;
+            }
+            const pivot = this.aiRotationPivot(operation, indices, current);
+            const pivotComponents = pivot.toArray();
             indices.forEach(index => {
                 current[index] = current[index].map(
                     (value, component) => (
@@ -25264,6 +25651,7 @@ class VAseApp {
         setChecked('chk-antialias', this.state.antiAliasing);
         setValue('sphere-quality', this.state.sphereQuality);
         setValue('rotate-pivot', display.rotatePivot || 'selection');
+        setChecked('chk-rotate-mic', Boolean(display.rotateMic));
         setChecked('chk-commensurate-guide', display.commensurateGuide);
         setChecked('chk-commensurate-snap', display.commensurateSnap !== false);
         setChecked('chk-commensurate-show-atoms', Boolean(display.commensurateShowAtoms));
@@ -25679,6 +26067,7 @@ class VAseApp {
                 nextDisplay.displacementReferenceFrame, 0, 0, Math.max(0, this.loadedFrameCount() - 1)
             ),
             displacementMic: nextDisplay.displacementMic !== false,
+            displacementAnchor: nextDisplay.displacementAnchor === 'reference' ? 'reference' : 'current',
             displacementStyle: nextDisplay.displacementStyle === '2d' ? '2d' : '3d',
             displacementScale: finiteClamped(nextDisplay.displacementScale, 1, 0.05, 10),
             displacementThickness: finiteClamped(nextDisplay.displacementThickness, 0.08, 0.01, 0.5),
@@ -26865,6 +27254,46 @@ class VAseApp {
             if (Number.isInteger(editableSelection[index])) return editableSelection[index];
         }
         return null;
+    }
+
+    /** True when R/S should use the minimum image convention (MIC). */
+    transformUsesMic() {
+        return this.state.display.rotateMic === true && Boolean(this.renderer?.periodicGeometry?.()?.closest);
+    }
+
+    /**
+     * Pivot for R and S. With MIC on, the selection is first gathered into one
+     * periodic image around the active atom, so a group split by the cell
+     * boundary turns as one piece; each atom's minimum-image offset from the
+     * pivot is kept for the preview. Atoms stay in their own image: only the
+     * change of that offset is applied.
+     */
+    prepareTransformPivot(indices, positions = this.state.originalPositions) {
+        if (!this.transformUsesMic()) {
+            this.state.transformMicOffsets = null;
+            return this.rotationPivotPosition(indices, positions);
+        }
+        const position = index => positions?.[index] ?? this.currentAtomPosition(index);
+        const anchorIndex = this.activeRotationPivotIndex(indices);
+        const anchorPosition = anchorIndex === null ? null : position(anchorIndex);
+        const gathered = Array.isArray(positions) ? positions.slice() : [];
+        if (anchorPosition) {
+            const anchor = new THREE.Vector3(...anchorPosition);
+            for (const index of indices) {
+                const p = position(index);
+                if (!p) continue;
+                gathered[index] = anchor.clone()
+                    .add(this.renderer.minimumImageVector(new THREE.Vector3(...p).sub(anchor))).toArray();
+            }
+        }
+        const pivot = this.rotationPivotPosition(indices, gathered);
+        const offsets = new Map();
+        for (const index of indices) {
+            const p = position(index);
+            if (p) offsets.set(index, this.renderer.minimumImageVector(new THREE.Vector3(...p).sub(pivot)));
+        }
+        this.state.transformMicOffsets = offsets;
+        return pivot;
     }
 
     rotationPivotPosition(editableSelection, positions = null) {
@@ -28512,6 +28941,7 @@ class VAseApp {
         }
         for (const item of volume || []) {
             if (item.capture.overlayId) (contract.overlayGraphs ||= []).push(item.capture);
+            else (contract.volumeGraphs ||= []).push({...item.capture, png:item.image.src});
             blob = await composeFloatingRdf(blob, width, height, item);
         }
         const url = await this.blobToDataUrl(blob);
@@ -28758,7 +29188,7 @@ class VAseApp {
 
     htmlFieldExportNotice() {
         return this.visibleSurfaceDatasets().length > 0 || this.volumetricPlanes().some(plane => plane.visible)
-            ? 'The HTML poster includes volumetric data and floating slice plots. Open the editable project in v_ase to explore them in 3D.'
+            ? 'The poster shows the volumetric data. Include graphs to keep floating plots and pinned reference planes in the interactive view. Open the editable project in v_ase to change the data or plots.'
             : '';
     }
 
@@ -28956,7 +29386,7 @@ class VAseApp {
                 if (generation !== previewGeneration || !previewImage.isConnected) return;
                 previewImage.src = rendered.url;
                 previewImage.style.aspectRatio = `${rendered.aspect}`;
-                const hasGraphs = Boolean(rendered.contract.energyGraph || rendered.contract.rdfGraph || rendered.contract.overlayGraphs?.length);
+                const hasGraphs = Boolean(rendered.contract.energyGraph || rendered.contract.rdfGraph || rendered.contract.overlayGraphs?.length || rendered.contract.volumeGraphs?.length);
                 previewImage.dataset.includesGraph = String(hasGraphs);
                 document.getElementById('html-graph-note').hidden = !profile.options.includeGraph || hasGraphs;
                 previewFigure?.classList.remove('loading');
@@ -29069,7 +29499,7 @@ class VAseApp {
     }
 
     async showOpenFilesModal(entries, options = {}) {
-        const { queueFileOpen } = await import('./file_open_batch.js?v=0.6.3&ui=20261111.2');
+        const { queueFileOpen } = await import('./file_open_batch.js?v=0.6.4&ui=20261111.2');
         return queueFileOpen(this, entries, options);
     }
 
@@ -29418,7 +29848,7 @@ class VAseApp {
         }
     }
 
-    async appendStructureFile(file, inputFormat = '', index = ':', runtimeMode = null, { path = null, throwErrors = false } = {}) {
+    async appendStructureFile(file, inputFormat = '', index = ':', runtimeMode = null, { commitBatch = null, path = null, throwErrors = false } = {}) {
         try {
             this.stopPlayback();
             if (this.transform.mode !== 'IDLE') this.cancelTransform();
@@ -29430,7 +29860,7 @@ class VAseApp {
             }
             const data = await this.withBusy(
                 `Adding ${file.name} to trajectory...`,
-                () => path ? this.api.appendStructurePath(
+                commitBatch || (() => path ? this.api.appendStructurePath(
                     path, inputFormat, index, this.volumetricImportPrecision(), { emitMutation: false }
                 ) : this.api.appendStructureFile(
                     file,
@@ -29438,7 +29868,7 @@ class VAseApp {
                     index,
                     this.volumetricImportPrecision(),
                     { emitMutation: false }
-                )
+                ))
             );
             this.resetHistoryTimeline();
             this.state.trajectoryBinaryCache = null;
@@ -29584,7 +30014,7 @@ class VAseApp {
                 <span>A / B / C</span><label>View along unit-cell vectors a / b / c; press again for the opposite side. Requires a nonzero cell vector.</label>
                 <span>X / Y / Z</span><label>Lock the global Cartesian axis in G/R/S mode</label>
                 <span>Enter</span><label>Confirm transform</label>
-                <span>Esc</span><label>Cancel a transform, close a modal, or close the open control panel and return focus to the viewport</label>
+                <span>Esc</span><label>Cancel a transform or close a modal. In the control panel, hand the keyboard back to the viewport; in the viewport, open or close the control panel</label>
                 <span>${primary}C / V / Z</span><label>Copy, paste, undo an edit or visual setting</label>
                 <span>Measure tool</span><label>Click 2–4 atoms in order; bulk selection shows counts without geometry</label>
                 <span>Delete</span><label>Hide the exact visual selection in View; delete atoms in Edit</label>
@@ -29923,7 +30353,7 @@ class VAseApp {
                         <option value="studio" ${selected('studio', imageOptions.renderModeSelection)}>Studio Sun</option>
                         <option value="studio-shadow" ${selected('studio-shadow', imageOptions.renderModeSelection)}>Sun + Soft Shadow</option>
                         <option value="gpu-path-tracing" ${selected('gpu-path-tracing', imageOptions.renderModeSelection)}>GPU Path Tracing</option>
-                        <option value="cycles" ${selected('cycles', imageOptions.renderModeSelection)}>Cycles</option>
+                        <option value="cycles" ${selected('cycles', imageOptions.renderModeSelection)} ${this.cyclesOffered === false && imageOptions.renderModeSelection !== 'cycles' ? 'hidden disabled' : ''}>Cycles</option>
                     </select>
                     <label id="export-device-label" for="export-device" hidden>Compute device</label>
                     <select id="export-device" hidden>
@@ -30075,6 +30505,7 @@ class VAseApp {
             .forEach(id => document.getElementById(id)?.addEventListener('change', updateExportSummary));
         updateExportSummary();
 
+        this.bindExportCycles('export-render-mode','modal-export-image',updateExportSummary);
         const exportButton = document.getElementById('modal-export-image');
         exportButton?.addEventListener('click', async () => {
             if (exportButton.disabled) return;
@@ -30510,6 +30941,7 @@ class VAseApp {
         ].forEach(id => document.getElementById(id)?.addEventListener('change', updateVideoPreview));
         updateVideoPreview();
 
+        this.bindExportCycles('video-render-mode','modal-export-video',updateVideoPreview);
         document.getElementById('modal-export-video')?.addEventListener('click', async () => {
             try {
                 const options = readVideoOptions();
@@ -30941,10 +31373,26 @@ class VAseApp {
             await this.updateForceVectorsForCurrentFrame();
         }
         this.observeCollaborationFrame();
+        // Commit geometry and vectors in the same render transaction. A trailing
+        // debounce starves during playback, and flat position buffers bypass state.
+        clearTimeout(this.state.displacementRefreshTimer);
+        this.state.displacementRefreshTimer = null;
         if (this.state.display.showDisplacements) {
-            this.renderer.clearDisplacementVectors();
+            const override = this.state.displayedTimelineSource === 'relax'
+                ? this.state.relaxTrajectory.frames[this.state.relaxTrajectory.frame]
+                : this.relaxOverridePositions(this.timelineFrameIndex('loaded'));
+            try {
+                await this.refreshDisplacementAnalysis({
+                    suppressBusy: true, positions: override || (this.state.vizOnly ? null : this.currentPositionsFromScene())
+                });
+            } catch (error) {
+                this.clearDisplacementStats();
+                this.setDisplacementStatus('warning', 'Displacement unavailable', error.message);
+            }
+        } else {
+            this.state.displacementRequestToken++;
+            this.state.displacementRenderedFrame = this.timelineFrameIndex('loaded');
         }
-        this.scheduleDisplacementAnalysisRefresh();
         this.scheduleFrameDependentAnalysisRefresh();
     }
 
@@ -31134,7 +31582,7 @@ class VAseApp {
             return;
         }
 
-        const data = await this.api.setFrame(index);
+        let data = await this.api.setFrame(index);
         if (data?.metadata?.positions_only && Array.isArray(data.positions)) {
             for (const target of new Set([this.state.atoms, this.renderer.atomsData])) {
                 if (!target) continue;
@@ -31162,6 +31610,8 @@ class VAseApp {
             await this.completeTrajectoryFrameUpdate();
             return;
         }
+        const final = this.relaxOverridePositions(data.metadata.current_frame);
+        if (final?.length === data.positions?.length) data = {...data, positions: final.map(p => [...p])};
         this.setAtomsData(data, {
             clearSelection: false,
             preserveRdf: true,
@@ -31200,11 +31650,24 @@ class VAseApp {
         }
     }
 
+    async copyFrameToNewTab(copyFrame) {
+        await this.stopPlayback();
+        if (!Number.isInteger(copyFrame) || copyFrame < 0 || copyFrame >= this.loadedFrameCount()
+            || this.state.isRelaxing || this.state.relaxTrajectory?.active || this.addAtomsSessionActive()) {
+            throw new Error('Finish the current operation and select a source frame.');
+        }
+        const owner = this.workspaceChild ? window.parent.__V_ASE_WORKSPACE__ : await this.ensureDirectWorkspace();
+        if (owner?.activeSessionId !== this.sessionId) throw new Error('Select the source tab first.');
+        return owner.createDocument({copyFrame, sourceId:this.sessionId});
+    }
+
     async stepFrame(delta, source = this.primaryTimelineSource()) {
         const count = this.timelineFrameCount(source);
         if (count <= 1) return;
         const current = this.timelineFrameIndex(source);
-        const next = (current + delta + count) % count;
+        const next = this.state.playbackLoop ? ((current + delta) % count + count) % count
+            : Math.max(0, Math.min(count - 1, current + delta));
+        if (next === current) return;
         if (source === 'relax') {
             await this.loadRelaxFrame(next);
         } else {
@@ -31305,14 +31768,29 @@ class VAseApp {
             );
         }
         this.state.trajectoryPlaybackSource = source;
+        const loadTimelineFrame = (timeline, index) => (timeline === 'relax' ? this.loadRelaxFrame(index) : this.loadFrame(index));
+        // Without Repeat, playback ends on the last frame; Play from there
+        // starts again at the first frame.
+        let restartFromFirst = !this.state.playbackLoop
+            && this.timelineFrameIndex(source) >= this.timelineFrameCount(source) - 1;
         const tick = async () => {
             if (!this.state.trajectoryTimer) return;
             let playbackTask = null;
+            let finished = false;
             try {
-                playbackTask = this.stepFrame(
-                    this.currentPlaybackStep(),
-                    this.state.trajectoryPlaybackSource || source
-                );
+                const timeline = this.state.trajectoryPlaybackSource || source;
+                const count = this.timelineFrameCount(timeline);
+                const current = this.timelineFrameIndex(timeline);
+                const step = this.currentPlaybackStep();
+                if (restartFromFirst) {
+                    restartFromFirst = false;
+                    playbackTask = loadTimelineFrame(timeline, 0);
+                } else if (!this.state.playbackLoop && current + step > count - 1) {
+                    finished = true;
+                    playbackTask = current < count - 1 ? loadTimelineFrame(timeline, count - 1) : null;
+                } else {
+                    playbackTask = this.stepFrame(step, timeline);
+                }
                 this.state.trajectoryPlaybackTask = playbackTask;
                 await playbackTask;
             } catch (err) {
@@ -31325,10 +31803,24 @@ class VAseApp {
                 }
             }
             if (!this.state.trajectoryTimer) return;
+            if (finished) {
+                await this.stopPlayback();
+                return;
+            }
             this.state.trajectoryTimer = setTimeout(tick, 1000 / this.currentPlaybackFps());
         };
         this.state.trajectoryTimer = setTimeout(tick, 0);
         this.updateTrajectoryUI();
+    }
+
+    /** Repeat off (the default): playback stops on the last frame. On: it
+     * returns to the first frame and keeps playing. */
+    setPlaybackLoop(enabled) {
+        this.state.playbackLoop = Boolean(enabled);
+        const button = document.getElementById('btn-playback-loop');
+        if (!button) return;
+        button.setAttribute('aria-pressed', String(this.state.playbackLoop));
+        button.classList.toggle('active', this.state.playbackLoop);
     }
 
     async restartPlayback() {
@@ -32051,6 +32543,9 @@ class VAseApp {
         document.getElementById('movie-fps').onchange = () => {
             this.restartPlayback().catch(err => this.toast(`Movie playback failed: ${err.message}`, 'error'));
         };
+        const loopButton = document.getElementById('btn-playback-loop');
+        loopButton?.addEventListener('click', () => this.setPlaybackLoop(!this.state.playbackLoop));
+        this.setPlaybackLoop(Boolean(this.state.playbackLoop));
         const movieSkip = document.getElementById('movie-skip');
         movieSkip.oninput = () => this.currentPlaybackSkip();
         movieSkip.onchange = () => this.currentPlaybackSkip();
@@ -32070,7 +32565,18 @@ class VAseApp {
             this.state.display.rotatePivot = event.currentTarget.value || 'selection';
             if (this.state.transformSubject === 'atoms' && ['ROTATE','SCALE'].includes(this.transform.mode)) {
                 const indices = [...this.state.selected].filter(i => this.isEditableIndex(i));
-                this.transform.pivot.copy(this.rotationPivotPosition(indices, this.state.originalPositions));
+                this.transform.pivot.copy(this.prepareTransformPivot(indices, this.state.originalPositions));
+                this.transform.updateGuides(this.renderer.camera);
+                this.focusTransformCanvas();
+                this.applyTransformPreview();
+                this.updateCommandReadout();
+            } else this.safeApplyDisplayOptions();
+        });
+        document.getElementById('chk-rotate-mic')?.addEventListener('change', event => {
+            this.state.display.rotateMic = event.currentTarget.checked;
+            if (this.state.transformSubject === 'atoms' && ['ROTATE','SCALE'].includes(this.transform.mode)) {
+                const indices = [...this.state.selected].filter(i => this.isEditableIndex(i));
+                this.transform.pivot.copy(this.prepareTransformPivot(indices, this.state.originalPositions));
                 this.transform.updateGuides(this.renderer.camera);
                 this.focusTransformCanvas();
                 this.applyTransformPreview();
@@ -32210,11 +32716,24 @@ class VAseApp {
 
         canvas.addEventListener('pointerdown', (e) => {
             if (e.button !== 0 || this.renderer.controls.isContextModifier?.(e)) return;
+            // A previous handle/commit may have lost its release outside the
+            // canvas. Never let its suppression consume a new box selection.
+            this.state.suppressNextPointerUp = false;
             if (document.activeElement && document.activeElement !== canvas) document.activeElement.blur?.();
             canvas.focus({ preventScroll: true });
             if (this.orbitToolActive && this.transform.mode === 'IDLE') {
                 this.renderer.controls.startGesture(e, e.shiftKey ? 'pan' : 'rotate');
                 return;
+            }
+            // Rebase successive toolbar drags on the latest accepted coordinates.
+            // Between drags the transform is idle so controls and undo still work.
+            if (this.stickyAtomTool && this.transform.mode === 'IDLE') {
+                if (this.pendingApplyInFlight) return;
+                const tool = this.stickyAtomTool;
+                this.enterTransformMode(tool.toUpperCase());
+                if (this.state.transformSubject !== 'atoms') return;
+                this.stickyAtomTool = tool;
+                this.pointerTransformGesture = 'armed';
             }
             if (this.transform.mode !== 'IDLE') {
                 e.preventDefault();
@@ -32224,7 +32743,7 @@ class VAseApp {
                     this.state.transformStartPointer.set(e.clientX, e.clientY);
                     this.transform.pointerDelta.set(0, 0);
                     this.state.rotationPointerActive = false;
-                    canvas.setPointerCapture?.(e.pointerId);
+                    if (e.isTrusted) canvas.setPointerCapture?.(e.pointerId);
                     return;
                 }
                 this.state.suppressNextPointerUp = true;
@@ -32275,15 +32794,52 @@ class VAseApp {
                 return;
             }
             this.state.isDragging = true;
+            this.lastBoxPointer = null;
+            this.selectionPointerId = e.pointerId;
             // Keep the gesture when its endpoint crosses the floating inspector.
-            canvas.setPointerCapture?.(e.pointerId);
+            if (e.isTrusted) canvas.setPointerCapture?.(e.pointerId);
             this.state.pointerDownTime = performance.now();
             this.selection.startPoint.set(e.clientX, e.clientY);
             this.hideMarquee();
             this.renderer.controls.enabled = false; // Disable orbit on left click
         });
 
+        const abandonBox = e => {
+            if (this.selectionPointerId == null ||
+                (e?.pointerId != null && this.selectionPointerId !== e.pointerId)) return;
+            this.selectionPointerId = this.lastBoxPointer = null;
+            if (!this.state.isDragging) return;
+            this.state.isDragging = false;
+            this.hideMarquee();
+            if (this.transform.mode === 'IDLE') this.renderer.controls.enabled = true;
+        };
+        // WebKit can drop capture during a pressed drag. Capture loss alone
+        // is not a cancellation. The window still receives the release.
+        window.addEventListener('pointermove', e => {
+            if (this.selectionPointerId !== e.pointerId) return;
+            if (e.isTrusted && !(e.buttons & 1)) {
+                // A release outside the window can be delivered only as a
+                // move with buttons=0. Commit the last *visible* rectangle.
+                const last = this.lastBoxPointer;
+                if (last) finishPointer(last);
+                else abandonBox(e);
+            } else if (e.target !== canvas) updateBox(e);
+        }, true);
+        window.addEventListener('mouseup', e => {
+            if (e.button === 0 && this.selectionPointerId != null && this.state.isDragging) {
+                finishPointer({pointerId:this.selectionPointerId, button:0, clientX:e.clientX,
+                    clientY:e.clientY, shiftKey:e.shiftKey, ctrlKey:e.ctrlKey, metaKey:e.metaKey});
+            }
+        }, true);
+        window.addEventListener('blur', abandonBox);
+        // Release over the inspector may be retargeted on WebKit or after
+        // capture is lost. Commit the last rectangle through the same handler.
+        window.addEventListener('pointerup', e => {
+            if (e.target !== canvas && e.pointerId === this.selectionPointerId) finishPointer(e);
+        }, true);
+        window.addEventListener('pointercancel', abandonBox, true);
         canvas.addEventListener('pointermove', (e) => {
+            if (this.selectionPointerId != null && this.selectionPointerId !== e.pointerId) return;
             if (this.transform.mode !== 'IDLE') {
                 if (this.pointerTransformGesture === 'armed') return;
                 const size = this.renderer.containerSize();
@@ -32297,6 +32853,9 @@ class VAseApp {
                 return;
             }
             
+            updateBox(e);
+        });
+        const updateBox = e => {
             if (this.canViewportSelectAtoms() && this.state.isDragging && !this.measureToolArmed) {
                 const left = Math.min(this.selection.startPoint.x, e.clientX);
                 const top = Math.min(this.selection.startPoint.y, e.clientY);
@@ -32304,15 +32863,21 @@ class VAseApp {
                 const height = Math.abs(e.clientY - this.selection.startPoint.y);
                 
                 if (width > 5 || height > 5) {
+                    this.lastBoxPointer = {button:0, clientX:e.clientX, clientY:e.clientY,
+                        shiftKey:e.shiftKey, pointerId:e.pointerId};
                     this.showMarquee(left, top, width, height);
                 } else {
+                    this.lastBoxPointer = null;
                     this.hideMarquee();
                 }
             }
-        });
+        };
 
-        canvas.addEventListener('pointerup', (e) => {
-            if (e.button !== 0 || this.renderer.controls.isContextModifier?.(e)) return;
+        const finishPointer = e => {
+            if (e.button !== 0) return;
+            if (this.renderer.controls.isContextModifier?.(e)) { abandonBox(e); return; }
+            if (this.selectionPointerId != null && this.selectionPointerId !== e.pointerId) return;
+            this.selectionPointerId = this.lastBoxPointer = null;
             if (this.pointerTransformGesture === 'dragging') {
                 this.pointerTransformGesture = null;
                 if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
@@ -32391,6 +32956,11 @@ class VAseApp {
                     top: Math.min(this.selection.startPoint.y, e.clientY),
                     bottom: Math.max(this.selection.startPoint.y, e.clientY)
                 };
+                const bounds = canvas.getBoundingClientRect();
+                rect.left = Math.max(rect.left,bounds.left);
+                rect.top = Math.max(rect.top,bounds.top);
+                rect.right = Math.min(rect.right,bounds.right);
+                rect.bottom = Math.min(rect.bottom,bounds.bottom);
                 const newSelected = this.selection.boxSelect(
                     rect,
                     this.renderer.atomMeshes,
@@ -32408,7 +32978,8 @@ class VAseApp {
                     origin: 'pointer-box'
                 });
             }
-        });
+        };
+        canvas.addEventListener('pointerup', finishPointer);
 
         canvas.addEventListener('pointercancel', () => {
             if (this.pointerTransformGesture && this.transform.mode !== 'IDLE') this.cancelTransform();
@@ -32450,6 +33021,24 @@ class VAseApp {
                 this.densityGraph.setPick(null);
                 return;
             }
+            if (e.key === 'Escape' && this.stickyAtomTool) {
+                e.preventDefault();
+                if (isFormControl) {
+                    if (this.isCommittableInput(e.target) && !this.commitInputValue(e.target)) return;
+                    e.target.blur?.();
+                    canvas.focus({preventScroll:true});
+                    this.showViewportKeyboardFocus?.();
+                } else if (this.transform.mode !== 'IDLE') {
+                    const tool = this.stickyAtomTool;
+                    this.cancelTransform();
+                    this.stickyAtomTool = tool;
+                    this.updateToolState();
+                    if (inspectorCollapsed) this.setInspectorCollapsed(false);
+                } else if (inspectorCollapsed) {
+                    this.setInspectorCollapsed(false);
+                }
+                return;
+            }
             if (e.key === 'Escape' && this.transform.mode === 'IDLE' && (this.orbitToolActive || this.measureToolArmed)) {
                 e.preventDefault(); this.activateViewportTool('select'); return;
             }
@@ -32472,18 +33061,24 @@ class VAseApp {
                     this.closeModal();
                     return;
                 }
-                if (!inspectorCollapsed) {
+                // Esc first hands the keyboard back to the viewport (a click in
+                // the sidebar keeps it there, so G/R/S would not reach the
+                // viewport). With the keyboard already in the viewport, Esc
+                // opens or closes the sidebar.
+                const keyboardInViewport = !e.target || e.target === canvas
+                    || e.target === document.body || e.target === document.documentElement;
+                if (!keyboardInViewport) {
                     e.preventDefault();
                     if (this.isCommittableInput(e.target)
                         && !this.commitInputValue(e.target)) return;
                     e.target?.blur?.();
-                    this.setInspectorCollapsed(true);
                     canvas.focus({ preventScroll: true });
+                    this.showViewportKeyboardFocus?.();
                     return;
                 }
                 e.preventDefault();
-                e.target?.blur?.();
-                this.setInspectorCollapsed(false);
+                this.setInspectorCollapsed(!inspectorCollapsed);
+                canvas.focus({ preventScroll: true });
                 return;
             }
             if ((e.code === 'Tab' || e.key === 'Tab') && inspectorCollapsed && !isFormControl && this.transform.mode === 'IDLE') {
@@ -32546,6 +33141,7 @@ class VAseApp {
                 if (e.key === 'Escape') {
                     e.preventDefault();
                     this.cancelTransform();
+                    if (inspectorCollapsed) this.setInspectorCollapsed(false);
                 } else if (e.key === 'Enter') {
                     e.preventDefault();
                     this.commitTransform();

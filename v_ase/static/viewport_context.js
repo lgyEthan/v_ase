@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { editorShortcutLabel } from './editor_commands.js?v=0.6.3';
+import { editorShortcutLabel } from './editor_commands.js?v=0.6.4';
 
 function atomReference(renderer, index, offset) {
     if (!Number.isInteger(index)) return null;
@@ -80,7 +80,7 @@ function pickViewportObject(app, event) {
     return { kind: hitCell ? 'cell' : 'background' };
 }
 
-function contextItems(app, target, timeline = false) {
+function contextItems(app, target, timeline = false, copyIndex = null) {
     const item = (label, run, disabled = false, keys = '') => ({ label, run, disabled, keys });
     const open = (route, focus) => app.openEditorRoute(route, { focus });
     const click = id => document.getElementById(id)?.click();
@@ -223,14 +223,20 @@ function contextItems(app, target, timeline = false) {
         group('selected', `Selected atoms (${current.length})`, atomsActions(current, true));
     }
     if (app.hasLoadedAtoms()) group('trajectory', 'Trajectory', [
+        ...(copyIndex !== null && app.loadedFrameCount()>1 ? [
+            item('Copy frame '+(copyIndex+1)+' to new tab', () => app.copyFrameToNewTab(copyIndex),
+                !!(app.state.isRelaxing || app.state.relaxTrajectory?.active || app.addAtomsSessionActive()))
+        ] : []),
         item('Duplicate to next frame', () => app.duplicateTrajectoryFrame('next'), !canDuplicate,
             editorShortcutLabel('duplicate-frame', app.shortcutPlatform)),
         item('Duplicate frame to end', () => app.duplicateTrajectoryFrame('end'), !canDuplicate,
             editorShortcutLabel('append-frame-copy', app.shortcutPlatform)),
         ...(timeline && app.loadedFrameCount() > 1 ? [item('Match trajectory atom indices…',
             () => app.executeEditorCommand('match-trajectory'), Boolean(app.trajectoryMatchingUnavailableReason()))] : []),
-        ...(app.loadedFrameCount() > 1 ? [item('Delete current frame',
-            () => app.deleteCurrentTrajectoryFrame(), Boolean(app.trajectoryFrameDeletionReason()))] : [])
+        ...(app.loadedFrameCount() > 1 ? [
+            item('Delete frames…', () => app.deleteCurrentTrajectoryFrame(), Boolean(app.trajectoryFrameDeletionReason())),
+            item('Interpolate frames…', () => app.editTrajectoryRange(true), Boolean(app.trajectoryFrameDeletionReason()))
+        ] : [])
     ]);
     return sections;
 }
@@ -259,7 +265,15 @@ export function installViewportContextMenu(app) {
         if (!allowed()) return;
         close();
         const target = onTimeline ? { kind: 'background' } : pickViewportObject(app, event);
-        const sections = contextItems(app, target, onTimeline);
+        const rail = event.target?.closest?.('.frame-rail')?.querySelector('input');
+        let copyIndex = app.timelineFrameIndex('loaded');
+        if (rail?.dataset.timeline === 'relax') copyIndex = null;
+        else if (onTimeline && rail && event.clientX) {
+            const rect = rail.getBoundingClientRect();
+            const fraction = (event.clientX-rect.left-7)/Math.max(1,rect.width-14);
+            copyIndex = Math.round(Math.min(1,Math.max(0,fraction))*(app.loadedFrameCount()-1));
+        }
+        const sections = contextItems(app, target, onTimeline, copyIndex);
         if (!sections.length) return;
         previousFocus = onTimeline ? document.activeElement : canvas;
         const frame = app.timelineFrameIndex(app.primaryTimelineSource());
@@ -278,6 +292,7 @@ export function installViewportContextMenu(app) {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.setAttribute('role', 'menuitem');
+                if (action.label.startsWith('Copy frame ')) button.dataset.command = 'copy-frame';
                 button.tabIndex = -1;
                 button.disabled = action.disabled;
                 const label = document.createElement('span');

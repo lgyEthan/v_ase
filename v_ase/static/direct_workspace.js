@@ -1,13 +1,13 @@
 // Adopt a direct/notebook editor in place. The original app and its opaque
 // browser file handle stay alive as the first tab; only later tabs use iframes.
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.3';
-import { captureDocumentRecovery, restoreDocumentRecovery } from './workspace_recovery.js?v=0.6.3';
-import { createWorkspaceAIBridge, handleWorkspaceAICommand } from './workspace_ai.js?v=0.6.3';
-import { installShortcutCapture } from './shortcut_capture.js?v=0.6.3';
-import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.6.3';
-import { renderSceneNavigator } from './scene_navigator.js?v=0.6.3&ui=20261111.1';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.4';
+import { captureDocumentRecovery, restoreDocumentRecovery } from './workspace_recovery.js?v=0.6.4';
+import { createWorkspaceAIBridge, handleWorkspaceAICommand } from './workspace_ai.js?v=0.6.4';
+import { installShortcutCapture } from './shortcut_capture.js?v=0.6.4';
+import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.6.4';
+import { renderSceneNavigator } from './scene_navigator.js?v=0.6.4&ui=20261211.1';
 import { commandIdForEvent, editorAriaShortcut, editorShortcutLabel, resolveShortcutPlatform,
-    viewportNavigationForEvent, documentCommandIdForEvent } from './editor_commands.js?v=0.6.3&ui=20261111.1';
+    viewportNavigationForEvent, documentCommandIdForEvent } from './editor_commands.js?v=0.6.4&ui=20261211.1';
 
 export class DirectWorkspace {
     constructor(app) {
@@ -321,14 +321,14 @@ export class DirectWorkspace {
         }
     }
 
-    async createDocument({ activate = true } = {}) {
+    async createDocument({ activate = true, copyFrame, sourceId = this.activeSessionId } = {}) {
         if (!this.workspaceId) await this.adopt();
         this.newButton.disabled = true;
         try {
             const documentState = await this.request(
                 `/api/workspace/${encodeURIComponent(this.workspaceId)}/sessions`,
                 { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ source_session_id: this.activeSessionId }) }
+                  body: JSON.stringify({ source_session_id: sourceId, copy_frame: copyFrame }) }
             );
             this.addTab(documentState);
             if (activate) this.activate(documentState.session_id);

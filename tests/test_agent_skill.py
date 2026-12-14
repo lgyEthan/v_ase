@@ -707,6 +707,9 @@ def test_agent_endpoints_serve_the_canonical_skill_and_schema():
         "allow",
         "reject",
     ]
+    for operation in ["scatter-atoms", "scatter-molecules", "update-add-atoms-region"]:
+        item = operation_schema(operation)["properties"]["regions"]["items"]["properties"]
+        assert item["basis"] == {"enum": ["cartesian", "fractional"], "default": "cartesian"}
     assert atoms_regions["items"]["properties"]["bounds"]["minItems"] == 6
     assert atoms_regions["items"]["properties"]["bounds"]["maxItems"] == 6
     scatter_molecules_schema = operation_schema("scatter-molecules")

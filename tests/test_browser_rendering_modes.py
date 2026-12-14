@@ -4417,9 +4417,8 @@ def test_rotate_direction_commensurate_snap_and_panel_focus_workflow():
             page.keyboard.press('Control+a')
             page.wait_for_function("window.__ASE_APP__.state.selected.size === 4")
 
-            # Tab and Escape both open a collapsed panel. Once open, Tab
-            # remains available for native form navigation; Escape commits,
-            # closes, and returns keyboard focus to the viewport.
+            # Tab navigates the open panel. Escape first hands the keyboard
+            # back to the canvas, where another Escape toggles the inspector.
             page.keyboard.press('Tab')
             page.wait_for_function("!document.body.classList.contains('inspector-collapsed')")
             open_editor_route(page, 'transform')
@@ -4428,6 +4427,9 @@ def test_rotate_direction_commensurate_snap_and_panel_focus_workflow():
             assert not page.locator('body').evaluate(
                 "element => element.classList.contains('inspector-collapsed')"
             )
+            page.keyboard.press('Escape')
+            assert page.evaluate("document.activeElement?.tagName") == 'CANVAS'
+            assert not page.locator('body').evaluate("e => e.classList.contains('inspector-collapsed')")
             page.keyboard.press('Escape')
             page.wait_for_function("document.body.classList.contains('inspector-collapsed')")
             assert page.evaluate("document.activeElement?.tagName") == 'CANVAS'
@@ -6217,6 +6219,10 @@ def test_playback_keeps_sun_transform_and_visual_settings_interactive():
             page = browser.new_page(viewport={"width": 1280, "height": 800})
             page.goto(f"http://127.0.0.1:{port}/?session_id={editor.session_id}")
             page.wait_for_function("window.__ASE_APP__?.state?.atoms?.metadata?.frame_count === 3")
+            repeat = page.locator('#btn-playback-loop')
+            assert repeat.get_attribute('aria-pressed') == 'false'
+            repeat.click()
+            assert repeat.get_attribute('aria-pressed') == 'true'
             original = page.evaluate("""async () => {
                 const app = window.__ASE_APP__;
                 app.state.display.lightingMode = 'studio';

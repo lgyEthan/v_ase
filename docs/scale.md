@@ -7,9 +7,9 @@ controlled geometric changes to a fragment. **Edit mode is required.**
 
 1. Select the atoms and choose **Pivot** under **Transform selection**.
    The same pivot menu is used for scaling; see [pivot definitions](rotate.md).
-2. Press `S` and type a factor: `1.1` expands distances from the pivot by 10%.
-3. Use `X`, `Y` or `Z` to scale only that Cartesian component.
-4. Press `Enter` to commit, or `Esc` to cancel. Check the final coordinates when
+2. Press `S` and move the pointer away from the pivot to expand or toward it to contract.
+3. Optionally press `X`, `Y` or `Z` to scale only that Cartesian component.
+4. Click to commit or press `Esc` to cancel. Check the final coordinates when
    **Apply constraints** is on.
 
 `S` changes atom spacing. **Atom radius** changes sphere appearance.
@@ -18,9 +18,13 @@ controlled geometric changes to a fragment. **Edit mode is required.**
 ## Example: expand the upper ferrocene ring
 
 Download {download}`ferrocene.traj <assets/examples/ferrocene.traj>`. Open in Edit, select atoms **1–10**,
-and choose **Selection centroid**. Use `S → 1.1 → Enter`.
-The ring center stays fixed and every unconstrained intraring distance grows by
-10%. Fe and the lower ring are unchanged. Undo to restore the original geometry.
+and choose **Selection centroid**. Press `S`, move outward and click.
+The center stays fixed as the ring expands. Fe and the lower ring stay in place.
+Undo to restore the original geometry.
+
+:::{tip}
+`S → 1.1 → Enter` increases unconstrained distances from the pivot by exactly 10%.
+:::
 
 ```{figure} assets/steps/rotate-start.png
 :alt: Use the upper ring from this input. For this scaling exercise, exclude Fe atom 0 from the selection.

@@ -344,6 +344,34 @@ export function startStandaloneViewer(scene, projectBase64, rdfFrames = []) {
     const rdf = includeGraph ? mountStandaloneRdf(
         viewerFrame, exportProfile.rdfGraph, rdfFrames, frameIndex, display.analysisPlots?.rdf?.style
     ) : null;
+    const volumes = (includeGraph ? exportProfile.volumeGraphs || [] : []).map(capture => {
+        const panel = document.createElement('div');
+        panel.className = 'volume-graph-capture';
+        const layout = capture.layout;
+        // The WebGL canvas occupies layer 2 in the standalone viewer.
+        Object.assign(panel.style,{position:'absolute',zIndex:'4',left:layout.x*100+'%',top:layout.y*100+'%',
+            width:layout.width*100+'%',height:layout.height*100+'%',borderRadius:'6px',overflow:'hidden',
+            background:'#f7f9fc',color:'#28334b',font:'600 12px system-ui',pointerEvents:'none'});
+        const title = document.createElement('div');
+        title.textContent = capture.title;
+        title.style.cssText = 'padding:4px 8px;height:24px;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+        const image = new Image();
+        image.alt = capture.title;
+        image.src = capture.png;
+        image.style.cssText = 'display:block;width:100%;height:calc(100% - 24px)';
+        panel.append(title,image);
+        viewerFrame.append(panel);
+        const group = new THREE.Group();
+        for (const corners of capture.planes) {
+            const geometry = new THREE.BufferGeometry().setFromPoints(corners.map(row=>new THREE.Vector3(...row)));
+            geometry.setIndex([0,1,2,0,2,3]);
+            group.add(new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({
+                color:'#43bfc9', side:THREE.DoubleSide,transparent:true,opacity:.42,depthWrite:false
+            })));
+        }
+        renderer.scene.add(group);
+        return {capture,panel,group};
+    });
     const guests = (includeGraph ? exportProfile.overlayGraphs || [] : []).map(capture => ({
         capture, plot: mountStandaloneRdf(viewerFrame, capture, [], frameIndex)
     })).filter(entry => entry.plot);
@@ -367,6 +395,11 @@ export function startStandaloneViewer(scene, projectBase64, rdfFrames = []) {
         document.documentElement.dataset.vAseFrame = String(frameIndex);
         energy?.updateFrame(frameIndex);
         rdf?.updateFrame(frameIndex);
+        for (const {capture,panel,group} of volumes) {
+            panel.hidden = capture.frame != null && capture.frame >= 0 && capture.frame !== frameIndex;
+            group.visible = !panel.hidden;
+            group.position.copy(renderer.visualTranslationVector());
+        }
         for (const { capture, plot } of guests) {
             plot.panel.hidden = !scene.structureOverlays?.[frameIndex]?.some(row => row.id === capture.overlayId);
             if (!plot.panel.hidden) plot.updateFrame(frameIndex);

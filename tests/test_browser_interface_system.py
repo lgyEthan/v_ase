@@ -146,6 +146,35 @@ def interface_page():
         editor.close()
 
 
+def test_escape_returns_inspector_focus_before_transform_shortcuts(interface_page):
+    page = interface_page
+    page.evaluate("""() => {
+        const app = window.__ASE_APP__;
+        app.applySelectionAction({references: [0, 1], mode: 'replace', origin: 'semantic'});
+        app.openEditorRoute('transform');
+    }""")
+    field = page.locator('#move-increment')
+    field.fill('0.25')
+    field.press('Escape')
+    for key, mode in [('g', 'MOVE'), ('r', 'ROTATE'), ('s', 'SCALE')]:
+        assert page.evaluate("document.activeElement === window.__ASE_APP__.renderer.domElement")
+        assert page.locator('#inspector').is_visible()
+        assert field.input_value() == '0.25'
+        page.keyboard.press(key)
+        page.wait_for_function('mode => window.__ASE_APP__.transform.mode === mode', arg=mode)
+        page.keyboard.press('Escape')
+        page.wait_for_function("window.__ASE_APP__.transform.mode === 'IDLE'")
+    page.keyboard.press('Escape')
+    page.wait_for_function("document.body.classList.contains('inspector-collapsed')")
+    page.keyboard.press('Escape')
+    page.wait_for_function("!document.body.classList.contains('inspector-collapsed')")
+    page.evaluate('async () => { await window.__ASE_APP__.openAppSettings(); }')
+    page.locator('#vase-settings').wait_for()
+    page.keyboard.press('Escape')
+    page.locator('#vase-settings').wait_for(state='hidden')
+    assert not page.evaluate("document.body.classList.contains('inspector-collapsed')")
+
+
 def test_inspector_drag_cancel_keyboard_reset_and_projection(interface_page):
     p = interface_page
     before = p.evaluate('window.__ASE_APP__.cameraSettingsSnapshot()')
@@ -168,6 +197,9 @@ def test_inspector_drag_cancel_keyboard_reset_and_projection(interface_page):
     handle.press('ArrowRight')
     narrowed = max(320, int(initial) - 8)
     assert p.evaluate('localStorage.getItem("v_ase.workbench.v1.width")') == str(narrowed)
+    p.keyboard.press('Escape')
+    assert p.evaluate("document.activeElement.tagName === 'CANVAS'")
+    assert p.locator('#inspector').bounding_box()['width'] == narrowed
     p.keyboard.press('Escape')
     assert p.locator('body').evaluate('e=>e.classList.contains("inspector-collapsed")')
     p.click('#editor-inspector-toggle')
@@ -335,7 +367,7 @@ def test_route_starts_at_top_and_explicit_search_focus_reveals_target(interface_
     assert p.locator('#inspector-content').evaluate('e=>e.scrollTop') == 0
     assert p.locator('#renderer-image-format').is_visible()
     assert p.locator('#renderer-pixels-per-angstrom').is_visible()
-    assert not p.locator('#render-shared-settings').evaluate('e=>e.open')
+    assert p.locator('#render-shared-settings').is_hidden()
     p.evaluate('window.__ASE_APP__.openEditorRoute("render-image", {focus:"#btn-export-image"})')
     assert p.locator('#btn-export-image').evaluate('e=>e===document.activeElement')
     assert p.locator('#inspector-content').evaluate('e=>e.scrollTop') == 0

@@ -1,4 +1,4 @@
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.3';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.4';
 
 const pause = () => new Promise(resolve => setTimeout(resolve, 100));
 const nameOf = entry => entry.name || entry.file?.name || entry.handle?.name || 'Untitled';
@@ -6,9 +6,10 @@ const ordered = entries => [...entries].sort((a, b) => nameOf(a).localeCompare(n
 const getFile = entry => entry.file || entry.getFile?.() || entry.handle?.getFile();
 
 // Stage in new backend sessions, then publish tabs only after every file reads.
-// Existing documents and source files are never mutated. Only one file's upload
+// Append commits once to the target after successful validation. Only one file's upload
 // buffer is held at a time, including native file grants and large trajectories.
 export async function importFileBatch(workspace, app, entries, mode, { cancelled = () => false, progress = () => {} } = {}) {
+    const combine = mode === 'trajectory' || mode === 'append';
     const staged = [];
     const sourceSession = app.sessionId;
     const check = () => { if (cancelled()) throw new DOMException('Opening cancelled', 'AbortError'); };
@@ -26,26 +27,26 @@ export async function importFileBatch(workspace, app, entries, mode, { cancelled
             check();
             const entry = entries[index];
             progress(index, entries.length, nameOf(entry));
-            const record = mode === 'trajectory' && staged.length ? staged[0] : await create();
+            const record = combine && staged.length ? staged[0] : await create();
             check();
             const file = await getFile(entry);
             if (!file) throw new Error(`${nameOf(entry)} is unavailable. Choose it again.`);
             check();
             const params = new URLSearchParams({ filename: file.name, index: ':',
                 volumetric_precision: app.volumetricImportPrecision() });
-            if (mode !== 'trajectory' && !/\.(vase|html?)$/i.test(file.name)) params.set('runtime_mode', app.state.vizOnly ? 'view' : 'edit');
+            if (!combine && !/\.(vase|html?)$/i.test(file.name)) params.set('runtime_mode', app.state.vizOnly ? 'view' : 'edit');
             let result;
             try {
-                result = await workspace.request(`/api/file/${mode === 'trajectory' ? 'append' : 'load'}/${record.state.session_id}?${params}`, {
+                result = await workspace.request(`/api/file/${combine ? 'append' : 'load'}/${record.state.session_id}?${params}`, {
                     method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file
                 });
             } catch (error) { throw new Error(`${file.name}: ${error.message}`); }
-            if (mode === 'trajectory' && result.loaded_file?.source_kind === 'volumetric') {
+            if (combine && result.loaded_file?.source_kind === 'volumetric') {
                 throw new Error(`${file.name} contains volumetric data. Open each file in a separate tab.`);
             }
             record.result = result;
             record.state.title = record.state.title === 'Untitled' ? file.name : record.state.title;
-            if (mode !== 'trajectory') record.provenance = projectProvenanceFromLoad(result, { file, handle: entry.handle });
+            if (!combine) record.provenance = projectProvenanceFromLoad(result, { file, handle: entry.handle });
             check();
         }
     } catch (error) {
@@ -57,6 +58,21 @@ export async function importFileBatch(workspace, app, entries, mode, { cancelled
             throw new Error(`${error.message} Some temporary imports could not close; reopen the workspace to inspect them.`);
         }
         throw error;
+    }
+    if (mode === 'append') {
+        const id = staged[0].state.session_id;
+        const url = `/api/workspace/${workspace.workspaceId}/sessions/`;
+        try {
+            check();
+            progress(entries.length, entries.length, 'Adding frames');
+            await app.appendStructureFile({ name: `${entries.length} files` }, '', ':', null, {
+                throwErrors: true,
+                commitBatch: () => workspace.request(`${url}${sourceSession}/append-batch/${id}`, { method: 'POST' })
+            });
+            return [sourceSession];
+        } finally {
+            await workspace.request(`${url}${id}/close`, { method: 'POST' });
+        }
     }
     const result = [];
     for (const record of staged) {
@@ -81,7 +97,7 @@ function showBatchChoice(group) {
     const doc = app.renderer.domElement.ownerDocument;
     return new Promise(resolve => {
         app.showModal(`<h2>Open files</h2>
-            <p class="modal-intro">Keep files in separate tabs, or combine their structures into a new trajectory. Your current documents stay open.</p>
+            <p class="modal-intro">Choose where to open these files.</p>
             <fieldset class="open-file-modes">
                 <legend>Open as</legend>
                 <label class="open-file-mode"><input type="radio" name="open-batch-mode" value="tabs" checked>
@@ -92,6 +108,8 @@ function showBatchChoice(group) {
                     <span><strong>Add as Overlay</strong><small>Place each project beside the current structure.</small></span></label>` : ''}
                 <label class="open-file-mode"><input type="radio" name="open-batch-mode" value="trajectory">
                     <span><strong>One trajectory</strong><small>Combine all files’ frames in one new tab for movie playback, in the order below. Imports structures only; save as a new project.</small></span></label>
+                ${app.hasLoadedAtoms() ? `<label class="open-file-mode"><input type="radio" name="open-batch-mode" value="append">
+                    <span><strong>Append to current tab</strong><small>Add these frames after the last frame in this tab. Keep its display settings.</small></span></label>` : ''}
             </fieldset>
             <div class="open-batch-heading"><strong id="open-batch-count"></strong><span id="open-batch-order-hint"></span></div>
             <p id="open-batch-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -115,8 +133,8 @@ function showBatchChoice(group) {
                 list.setAttribute('aria-label', mode === 'overlay' ? 'Projects in import order' : 'Grids in import order');
                 return;
             }
-            const trajectory = mode === 'trajectory';
-            confirm.textContent = trajectory ? 'Open trajectory' : `Open ${group.entries.length} tabs`;
+            const trajectory = mode === 'trajectory' || mode === 'append';
+            confirm.textContent = mode === 'append' ? 'Append frames' : trajectory ? 'Open trajectory' : `Open ${group.entries.length} tabs`;
             doc.getElementById('open-batch-order-hint').textContent = trajectory
                 ? 'File order in trajectory · Use arrows to reorder'
                 : 'Tab order · Use arrows to reorder';
@@ -215,7 +233,7 @@ async function runGroup(group) {
     try {
         const workspace = app.workspaceChild ? window.parent.__V_ASE_WORKSPACE__ : await app.ensureDirectWorkspace();
         await importFileBatch(workspace, app, group.entries, mode, { cancelled: () => cancelled,
-            progress: (index, total, name) => { progress.textContent = `Reading ${index + 1} of ${total}: ${name}`; bar.max = total; bar.value = index; } });
+            progress: (index, total, name) => { if (index === total) { stop.disabled = true; app.modalDismiss = () => {}; progress.textContent = name; bar.value = total; return; } progress.textContent = `Reading ${index + 1} of ${total}: ${name}`; bar.max = total; bar.value = index; } });
     } finally { app.modalDismiss = null; app.closeModal(); }
 }
 

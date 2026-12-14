@@ -7,6 +7,8 @@ noncollinear atoms. Choose **Open 2D slice plot** to see the map and contours.
 An amber outline marks the selected plane. Open another slice or a planar
 average to compare them side by side. Choose **Graph settings** on a plot
 to edit it in the right panel. **Reset graph view** restores its initial framing.
+A section keeps equal distance scales on both axes, even when you zoom into
+a narrow strip or resize the plot.
 
 A linked section graph can use the viewport's repetitions or extend the
 plane periodically to fill the plot. With three repeats along *a*, the

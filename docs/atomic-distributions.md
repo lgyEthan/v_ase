@@ -66,7 +66,9 @@ A finite unit cell defines the base domain. Allow boxes restrict it to their
 union, and Reject boxes subtract their union; overlapping regions count once.
 Without a cell, at least one finite Allow region is required.
 
-Region coordinates are Cartesian bounds in Å. **Region MIC** periodically maps
+Use **Cell fractions** for regions parallel to the lattice faces or
+**Cartesian (Å)** for lab-axis bounds. The bounds are independent of the
+spacing basis. **Wrap regions and use periodic repulsion** periodically maps
 regions; **Account for periodic boundaries** controls the placement spacing
 metric. These are different settings. **Constrain to domain** controls subsequent
 relaxation: an insertion region alone does not confine later motion.

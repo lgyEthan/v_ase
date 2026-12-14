@@ -5,10 +5,10 @@ figures in the desktop app or from Python and Jupyter. To try a measurement,
 download the ethane CIF from
 [Example inputs](example-inputs.md) and follow [First steps](quickstart.md).
 
-This manual describes **v_ase 0.6.3**.
+This manual describes **v_ase 0.6.4**.
 
 [Desktop downloads](desktop.md#choose-a-download) · [Install with Python](installation.md#python-installation) ·
-[First steps](quickstart.md) · [Worked examples](worked-examples.md) ·
+[First steps](quickstart.md) · [Illustrated tutorials](tutorial.md) · [Worked examples](worked-examples.md) ·
 [Example files](example-inputs.md)
 
 ```{vase-demo} logo
@@ -32,7 +32,7 @@ This manual describes **v_ase 0.6.3**.
 | Hold atoms fixed and relax a structure | [Constraints](constraints.md) · [Relaxation](relaxation.md) |
 | Work with periodic cells and interfaces | [Cell tools](cell-tools.md) · [Commensurate cells](commensurate.md) · [Registry maps](registry.md) |
 | Inspect simulation results | [Trajectories](trajectories.md) · [Energy and NEB](data-input.md#neb-fits-and-force-tangents) · [RDF](rdf.md) · [Force vectors](vectors.md) |
-| Explore volumetric data | [Charge density difference](charge-density-difference.md) · [Combine volumetric data](field-processing.md) · [Isosurfaces](isosurfaces.md) · [Cross-sections](field-planes.md) |
+| Explore volumetric data | [Charge density difference](charge-density-difference.md) · [Work function](work-function.md) · [Combine volumetric data](field-processing.md) · [Isosurfaces](isosurfaces.md) · [Cross-sections](field-planes.md) |
 | Save a project or share a figure | [Projects and HTML](save-projects.md) · [Visual presets](appearance.md#reusing-a-style) · [Images](render-images.md) · [Movies and GIFs](export-video.md) |
 | Continue a scene in Blender | [3D export](export-structures.md#blender) |
 | Connect an AI agent | [Install the Skill](agent-setup.md) · [MCP setup](ai-tools.md) · [ChatGPT](chatgpt-local.md) |
@@ -47,6 +47,7 @@ See [Scientific methods and limits](scientific-validation.md) for reporting unit
 
 installation
 desktop
+tutorial
 quickstart
 workspace
 data-input
@@ -109,6 +110,7 @@ trajectories
 rdf
 field-processing
 charge-density-difference
+work-function
 ```
 
 ```{toctree}

@@ -16,7 +16,8 @@ from v_ase.export import export_html_response
 
 
 @pytest.mark.parametrize("shell", ["direct", "workspace"])
-def test_visual_preset_exports_imports_and_applies_only_to_chosen_tab(tmp_path, shell):
+def test_visual_preset_exports_imports_and_applies_only_to_chosen_tab(tmp_path, monkeypatch, shell):
+    monkeypatch.setenv("V_ASE_CONFIG_DIR", str(tmp_path / "preferences"))
     atoms = Atoms("OH", positions=[[0, 0, 0], [0.8, 0.2, 0.6]])
     destination_atoms = Atoms("He2O", positions=[[1, 0, 0], [0, 2, 0], [0, 0, 3]])
     project = tmp_path / "Destination.vase"
@@ -31,6 +32,7 @@ def test_visual_preset_exports_imports_and_applies_only_to_chosen_tab(tmp_path, 
             page = browser.new_page(viewport={"width": 1280, "height": 850}, accept_downloads=True)
             if workspace:
                 page.goto(f"http://127.0.0.1:{editor.port}/workspace?workspace_id={workspace.workspace_id}")
+                page.locator('.vg-launch [data-l="later"]').click()
                 source = page.frame_locator(".document-pane").first
                 pane_selector = ".document-pane"
             else:

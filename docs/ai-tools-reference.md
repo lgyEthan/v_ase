@@ -1,6 +1,6 @@
 # Tools by feature
 
-This reference describes the v_ase 0.6.3 tool catalog.
+This reference describes the v_ase 0.6.4 tool catalog.
 See [scene workflows](ai-scene.md) for compact inspection and visual edits.
 
 The catalog below is generated from the same schemas used by MCP and native
@@ -91,7 +91,7 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
 * - `vase_set_frame`
   - Set frame in the same live document.  Review changedPaths in the result.
 * - `vase_set_playback`
-  - Start or stop the selected trajectory timeline. Pause before scientific reads or edits; playback advances revisions and frames.
+  - Start or stop the selected trajectory timeline. Playback stops on the last frame unless loop is true, which repeats from the first frame. Pause before scientific reads or edits; playback advances revisions and frames.
 * - `vase_pause_playback`
   - Pause the active movie and synchronize its displayed frame. Requires document identity; revision is optional because playback keeps advancing it.
 ```
@@ -135,9 +135,9 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
 * - `vase_move_selection`
   - Prerequisites: selection-or-indices.
 * - `vase_rotate_selection`
-  - axis defaults to [0,0,1]. pivot is com, active, origin, cell, or an explicit three-number position. Prerequisites: selection-or-indices.
+  - axis defaults to [0,0,1]. pivot is com, active, origin, cell, or an explicit three-number position. mic (default false) uses each selected atom's minimum-image offset from the pivot in a periodic cell, so a group split by the cell…
 * - `vase_scale_selection`
-  - Scales physical Cartesian atom coordinates about the pivot without changing atom or bond radii. axis is X, Y, Z, or ALL and defaults to ALL. pivot is com, active, origin, cell, or an explicit three-number position. Prerequisites:…
+  - Scales physical Cartesian atom coordinates about the pivot without changing atom or bond radii. axis is X, Y, Z, or ALL and defaults to ALL. pivot is com, active, origin, cell, or an explicit three-number position. mic (default false)…
 * - `vase_center_selection_at_origin`
   - Sets visual translation so the selected atom, or the mass-weighted center of mass of multiple selected atoms, lies at Cartesian origin. ASE positions and the unit cell are unchanged. Prerequisites: selection-or-indices.
 * - `vase_undo`
@@ -271,7 +271,7 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
 * - `vase_cancel_add_atoms`
   - Restores the complete pre-session structure and history state. Prerequisites: active-add-atoms-session.
 * - `vase_scale_add_atoms_regions`
-  - Scales Cartesian insertion-region bounds about their shared center, or an explicit three-number pivot. axis is X, Y, Z, or ALL. Prerequisites: active-add-atoms-session.
+  - Scales insertion-region bounds in their chosen basis about their shared center, or an explicit three-number pivot. axis is X, Y, Z, or ALL. Prerequisites: active-add-atoms-session.
 ```
 
 ## Analysis and stored properties

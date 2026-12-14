@@ -423,3 +423,34 @@ def test_workspace_scene_controls_target_active_generation_and_obey_modal():
             browser.close()
     finally:
         editor.close()
+
+
+def test_toolbar_transform_repeats_and_marquee_releases_across_panels(desktop_design_page):
+    p = desktop_design_page
+    p.evaluate("() => {window.a=window.__ASE_APP__; a.applySelectionAction({references:[0,1],origin:'semantic'})}")
+    view = p.locator('#app-viewport canvas').first
+    left = p.locator('#tool-select')
+    for mode in ['move','rotate','scale']:
+        button = p.locator('#tool-'+mode)
+        button.click()
+        for _ in range(2):
+            box = view.bounding_box()
+            x, y = box['x']+.67*box['width'], box['y']+.55*box['height']
+            before = p.evaluate('a.state.atoms.positions')
+            p.mouse.move(x,y)
+            p.mouse.down()
+            p.mouse.move(x-13,y-46,steps=6)
+            p.mouse.up()
+            p.wait_for_function("a.transform.mode==='IDLE' && !a.pendingApplyInFlight")
+            assert p.evaluate('a.state.atoms.positions') != before
+            assert button.get_attribute('aria-pressed') == 'true'
+        left.click()
+        assert left.get_attribute('aria-pressed') == 'true'
+    for edge in [5, p.viewport_size['width']-5]:
+        p.mouse.move(x,y)
+        p.mouse.down()
+        p.mouse.move(edge,y+70,steps=7)
+        assert p.locator('#marquee').is_visible()
+        p.mouse.up()
+        assert not p.locator('#marquee').is_visible()
+        assert p.evaluate("!a.state.isDragging && a.renderer.controls.enabled")

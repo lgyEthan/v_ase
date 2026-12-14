@@ -11,7 +11,8 @@
 ## Frames and properties
 
 Pause playback before an exact frame read, edit or render. Frames are zero-based;
-the GUI may label them from one. `set-playback` controls movie playback;
+the GUI may label them from one. `set-playback` controls movie playback; it
+stops on the last frame unless `loop: true` (GUI **Repeat**);
 `vase_pause_playback` is the typed pause shortcut. Use `vase_frame_properties` and
 `vase_atom_scalar_catalog(frame=...)` to discover stored arrays and field IDs.
 Never guess array syntax: the catalog may return an ID such as
@@ -34,10 +35,19 @@ edit. **Duplicate frame to end** appends instead. The copy becomes active.
 The desktop shortcuts are Command/Ctrl+T and Command/Ctrl+Shift+T. These are
 editor controls for changing the loaded trajectory.
 
-**Delete frame** beside the frame counter removes a source frame in Edit
-mode. The next frame becomes active, or the preceding frame if the removed
-one was last. The final remaining frame stays open as a single structure.
-Undo restores the removed frame with its arrays and saved calculator data.
+In Edit structure, **Delete frames** removes a closed range of source frames.
+Keep at least one frame. **Interpolate frames** inserts linear ASE images per
+adjacent pair. The count includes both endpoints. For source frames 1–5 and
+five images per pair, 12 new structures are inserted in four gaps. Original
+frames are large dots on the slider. Inserted images have teal rings on a
+teal interval. With repeat off, stepping stops at both ends. An orange branch
+links the relaxation to its source. During review, source playback previews
+the trial’s final positions there. The advanced tutorial uses two EMT-relaxed
+endpoints to prepare a path for an external NEB calculation. Check
+atom correspondence first. MIC defaults off and applies to periodic axes
+only. New images have no measured forces or energies. This timeline edit is
+separate from video interpolation and from a relaxed NEB path.
+One Undo restores the prior trajectory and stored results.
 
 The **Selected atoms → Apply to** control defaults to **All frames** when
 frame counts and element compositions match and the selected indices have

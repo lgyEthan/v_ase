@@ -50,6 +50,20 @@ A tilted surface view reveals substrate and oxide layers.
 ```
 
 
+## Render camera and Sun
+
+The render camera stores a position and orientation in the structure’s
+world coordinates. Orbit the viewport to inspect the camera plane from the
+side. The output framing stays fixed. **Lock camera to viewport** makes the
+camera follow your viewpoint as you navigate. Unlock it to keep that framing
+while inspecting the structure from another direction.
+
+Turn on **Direction handles**. The Sun is the light source. Select it and
+press **G** to translate both handles together and preserve the light
+direction. Select the teal diamond and press **G** to move only the target.
+Press **R** to rotate the direction around the source. Click to confirm.
+Watch the shadows on the opposite side of the atoms.
+
 ## Lighting, quality, and theme
 
 Viewport quality controls include antialiasing and atom smoothness. Lighting

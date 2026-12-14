@@ -39,6 +39,7 @@ def trajectory_workbench(tmp_path, monkeypatch):
             context = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
             page = context.new_page()
             page.goto(editor.url)
+            page.locator('.vg-launch [data-l="later"]').click()
             iframe = page.locator("iframe").first
             iframe.wait_for()
             frame = iframe.element_handle().content_frame()

@@ -110,7 +110,9 @@ def test_repulsion_bond_theme_toolbar_and_add_atoms_history_are_independent():
             }
             assert page.locator("#bond-style").input_value() == "cylinder"
 
-            open_editor_route(page, 'view')
+            # Theme lives in app Settings, not in a tab's Viewport panel.
+            page.evaluate("window.__ASE_APP__.openAppSettings('appearance')")
+            page.wait_for_selector("dialog#vase-settings[open] #ui-theme")
             page.select_option("#ui-theme", "dark")
             page.wait_for_function(
                 "document.documentElement.dataset.uiTheme === 'dark'"
@@ -122,6 +124,8 @@ def test_repulsion_bond_theme_toolbar_and_add_atoms_history_are_independent():
                 "document.documentElement.dataset.themePreference === 'system'"
                 " && document.body.dataset.viewportBackground === 'white'"
             )
+            page.keyboard.press("Escape")
+            page.wait_for_function("!document.querySelector('dialog#vase-settings')?.open")
 
             grid_before = page.get_attribute("#btn-grid-toggle", "aria-pressed")
             click_view_control(page, '#btn-grid-toggle')

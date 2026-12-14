@@ -82,8 +82,9 @@ displayed frame. View-mode hiding remains a visual action.
 
 ## Move, rotate, and scale coordinates
 
-Select atoms, close or defocus the control panel with `Esc`, then start a
-viewport transform:
+Select atoms, then start a viewport transform. After using the control panel,
+press `Esc` once to hand the keyboard back to the viewport (`Esc` again in the
+viewport hides or shows the panel):
 
 | Key | Physical operation | Numeric input |
 | --- | --- | --- |
@@ -111,6 +112,11 @@ Choose the pivot under **Build > Transform selection**:
 - **Active atom (last selected)** keeps the last-selected atom fixed;
 - **Global origin** uses `[0, 0, 0]`;
 - **Unit-cell center** uses the current cell center.
+
+**Minimum image (MIC) for R and S**, below the pivot and off by default, rotates
+and scales each selected atom by its minimum-image offset from the pivot in a
+periodic cell. A fragment split by the cell boundary then turns as one piece,
+and each atom stays in its own periodic image.
 
 For an atom-centered rotation, select the moving atoms first, Shift-select the
 pivot atom last, choose **Active atom (last selected)**, and verify that the
@@ -238,10 +244,11 @@ immutable host; every inserted batch remains staged and mobile until
 **Finish**. **Cancel** restores the exact pre-session structure and history.
 
 :::{warning}
-Batch atom and molecule insertion is restricted to one structure. It is
-rejected for a trajectory because adding a different topology to only one
-frame would make frame identity ambiguous. Open the intended frame as a new
-standalone document first.
+For a trajectory, right-click the source frame’s dot on the timeline and
+choose **Copy frame … to new tab**. Add atoms to the copy to preserve atom count
+and order in the source. If both Source frames and Relaxation appear, first
+choose **Exit Relaxation Mode** and decide whether to keep or restore the
+structure. Changing the playback menu alone leaves the calculation open.
 :::
 
 ### Placement distributions
@@ -260,25 +267,29 @@ sites exist, placement fails and reports the available count.
 
 ### Allow and Reject regions
 
-Each region is an axis-aligned Cartesian box with stable name/ID, role, and
-`xmin/xmax`, `ymin/ymax`, `zmin/zmax` bounds. With a finite cell, the exact
-domain is:
+Choose **Bounds** before creating the first region. With a finite 3D cell,
+**Cell fractions** follows the three lattice vectors, including the tilt of
+each face. A range of 0 to 1 covers one edge. For example, use 0 to 1 for
+both a and b and 0.7 to 0.9 for c to select a layer parallel to the ab plane.
+Choose **Cartesian (Å)** for a box aligned with the lab axes. Use the same
+basis for all regions. Remove the regions to switch basis.
 
-```text
-unit cell ∩ (union of Allow regions, or full cell when none exist)
-          ∖ union of Reject regions
-```
+**+ Allow** defines where insertion can occur. With no Allow region the
+entire cell is available. **+ Reject** cuts a hole through any overlapping
+Allow regions. Overlapping volumes count once. For fraction bounds, physical
+volume is the allowed fraction multiplied by the absolute cell determinant.
 
-Overlapping volume is counted once. Orthogonal and triclinic box/cell
-intersections are calculated analytically rather than estimated with voxels.
-With region MIC enabled, lattice-translated images are clipped to the primary
-cell while one intact source box remains visible.
+With **Wrap regions and use periodic repulsion** on, a fractional interval
+from 0.85 to 1.15 appears as 0.85–1 and 0–0.15 on a periodic axis. An interval
+at least a full period wide covers that axis once. Nonperiodic faces clip
+the region. With wrapping off, every face clips it. The viewport shows the
+parts inside the primary cell.
 
-Click a region row or a visible region edge; Shift-click selects several.
-`G` translates their bounds together. `S`, optionally followed by `X`, `Y`, or
-`Z`, scales them about their shared center. `R` is deliberately unavailable
-because a rotated box could no longer be represented by the six displayed
-Cartesian bounds.
+Click a row or edge to select a region. Shift-click to select several.
+After typing, press **Esc** to return focus to the viewport. **G** moves the
+selection in Cartesian space. **S** scales about its shared center. For
+fractional regions, **S** followed by **X**, **Y** or **Z** scales the a, b or c
+interval respectively. Use **Enter** to apply or **Esc** to cancel.
 
 Regions control initial sampling. **Enforce Allow and Reject regions during
 relaxation** is off by default. Enable it only when staged atoms must remain in
@@ -308,13 +319,22 @@ molecules; a partial transform that changes an internal distance is rejected.
 
 ### Relax, append, finish, or cancel
 
+Place the atoms once. Expand **Calculator & contact distances** in the same
+panel. **Apply** sets the chosen distance for all label pairs. Adjust individual
+pairs as needed. The contact distances determine the onset of repulsion and
+are independent of visible bonds. Set a step limit and start relaxation.
+Inspect the frames for close contacts even if the run reaches that limit.
+
+The placement slider previews earlier positions. **Finish** uses the latest
+placement. To keep an earlier frame instead, first clear the relaxation
+trajectory and retain the displayed frame. **Cancel** discards all batches.
+
 **Temporarily fix existing atoms** is enabled by default. It freezes the
 immutable host only inside the staging optimizer and adds a temporary visual
 overlay; it does not modify committed ASE constraints or saved atom
 appearance.
 
-Use **Open Relaxation** to configure the common settings under **Build >
-Relaxation**, then start placement relaxation. After it becomes inactive:
+When placement relaxation stops, you can do any of the following.
 
 - edit regions and append another batch;
 - select **Select added** to restore selection of all accumulated content;

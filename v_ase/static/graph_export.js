@@ -1,6 +1,6 @@
-import { energyCaptureScale, floatingPanelRect } from './trajectory_energy.js?v=0.6.3';
+import { energyCaptureScale, floatingPanelRect } from './trajectory_energy.js?v=0.6.4';
 import { pairKeyLabels } from './label_pairs.js';
-import { rdfTraceKey } from './distribution_plot.js?v=0.6.3';
+import { rdfTraceKey } from './distribution_plot.js?v=0.6.4';
 
 const rdfMetadataKeys = [
     'requested_cutoff', 'cutoff', 'unique_mic_cutoff', 'safe_cutoff', 'pair_mode', 'warnings',
@@ -200,6 +200,8 @@ async function captureWindow(app, contract, graph) {
     });
     await image.decode();
     if (snapshot !== graph.lastExport || graph.liveLevels) throw new Error('The volumetric plot changed during export.');
+    capture.planes = graph.referenceCorners();
+    capture.frame = graph.profileView?.dataset?.metadata?.trajectory_frame ?? null;
     return {capture, image};
 }
 

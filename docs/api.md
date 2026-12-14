@@ -316,7 +316,12 @@ mutation and use its latest `collaboration.revision` in the next
 `stop-added-atoms` interrupts the optimizer but leaves the insertion workspace
 open. `cancel-add-atoms` removes every inserted atom and restores the exact
 pre-session structure. A multi-region request supplies stable region IDs,
-Allow/Reject roles, and Cartesian `xmin/xmax/ymin/ymax/zmin/zmax` bounds. The
+Allow/Reject roles, and six alternating lower and upper bounds. Each region
+accepts `basis: "fractional"` for a, b, c cell fractions or `basis: "cartesian"`
+for x, y, z in Å. Use one basis throughout an array. Omitting it uses Cartesian
+bounds. For a layer parallel to the ab plane, use for example
+`{"id":"slab","role":"allow","basis":"fractional","bounds":[0,1,0,1,0.6,0.8]}`.
+The spacing option `coordinateBasis` is independent of region coordinates. The
 exact domain is the finite cell intersected with the Allow union, or the full
 cell when no Allow exists, minus the Reject union. `regionMic` maps wrapped
 images through the complete triclinic lattice. Without a finite cell, at least
@@ -556,9 +561,12 @@ POST /api/analysis/displacement/{session_id}
 The payload selects the current/reference frames and MIC policy. Common unique
 particle-ID arrays are preferred; equal-size frames fall back to atom index.
 Different-size frames without IDs return a physical-mapping error.
-Returned vectors retain physical values. The renderer anchors them at current
-visible atom positions, repeats them over display supercells, and applies visual
-translation equally to both endpoints.
+Returned `vectors` are current minus reference, with MIC applied when requested.
+The `starts` field gives current atom positions. The renderer places the tail
+at the current site by default. With `displacementAnchor: "reference"` it
+subtracts the unscaled vector from the displayed current site, so the tip at
+1× coincides with that site. Visual translation and repeats affect both ends
+equally.
 
 Complete one-atom property detail is available lazily through:
 

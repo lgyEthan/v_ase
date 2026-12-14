@@ -1,7 +1,7 @@
 {
   "name": "v-ase-desktop",
   "productName": "v_ase",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "private": true,
   "description": "The v_ase scientific editor with native desktop shortcuts and file dialogs",
   "author": "v_ase contributors",
@@ -31,6 +31,7 @@
       "*.cjs",
       "*.js",
       "*.html",
+      "splash/**",
       "package.json",
       "LICENSE",
       "file-formats.json",
@@ -62,6 +63,7 @@
       "hardenedRuntime": true,
       "icon": "assets/icon.icns",
       "target": [
+        "dmg",
         "zip"
       ],
       "fileAssociations": [
@@ -126,7 +128,42 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "include": "assets/file-associations.nsh"
+      "include": "assets/installer.nsh",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "installerSidebar": "assets/installer-sidebar.bmp",
+      "uninstallerSidebar": "assets/installer-sidebar.bmp",
+      "installerHeader": "assets/installer-header.bmp",
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "v_ase",
+      "uninstallDisplayName": "v_ase ${version}",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "dmg": {
+      "title": "v_ase ${version}",
+      "background": "assets/dmg-background.png",
+      "icon": "assets/icon.icns",
+      "iconSize": 112,
+      "window": {
+        "width": 660,
+        "height": 420
+      },
+      "contents": [
+        {
+          "x": 180,
+          "y": 212,
+          "type": "file"
+        },
+        {
+          "x": 480,
+          "y": 212,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     },
     "fileAssociations": [
       {

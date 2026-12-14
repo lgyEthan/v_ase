@@ -464,3 +464,52 @@ def energy_neb_options(overlay):
         "neb_images": images if type(images) is int and images >= 2 else 0,
         "neb_mic": neb.get("mic") is not False,
     }
+
+
+def interpolated_segments(frames, start, end, images, *, mic=False, constraints=None):
+    """Generate only the interior images of successive fixed-cell ASE bands."""
+    from ase.mep.neb import interpolate
+
+    if type(images) is not int or images < 3:
+        raise ValueError("Use at least three images per interval, including both endpoints.")
+    if not (type(start) is type(end) is int and 0 <= start < end < len(frames)):
+        raise ValueError("Choose an increasing range of at least two source frames.")
+    if type(mic) is not bool or (constraints is not None and type(constraints) is not bool):
+        raise ValueError("Invalid minimum image or constraint option.")
+    pairs = list(zip(frames[start:end], frames[start+1:end+1]))
+    extra = images - 2
+    if len(pairs)*extra > 10000 or sum(len(a) for a, _ in pairs)*extra > 2_000_000:
+        raise ValueError("Too many new images for one edit. Reduce the interval or image count.")
+    segments = []
+    for i, (a, b) in enumerate(pairs, start=start+1):
+        tag = f"Frames {i} and {i+1}"
+        _shared_position_unit(a, b, tag)
+        if not len(a) or not np.array_equal(a.numbers, b.numbers):
+            raise ValueError(f"{tag} require the same ordered elements. Match atom indices first.")
+        key, left, right = verified_particle_ids(a, b)
+        if key and not np.array_equal(left, right):
+            raise ValueError(f"{tag} have different particle IDs or order. Match indices first.")
+        if not np.array_equal(a.pbc, b.pbc) or not np.allclose(a.cell, b.cell, rtol=0, atol=1e-8):
+            raise ValueError(f"{tag} need identical cells and periodic axes for fixed-cell interpolation.")
+        if mic and a.pbc.any() and np.linalg.matrix_rank(a.cell.array[a.pbc]) != a.pbc.sum():
+            raise ValueError(f"{tag} need independent periodic vectors for minimum images.")
+        if not np.isfinite(a.positions).all() or not np.isfinite(b.positions).all():
+            raise ValueError(f"{tag} contain non-finite coordinates.")
+        # Use the constraints of this pair's left endpoint, as in ASE NEB.
+        band = [a] + [a.copy() for _ in range(extra)] + [b]
+        try:
+            interpolate(band, mic=mic, apply_constraint=constraints)
+        except RuntimeError as exc:
+            raise ValueError(f"{tag}: {exc}") from exc
+        interior = band[1:-1]
+        for frame in interior:
+            if not np.isfinite(frame.positions).all():
+                raise ValueError(f"{tag} produced a non-finite position.")
+            discard_stored_results(frame)
+            for name in ("momenta", "velocities", "charges", "magmoms"):
+                frame.arrays.pop(name, None)
+            for name in ("time", "Time", "step", "timestep", "temperature"):
+                frame.info.pop(name, None)
+            frame.info["v_ase_interpolated"] = True
+        segments.append(interior)
+    return segments

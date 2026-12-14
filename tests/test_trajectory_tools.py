@@ -394,3 +394,42 @@ def test_displacement_rejects_cross_element_rows_without_ids(registered_trajecto
     with pytest.raises(ValueError, match="no common unique ID array"):
         calculate_displacements(registered_trajectory([reference, current]), {"frame_index": 1})
     assert _html_frame_displacement([reference, current], 1, {}) is None
+
+
+def test_edit_frame_ranges(registered_trajectory):
+    from v_ase.server import interpolate_trajectory_frames, delete_trajectory_frame
+    frames = [Atoms("H",positions=[[x,0,0]],cell=[10,10,10],pbc=True) for x in [9,1,7,5,3]]
+    s = registered_trajectory(frames)
+    sid = s.session_id
+    data = asyncio.run(interpolate_trajectory_frames(sid,dict(start=0,end=4,images=5,mic=True)))
+    assert s.frame_count == 17
+    assert data['metadata']['interpolated_frames'] == [i for i in range(17) if i % 4]
+    assert [f.positions[0,0] for f in s.trajectory_frames] == pytest.approx([9,9.5,10,10.5,1,0,-1,-2,7,6.5,6,5.5,5,4.5,4,3.5,3])
+    asyncio.run(delete_trajectory_frame(sid,dict(start=1,end=15)))
+    assert s.frame_count == 2
+    assert s.config['interpolated_frames'] == []
+    asyncio.run(undo(sid))
+    assert s.frame_count == 17 and len(s.config['interpolated_frames']) == 12
+    asyncio.run(undo(sid))
+    assert s.frame_count == 5 and not s.config['interpolated_frames']
+    asyncio.run(redo(sid))
+    assert s.frame_count == 17 and len(s.config['interpolated_frames']) == 12
+
+
+def test_interpolate_skew_partial_and_invalid_ranges(registered_trajectory):
+    from v_ase.server import interpolate_trajectory_frames, delete_trajectory_frame
+    cell = [[4,0,0],[2,4,0],[0,0,9]]
+    frames = [Atoms('Cu',cell=cell,pbc=[True,True,False],scaled_positions=[[0,x,x]]) for x in [.9,.1]]
+    s = registered_trajectory(frames)
+    sid = s.session_id
+    for payload in [dict(start=0,end=0),dict(start=0,end=1,images=2),dict(start=0,end=1,mic=1)]:
+        with pytest.raises(HTTPException):
+            asyncio.run(interpolate_trajectory_frames(sid,payload))
+    with pytest.raises(HTTPException):
+        asyncio.run(delete_trajectory_frame(sid,dict(start=0,end=1)))
+    assert s.frame_count == 2
+    asyncio.run(interpolate_trajectory_frames(sid,dict(start=0,end=1,images=3)))
+    assert s.trajectory_frames[1].positions[0] == pytest.approx([1,2,4.5])
+    asyncio.run(undo(sid))
+    asyncio.run(interpolate_trajectory_frames(sid,dict(start=0,end=1,images=3,mic=True)))
+    assert s.trajectory_frames[1].positions[0] == pytest.approx([2,4,4.5])

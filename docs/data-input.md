@@ -62,6 +62,8 @@ selection from Finder/Explorer. One chooser offers:
   of new tabs, such as **Open 15 tabs**.
 - **Add as Overlay** is available for a group of projects with a host open.
   Confirm each file in order. Cancelling leaves earlier confirmed guests in place.
+- **Append to current tab** adds the dropped frames after the last frame in
+  the open document. The current display settings are kept.
 - **One trajectory**: combine all structures into one new tab. Project files
   contribute structures, not appearance. Scalar-field files use separate tabs.
 
@@ -86,7 +88,7 @@ geometries. Copying a displayed image from a stopped relaxation keeps the
 committed geometry on its source frame and opens the image as a new loaded
 frame. A duplication can be undone.
 
-Switch to **Edit structure**, then use **Delete frame** beside the frame counter to remove a source image.
+In **Edit structure**, [duplicate, interpolate or remove source frames](trajectories.md#build-a-trajectory-from-one-structure).
 Undo restores the image with its stored labels, properties, energy and forces.
 
 In **Edit structure**, use **Match atoms…** on the timeline or

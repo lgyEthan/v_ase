@@ -8,12 +8,18 @@ click **Rotate selection** in the left toolbar or press `R`. Hover the disabled
 button to see what is needed. To turn the view, choose **Orbit camera** in the
 same toolbar and drag. Orbit works in both document modes without a selection.
 
-**Exact controls:** **Build > Transform selection**.
-**Shortcut:** `R`, optional `X`/`Y`/`Z`, angle in degrees, then `Enter`.
+Move the pointer in an arc, then click to keep the angle. **Selection centroid**
+is the default pivot. Press `Z` before `R` to look down on the selection.
+Press `Z` after `R` to restrict the turn to the Z axis.
 
-Press `R` to open **Build → Transform selection**. You can change **Pivot**
-during the preview. v_ase reapplies the current angle and axis to the starting
-coordinates. Press `Enter` to commit the rotation in one step or `Esc` to cancel.
+`R` switches the right panel to **Build → Transform**. A hidden panel stays
+hidden. `Esc` cancels the preview and reveals the controls. Choose **Pivot**
+before the next turn. With the panel open, changing the pivot during a preview
+reapplies the current angle to the starting coordinates.
+
+:::{tip}
+For an exact turn around Y, press `R → Y → 30 → Enter`.
+:::
 
 ## Choose the pivot
 
@@ -35,6 +41,13 @@ GUI and automation results.
 An unavailable active atom or undefined cell falls back to the selection centroid
 with a message. Read the displayed pivot before committing.
 
+**Minimum image (MIC) for R and S**, under the pivot and off by default, is for
+periodic cells. Each selected atom then turns or scales by its minimum-image
+offset from the pivot, so a molecule split by the cell boundary moves as one
+piece around, for example, its active atom. Every atom stays in its own
+periodic image: only the change of that offset is applied. Agents pass
+`mic: true` to `rotate-selection` or `scale-selection`.
+
 ## Choose the rotation axis
 
 | Operation | Meaning |
@@ -45,7 +58,7 @@ with a message. Read the displayed pivot before committing.
 | `R → X → -15 → Enter` | Commit −15° about global x |
 | Exact selection rotation: Axis, Angle / deg, Rotate Selection | The same physical rotation entered in the panel |
 
-Axis-locked positive angles follow the right-hand rule. **Rotate increment / deg**
+Axis-locked positive angles follow the right-hand rule. **Rotate increment / °**
 snaps pointer rotation; `0` means continuous. Typed angles bypass that increment.
 Disable **Commensurate atoms** for an ordinary exact-angle exercise so magnetic
 candidate snapping does not change the requested angle.

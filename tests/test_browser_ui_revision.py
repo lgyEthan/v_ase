@@ -127,12 +127,16 @@ def test_browser_menu_has_an_opaque_contained_surface_or_is_absent_in_native_hos
     if native:
         assert f.locator('#editor-menu-toggle').is_hidden()
         assert f.locator('.document-menu-anchor').is_hidden()
+        # Native Settings opens the app-wide dialog over the whole window.
         p.evaluate("window.__vaseDesktopHost.command('preferences')")
-        assert f.locator('#ui-palette').evaluate('e=>e===document.activeElement')
+        p.wait_for_selector('dialog#vase-settings[open]')
+        assert p.locator('#ui-language').evaluate('e=>e===document.activeElement')
+        p.keyboard.press('Escape')
         f.locator('#editor-search-toggle').click()
         p.evaluate("window.__vaseDesktopHost.command('preferences')")
+        p.wait_for_selector('dialog#vase-settings[open]')
         assert f.locator('#editor-navigator').is_hidden()
-        assert f.locator('#ui-palette').evaluate('e=>e===document.activeElement')
+        p.keyboard.press('Escape')
         return
     f.locator('#editor-menu-toggle').click()
     menu=f.locator('#editor-menu-bar')

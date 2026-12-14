@@ -3,11 +3,11 @@
     if (window.__vaseDesktopHost || !window.vaseDesktop) return;
     const native = window.vaseDesktop;
     document.documentElement.dataset.nativeMenus='true';
-    const { EDITOR_COMMANDS, DOCUMENT_COMMANDS, commandIdForEvent, documentCommandIdForEvent } = await import('/static/editor_commands.js?v=0.6.3&ui=20261111.1');
+    const { EDITOR_COMMANDS, DOCUMENT_COMMANDS, commandIdForEvent, documentCommandIdForEvent } = await import('/static/editor_commands.js?v=0.6.4&ui=20261211.1');
     const installed = new WeakSet();
-    const { detachWorkspaceDocument, restoreWindowDocument } = await import('/static/workspace_windows.js?v=0.6.3');
-    const { navigateWorkspaceDocument } = await import('/static/workspace_navigation.js?v=0.6.3');
-    const { documentDropDestination } = await import('/static/document_drag.js?v=0.6.3&ui=20261111.1');
+    const { detachWorkspaceDocument, restoreWindowDocument } = await import('/static/workspace_windows.js?v=0.6.4');
+    const { navigateWorkspaceDocument } = await import('/static/workspace_navigation.js?v=0.6.4');
+    const { documentDropDestination } = await import('/static/document_drag.js?v=0.6.4&ui=20261211.1');
     let transfer = null;
     const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     const workspace = () => window.__V_ASE_WORKSPACE__;
@@ -102,6 +102,7 @@
         } };
         app.cyclesAddonAvailable = () => native.cyclesOffer();
         app.installCyclesAddon = () => native.installCycles();
+        void app.refreshCyclesAvailability?.();
         app.chooseSystemStructureFile = async () => {
             try { await open(await native.chooseOpen()); } catch (error) { report(error); }
         };
@@ -164,6 +165,14 @@
             metaKey: input.meta, altKey: input.alt, isComposing: input.isComposing,
         }, native.platform === 'darwin' ? 'mac' : 'windows'),
         async command(id) {
+            if (typeof id === 'string' && id.startsWith('tutorial:')) {
+                const target = id.slice('tutorial:'.length);
+                const ws = workspace();
+                if (ws?.tutorialEngine) return ws.tutorialEngine.start(target === 'continue' ? null : target === 'restart' ? 'open' : target);
+                for (let attempt = 0; attempt < 100 && !ws?.tutorial; attempt++) await sleep(50);
+                if (!ws?.tutorial) throw new Error('The tutorial is still loading. Try again in a moment.');
+                return ws.tutorial.open(target);
+            }
             if (transfer) throw new Error('Wait until the tab finishes moving to its new window.');
             if (DOCUMENT_COMMANDS[id]) return navigateWorkspaceDocument(workspace(), id);
             const app = await waitForApp();
@@ -177,12 +186,17 @@
                 return host.detach(state.session_id);
             }
             if (id === 'shortcuts') return app.showShortcutsModal();
-            if (id === 'preferences') return app.openEditorRoute('view',{focus:'#ui-palette'});
+            if (id === 'export-poscar' || id === 'export-pickle') {
+                return app.renderer.domElement.ownerDocument.getElementById(`btn-${id}`)?.click();
+            }
+            if (id === 'preferences') return app.openAppSettings();
             return app.executeEditorCommand(id);
         },
         async confirmQuit() {
             if (transfer) { report(new Error('Wait until the tab finishes moving to its new window.')); return false; }
             const ws = workspace();
+            // Tutorial documents are disposable practice samples.
+            if (ws?.tutorialMode) return true;
             if (!ws?.tabs) return activeApp() ? activeApp().confirmDocumentClose() : true;
             const previous = ws.activeSessionId;
             for (const [id, entry] of ws.tabs) {

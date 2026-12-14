@@ -132,7 +132,8 @@ def render_dataset(data_dir, output_dir, workspace_root, url, review_date, expec
                                               runtime_mode='view', confirm_replace=True))
             before = tools.call('vase_describe', {'profile': 'structure', 'include_positions': True})
             target = (np.asarray(before['cell']).sum(axis=0) * .5).tolist()
-            change('vase_set_display', {'display': dict(show_axes=False, show_grid=False, show_cell=True,
+            # Keep the lattice compass out of saved figures even for skew cells.
+            change('vase_set_display', {'display': dict(show_axes=False, lattice_axes='off', show_grid=False, show_cell=True,
                    show_polyhedra=False, show_constraints=False, viewport_background='#ffffff',
                    atom_display_mode=style['mode'], atom_radius_scale=1.,
                    label_colors=style['colors'], label_radii=style['radii'],

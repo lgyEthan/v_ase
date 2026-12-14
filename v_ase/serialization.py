@@ -129,7 +129,18 @@ def atoms_to_json(atoms):
     atomic_numbers = atoms.get_atomic_numbers()
     chemical_symbols = atoms.get_chemical_symbols()
     display_symbols = atom_labels(atoms)
-    base_colors = [_ase_gui_jmol_hex(number) for number in atomic_numbers]
+    # Per-element values are looked up once per element, not once per atom:
+    # on 200k atoms the per-atom calls were most of the serialization time.
+    numbers = [int(number) for number in atomic_numbers.tolist()]
+    elements = set(numbers)
+    color_of = {number: _ase_gui_jmol_hex(number) for number in elements}
+    radius_of = {number: _ase_gui_radius(number) for number in elements}
+    bond_radius_of = {number: float(covalent_radii[number]) for number in elements}
+    vdw_of = {
+        number: None if not np.isfinite(float(vdw_radii[number])) else float(vdw_radii[number])
+        for number in elements
+    }
+    base_colors = [color_of[number] for number in numbers]
     cached_element_colors, cached_element_radii = _element_visual_defaults()
     element_colors = dict(cached_element_colors)
     element_radii = dict(cached_element_radii)
@@ -156,13 +167,10 @@ def atoms_to_json(atoms):
             "base_colors": base_colors,
             "element_colors": element_colors,
             "element_radii": element_radii,
-            "radii": [_ase_gui_radius(number) for number in atomic_numbers],
-            "covalent_radii": [_ase_gui_radius(number) for number in atomic_numbers],
-            "bond_radii": [float(covalent_radii[int(number)]) for number in atomic_numbers],
-            "vdw_radii": [
-                None if not np.isfinite(float(vdw_radii[int(number)])) else float(vdw_radii[int(number)])
-                for number in atomic_numbers
-            ],
+            "radii": [radius_of[number] for number in numbers],
+            "covalent_radii": [radius_of[number] for number in numbers],
+            "bond_radii": [bond_radius_of[number] for number in numbers],
+            "vdw_radii": [vdw_of[number] for number in numbers],
             "radius_scale": ASE_GUI_RADIUS_SCALE,
         },
         "constraints": {

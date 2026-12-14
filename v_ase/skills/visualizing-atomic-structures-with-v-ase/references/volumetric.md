@@ -1,5 +1,7 @@
 # Volumetric data
 
+Section plots keep equal physical scales on both axes after cropping, zooming or resizing.
+
 ## Contents
 
 - [Scientific meaning and coordinates](#scientific-meaning-and-coordinates)
@@ -82,7 +84,11 @@ Use three co-registered total electron densities in e/Å³. Compute the total
 minus the two frozen fragments with coefficients `[1, -1, -1]` and
 `precision:"float64"`. Choose FP64 on import if the difference is small
 relative to the source fields. Positive Δn is electron accumulation. In the GUI
-the preset is **Style → Volumetric data → Combine → Charge density difference**.
+use **Style → Volumetric data → Combine**. Select **+ Add** for the full system
+and **− Subtract** for each fragment at scale 1. Exclude unrelated grids.
+Click inside a planar average to pin its vertical line and 3D plane. The plot
+stores references by lattice axis and distance in Å. Use the red minus at the
+top of a line to remove it. Include graphs when exporting the viewport.
 Open `v_ase/data/CO-on-Cu.vase` as a project for the original grids.
 
 A plane's `plot` state in the scene description records whether its graph is

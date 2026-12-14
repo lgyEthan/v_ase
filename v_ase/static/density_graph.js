@@ -1,11 +1,9 @@
 import * as THREE from 'three';
-import {editorIcon} from './editor_interactions.js?v=0.6.3&ui=20261111.1';
-import {floatingPanelRect, installFloatingPanelHandle} from './trajectory_energy.js?v=0.6.3';
-import {displayFieldUnit, populateUnits} from './field_units.js?v=0.6.3';
+import {editorIcon} from './editor_interactions.js?v=0.6.4&ui=20261211.1';
+import {floatingPanelRect, installFloatingPanelHandle} from './trajectory_energy.js?v=0.6.4';
+import {displayFieldUnit, populateUnits} from './field_units.js?v=0.6.4';
 
 const node = id => document.getElementById(id);
-const recipeId = 'charge-density-difference';
-const sources = ['density-total', 'density-fragment-a', 'density-fragment-b'];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const modes = {
     average: ['Planar average', 'e/Å³', 'mean_e_per_angstrom3'],
@@ -32,6 +30,10 @@ export function normalizeSectionPlot(value = {}) {
         dash: ['solid', 'dash', 'dot'].includes(source.dash) ? source.dash : 'signed',
         ...Object.fromEntries(['background', 'positive', 'negative'].map(key =>
             [key, /^#[0-9a-f]{6}$/i.test(source[key]) ? source[key] : null])),
+        // Store distances in Å independently of the displayed unit and zoom.
+        references: (Array.isArray(source.references) ? source.references : [])
+            .filter(pin => [0,1,2].includes(pin?.axis) && Number.isFinite(pin.distance) && pin.distance >= 0)
+            .map(({axis,distance}) => ({axis,distance})),
         vacWidth: Number.isFinite(source.vacWidth) && source.vacWidth > 0 ? source.vacWidth : 1,
         vacEdiff: Number.isFinite(source.vacEdiff) && source.vacEdiff > 0 ? source.vacEdiff : .002,
         region: Number.isInteger(source.region) ? source.region : -1,
@@ -48,37 +50,6 @@ export function normalizeSectionPlot(value = {}) {
         u: rangeOption(source.u),
         v: rangeOption(source.v)
     };
-}
-
-export function renderDensityRecipe(datasets) {
-    const available = datasets.filter(field => field.quantity === 'charge_density'
-        && field.units === '1/angstrom^3' && field.component === 'total');
-    for (const id of sources) {
-        const menu = node(id);
-        const prior = menu.value;
-        menu.replaceChildren(new Option('Choose a density…', ''));
-        available.forEach((field, index) => {
-            const duplicate = available.some(other => other.id !== field.id && other.name === field.name);
-            menu.add(new Option(duplicate ? (index + 1) + ' · ' + field.name : field.name, field.id));
-        });
-        menu.value = available.some(field => field.id === prior) ? prior : '';
-    }
-}
-
-export function densityCombination() {
-    const active = node('volume-combination-recipe').value === recipeId;
-    node('volume-density-recipe').hidden = !active;
-    node('volume-linear-recipe').hidden = active;
-    node('btn-volume-difference').textContent = active ? 'Calculate Δn' : 'Combine datasets';
-    if (!active) return undefined;
-    const ids = sources.map(id => node(id).value);
-    const valid = ids.every(Boolean) && new Set(ids).size === 3;
-    node('btn-volume-difference').disabled = !valid;
-    return valid ? {
-        recipe: recipeId,
-        terms: ids.map((id, index) => ({ id, coefficient: index ? -1 : 1 })),
-        assumeCompatible: false
-    } : null;
 }
 
 function polygonContainment(polygon) {
@@ -461,6 +432,7 @@ class DensityWindow {
             for (const other of manager.windows.values()) other.root.classList.toggle('density-front', other === this);
         }, true);
         this.plot = this.part('density-graph-plot');
+        this.installProfileCursor();
         this.plot.addEventListener('pointerdown', () => {
             if (manager.activeId !== id) manager.inspect(this.activePlane());
         });
@@ -498,7 +470,9 @@ class DensityWindow {
         this.generation++;
         this.disposed = true;
         clearTimeout(this.periodicRefillTimer);
+        this.probeListeners.abort();
         this.clearProbe();
+        this.clearReferences();
         this.plotObserver.disconnect();
         this.hostObserver.disconnect();
         if (this.plot._fullLayout) window.Plotly.purge(this.plot);
@@ -630,6 +604,7 @@ class DensityWindow {
         if (this.disposed) return;
         this.root.hidden = !plane;
         this.clearProbe();
+        this.clearReferences();
         this.profileView = null;
         viewer.renderSceneNavigatorObjects();
         if (!plane) {
@@ -804,7 +779,7 @@ class DensityWindow {
             if (generation !== this.generation) return;
             const [label, , column] = modes[options.mode];
             const x = profile.distance_angstrom.map(distance => distance * lengthScale);
-            this.profileView = {profile, dataset};
+            this.profileView = {profile, dataset, lengthScale};
             const series = profile.mean ? {mean: profile.mean.map(value => value * unit.factor)} : {
                 mean_e_per_angstrom3: profile.mean_e_per_angstrom3.map(value => value * unit.factor),
                 section_e_per_angstrom: profile.section_e_per_angstrom.map(value => value / lengthScale),
@@ -827,6 +802,12 @@ class DensityWindow {
                         line: {color: negative, width: 1, dash: 'dot'}}];
                 }
             }
+            for (const pin of this.visibleReferences()) {
+                const x0 = pin.distance * lengthScale;
+                (layout.shapes ||= []).push({type:'line', x0, x1:x0, xref:'x', yref:'paper',
+                    y0:0,y1:1,line:{color:'#000000',width:1.65}});
+                this.pinMeshes.push(this.makeProbe(pin.distance));
+            }
             if (vacuum) this.vacuumControls(profile, options, layout, x, unit);
             exported = {profile: {...series, distance: x}, units, lengthId};
             status = 'Cross-section area ' + Number((profile.area_angstrom2 * lengthScale ** 2).toPrecision(5))
@@ -837,22 +818,14 @@ class DensityWindow {
         if (zoom && isSection) {
             layout.xaxis.range = zoom.x.slice();
             layout.yaxis.range = zoom.y.slice();
-            layout.yaxis.scaleanchor = false;
         }
         this.periodicAxes = null;
         await Plotly.react(this.plot, traces, layout, {
             displayModeBar: false, responsive: true, scrollZoom: true, doubleClick: false
         });
         if (generation !== this.generation) return;
-        // Fit with physical aspect first. Release the constraint for box
-        // zoom so a user can crop long vacuum regions independently.
-        if (isSection && !zoom) {
-            const {xaxis, yaxis} = this.plot._fullLayout;
-            await Plotly.relayout(this.plot, {
-                'yaxis.scaleanchor': false, 'xaxis.domain': xaxis.domain.slice(), 'yaxis.domain': yaxis.domain.slice()
-            });
-            if (generation !== this.generation) return;
-        }
+        // Keep the physical scale linked for the lifetime of a section.
+        // Plotly adjusts the domains to fit the chosen ranges, including resize.
         this.clearLevelPreview();
         this.periodicAxes = nextPeriodicAxes;
         if (!this.watchingGraph) {
@@ -861,16 +834,9 @@ class DensityWindow {
                 if (Object.keys(update).some(k => /^[xy]axis[.]range/.test(k)) && this.sectionRaster) {
                     const {xaxis, yaxis, uirevision} = this.plot._fullLayout;
                     this.zoom = {key: uirevision, x:xaxis.range.slice(), y:yaxis.range.slice()};
-                    if (xaxis.domain[0] || yaxis.domain[0] || xaxis.domain[1] < 1 || yaxis.domain[1] < 1) {
-                        window.Plotly.relayout(this.plot, {'xaxis.domain':[0,1], 'yaxis.domain':[0,1]});
-                    }
                 }
                 this.refillPeriodicView(update);
             });
-            this.plot.on('plotly_hover', event => this.probeProfile(event));
-            this.plot.on('plotly_click', event => this.probeProfile(event));
-            this.plot.on('plotly_unhover', () => this.clearProbe());
-            this.plot.addEventListener('pointerleave', () => this.clearProbe());
             this.watchingGraph = true;
         }
         this.lastExport = exported;
@@ -1092,37 +1058,155 @@ class DensityWindow {
         else if (!this.root.hasAttribute('data-panel-dragging')) this.layout();
     }
 
+    visibleReferences() {
+        const profile = this.profileView?.profile;
+        return profile ? (this.activePlane()?.plot.references || []).filter(pin =>
+            pin.axis === profile.axis && pin.distance <= profile.height_angstrom) : [];
+    }
+
+    installProfileCursor() {
+        this.pinMeshes = [];
+        this.probeListeners = new AbortController();
+        const options = {capture:true,signal:this.probeListeners.signal};
+        const rule = this.rule = document.createElement('span');
+        rule.className = 'profile-rule';
+        const remove = this.removePin = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'profile-remove';
+        remove.textContent = '−';
+        remove.title = 'Remove reference plane';
+        remove.setAttribute('aria-label',remove.title);
+        remove.hidden = rule.hidden = true;
+        this.root.append(rule,remove);
+        remove.addEventListener('click', event => {
+            event.stopPropagation();
+            const plane = this.activePlane();
+            const pin = this.nearest;
+            if (!plane || !pin) return;
+            this.clearProbe();
+            this.changeOptions({references:plane.plot.references.filter(r =>
+                r.axis !== pin.axis || r.distance !== pin.distance)});
+        });
+        const hit = event => {
+            const view = this.profileView, layout = this.plot._fullLayout;
+            if (!view || !layout || this.disposed) return;
+            const {xaxis:x, yaxis:y} = layout;
+            const box = this.plot.getBoundingClientRect();
+            const px = event.clientX - box.left - x._offset;
+            const py = event.clientY - box.top - y._offset;
+            if (px < 0 || py < 0 || px > x._length || py > y._length) return;
+            const distance = x.p2d(px) / view.lengthScale;
+            if (!(distance >= 0 && distance <= view.profile.height_angstrom)) return;
+            const bounds = this.root.getBoundingClientRect();
+            return {distance,axis:view.profile.axis,px,x,top:box.top+y._offset-bounds.top,
+                left:box.left+x._offset-bounds.left,height:y._length};
+        };
+        this.plot.addEventListener('pointermove', event => {
+            const h = hit(event);
+            if (!h || event.buttons) return this.clearProbe();
+            const pixel = pin => h.x.d2p(pin.distance * this.profileView.lengthScale);
+            const pins = this.visibleReferences().map(pin => ({pin,gap:Math.abs(pixel(pin)-h.px)}));
+            const near = pins.sort((a,b) => a.gap-b.gap)[0];
+            this.nearest = near?.gap <= 10 ? near.pin : null;
+            remove.hidden = !this.nearest;
+            if (this.nearest) Object.assign(remove.style,{left:(h.left+pixel(this.nearest))+'px',top:(h.top+6)+'px'});
+            rule.hidden = false;
+            Object.assign(rule.style,{left:(h.left+h.px)+'px',top:h.top+'px',height:h.height+'px'});
+            this.probe ||= this.makeProbe(0);
+            this.positionProbe(this.probe,h.distance);
+            this.viewer.renderer.requestRender();
+        },options);
+        this.plot.addEventListener('pointerleave',event => {
+            if (event.relatedTarget !== remove) this.clearProbe();
+        });
+        this.root.addEventListener('pointerleave',() => this.clearProbe());
+        let down;
+        this.plot.addEventListener('pointerdown', event => {
+            const h = hit(event);
+            down = h && event.button === 0 ? {id:event.pointerId,x:event.clientX,y:event.clientY,view:this.profileView} : null;
+        },options);
+        window.addEventListener('pointermove', event => {
+            if (down && Math.hypot(event.clientX-down.x,event.clientY-down.y)>4) down = null;
+        },options);
+        window.addEventListener('pointercancel',() => { down = null; },options);
+        window.addEventListener('pointerup',event => {
+            const press = down;
+            down = null;
+            if (!press || press.id !== event.pointerId || press.view !== this.profileView ||
+                Math.hypot(event.clientX-press.x,event.clientY-press.y)>4) return;
+            const h = hit(event);
+            if (!h || this.visibleReferences().some(r => Math.abs(h.x.d2p(r.distance*this.profileView.lengthScale)-h.px)<3)) return;
+            const references = this.activePlane().plot.references || [];
+            this.clearProbe();
+            this.changeOptions({references:[...references,{distance:h.distance,axis:h.axis}]});
+        }, options);
+    }
+
+    disposeProbe(mesh) {
+        mesh.removeFromParent();
+        mesh.traverse(item => {
+            item.geometry?.dispose();
+            item.material?.dispose();
+        });
+    }
+
+    clearReferences() {
+        for (const mesh of this.pinMeshes) this.disposeProbe(mesh);
+        if (this.pinMeshes.length) this.viewer.renderer.requestRender();
+        this.pinMeshes = [];
+    }
+
     clearProbe() {
+        this.rule.hidden = this.removePin.hidden = true;
+        this.nearest = null;
         if (!this.probe) return;
-        this.probe.removeFromParent();
-        this.probe.geometry.dispose();
-        this.probe.material.dispose();
+        this.disposeProbe(this.probe);
         this.probe = null;
         this.viewer.renderer.requestRender();
     }
 
-    probeProfile(event) {
-        const plane = this.activePlane();
-        if (!plane || plane.plot.mode === 'section' || !this.profileView) return;
-        const index = event.points?.[0]?.pointNumber;
-        const {profile, dataset} = this.profileView;
-        const distance = profile.distance_angstrom[index];
-        if (!Number.isFinite(distance)) return;
-        const vectors = dataset.cell.map(row => new THREE.Vector3(...row));
-        const [a, b] = vectors.filter((_, axis) => axis !== profile.axis);
-        const renderer = this.viewer.renderer;
-        const start = new THREE.Vector3(...dataset.origin).addScaledVector(vectors[profile.axis],
-            distance / profile.height_angstrom);
-        this.clearProbe();
+    positionProbe(mesh,distance) {
+        const {profile,dataset} = this.profileView;
+        mesh.position.copy(this.viewer.renderer.visualTranslationVector())
+            .addScaledVector(new THREE.Vector3(...dataset.cell[profile.axis]),distance/profile.height_angstrom);
+    }
+
+    makeProbe(distance) {
+        const {profile,dataset} = this.profileView;
+        const [a,b] = dataset.cell.filter((_,i) => i !== profile.axis).map(row => new THREE.Vector3(...row));
+        const start = new THREE.Vector3(...dataset.origin);
         const geometry = new THREE.BufferGeometry().setFromPoints([start, start.clone().add(a),
             start.clone().add(a).add(b), start.clone().add(b)]);
-        geometry.setIndex([0, 1, 2, 0, 2, 3]);
-        this.probe = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
-            color: '#43bfc9', side: THREE.DoubleSide, transparent: true, opacity: .42, depthWrite: false
+        geometry.setIndex([0,1,2,0,2,3]);
+        const mesh = new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({
+            color:'#43bfc9', side:THREE.DoubleSide,transparent:true,opacity:.42,depthWrite:false
         }));
-        this.probe.position.copy(renderer.visualTranslationVector());
-        renderer.scene.add(this.probe);
-        renderer.requestRender();
+        // Keep the sampled surface and its exported corners exactly at the cursor.
+        // Only the rim has thickness, along the plane normal even for skew cells.
+        const normal = new THREE.Vector3().crossVectors(a,b).normalize();
+        const half = Math.min(.08, Math.min(a.length(), b.length())*.012);
+        const rim = new THREE.BufferGeometry();
+        const corners = [start,start.clone().add(a),start.clone().add(a).add(b),start.clone().add(b)];
+        rim.setFromPoints([-half,half].flatMap(d=>corners.map(p=>p.clone().addScaledVector(normal,d))));
+        rim.setIndex(corners.flatMap((_,i)=>{
+            const j=(i+1)%4;
+            return [i,j,j+4, i,j+4,i+4];
+        }));
+        const edge = new THREE.Mesh(rim,new THREE.MeshBasicMaterial({
+            color:'#008999', side:THREE.DoubleSide,transparent:true,opacity:.88,depthWrite:false
+        }));
+        edge.name = 'Planar average · display rim';
+        mesh.add(edge);
+        this.positionProbe(mesh,distance);
+        this.viewer.renderer.scene.add(mesh);
+        this.viewer.renderer.requestRender();
+        return mesh;
+    }
+
+    referenceCorners() {
+        return this.pinMeshes.map(mesh => Array.from({length:4},(_,i) =>
+            new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,i)
+                .add(mesh.position).sub(this.viewer.renderer.visualTranslationVector()).toArray()));
     }
 
     vacuumControls(profile, options, layout, x, unit) {
@@ -1136,11 +1220,13 @@ class DensityWindow {
         const chosen = regions[options.region];
         menu.value = chosen ? String(options.region) : '-1';
         node('vac-result').textContent = regions.length ? 'Choose a plateau outside the slab.' : 'No flat interval outside the slab.';
+        node('vac-legend').hidden = !chosen;
         if (!chosen) return;
         node('vac-result').textContent = 'Mean ' + (chosen.mean_eV * unit.factor).toPrecision(7) + ' ' + unit.label
             + ' · span ' + (chosen.span_eV * unit.factor).toPrecision(3) + ' ' + unit.label;
         (layout.shapes ||= []).push({type: 'rect', x0: x[chosen.start], x1: x[chosen.end], y0: 0, y1: 1,
-            yref: 'paper', fillcolor: 'rgba(32,160,166,.18)', line: {width: 0}, layer: 'below'});
+            xref: 'x', yref: 'paper', fillcolor: 'rgba(239,163,36,.24)',
+            line: {color:'rgba(184,113,10,.82)',width:1,dash:'dot'}, layer: 'below'});
     }
 
     async exportCsv() {

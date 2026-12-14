@@ -119,8 +119,7 @@ as `command` and put `-m`, `v_ase.cli` before `mcp` in the argument list:
 }
 ```
 
-On macOS, replace the app location if installed in your user Applications
-folder. On Windows, use `resources\python\python.exe` inside the installed
+On macOS, adjust this path if you installed a standalone copy or moved the app. On Windows, use `resources\python\python.exe` inside the installed
 application directory and the same argument list. Avoid shell quoting inside
 the JSON argument strings. The app's private dependencies and source channel
 stay together. [MCP lifecycle and transports](ai-tools.md).

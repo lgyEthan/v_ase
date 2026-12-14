@@ -1,4 +1,4 @@
-import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.6.3';
+import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.6.4';
 
 // Defaults give an isolated Gaussian footprint of 1.92 Å, comparable to the
 // sphere-equivalent molecular volume of ambient liquid water (~30 Å³). This
@@ -68,7 +68,10 @@ export function detectWater(atoms, options={}) {
         if(elements[i]==='H')hydrogens.push(i);
     }
     const step=cfg.ohCutoff, bins=new Map();
-    const key=p=>p.map(x=>Math.floor(x/step)).join(',');
+    // Numeric bin keys: joined-string keys made detection take seconds on
+    // 10^5 atoms. Bins beyond ±65535 fall back to a string key.
+    const B=65536, K=131072;
+    const binKey=(x,y,z)=>(x>-B&&x<B&&y>-B&&y<B&&z>-B&&z<B)?((x+B)*K+(y+B))*K+(z+B):`${x},${y},${z}`;
     // Wrapped fractional differences lie in (-1, 1). Reciprocal norms bound
     // all image shifts that could be within the cutoff, even for unreduced cells.
     const reach=[0,1,2].map(d=>basis?.pbc[d]?Math.max(1,Math.ceil(step*Math.hypot(...basis.reciprocal[d]))):0);
@@ -81,20 +84,31 @@ export function detectWater(atoms, options={}) {
         const prior=shifts.splice(0);
         for(const s of prior)for(let n=-reach[d];n<=reach[d];n++)shifts.push([...s,n]);
     }
+    // Hydrogens are wrapped into the cell, so an oxygen image can lie within
+    // the cutoff only if each periodic fractional coordinate is within
+    // step·|b_d| of [0, 1): |Δf_d| = |Δr·b_d| <= |Δr||b_d|. Skipped images are
+    // never closer than the cutoff, so the assignment is unchanged.
+    const margin=[0,1,2].map(d=>basis?.pbc[d]?step*Math.hypot(...basis.reciprocal[d])+1e-9:Infinity);
     for(const i of oxygens){
         const p=wrap(pos[i],basis);
+        const f=basis?basis.reciprocal.map(v=>dot(p,v)):null;
         for(const shift of shifts){
+            if(f&&shift.some((n,d)=>f[d]+n< -margin[d]||f[d]+n>=1+margin[d]))continue;
             const q=p.map((v,k)=>v+(basis?shift.reduce((s,x,d)=>s+x*basis.cell[d][k],0):0));
-            const k=key(q);if(!bins.has(k))bins.set(k,[]);bins.get(k).push([i,q]);
+            const k=binKey(Math.floor(q[0]/step),Math.floor(q[1]/step),Math.floor(q[2]/step));
+            const list=bins.get(k);if(list)list.push([i,q]);else bins.set(k,[[i,q]]);
         }
     }
     const attached=new Map(oxygens.map(i=>[i,[]]));
     for(const h of hydrogens){
-        const p=wrap(pos[h],basis), c=p.map(x=>Math.floor(x/step));
+        const p=wrap(pos[h],basis), cx=Math.floor(p[0]/step), cy=Math.floor(p[1]/step), cz=Math.floor(p[2]/step);
         let best=-1, distance=step*step;
         for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
-            for(const [o,q] of bins.get([c[0]+x,c[1]+y,c[2]+z].join(','))||[]){
-                const d=dot(sub(p,q),sub(p,q));
+            const list=bins.get(binKey(cx+x,cy+y,cz+z));
+            if(!list)continue;
+            for(const [o,q] of list){
+                const dx=p[0]-q[0], dy=p[1]-q[1], dz=p[2]-q[2];
+                const d=dx*dx+dy*dy+dz*dz;
                 if(d<distance){distance=d;best=o;}
             }
         }

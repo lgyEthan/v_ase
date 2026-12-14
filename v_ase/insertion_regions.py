@@ -47,20 +47,25 @@ def normalize_region_role(value: Any) -> str:
     return role
 
 
-def normalize_cartesian_bounds(bounds: Sequence[Any]) -> tuple[float, ...]:
+def normalize_region_bounds(bounds: Sequence[Any], basis: str) -> tuple[float, ...]:
+    axes = "abc" if basis == "fractional" else "xyz"
     if not isinstance(bounds, Sequence) or isinstance(bounds, (str, bytes)) or len(bounds) != 6:
-        raise ValueError(
-            "Cartesian bounds must contain xmin, xmax, ymin, ymax, zmin, and zmax."
-        )
-    normalized = tuple(float(value) for value in bounds)
+        raise ValueError(f"Provide min and max bounds for each of {', '.join(axes)}.")
+    try:
+        normalized = tuple(float(value) for value in bounds)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("Insertion region bounds must be finite numbers.") from exc
     if not np.all(np.isfinite(normalized)):
-        raise ValueError("Cartesian bounds must be finite.")
-    for axis in range(3):
+        raise ValueError("Insertion region bounds must be finite.")
+    for axis, name in enumerate(axes):
         lower, upper = normalized[axis * 2 : axis * 2 + 2]
         if upper <= lower:
-            name = "xyz"[axis]
             raise ValueError(f"{name}max must be greater than {name}min.")
     return normalized
+
+
+def normalize_cartesian_bounds(bounds: Sequence[Any]) -> tuple[float, ...]:
+    return normalize_region_bounds(bounds, "cartesian")
 
 
 def _region_id(value: Any) -> str:
@@ -74,6 +79,7 @@ class InsertionRegion:
     name: str
     role: str
     bounds: tuple[float, ...]
+    basis: str = "cartesian"
 
     def translated(self, vector: Sequence[float]) -> "InsertionRegion":
         delta = np.asarray(vector, dtype=float)
@@ -81,7 +87,7 @@ class InsertionRegion:
             raise ValueError("Region translation must be a finite xyz vector.")
         values = np.asarray(self.bounds, dtype=float).reshape(3, 2)
         values += delta[:, None]
-        return InsertionRegion(self.id, self.name, self.role, tuple(values.reshape(-1)))
+        return InsertionRegion(self.id, self.name, self.role, tuple(values.reshape(-1)), self.basis)
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -89,6 +95,7 @@ class InsertionRegion:
             "name": self.name,
             "role": self.role,
             "bounds": list(self.bounds),
+            "basis": self.basis,
         }
 
 
@@ -109,7 +116,7 @@ def normalize_insertion_regions(
             "bounds": legacy_bounds,
         }]
     if not isinstance(raw_regions, Sequence) or isinstance(raw_regions, (str, bytes)):
-        raise ValueError("regions must be an array of Cartesian region objects.")
+        raise ValueError("regions must be an array of insertion region objects.")
     if len(raw_regions) > MAX_INSERTION_REGIONS:
         raise ValueError(f"At most {MAX_INSERTION_REGIONS} insertion regions can be active.")
     normalized: list[InsertionRegion] = []
@@ -126,11 +133,15 @@ def normalize_insertion_regions(
         used_ids.add(region_id)
         default_name = f"{'Allow' if role == 'allow' else 'Reject'} region {role_counts[role]}"
         name = str(raw.get("name") or default_name).strip()[:96] or default_name
+        basis = str(raw.get("basis", "cartesian")).strip().lower()
+        if basis not in {"cartesian", "fractional"}:
+            raise ValueError("Region basis must be cartesian or fractional.")
         normalized.append(InsertionRegion(
+            basis=basis,
             id=region_id,
             name=name,
             role=role,
-            bounds=normalize_cartesian_bounds(raw.get("bounds")),
+            bounds=normalize_region_bounds(raw.get("bounds"), basis),
         ))
     return tuple(normalized)
 
@@ -198,12 +209,40 @@ class PeriodicRegionImage:
         }
 
 
+def _axis_pieces(lo: float, hi: float, wrap: bool) -> list[tuple[float, float, int]]:
+    """Non-overlapping intervals in the primary fractional cell, with image shifts."""
+    if not wrap:
+        return [(max(0., lo), min(1., hi), 0)] if min(1., hi) > max(0., lo) else []
+    if hi - lo >= 1.:
+        return [(0., 1., 0)]
+    shift = -math.floor(lo)
+    end = hi + shift
+    pieces = [(lo + shift, min(1., end), shift)]
+    if end > 1.:
+        pieces.append((0., end - 1., shift - 1))
+    return pieces
+
+
+def _fractional_images(region, cell, pbc, pbc_aware):
+    pieces = [_axis_pieces(*region.bounds[2*i:2*i+2], pbc_aware and pbc[i])
+              for i in range(3)]
+    result = []
+    for xyz in itertools.product(*pieces):
+        shift = tuple(axis[2] for axis in xyz)
+        bounds = tuple(value for axis in xyz for value in axis[:2])
+        result.append(PeriodicRegionImage(region.id, region.role, shift,
+                                          tuple(np.asarray(shift) @ cell), bounds))
+    return result
+
+
 def _periodic_region_images(
     region: InsertionRegion,
     cell: np.ndarray | None,
     pbc: np.ndarray,
     pbc_aware: bool,
 ) -> list[PeriodicRegionImage]:
+    if region.basis == "fractional":
+        return _fractional_images(region, cell, pbc, pbc_aware)
     if cell is None:
         return [PeriodicRegionImage(
             region.id,
@@ -419,7 +458,7 @@ def box_cell_intersection_volume(bounds: Sequence[Any], cell: Any) -> float:
 
 
 class InsertionDomain:
-    """Finite Boolean domain built from allow and reject Cartesian regions."""
+    """Boolean domain in one shared region basis. Public positions are always Cartesian Å."""
 
     def __init__(
         self,
@@ -436,6 +475,14 @@ class InsertionDomain:
         if np.any(self.pbc) and self.cell is None:
             raise ValueError("Periodic insertion requires a finite, non-degenerate 3D cell.")
         self.regions = tuple(regions)
+        self.basis = self.regions[0].basis if self.regions else "cartesian"
+        if self.basis not in {"cartesian", "fractional"} or any(
+            region.basis != self.basis for region in self.regions
+        ):
+            raise ValueError("Use one coordinate basis for all Allow and Reject regions.")
+        self.fractional = self.basis == "fractional"
+        if self.fractional and self.cell is None:
+            raise ValueError("Fractional regions require a finite 3D unit cell.")
         self.pbc_aware = bool(pbc_aware)
         self.allow_regions = tuple(region for region in self.regions if region.role == "allow")
         self.reject_regions = tuple(region for region in self.regions if region.role == "reject")
@@ -476,7 +523,12 @@ class InsertionDomain:
         result = np.zeros(len(points), dtype=bool)
         for image in images:
             lower, upper = _bounds_arrays(image.bounds)
-            result |= np.all((points >= lower - _TOLERANCE) & (points <= upper + _TOLERANCE), axis=1)
+            inside = (points >= lower - _TOLERANCE) & (points <= upper + _TOLERANCE)
+            if self.fractional and self.pbc_aware:
+                # Opposite faces coincide. A Reject ending at 1 must also reject 0.
+                inside |= self.pbc & (((points <= _TOLERANCE) & (upper >= 1 - _TOLERANCE))
+                                      | ((points >= 1 - _TOLERANCE) & (lower <= _TOLERANCE)))
+            result |= np.all(inside, axis=1)
         return result
 
     def contains(self, points: Sequence[Sequence[float]]) -> np.ndarray:
@@ -491,6 +543,8 @@ class InsertionDomain:
             )
         else:
             base = np.ones(len(values), dtype=bool)
+        if self.fractional:
+            values = fractional
         allowed = (
             self._inside_images(values, self.allow_images)
             if self.allow_regions
@@ -516,7 +570,9 @@ class InsertionDomain:
     @cached_property
     def _projection_planes(self):
         normals, _ = _box_halfspaces([0, 1] * 3)
-        if self.cell is not None:
+        if self.fractional:
+            normals = _cell_halfspaces(self.cell)[0]
+        elif self.cell is not None:
             normals = np.concatenate((normals, _cell_halfspaces(self.cell)[0]))
         scales = np.linalg.norm(normals, axis=1)
         normals = normals / scales[:, None]
@@ -535,8 +591,12 @@ class InsertionDomain:
         if box_inside[index]:
             return np.clip(point, lower[index], upper[index]), 0.5 * (lower[index] + upper[index])
         normals, scales, groups = self._projection_planes
+        if self.fractional:
+            lower, upper = self._fractional_components
         limits = np.column_stack((upper[index], -lower[index])).reshape(-1)
-        limits = np.concatenate((limits, np.tile([1.0, 0.0], 3))) / scales
+        if not self.fractional:
+            limits = np.concatenate((limits, np.tile([1.0, 0.0], 3)))
+        limits = limits / scales
         candidates = [point[None, :]]
         for indices, active, inverse in groups:
             rhs = np.einsum("nij,j->ni", active, point) - limits[indices]
@@ -655,7 +715,9 @@ class InsertionDomain:
 
     @cached_property
     def volume(self) -> float:
-        base_lower, base_upper = _bounds_arrays(self.base_bounds)
+        # Partition in the region basis. Keep base_bounds Cartesian for
+        # absolute grid placement and physical distance metrics.
+        base_lower, base_upper = _bounds_arrays([0, 1] * 3 if self.fractional else self.base_bounds)
         coordinates: list[list[float]] = [
             [float(base_lower[axis]), float(base_upper[axis])] for axis in range(3)
         ]
@@ -703,6 +765,18 @@ class InsertionDomain:
             axes[axis][active[:, axis] + 1] for axis in range(3)
         ])
         cell_volumes = np.prod(upper - lower, axis=1)
+        if self.fractional:
+            self._fractional_components = lower, upper
+            # Cartesian AABBs only prune the nearest-component search. The
+            # final Euclidean projection solves the six reciprocal planes.
+            positive, negative = np.maximum(self.cell, 0), np.minimum(self.cell, 0)
+            self._projection_components = (
+                lower @ positive + upper @ negative, upper @ positive + lower @ negative,
+                np.zeros(len(active), dtype=bool),
+            )
+            self._component_cdf = np.cumsum(cell_volumes)
+            self._component_cdf /= self._component_cdf[-1]
+            return float(np.sum(cell_volumes) * abs(np.linalg.det(self.cell)))
         if self.cell is None:
             self._projection_components = (lower, upper, np.ones(len(active), dtype=bool))
             return float(np.sum(cell_volumes))
@@ -746,6 +820,12 @@ class InsertionDomain:
         self._projection_components = (lower[nonempty], upper[nonempty], wholly_inside[nonempty])
         return float(volume)
 
+    def _map_fractional_samples(self, raw: np.ndarray) -> np.ndarray:
+        # Component selection is proportional to volume, even for tiny slivers.
+        lower, upper = self._fractional_components
+        indices = np.searchsorted(self._component_cdf, raw[:, 3], side="right")
+        return (lower[indices] + raw[:, :3] * (upper[indices] - lower[indices])) @ self.cell
+
     def random_points(
         self,
         count: int,
@@ -767,7 +847,9 @@ class InsertionDomain:
             if remaining <= 0:
                 break
             batch_size = min(1_000_000, max(4096, remaining * 8))
-            if self.cell is not None:
+            if self.fractional:
+                candidates = self._map_fractional_samples(generator.random((batch_size, 4)))
+            elif self.cell is not None:
                 candidates = generator.random((batch_size, 3), dtype=np.float64) @ self.cell
             else:
                 candidates = generator.uniform(lower, upper, size=(batch_size, 3))
@@ -804,7 +886,7 @@ class InsertionDomain:
         if basis == "fractional" and self.cell is None:
             raise ValueError("Fractional homogeneous spacing requires a finite unit cell.")
         lower, upper = _bounds_arrays(self.base_bounds)
-        engine = qmc.Sobol(d=3, scramble=True, seed=seed)
+        engine = qmc.Sobol(d=4 if self.fractional else 3, scramble=True, seed=seed)
         chunks: list[np.ndarray] = []
         accepted_count = 0
         attempted = 0
@@ -813,6 +895,7 @@ class InsertionDomain:
             raw = engine.random(batch_size)
             attempted += batch_size
             candidates = (
+                self._map_fractional_samples(raw) if self.fractional else
                 raw @ self.cell
                 if basis == "fractional" and self.cell is not None
                 else lower + raw * (upper - lower)
@@ -830,6 +913,7 @@ class InsertionDomain:
 
     def to_json(self) -> dict[str, Any]:
         return {
+            "basis": self.basis,
             "base": "unit-cell" if self.cell is not None else "allow-regions",
             "has_unit_cell": self.cell is not None,
             "pbc_aware": self.pbc_aware,

@@ -195,7 +195,8 @@ The **System** interface theme follows the browser/OS preference. Explicit
 Light or Dark persists locally. Graphite (default), Slate, Stone and Moss
 palettes independently color the interface. Appearance and palette preserve the
 scientific background, atoms, camera and output profile. Change the scientific
-background separately under Display & guides.
+background separately under Display & guides. Theme and palette are in
+**Settings ▸ Appearance**.
 
 ## Reusing a style
 

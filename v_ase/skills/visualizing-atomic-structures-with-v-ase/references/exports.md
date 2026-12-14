@@ -9,6 +9,11 @@
 
 ## Image and scene artifacts
 
+In the GUI, wait for **Complete** before evaluating viewport lighting and
+edges. A moving draft can have a lower pixel count. The Sun points toward
+the teal target. Moving the source with G translates both handles. Moving
+only the target changes the light direction.
+
 `vase_render` and image export return exact camera, options, dimensions and a
 connection-owned artifact URI. Omitted dimensions use the stored image profile.
 Publication mode neutralizes transient selection appearance while keeping the
@@ -62,9 +67,8 @@ separate saved baseline after an internal-tab reload.
 Adding, combining or removing a field changes the persisted scientific identity
 even when that dataset is not visible.
 The GUI Image, Video and Interactive HTML routes put their format-specific
-draft controls and export action above the Advanced render settings disclosure.
-Expand it for the Render Area, scale, lighting, quality and overlay controls.
-The Renderer route exposes these settings directly. Video shows container,
+draft controls beside the export action. Open Render → Renderer for Render Area,
+scale, lighting, quality and overlay controls. Video shows container,
 FPS, interpolation/MIC and an output-duration estimate. HTML's optional
 embedded-project choice affects that export. After a GUI image export,
 Save a copy in the result card writes the completed bytes to another destination.

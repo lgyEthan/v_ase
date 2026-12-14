@@ -24,7 +24,21 @@ module.exports = async context => {
         for (const name of ['LICENSE.electron.txt', 'LICENSES.chromium.html']) {
             await fs.access(path.join(licenseDirectory, name));
         }
+        // The NSIS target is built after this hook: give it one forward-only
+        // progress bar and a Cancel button that works while files are unpacked.
+        const installer = require('./patch_nsis_progress.cjs');
+        installer.patchTemplate(packager.projectDir);
+        await installer.stageExtractor(packager.projectDir);
         return;
+    }
+    // Optional pre-verified engine staging. Copy before signing the macOS bundle.
+    const engine = process.env.V_ASE_MAC_CYCLES_STAGE;
+    if (engine) {
+        const info = JSON.parse(await fs.readFile(path.join(engine,'cycles-addon.json'),'utf8'));
+        const arch = context.arch === 3 ? 'arm64' : context.arch === 1 ? 'x64' : '';
+        if (!arch || info.platform !== 'darwin-' + arch) throw Error('Cycles architecture mismatch');
+        for (const item of ['cycles','lib','LICENSES','source']) await fs.access(path.join(engine,item));
+        await fs.cp(engine, path.join(resources,'cycles-optional'), {recursive:true});
     }
     const electronDistribution = path.join(packager.projectDir, 'node_modules', 'electron', 'dist');
     for (const [sourceName, installedName] of [

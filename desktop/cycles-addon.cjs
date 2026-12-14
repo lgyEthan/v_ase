@@ -1,17 +1,15 @@
 'use strict';
 
-const { execFile, spawn } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { Readable, Transform } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
-const { promisify } = require('node:util');
 const { packages } = require('./cycles-catalog.json');
 
 const maxBytes = 256 * 1024 * 1024;
-const execFileAsync = promisify(execFile);
 
 function offerForPlatform() {
     const offer = packages[`${process.platform}-${process.arch}`];
@@ -62,74 +60,33 @@ async function installVerifiedArchive(archive, directory, offer, python, sourceR
     });
 }
 
-async function locateCycles({ dialog, window, directory }) {
-    const windows = process.platform === 'win32';
-    const title = 'Choose a standalone Cycles executable';
-    const selection = await dialog.showOpenDialog(window, {
-        title, properties: ['openFile'],
-        filters: windows ? [{ name: 'Cycles executable', extensions: ['exe'] }] : undefined,
-    });
-    if (selection.canceled || !selection.filePaths[0]) return false;
-    const program = await fsp.realpath(selection.filePaths[0]);
-    const expected = windows ? 'cycles.exe' : 'cycles';
-    if (path.basename(program).toLowerCase() !== expected || !(await fsp.stat(program)).isFile()) {
-        throw new Error(`Choose the standalone ${expected} executable.`);
-    }
-    try {
-        const {stdout: version} = await execFileAsync(program, ['--version'], {
-            timeout: 8000, maxBuffer: 32 * 1024, windowsHide: true,
-        });
-        if (!/^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(version.trim())) throw new Error();
-        const {stdout: devices} = await execFileAsync(program, ['--list-devices'], {
-            timeout: 12000, maxBuffer: 64 * 1024, windowsHide: true,
-        });
-        if (!/^\s*CPU\s+/m.test(devices)) throw new Error();
-    } catch {
-        throw new Error('The selected Cycles engine could not start or list its rendering devices.');
-    }
-    await fsp.mkdir(directory, { mode: 0o700, recursive: true });
-    const temporary = await fsp.mkdtemp(path.join(directory, 'configure-'));
-    try {
-        const pointer = path.join(temporary, 'executable.json');
-        await fsp.writeFile(pointer, JSON.stringify(program), { mode: 0o600 });
-        await fsp.rename(pointer, path.join(directory, 'executable.json'));
-    } finally {
-        await fsp.rm(temporary, { recursive: true, force: true });
-    }
-    return true;
+// Cycles is offered only where it installs in one step: a verified package
+// for this platform with a download address. Nobody is asked to find a ZIP
+// or an executable themselves.
+function oneClickOffer() {
+    const offer = offerForPlatform();
+    return offer && typeof offer.url === 'string' && offer.url ? offer : null;
 }
 
 async function installCycles({ dialog, window, directory, python, sourceRoot }) {
-    const offer = offerForPlatform();
-    if (!offer) return locateCycles({ dialog, window, directory });
-    const canDownload = Boolean(offer.url);
-    const buttons = [...(canDownload ? ['Download and Install'] : []), 'Choose ZIP…', 'Choose executable…', 'Cancel'];
+    const offer = oneClickOffer();
+    if (!offer) return false;
+    const buttons = ['Download and Install', 'Cancel'];
     const choice = await dialog.showMessageBox(window, {
         type: 'question', title: 'Install Cycles',
         message: 'Install the optional Cycles renderer?',
         detail: `The add-on uses about ${Math.ceil(offer.bytes / 1048576)} MB of download data. You can install it whenever you need Cycles.`,
         buttons, defaultId: 0, cancelId: buttons.length - 1, noLink: true
     });
-    if (buttons[choice.response] === 'Cancel') return false;
-    if (buttons[choice.response] === 'Choose executable…') return locateCycles({ dialog, window, directory });
-    if (canDownload && choice.response === 0) {
-        const temporary = await fsp.mkdtemp(path.join(os.tmpdir(), 'vase-cycles-download-'));
-        try {
-            const archive = path.join(temporary, 'addon.zip');
-            await downloadPackage(offer, archive);
-            await installVerifiedArchive(archive, directory, offer, python, sourceRoot);
-        } finally {
-            await fsp.rm(temporary, { recursive: true, force: true });
-        }
-    } else {
-        const result = await dialog.showOpenDialog(window, {
-            title: 'Choose the Cycles add-on ZIP', properties: ['openFile'],
-            filters: [{ name: 'Cycles add-on ZIP', extensions: ['zip'] }],
-        });
-        if (result.canceled || !result.filePaths[0]) return false;
-        await installVerifiedArchive(result.filePaths[0], directory, offer, python, sourceRoot);
+    if (choice.response !== 0) return false;
+    const temporary = await fsp.mkdtemp(path.join(os.tmpdir(), 'vase-cycles-download-'));
+    try {
+        const archive = path.join(temporary, 'addon.zip');
+        await downloadPackage(offer, archive);
+        await installVerifiedArchive(archive, directory, offer, python, sourceRoot);
+    } finally {
+        await fsp.rm(temporary, { recursive: true, force: true });
     }
     return true;
 }
-
-module.exports = { installCycles, locateCycles, offerForPlatform };
+module.exports = { installCycles, offerForPlatform, oneClickOffer };

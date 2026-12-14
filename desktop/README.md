@@ -94,6 +94,44 @@ approved master and reproducible PNG/ICNS/ICO encoding are documented in
 [assets/README.md](assets/README.md). The editor header uses a compact v_ase
 wordmark; the atomistic artwork remains the application icon.
 
+`scripts/build_installer_art.py` renders the Windows installer sidebar and
+header for each display scale from 100% to 300% (`assets/installer-art/`). The
+DPI-aware installer picks the variant that covers each image control, so the
+artwork is never enlarged. For Windows, `after_pack.cjs` also applies
+`scripts/patch_nsis_progress.cjs` to electron-builder's 7-Zip extraction
+template. It adds optional hooks that `assets/installer.nsh` uses for one
+progress bar that only moves forward. The patch is idempotent and stops the
+build if a future electron-builder template no longer matches.
+
+The same patch makes Cancel work while files are unpacked. The installer
+unpacks the app into its temporary folder before electron-builder removes a
+previous version. It runs 7-Zip's console program in a child process and reads
+its progress, so Cancel stops it at once, deletes the partly unpacked files and
+exits with nothing changed. Then Cancel is turned off, the previous version is
+removed and the unpacked folders are moved into place. A confirmed Cancel that
+arrives during that last step is reported, and the installation completes.
+`after_pack.cjs` copies the checksum-verified `7za.exe` that electron-builder
+downloads for itself (7-Zip, GNU LGPL) to `.cache/nsis-7za/`. The installer
+only runs it from its temporary folder and does not install it. On a
+non-Windows build host there is no copy, so the installer uses the 7-Zip
+plugin and Cancel waits until unpacking ends.
+
+A rename keeps the permissions of the installer's temporary folder. In an
+install for all users, which runs elevated, only Administrators can open files
+there, so the moved app would not start. Each item the installer moves is
+therefore reset with `icacls <item> /reset /T` to the install folder's
+inherited permissions. Only moved items are reset, never other files in the
+chosen folder. This adds about 15 s for the 16k files of the app.
+
+The uninstaller adds one page after its welcome page: a box, unticked, to also
+delete `%APPDATA%\v_ase` (preferences, tutorial progress, Chromium caches,
+`backend.log` and `renderers/cycles`), with its size. The page is skipped when
+the folder does not exist and when an update runs the uninstaller with
+`--updated`. Ticking it switches on electron-builder's own app data removal
+through a `vaseChooseAppData` hook that the patch adds to `uninstaller.nsh`,
+just before that removal, and the hook checks `--updated` again. Silent
+uninstalls keep electron-builder's `--delete-app-data` switch.
+
 For local source UI validation, point the development host at a prepared Python
 environment and give the smoke test its own output/profile directory:
 
@@ -316,14 +354,33 @@ xcrun stapler staple "$VASE_APP"
 xcrun stapler validate "$VASE_APP"
 spctl --assess --type execute --verbose=2 "$VASE_APP"
 ditto -c -k --sequesterRsrc --keepParent "$VASE_APP" "$VASE_OUTPUT/v_ase-$VASE_VERSION-mac-$VASE_ARCH.zip"
-npx --no-install electron-builder --prepackaged "$VASE_APP" --mac dmg --"$VASE_ARCH" --publish never --config.directories.output="$VASE_OUTPUT" --config.dmg.writeUpdateInfo=false
-codesign --force --timestamp --sign "$VASE_IDENTITY" "$VASE_OUTPUT/v_ase-$VASE_VERSION-mac-$VASE_ARCH.dmg"
+# VASE_CYCLES points to the complete, signed offline distribution.
+# VASE_INSTALLER_IDENTITY is the Developer ID Installer certificate.
+HELPER="$VASE_OUTPUT/Uninstall v_ase.app"
+PKG="$VASE_OUTPUT/Install v_ase.pkg"
+python scripts/build_uninstaller.py "$VASE_APP" "$HELPER" --cycles-directory "$VASE_CYCLES" --application-identity "$VASE_IDENTITY"
+ditto -c -k --sequesterRsrc --keepParent "$HELPER" "$VASE_OUTPUT/removal.zip"
+xcrun notarytool submit "$VASE_OUTPUT/removal.zip" --keychain-profile vase-notary --wait
+xcrun stapler staple "$HELPER"
+xcrun stapler validate "$HELPER"
+python scripts/build_macos_installer.py "$VASE_APP" "$PKG" --uninstaller "$HELPER" --cycles-directory "$VASE_CYCLES" --installer-identity "$VASE_INSTALLER_IDENTITY"
+xcrun notarytool submit "$PKG" --keychain-profile vase-notary --wait
+xcrun stapler staple "$PKG"
+xcrun stapler validate "$PKG"
+python scripts/build_macos_dmg.py "$PKG" "$VASE_OUTPUT/v_ase-$VASE_VERSION-mac-$VASE_ARCH.dmg" --application-identity "$VASE_IDENTITY"
 xcrun notarytool submit "$VASE_OUTPUT/v_ase-$VASE_VERSION-mac-$VASE_ARCH.dmg" --keychain-profile vase-notary --wait --output-format json
 ```
 
-The pinned builder's `--prepackaged` path creates the familiar DMG layout
-without rebuilding or re-signing the app. After the **DMG** submission is
-Accepted, retain that ID/log as well, then run:
+Check **Accepted** before each staple. Keep signed applications and submission
+archives outside the disk image. The disk image builder stages only the
+stapled installer. PackageKit upgrades `/Applications/v_ase.app` in place and installs
+`/Applications/v_ase/Uninstall v_ase.app`. Each component carries its own
+removal inventories under `/Library/Application Support/org.v-ase.desktop/Installer`.
+Cycles remains optional. Check that both components have no Scripts archive
+and verify the mounted installer on a Mac with an existing copy. Record the
+old and new CDHashes, elapsed installation time, component receipts and the
+result of comparing the user's preference file before first launch.
+Keep the **DMG** submission ID and log after acceptance, then run
 
 ```sh
 xcrun stapler staple "$VASE_OUTPUT/v_ase-$VASE_VERSION-mac-$VASE_ARCH.dmg"
@@ -375,7 +432,7 @@ users should install the native arm64 build.
    and the distinct unsigned Windows status. Never include credentials.
 6. Download the public assets again, compare local hashes with GitHub's digest
    and the checksum file, extract the Mac ZIPs, verify signatures/tickets and
-   Gatekeeper assessment, and inspect the DMG's Applications shortcut. Confirm
+   Gatekeeper assessment, and confirm that the DMG shows only **Install v_ase.pkg**. Confirm
    the source/evidence links and the online installation guide match delivery.
 
 ### Document tabs and gestures
@@ -384,8 +441,10 @@ Desktop documents appear in the top horizontal tab strip beside the v_ase logo.
 Drag across tabs to reorder; a marker previews the destination. Drag below the
 strip to move a document into another window. Escape/pointer cancellation commits
 neither action. Scene is a separate collapsible sidebar. The desktop uses the
-native menu bar, including Preferences (⌘,) and global Find tools (⌘F/Ctrl+F);
+native menu bar, including Settings… (⌘, / Ctrl+,) and global Find tools (⌘F/Ctrl+F);
 there is no redundant in-app ellipsis menu. View only/Edit structure are access
-modes. Preferences selects Graphite/Slate/Stone/Moss and System/Light/Dark without
-changing scientific rendering. Geometry checks run under Node and browser-scoped
+modes. Settings holds the interface language, tutorial language, System/Light/Dark,
+Graphite/Slate/Stone/Moss and the viewport defaults for new documents, without
+changing scientific rendering. A change reaches every window through the shared
+local storage of the app's origin, so no IPC is involved. Geometry checks run under Node and browser-scoped
 input; OS-input smoke tests require an idle or dedicated host.

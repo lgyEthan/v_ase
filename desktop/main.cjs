@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, screen, session, shell, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeTheme, screen, session, shell, powerSaveBlocker } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
@@ -9,7 +9,7 @@ const readline = require('node:readline');
 const { FileVault } = require('./file-vault.cjs');
 const { argumentFiles, forwardedFiles } = require('./launch-files.cjs');
 const { attachWindowSnapping } = require('./window-snapping.cjs');
-const { installCycles, offerForPlatform } = require('./cycles-addon.cjs');
+const { installCycles, oneClickOffer } = require('./cycles-addon.cjs');
 const { localBuildLabel, localBuildWheelSha256 } = require('./package.json');
 app.setName('v_ase');
 app.commandLine.appendSwitch('num-raster-threads', '1');
@@ -41,12 +41,55 @@ const closingWindows = new Set();
 let quitting = false, quitRequested = false;
 const focusedWindow = () => BrowserWindow.getFocusedWindow() || [...windows].find(w => !w.isDestroyed());
 let commands = {};
+// The guided tutorial runs in one dedicated window with disposable samples.
+let tutorialWindow = null;
+// Categories as the shared web UI reports them; this fallback keeps the menu
+// usable before the first window finishes loading.
+let tutorialMenu = [
+    ['view', 'basics', 'View & camera'],
+    ['appearance', 'basics', 'Atom appearance & labels'], ['edit', 'basics', 'Edit structure: move, rotate, scale'],
+    ['open', 'basics', 'Files, tabs & playback'], ['export', 'basics', 'Lighting, rendering & saving'], ['bonds', 'advanced', 'Bonds'],
+    ['supercell', 'advanced', 'Supercell & replica selection'], ['overlay', 'advanced', 'Several structures in one viewport'],
+    ['rdf', 'advanced', 'RDF graph'], ['planar', 'advanced', 'Planar average of a grid'],
+    ['cdd', 'advanced', 'Charge density difference'],
+    ['create', 'advanced', 'Add one atom or a molecule'],
+    ['insertion', 'advanced', 'Place atoms in a unit cell'],
+    ['displacement', 'advanced', 'Displacements between frames'],
+    ['measure', 'advanced', 'Distances, angles & dihedrals'],
+].map(([id, group, title]) => ({ id, group, title }));
+const tutorialTarget = value => typeof value === 'string' && /^[a-z0-9][a-z0-9.:_-]{0,63}$/.test(value);
+// Native menu labels follow the interface language chosen in the web UI.
+let uiLanguage = 'en';
+const MENU_KO = {
+    'File': '파일', 'New document': '새 문서', 'Open…': '열기…', 'New window': '새 창', 'Move tab to new window': '탭을 새 창으로 이동',
+    'Save': '저장', 'Save As…': '다른 이름으로 저장…', 'Export POSCAR…': 'POSCAR 내보내기…', 'Export ASE Pickle…': 'ASE Pickle 내보내기…',
+    'Close document': '문서 닫기', 'Quit v_ase': 'v_ase 종료', 'Edit': '편집', 'Undo': '실행 취소', 'Redo': '다시 실행',
+    'Cut': '잘라내기', 'Copy': '복사', 'Paste': '붙여넣기', 'Select all': '모두 선택',
+    'Duplicate to next frame': '다음 프레임으로 복제', 'Duplicate frame to end': '프레임을 끝에 복제', 'Find tools…': '도구 찾기…',
+    'Uninstall v_ase…': 'v_ase 제거…',
+    'Settings…': '설정…', 'View': '보기', 'Atom properties': '원자 속성', 'Bonds': '결합', 'Supercell': 'Supercell',
+    'Cell transformation': '셀 변환', 'Renderer': '렌더러', 'Window': '창', 'Previous document tab': '이전 문서 탭',
+    'Next document tab': '다음 문서 탭', 'Last document tab': '마지막 문서 탭', 'Tutorial': '튜토리얼',
+    'Continue tutorial': '튜토리얼 계속하기', 'Restart from the beginning': '처음부터 다시 시작', 'Basics': '기본',
+    'Advanced tools': '고급 도구', 'Help': '도움말', 'Shortcuts': '단축키', 'User guide': '사용자 가이드',
+    'Copy agent connection URL': '에이전트 연결 URL 복사', 'About this runtime': '이 런타임에 관하여',
+    'Some files could not be opened': '일부 파일을 열 수 없습니다',
+};
+const T = label => {
+    if (uiLanguage !== 'ko' || typeof label !== 'string') return label;
+    if (MENU_KO[label]) return MENU_KO[label];
+    const tab = label.match(/^Document tab (\d+)$/);
+    return tab ? `문서 탭 ${tab[1]}` : label;
+};
+const localizeMenu = items => items.map(entry => ({ ...entry, ...(entry.label ? { label: T(entry.label) } : {}),
+    ...(Array.isArray(entry.submenu) ? { submenu: localizeMenu(entry.submenu) } : {}) }));
 const { OpenFileQueue } = require('./open-file-queue.cjs');
 const readyWindows = new Set();
 const openQueue = new OpenFileQueue(async filenames => {
     const focused = focusedWindow();
-    const target = focused && readyWindows.has(focused) ? focused
-        : [...readyWindows].find(window => !window.isDestroyed());
+    // Files from the OS never open inside the tutorial's practice window.
+    const target = focused && focused !== tutorialWindow && readyWindows.has(focused) ? focused
+        : [...readyWindows].find(window => !window.isDestroyed() && window !== tutorialWindow);
     if (!target) return false;
     const files = await describeSelectedFiles(filenames, target);
     if (target.isDestroyed() || !readyWindows.has(target)) return false;
@@ -88,12 +131,25 @@ async function describeSelectedFiles(filenames, target) {
         catch (error) { errors.push(`${path.basename(filename)}: ${error.message}`); }
     }
     if (errors.length && !target.isDestroyed()) await dialog.showMessageBox(target, { type: 'error',
-        message: 'Some files could not be opened', detail: errors.join('\n') });
+        message: T('Some files could not be opened'), detail: errors.join('\n') });
     return files;
 }
 
 function sendCommand(id, target = focusedWindow()) {
     if (target && !target.isDestroyed()) target.webContents.send('vase:command', id);
+}
+
+// Only the package installation has a companion removal app. The helper
+// handles quitting through the normal unsaved-document checks after review.
+function removalMenu() {
+    if (process.platform !== 'darwin' || !app.isPackaged) return [];
+    const helper = '/Applications/v_ase/Uninstall v_ase.app';
+    if (app.getPath('exe') !== '/Applications/v_ase.app/Contents/MacOS/v_ase' ||
+        !fs.existsSync(path.join(helper, 'Contents/MacOS/Uninstall v_ase'))) return [];
+    return [{ label: 'Uninstall v_ase…', click: async () => {
+        const reason = await shell.openPath(helper);
+        if (reason) dialog.showErrorBox(T('Uninstall v_ase…'), reason);
+    } }, { type: 'separator' }];
 }
 
 function createMenu(registry = {}) {
@@ -111,14 +167,17 @@ function createMenu(registry = {}) {
         } });
     const menu = [
         ...(process.platform === 'darwin' ? [{ label: 'v_ase', submenu: [
-            { role: 'about' }, { label:'Preferences…', accelerator:'Command+,', click:()=>sendCommand('preferences') }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' },
-            { role: 'unhide' }, { type: 'separator' }, { label: 'Quit v_ase', accelerator: 'Command+Q', click: () => quitSafely() },
+            { role: 'about' }, { label:'Settings…', accelerator:'Command+,', click:()=>sendCommand('preferences') }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' },
+            { role: 'unhide' }, { type: 'separator' }, ...removalMenu(), { label: 'Quit v_ase', accelerator: 'Command+Q', click: () => quitSafely() },
         ] }] : []),
         { label: 'File', submenu: [
             item('new', 'New document'), item('open', 'Open…'),
             { label: 'New window', accelerator: 'CommandOrControl+Shift+N', click: () => sendCommand('new-window') },
             { label: 'Move tab to new window', click: () => sendCommand('detach-tab') },
             { type: 'separator' }, item('save', 'Save'), item('save-as', 'Save As…'),
+            // Structure files for calculations; labels never replace elements.
+            { label: 'Export POSCAR…', click: () => sendCommand('export-poscar') },
+            { label: 'Export ASE Pickle…', click: () => sendCommand('export-pickle') },
             { type: 'separator' }, item('close', 'Close document'),
             // Alt+F4 retains the native close-current-window behavior. Explicit
             // Quit checks all windows; it must not take over that OS chord.
@@ -128,13 +187,14 @@ function createMenu(registry = {}) {
             edit('Cut', 'X'), edit('Copy', 'C'), edit('Paste', 'V'), edit('Select all', 'A'),
             { type: 'separator' }, item('duplicate-frame', 'Duplicate to next frame'), item('append-frame-copy', 'Duplicate frame to end'),
             {type:'separator'},item('search','Find tools…'),
-            ...(process.platform !== 'darwin' ? [{ label: 'Preferences…', accelerator: 'Ctrl+,',
+            ...(process.platform !== 'darwin' ? [{ label: 'Settings…', accelerator: 'Ctrl+,',
                 click: () => sendCommand('preferences') }] : [])] },
         { label: 'View', submenu: [item('appearance', 'Atom properties'), item('bonding', 'Bonds'),
             item('supercell', 'Supercell'), item('cell-transform', 'Cell transformation'), item('renderer', 'Renderer'),
             { type: 'separator' }, { role: 'togglefullscreen' }] },
         { label: 'Window', submenu: [item('previous-tab', 'Previous document tab'), item('next-tab', 'Next document tab'),
             { type: 'separator' }, ...Array.from({ length: 9 }, (_, i) => item(`tab-${i + 1}`, i === 8 ? 'Last document tab' : `Document tab ${i + 1}`))] },
+        { label: 'Tutorial', submenu: tutorialMenuTemplate() },
         { label: 'Help', submenu: [{ label: 'Shortcuts', click: () => sendCommand('shortcuts') },
             { label: 'User guide', click: () => shell.openExternal('https://v-ase.readthedocs.io/en/latest/desktop.html') },
             { label: 'Copy agent connection URL', click: () => {
@@ -147,20 +207,66 @@ function createMenu(registry = {}) {
                 title: `v_ase ${localBuildLabel || app.getVersion()}`, message: `v_ase ${localBuildLabel || app.getVersion()}`,
                 detail: 'The same v_ase GUI and Python backend, bundled with CPython 3.11.16.\n\nPython/Jupyter installations remain independent.\nSource: github.com/lgyEthan/v_ase\nLicense: AGPL-3.0-or-later' }) }] },
     ];
-    Menu.setApplicationMenu(Menu.buildFromTemplate(menu));
+    Menu.setApplicationMenu(Menu.buildFromTemplate(localizeMenu(menu)));
+}
+
+function openTutorial(target) {
+    if (tutorialWindow && !tutorialWindow.isDestroyed()) {
+        tutorialWindow.show(); tutorialWindow.focus();
+        sendCommand(`tutorial:${target}`, tutorialWindow);
+        return;
+    }
+    // A regular window creates the practice workspace through the shared UI.
+    const focused = focusedWindow();
+    const owner = focused && focused !== tutorialWindow ? focused : [...windows].find(w => !w.isDestroyed() && w !== tutorialWindow);
+    if (owner) sendCommand(`tutorial:${target}`, owner);
+}
+
+function tutorialMenuTemplate() {
+    const entry = (lesson, index) => ({ label: `${index + 1}. ${lesson.title}`, click: () => openTutorial(lesson.id) });
+    const group = name => tutorialMenu.map((lesson, index) => ({ lesson, index }))
+        .filter(({ lesson }) => lesson.group === name).map(({ lesson, index }) => entry(lesson, index));
+    return [
+        { label: 'Continue tutorial', click: () => openTutorial('continue') },
+        { label: 'Restart from the beginning', click: () => openTutorial('restart') },
+        { type: 'separator' },
+        { label: 'Basics', submenu: group('basics') },
+        { label: 'Advanced tools', submenu: group('advanced') },
+    ];
 }
 
 function cyclesAddonDirectory() {
     return path.join(app.getPath('userData'), 'renderers', 'cycles');
 }
 
+function bundledCycles() {
+    if (!app.isPackaged || process.platform !== 'darwin') return null;
+    const executable = path.join(process.resourcesPath, 'cycles-optional', 'cycles');
+    return fs.existsSync(executable) ? executable : null;
+}
+
+async function enableBundledCycles(owner) {
+    const answer = await dialog.showMessageBox(owner, {
+        type:'question', title:'Cycles', message:'Enable Cycles for rendering?',
+        detail:'Cycles is included in this app and runs locally. You can also enable it later from the Renderer menu.',
+        buttons:['Enable Cycles','Cancel'], defaultId:0, cancelId:1, noLink:true
+    });
+    if (answer.response !== 0) return false;
+    const folder = cyclesAddonDirectory();
+    await fsp.mkdir(folder,{recursive:true});
+    // Store only a preference. Executable paths always come from the signed bundle.
+    await fsp.writeFile(path.join(folder,'bundled-enabled'),'1');
+    return true;
+}
+
 function registerIPC() {
     ipcMain.handle('vase:cycles-offer', event => {
         authorized(event);
-        return offerForPlatform() ? 'install' : 'locate';
+        return bundledCycles() ? 'bundled' : oneClickOffer() ? 'install' : 'unavailable';
     });
     ipcMain.handle('vase:install-cycles', event => {
         authorized(event);
+        if (bundledCycles()) return enableBundledCycles(BrowserWindow.fromWebContents(event.sender));
         return installCycles({
             dialog, window: BrowserWindow.fromWebContents(event.sender),
             directory: cyclesAddonDirectory(), python: pythonExecutable(),
@@ -184,15 +290,50 @@ function registerIPC() {
         if (!response.ok) throw new Error('The destination workspace is unavailable.');
         const state = await response.json();
         if (!state.documents.some(doc => doc.session_id === payload.session_id)) throw new Error('Unknown destination document.');
-        const snapshot = payload.snapshot || null;
+        const tutorial = payload.tutorial == null ? null : payload.tutorial;
+        if (tutorial !== null && !tutorialTarget(tutorial)) throw new Error('Invalid tutorial target.');
+        const snapshot = tutorial ? null : payload.snapshot || null;
         const token = snapshot?.provenance?.desktopToken;
         if (token) vault.handle(owner, token);
-        const target = await createEditorWindow(`${backendOrigin}/workspace?workspace_id=${payload.workspace_id}&session_id=${payload.session_id}`, {
+        const query = `workspace_id=${payload.workspace_id}&session_id=${payload.session_id}${tutorial ? `&tutorial=${encodeURIComponent(tutorial)}` : ''}`;
+        const source = BrowserWindow.fromWebContents(event.sender);
+        const display = screen.getDisplayMatching(source.getBounds()).workArea;
+        const target = await createEditorWindow(`${backendOrigin}/workspace?${query}`, {
             snapshot, sourceOwner: owner,
-            position: payload.position,
-            contentSize: BrowserWindow.fromWebContents(event.sender).getContentSize(),
+            position: tutorial ? null : payload.position,
+            contentSize: tutorial ? [Math.min(1440, display.width - 40), Math.min(920, display.height - 40)] : source.getContentSize(),
+            tutorial: Boolean(tutorial),
         });
+        if (tutorial) {
+            tutorialWindow = target;
+            target.on('closed', () => { if (tutorialWindow === target) tutorialWindow = null; });
+            target.center();
+        }
         return { windowId: target.id };
+    });
+    ipcMain.handle('vase:focus-tutorial', (event, target) => {
+        authorized(event);
+        if (!tutorialWindow || tutorialWindow.isDestroyed()) return false;
+        if (target != null && !tutorialTarget(target)) throw new Error('Invalid tutorial target.');
+        tutorialWindow.show(); tutorialWindow.focus();
+        if (target) sendCommand(`tutorial:${target}`, tutorialWindow);
+        return true;
+    });
+    ipcMain.handle('vase:set-language', (event, language) => {
+        authorized(event);
+        if (!['en', 'ko'].includes(language)) return false;
+        if (language !== uiLanguage) { uiLanguage = language; createMenu(commands); }
+        return true;
+    });
+    ipcMain.handle('vase:tutorial-menu', (event, menu) => {
+        authorized(event);
+        if (!Array.isArray(menu) || !menu.length || menu.length > 40) return false;
+        const clean = menu.filter(item => tutorialTarget(item?.id) && ['basics', 'advanced'].includes(item.group)
+            && typeof item.title === 'string' && item.title.length <= 80)
+            .map(({ id, group, title }) => ({ id, group, title }));
+        if (clean.length !== menu.length) return false;
+        if (JSON.stringify(clean) !== JSON.stringify(tutorialMenu)) { tutorialMenu = clean; createMenu(commands); }
+        return true;
     });
 
     ipcMain.handle('vase:open-dialog', async event => {
@@ -234,6 +375,8 @@ async function launchBackend() {
     const environment = { ...process.env, PYTHONUTF8: '1', PYTHONUNBUFFERED: '1',
         V_ASE_RENDER_THREADS: process.env.V_ASE_RENDER_THREADS || '2',
         V_ASE_CYCLES_ADDON_DIR: cyclesAddonDirectory() };
+    const bundled = bundledCycles();
+    if (bundled) environment.V_ASE_BUNDLED_CYCLES = bundled;
     // Keep numerical libraries from starting a second pool for each backend task.
     for (const key of ['OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS',
         'VECLIB_MAXIMUM_THREADS', 'NUMEXPR_NUM_THREADS']) environment[key] = '1';
@@ -342,9 +485,30 @@ function inputCommand(input) {
         && Boolean(command.alt) === Boolean(input.alt) && command.shift === Boolean(input.shift))?.[0];
 }
 
+// A small static window covers the bundled Python start-up, which takes a few
+// seconds on a cold disk. It loads no remote or backend content.
+function createSplash() {
+    if (smoke) return null;
+    const splash = new BrowserWindow({ width: 420, height: 330, frame: false, resizable: false, maximizable: false,
+        fullscreenable: false, show: false, center: true, title: 'v_ase',
+        backgroundColor: nativeTheme.shouldUseDarkColors ? '#151923' : '#f7f8fb',
+        webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
+    splash.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    splash.webContents.on('will-navigate', event => event.preventDefault());
+    splash.once('ready-to-show', () => { if (!splash.isDestroyed()) splash.show(); });
+    splash.loadFile(path.join(__dirname, 'splash', 'splash.html'), { hash: `v=${encodeURIComponent(localBuildLabel || app.getVersion())}` }).catch(() => {});
+    return splash;
+}
+
 async function start() {
     await fsp.mkdir(app.getPath('userData'), { recursive: true });
     createMenu(); registerIPC();
+    const splash = createSplash();
+    try { await startWorkspace(); }
+    finally { if (splash && !splash.isDestroyed()) splash.destroy(); }
+}
+
+async function startWorkspace() {
     handshake = await launchBackend();
     backendOrigin = new URL(handshake.human_url).origin;
     const isolated = session.fromPartition('persist:v_ase-desktop');
@@ -362,11 +526,14 @@ async function start() {
     win = await createEditorWindow(handshake.human_url, { initial: true });
 }
 
-async function createEditorWindow(url, { snapshot = null, sourceOwner = null, position = null, contentSize = [1440, 960], initial = false } = {}) {
+async function createEditorWindow(url, { snapshot = null, sourceOwner = null, position = null, contentSize = [1440, 960], initial = false, tutorial = false } = {}) {
     const isolated = session.fromPartition('persist:v_ase-desktop');
     // Smoke windows must be visible too: hidden destination windows throttle
     // animation frames and cannot exercise the real restore/readiness lifecycle.
-    const win = new BrowserWindow({ width: contentSize[0], height: contentSize[1], useContentSize: true, minWidth: 390, minHeight: 480, title: 'v_ase', show: true,
+    const win = new BrowserWindow({ width: contentSize[0], height: contentSize[1], useContentSize: true,
+        minWidth: tutorial ? 1100 : 390, minHeight: tutorial ? 700 : 480, title: tutorial ? 'v_ase — Tutorial' : 'v_ase',
+        // The first window stays behind the splash until its workspace is ready.
+        show: smoke || !initial,
         backgroundColor: '#f8f9fa', webPreferences: { preload: path.join(__dirname, 'preload.cjs'),
             contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, session: isolated,
             backgroundThrottling: !smoke } });

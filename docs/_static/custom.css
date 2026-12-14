@@ -178,3 +178,85 @@
   min-height: 0;
   margin-inline: auto;
 }
+
+/* Native Sphinx figures in the walkthroughs. */
+.rst-content .surface-systems,
+.rst-content .surface-import,
+.rst-content .lesson-shots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.rst-content .surface-systems { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rst-content :is(.surface-systems, .surface-import, .lesson-shots) figure {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rst-content :is(.surface-systems, .surface-import, .lesson-shots) figcaption {
+  text-align: center;
+  padding-top: .5rem;
+}
+.rst-content :is(.surface-systems, .surface-import, .lesson-shots) figcaption .caption-text {
+  font-style: normal;
+}
+.rst-content .surface-import figure a { margin-block: auto; }
+.rst-content .surface-systems img { width: 100%; max-height: 295px; object-fit: contain; }
+.rst-content .lesson-shots img { aspect-ratio:1440/940; width:100%; height:auto; }
+.rst-content .vase-enlarge { display: block; max-width: 100%; cursor: zoom-in; }
+.rst-content .vase-enlarge:hover img { border-color: var(--vase-teal); }
+.rst-content .lesson-tip { font-size:.94rem; color: #52616b; }
+.rst-content .lesson-result { border-left: 3px solid var(--vase-teal); padding: .55rem .9rem; background: var(--vase-soft); }
+.rst-content .lesson-step { scroll-margin-top: 5rem; }
+.rst-content .lesson-step h2 { margin-top:1.3rem; }
+.rst-content[data-lesson="ko"] .lesson-en,
+.rst-content[data-lesson="en"] .lesson-ko { display: none; }
+.lesson-tools, .vase-zoom header, .vase-profile > div, .vase-practice {
+  display:flex; gap:.75rem; align-items:center; justify-content:space-between; flex-wrap:wrap;
+}
+.lesson-tools { position:sticky; top:0; z-index:3; padding:.75rem 0; background:#fff; }
+.lesson-tools button, .lesson-tools select, .vase-zoom button, .vase-practice :is(input,select) {
+  font:inherit; color:var(--vase-teal-dark); background:white; border:1px solid #a7bfbe;
+  padding:.45rem .75rem; border-radius:4px; max-width:100%;
+}
+.lesson-tools select { min-width:0; }
+.lesson-tools button + button { margin-left: .3rem; }
+.lesson-tools button[aria-pressed="true"] { color:#fff; background:var(--vase-teal-dark); }
+.vase-zoom { border:0; border-radius:8px; margin:auto; width:96vw; max-width:96vw; max-height:96vh; padding:0; }
+.vase-zoom::backdrop { background:rgba(10,20,29,.82); }
+.vase-zoom header { padding:.55rem .75rem; flex-wrap:nowrap; font-size:.94rem; }
+.vase-zoom header span { margin-right:auto; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.vase-zoom button { flex-shrink:0; cursor:pointer; }
+.vase-zoom div { max-height:80vh; overflow:auto; }
+.vase-zoom img { display:block; margin:auto; max-width:100%; max-height:80vh; cursor:zoom-in; }
+.vase-zoom.actual img { max-width:none; max-height:none; cursor:zoom-out; }
+.vase-profile,.vase-practice { padding:1rem; margin:1.3rem 0; border:1px solid #cbdcdc; border-radius:6px; }
+.vase-profile svg { cursor:crosshair; display:block; width:100%; margin:.6rem 0; }
+.vase-profile input { width:100%; accent-color:var(--vase-teal); }
+.vase-profile output,.vase-practice output { font-variant-numeric:tabular-nums; font-weight:700; color:var(--vase-teal-dark); }
+.vase-practice label { min-width:0; }
+.vase-practice :is(select,input) { display:block; margin-top:.4rem; }
+@media (max-width: 920px) {
+  .rst-content .surface-import, .rst-content .lesson-shots { grid-template-columns:1fr; }
+  .lesson-tools select { flex:1 1 150px; }
+  .lesson-tools { position:static; }
+}
+@media (max-width: 520px) {
+  .rst-content .surface-systems { gap:.3rem; }
+  .rst-content .surface-systems figcaption p { font-size:.78rem; overflow-wrap:anywhere; }
+  .rst-content .surface-systems code { white-space:normal; font-size:.72rem; }
+}
+@media print {
+  .lesson-tools,.vase-practice,.vase-profile,.vase-zoom { display:none; }
+  .rst-content figure,.lesson-shots { break-inside:avoid; }
+}
+.rst-content .surface-systems figcaption p { margin-bottom:.35rem; }
+.rst-content .lesson-shots figcaption p { margin:0; }
+.rst-content .vase-demo-frame > img { width:100%; height:100%; object-fit:contain; }
+@media (max-width:520px) {
+  .vase-profile svg text { font-size:24px; }
+  .vase-profile > div { gap:.25rem; }
+  .vase-profile svg { margin:.9rem 0; overflow:visible; }
+}

@@ -4,8 +4,8 @@ Move selected atoms by a distance in Å. Use this to shift an adsorbate, adjust
 an interlayer gap, or translate an ion along a channel.
 
 **Where:** switch to **Edit**, select atoms, then return focus to the viewport.
-**Shortcut:** press `G`, then an optional axis, then a distance. These are
-successive keys: `G → X → 1 → Enter` moves by **+1 Å along global x**.
+Press `G` and move the pointer to preview the translation. Click to keep it.
+Press `Esc` to cancel and show **Build → Transform** if the panel was hidden.
 
 ## Choose a direction and distance
 
@@ -23,7 +23,7 @@ are Cartesian x/y/z, not the a/b/c vectors of a skewed cell. Outside a transform
 `X`, `Y`, and `Z` align the **camera** instead.
 
 For pointer movement in fixed steps, set **Build > Transform selection >
-Move increment / A**. `0` means continuous movement; `0.1` snaps pointer movement
+Move increment / Å**. `0` means continuous movement; `0.1` snaps pointer movement
 to 0.1 Å steps. Typed distances bypass this increment.
 
 ## Translate coordinates without relaxation

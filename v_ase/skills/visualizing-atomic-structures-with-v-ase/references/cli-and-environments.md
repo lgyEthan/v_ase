@@ -10,11 +10,27 @@ cannot reach a person's desktop app.
 For desktop installation and current download versions, use the
 [step-by-step user guide](https://v-ase.readthedocs.io/en/latest/desktop.html).
 Choose a DMG for Apple silicon or Intel (macOS 15+) or the Windows x64 EXE
-installer (Windows 10/11). Mac users copy the app to Applications. Windows users
+installer (Windows 10/11). On a Mac DMG with Install v_ase.pkg, run that one installer
+and optionally select Cycles renderer. Rerun the same installer to add Cycles.
+Quit v_ase before an in-place update of /Applications/v_ase.app.
+Use /Applications/v_ase/Uninstall v_ase.app to remove individual components
+and optionally clear current-user settings.
+On drag-install disk images copy the app to Applications. Windows users
 complete the installer and launch from Start. ZIPs require full
 extraction; the Windows ZIP does not install file associations. Check the
 guide and release notes for the current platform-specific signing status and
 checksums. Check the signing status for the specific installer before explaining a first-launch prompt.
+The app shows a start-up window while its Python engine loads. A first-run
+card offers the guided tutorial; progress is stored by step id in the user
+preferences (`/api/tutorial/progress`), so updates show only new steps. The
+tutorial window's sample documents are disposable and never prompt to save.
+The guide follows actions within a step. Use the bottom category bar to
+revisit an exercise, or choose **Next** after examining a completed result.
+The interface starts in English; the user may choose 한국어 or Follow system in
+Settings ▸ General (desktop Settings…, Ctrl+, / ⌘,), and the tutorial language
+separately. Every window and the desktop menu bar follow at once. Only visible
+text changes. Cycles appears as a renderer only when
+it is installed or a verified one-step install exists for the platform.
 
 `.vase` is declared in the app/installer, but existing OS defaults may remain.
 The user can choose v_ase through Mac Get Info → Open with → Change All or

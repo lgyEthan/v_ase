@@ -3635,6 +3635,10 @@ def _add_insertion_region(page, *, role: str, name: str, bounds: Sequence[float]
     """Create one region through the same controls used by an end user."""
     if role not in {"allow", "reject"}:
         raise ValueError(f"Unsupported insertion-region role: {role}")
+    # Scene fixtures supply Cartesian distances, even on fully periodic cells.
+    basis = page.locator("#add-atoms-region-basis")
+    if basis.input_value() != "cartesian":
+        basis.select_option("cartesian")
     normalized = [float(value) for value in bounds]
     if len(normalized) != 6:
         raise ValueError("Insertion-region bounds require xmin/xmax/ymin/ymax/zmin/zmax.")
@@ -5414,9 +5418,10 @@ def capture_html_media(browser) -> None:
             box.expandByScalar(radius);r.fitCameraToStructure(box,{margin:1.08});r.renderNow();
         }''')
         configure_inspector(page,"export",["export"],width=470)
-        open_editor_route(page, 'render-html')
-        page.locator('#render-shared-settings > summary').click()
+        open_editor_route(page, 'render-image')
         page.fill('#image-width','1280');page.fill('#image-height','720')
+        page.locator('#image-height').blur()
+        open_editor_route(page, 'render-html')
         page.click('#btn-export-html');page.locator('#html-export-confirm').wait_for(state='visible')
         page.check('#html-embed-project')
         page.uncheck('#html-include-cell')

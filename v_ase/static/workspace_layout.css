@@ -167,6 +167,8 @@ body.editor-shell #inspector .field-row { min-height:28px; }
 body.editor-shell #inspector .prop-row > :is(input:not([type="checkbox"]):not([type="color"]),select,.unit-input,.renderer-vector) { width:100%;min-width:0;margin:0; }
 body.editor-shell #inspector .prop-row > label { margin:0; }
 body.editor-shell #inspector .prop-row > input[type="checkbox"] { justify-self:end; }
+body.editor-shell #inspector .prop-row:has(> #rotate-pivot) { grid-template-columns: minmax(46px,auto) minmax(0,1fr); }
+body.editor-shell #inspector .prop-row:has(> :is(#move-increment,#rotate-increment)) { grid-template-columns: minmax(0,1fr) minmax(72px,35%); }
 body.editor-shell #inspector .prop-row:has(> input[type="checkbox"]) { grid-template-columns:minmax(0,1fr) auto; }
 body.editor-shell #inspector .renderer-vector input { padding-inline:4px;appearance:textfield; }
 body.editor-shell #inspector .renderer-vector input::-webkit-inner-spin-button { appearance:none;margin:0; }
@@ -464,3 +466,8 @@ body.editor-shell.editor-search-open #editor-navigator {translate:none;}
     font-size:12px; z-index:90; box-shadow:0 3px 12px #0002;
 }
 #gpu-preview-progress button {padding:4px 9px; color:white; background:#ffffff18; border:1px solid #ffffff45; border-radius:5px;}
+
+#gpu-preview-progress progress { width:clamp(3rem,7vw,7rem); height:6px; accent-color:#a1c5ff; }
+#gpu-preview-progress.is-ready { padding:6px 10px; pointer-events:none; opacity:.88; }
+#gpu-preview-progress.is-ready::before { content:"✓"; color:#7ce2b2; }
+#gpu-preview-progress { max-width:calc(100% - 28px); flex-wrap:wrap; }

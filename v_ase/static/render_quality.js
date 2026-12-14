@@ -1,4 +1,4 @@
-import * as THREE from './vendor/three.module.js?v=0.6.3';
+import * as THREE from './vendor/three.module.js?v=0.6.4';
 import {refineSurface, refineSurfaceAsync, normalizeSubdivision, normalizeSmoothing} from './surface_refinement.js';
 
 const MAX_PATH_TRACE_TRIANGLES = 850_000;
@@ -11,13 +11,13 @@ export function pathTraceTriangleLimitMessage(triangles) {
 export function gpuPathTraceSupportIssue(renderer) {
     const context = renderer.getContext();
     if (!renderer.capabilities.isWebGL2 || !renderer.extensions.has('EXT_color_buffer_float')) {
-        return 'GPU Path Tracing needs WebGL 2 with floating-point render targets. Choose Cycles with CPU to render without this feature.';
+        return 'GPU Path Tracing needs WebGL 2 with floating-point render targets. Use Sun + Soft Shadow, or Cycles where it is installed.';
     }
     const debugInfo = context.getExtension('WEBGL_debug_renderer_info');
     if (debugInfo && /swiftshader|llvmpipe|software rasterizer/i.test(
         context.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
     )) {
-        return 'GPU Path Tracing requires hardware acceleration. Choose Cycles with CPU or enable hardware acceleration.';
+        return 'GPU Path Tracing requires hardware acceleration. Enable hardware acceleration, or use Sun + Soft Shadow.';
     }
     return '';
 }

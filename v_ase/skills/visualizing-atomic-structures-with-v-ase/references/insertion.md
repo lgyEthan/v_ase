@@ -1,8 +1,19 @@
 # Atomic and molecular insertion
 
+In the oxygen tutorial, choose a positive pair distance and press **Apply**. The 3 Å example makes motion visible and is optional.
+
 ## Specify the preparation problem
 
 Choose atom species or molecules, counts/density, accessible region and seed.
+For a skew cell specify `basis:"fractional"` on each region and use
+`bounds:[amin,amax,bmin,bmax,cmin,cmax]`. The GUI defaults to this basis for
+finite cells. Omitted API basis retains Cartesian Å. Never mix bases in one
+domain. A periodic span of at least one covers that axis once. A shorter
+crossing splits across periodic faces when `regionMic:true`. Nonperiodic axes
+clip at the cell faces. Spacing `coordinateBasis` is a separate option.
+Right-click a source timeline dot to copy that frame to a new tab before
+changing its composition. An empty Allow bound uses the corresponding cell
+limit. Batch placement without a cell requires a bounded Cartesian Allow box.
 Inspect the insertion-domain and pair-cutoff catalogs. Distinguish ordinary
 random placement, bounded homogeneous placement and subsequent overlap removal.
 A correlated homogeneous configuration is not an ideal Poisson distribution.

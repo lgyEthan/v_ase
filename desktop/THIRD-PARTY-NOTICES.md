@@ -1,7 +1,11 @@
 # Desktop third-party notices
 
-v_ase source and its license are available from the versioned GitHub release.
-The scientific package embedded in the app matches that release's PyPI wheel.
+The v_ase repository contains its source code and license.
+
+- On macOS builds that include the optional Cycles engine, see
+  `cycles-optional/cycles-addon.json` for the engine revision and dependency
+  versions, `cycles-optional/LICENSES/` for notices and
+  `cycles-optional/source/` for source materials.
 
 - Electron and Chromium notices ship as `LICENSE.electron.txt` and
   `LICENSES.chromium.html` in the application layout. Their exact Electron
@@ -21,6 +25,9 @@ The scientific package embedded in the app matches that release's PyPI wheel.
 - The video encoder in `video/` combines FFmpeg and x264 under GPL v2 or
   later. The directory includes the corresponding source archives, license
   texts, build script and configuration.
+- The Windows installer unpacks the app with 7-Zip (GNU LGPL, with the unRAR
+  restriction and BSD parts described in its license). It is used only during
+  installation and is not installed. [7-Zip source and license](https://www.7-zip.org/)
 
 The source repository documents the packaging procedure and the licenses for
 example structures, screenshots and figures.

@@ -10,16 +10,19 @@ CLI and native function adapters share the same scientific backend.
 Install the complete Skill in the client's documented local directory; keep
 personal client configuration outside shared projects and release artifacts.
 The optional `npx skills` installer is documented in
-`references/agent-setup.md`. This Skill describes v_ase 0.6.3. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
+`references/agent-setup.md`. This Skill describes v_ase 0.6.4. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
 The optional macOS/Windows desktop host uses the same GUI and API. To attach
 to an existing desktop document, use Help → Copy agent connection URL and the
 normal CLI/HTTP contract. Keep the app open; do not start another viewer or
 change the user's Python environment for this connection.
-Desktop installation and OS file-association guidance is in
+Install v_ase.pkg offers offline Cycles. For /Applications/v_ase.app, removal and file associations, see
 `references/cli-and-environments.md`. OS defaults are user choices; do not
 claim that installing the app forcibly takes over `.vase` or `.vasp` files.
 Check the release's current platform-specific signing status in that guide;
 Apple notarization does not establish Windows publisher signing.
+For tutorial support, explain mouse previews before optional exact inputs.
+The default pivot is the selected atoms’ centroid. In a 2D field slice the
+physical scales stay equal when the plot window changes shape.
 For side-by-side structures use the GUI's Overlays → Add as Overlay.
 See `references/structures.md` for frame scope and host/guest matching.
 
@@ -105,7 +108,7 @@ document-preserving GUI fallback in `references/collaboration.md`.
 Desktop Command/Ctrl+W closes the active document. The last document leaves
 an empty tab. Use Command/Ctrl+W from that tab to close its window. Unsaved
 changes still open the save decision.
-Use **Delete frame** beside the source-frame counter in Edit mode.
+Right-click a timeline dot to copy a frame. In Edit mode use **Delete frames** or **Interpolate frames**.
 The **Selected atoms** inspector scopes label and appearance changes to
 compatible indices across all frames or to the current frame, with a
 confirmation for the current-frame change. Use **Per-label appearance** for
@@ -248,6 +251,19 @@ and project/default settings. View only (lock) and Edit
 structure (pencil) are exclusive access modes, separate from Camera navigation
 and Display & guides. The desktop uses native menus without a duplicate in-app
 ellipsis menu; browser/notebook hosts have one bounded opaque command menu.
+Desktop File → Export POSCAR… / Export ASE Pickle… export real elements, never
+display labels. Tutorial (browser ⋯ ▸ Tutorial) uses a separate `?tutorial=`
+workspace with disposable samples. **×** collapses a step. Exit tutorial is on the progress bar. **Show me** demonstrates
+a step. **Next** advances after the result. Lesson 4 opens eight C₆₀ snapshots
+beside ferrocene, then covers frame duplication, interpolation and trimming. Leave
+practice documents under their control. Agents must not attach
+to or edit that window. The interface language
+(Settings ▸ General: English by default, 한국어, or Follow system; the tutorial
+has its own language choice) changes only visible text; semantic tools, ids,
+schemas and saved files are unchanged, so never match UI labels to drive the
+app. Settings (desktop Settings…, Ctrl+, / ⌘,; browser ⋯ ▸ Preferences ▸
+Settings…) is a human dialog for language, theme and viewport defaults; agents
+use set-interface-theme and set-personal-visual-default instead.
 **Style → Visual presets** groups JSON export/import and **Apply to Open
 Tab…**. The tab picker applies portable appearance to the chosen document.
 Undo that change in the destination tab.
@@ -288,9 +304,9 @@ real space when panels close, while coordinates, camera direction and pixels per
 Å remain unchanged. The canvas Camera menu retains direction, rotation, grid and
 lighting controls. Escape in the color list closes only that list and restores
 its trigger. The Cell panel reads the loaded cell/PBC. Image exposes exact size,
-framing preview, format, background and transparency; Advanced render settings
-contains shared lighting, quality and camera controls. Open Renderer directly
-for the common settings.
+framing preview, format, background and transparency. Open Render → Renderer
+for shared lighting, quality and camera controls. Check the lower-left status
+for the active compute device. GPU availability depends on the renderer.
 The viewport checks the scene and graphics support before accepting GPU Path
 Tracing. Read the warning if it keeps the previous renderer.
 The image result offers Save a copy of the completed image. Analysis charts retain
@@ -313,7 +329,9 @@ The inspector, result drawer and bond-column separators accept arrow keys,
 Shift for larger steps, Home/End and double-click reset. Keyboard steps commit
 immediately. Escape, pointer cancellation or focus loss restores the starting
 size only during a pointer/touch drag. After a committed key step, Escape keeps
-the size and closes the inspector as usual. These presentation
+the size. In an inspector field, one Escape returns keyboard focus to the
+viewport with the panel open. In the idle viewport, Escape toggles the
+inspector. These presentation
 gestures are not coordinate edits. Dialogs isolate background controls, take
 keyboard focus before the first entry frame and restore focus on close. Blocking
 work also isolates keyboard, pointer and parent
@@ -374,12 +392,12 @@ Image, Video and Interactive HTML GUI routes have format-specific draft controls
 Cancel in their export dialogs leaves the saved project profile unchanged. The
 Style → Volumetric data route imports, names, combines and styles datasets.
 Scene → Volumetric data opens individual layers. Analyze → Volumetric data
-provides simultaneous 2D slice plots, a planar average and LOCPOT vacuum levels.
+provides 2D slices, a planar average and LOCPOT vacuum levels. Amber marks the selected averaging interval. The black line and turquoise plane mark one height.
 Each plane has its own plot layout, extent and annotation controls. Use the
 graph header to reset zoom or reveal that graph’s settings in the inspector.
 Style → Vector layers provides force visibility, style,
 and availability. The Scene rows for Force vectors and Displacements open it.
-Analyze → Displacements retains trajectory reference, MIC and statistics.
+Analyze → Displacements sets the reference, MIC and arrow origin. At 1× with `displacementAnchor: reference` the tip reaches the current atom.
 Unavailable comparisons clear arrows without blocking renders.
 Renderer → Quality finishes existing surface meshes, not their isovalue or data.
 The top-level workspace exposes Fullscreen editing / Keyboard Lock when supported;
@@ -396,7 +414,7 @@ effective mapping and readiness before rendering. For example, apply
 `{"operation":{"name":"set-atom-radius-mapping","field":"array::fraction::scalar","rangeMode":"current","minMultiplier":0,"maxMultiplier":1}}`.
 
 `vase_render` returns an artifact URI plus exact camera/options/dimensions.
-For a CPU still with optional Cycles installed, pass `renderMode: "cycles"`
+For a CPU still with optional Cycles enabled, pass `renderMode: "cycles"`
 and `renderComputeDevice: "cpu"` in the render options. The viewport can stay
 in Modeling. One-off render arguments do not commit the full image profile to a project.
 For a deliverable that must reproduce on reopening, commit the output profile
@@ -452,7 +470,7 @@ Parameter definitions belong in tools, not copied JSON manuals.
 | volumetric | DFT grids, charge density differences, signed surfaces, sections and density profiles | [Volumetric data](references/volumetric.md) |
 | rdf | Bulk, partial-PBC and finite distributions, floating plots and CSV | [RDF](references/rdf.md) |
 | interfaces | Commensurate cells, registry maps and rigid translations | [Interfaces](references/interfaces.md) |
-| insertion | Random/homogeneous atoms, molecules and repulsion | [Insertion](references/insertion.md) |
+| insertion | Cell fractions or Cartesian Å, atoms, molecules and repulsion | [Insertion](references/insertion.md) |
 | constraints | Fixed atoms, directional constraints and relaxation | [Constraints](references/constraints.md) |
 | exports | Project, image, movie, geometry and scientific tables | [Exports](references/exports.md) |
 | collaboration | Multiple documents and human refinement | [Collaboration](references/collaboration.md) |

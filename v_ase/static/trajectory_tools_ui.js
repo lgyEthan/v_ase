@@ -1,8 +1,8 @@
 import { energyCaptureScale, energyCsv, energyPalette, energyPanelRect, energyPlot, normalizeEnergyOverlay,
-    paintEnergyPanel, TrajectoryEnergyOverlay } from './trajectory_energy.js?v=0.6.3';
-import { graphCapturePlacement } from './graph_export.js?v=0.6.3';
-import { GraphSettingsInspector, installGraphActivation } from './graph_settings_ui.js?v=0.6.3';
-import { editorIcon } from './editor_interactions.js?v=0.6.3&ui=20261111.1';
+    paintEnergyPanel, TrajectoryEnergyOverlay } from './trajectory_energy.js?v=0.6.4';
+import { graphCapturePlacement } from './graph_export.js?v=0.6.4';
+import { GraphSettingsInspector, installGraphActivation } from './graph_settings_ui.js?v=0.6.4';
+import { editorIcon } from './editor_interactions.js?v=0.6.4&ui=20261211.1';
 
 const energyPath = '/api/trajectory/energy/{session_id}';
 const controlStyleFields = {
@@ -21,10 +21,109 @@ function canvasBlob(canvas) {
     }, 'image/png'));
 }
 
+// Paint frame provenance and playback progress on the same axis as the native thumb.
+// The range input owns keyboard, focus, scrub and the playhead. Draw the
+// two rails in their actual CSS pixel coordinates, including the thumb inset.
+function paintRail(slider, count, generated, isRelax, origin) {
+    const canvas = slider.nextElementSibling;
+    canvas.hidden = count < 2;
+    if (canvas.hidden) return;
+    const width = slider.clientWidth;
+    if (width < 16) return;
+    const dpr = window.devicePixelRatio || 1;
+    const current = Number(slider.value);
+    const palette = getComputedStyle(slider);
+    const accent = isRelax ? '#e78728' : palette.getPropertyValue('--ui-accent').trim() || '#477de6';
+    const track = palette.getPropertyValue('--ui-track').trim() || '#bfc9d9';
+    const key = [width,dpr,count,current,origin,accent,track,generated?.join(',')].join('/');
+    if (canvas.dataset.signature === key) return;
+    canvas.dataset.signature = key;
+    canvas.width = Math.round(dpr*width);
+    canvas.height = Math.round(dpr*20);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr,dpr);
+    const inserted = new Set(generated);
+    const dx = (width-14)/(count-1);
+    const x = i => 7+i*dx;
+    const dot = (i,r,color) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x(i),10,r,0,2*Math.PI);
+        ctx.fill();
+    };
+    const line = (a,b,color) => {
+        ctx.fillStyle=color;
+        ctx.fillRect(x(a),8.5,x(b)-x(a),3);
+    };
+    line(0,current,accent);
+    line(current,count-1,isRelax ? '#ebb57c' : track);
+    const teal = '#007967', mint = '#71bfb3';
+    for (const i of inserted) {
+        const a = Math.max(i-1,0), b = Math.min(i+1,count-1);
+        if (a < current) line(a,Math.min(b,current),teal);
+        if (b > current) line(Math.max(current,a),b,mint);
+    }
+    // When frames outnumber pixels, keep the track readable and scrubbable.
+    const stride = Math.max(1,Math.ceil(4/dx));
+    for (let i=0; i<count; i+=stride) {
+        if (inserted.has(i)) {
+            // A dark rim and a light center stay distinct on either side of the thumb.
+            const r = Math.min(5.5, Math.max(1.7, dx * stride * .43));
+            dot(i, r, '#004f48');
+            dot(i, r * .72, '#defff9');
+            if (r >= 3.5) dot(i, r * .43, '#009883');
+        }
+        else dot(i,Math.min(4.5,Math.max(1.4,dx*.38)),i<=current ? accent : isRelax ? '#e6ab69' : '#879cb7');
+    }
+    if ((count-1)%stride) dot(count-1,3.5,isRelax ? '#e6ab69' : '#879cb7');
+    if (origin != null) dot(origin,5.5,'#ed8a29');
+    slider.dataset.timeline = isRelax ? 'relax' : 'loaded';
+    slider.title = isRelax ? 'Relaxation started at source frame ' + (origin == null ? slider.dataset.origin : origin+1)
+        : 'Source frames · Right-click a point to copy that frame to a new tab'
+            + (inserted.size ? ' · Teal rings mark interpolated frames' : '');
+    slider.setAttribute('aria-valuetext', (current+1)+' of '+count+
+        (isRelax ? ', relaxation' : inserted.has(current) ? ', interpolated' : ', source'));
+}
+
+function drawTimelines(app) {
+    const panel = document.getElementById('trajectory-panel');
+    if (!panel || panel.classList.contains('hidden')) return;
+    const sourceFirst = app.primaryTimelineSource()==='loaded';
+    const primary = document.getElementById('frame-slider');
+    const secondary = document.getElementById('secondary-frame-slider');
+    const [source,relax] = sourceFirst ? [primary,secondary] : [secondary,primary];
+    const paired = !!app.secondaryTimelineSource();
+    const origin = paired ? app.state.relaxTrajectory.sourceFrame : null;
+    const branch = document.getElementById('timeline-branch');
+    branch.toggleAttribute('hidden', !paired);
+    if (sourceFirst || paired) paintRail(source,app.loadedFrameCount(),app.state.atoms?.metadata?.interpolated_frames,false,origin);
+    if (!sourceFirst || paired) {
+        relax.dataset.origin = String((app.state.relaxTrajectory?.sourceFrame || 0)+1);
+        paintRail(relax,app.relaxFrameCount(),null,true,null);
+    }
+    if (!paired) return;
+    const a = source.getBoundingClientRect(), b = relax.getBoundingClientRect(), r = panel.getBoundingClientRect();
+    const x = a.left-r.left+7+(a.width-14)*origin/(app.loadedFrameCount()-1);
+    const y = a.top-r.top+a.height/2, end = b.top-r.top+b.height/2;
+    const x2 = b.left-r.left+7;
+    const mid = (y+end)/2;
+    branch.setAttribute('width',r.width);
+    branch.setAttribute('height',r.height);
+    branch.querySelector('path').setAttribute('d', 'M'+x+' '+y+' V'+mid+' H'+x2+' V'+end);
+    branch.querySelector('title').textContent = 'Relaxation of source frame '+(origin+1);
+}
+
 export function installTrajectoryTools(App) {
     Object.assign(App.prototype, {
         setupTrajectoryTools() {
+            const redraw = () => drawTimelines(this);
+            this.timelineResize = new ResizeObserver(redraw);
+            for (const rail of document.querySelectorAll('.frame-rail input')) {
+                this.timelineResize.observe(rail);
+                rail.addEventListener('input',redraw);
+            }
             document.getElementById('btn-match-trajectory').onclick = () => this.executeEditorCommand('match-trajectory');
+            document.getElementById('btn-interpolate-trajectory-frames').onclick = () => this.editTrajectoryRange(true);
             this.graphSettings = new GraphSettingsInspector(this);
             if (this.editorRoute === 'rdf' || this.editorRoute === 'trajectory-energy') {
                 this.graphSettings.show(this.editorRoute === 'rdf' ? 'rdf' : 'energy');
@@ -66,12 +165,26 @@ export function installTrajectoryTools(App) {
         energyForStatus(meta) {
             const request = this.trajectoryEnergyRequest;
             if (this.state.displayedTimelineSource === 'relax'
-                || !request?.data || request.key !== meta.scientific_content_identity) return meta.energy;
+                || !request?.data || request.key !== meta.scientific_content_identity) {
+                return this.hasCurrentFrameResults(meta) ? meta.energy : null;
+            }
             return request.data.relativeOnly ? null : request.data.values[meta.current_frame || 0];
         },
 
+        hasCurrentFrameResults(meta) {
+            // Position-only seeks keep the previous structure's scalar results in memory.
+            // Interpolation inserts geometry only. Never carry a neighbour's results over.
+            return (this.state.cachedResultFrame ?? 0) === (meta.current_frame ?? 0);
+        },
+
         syncTrajectoryEnergyStatus() {
-            const energy = this.energyForStatus(this.state.atoms?.metadata || {});
+            if (this.state.isRelaxing) return; // Live per-step results arrive with positions.
+            const meta = this.state.atoms?.metadata || {};
+            const energy = this.energyForStatus(meta);
+            const force = this.hasCurrentFrameResults(meta) ? this.state.cachedFmax : null;
+            const fmax = document.getElementById('val-fmax');
+            const text = Number.isFinite(force) ? force.toFixed(4) : '-';
+            if (fmax && fmax.textContent !== text) fmax.textContent = text;
             const status = document.getElementById('val-energy');
             const value = Number.isFinite(energy) ? energy.toFixed(4) : '-';
             if (status && status.textContent !== value) status.textContent = value;
@@ -142,7 +255,16 @@ export function installTrajectoryTools(App) {
             const deletionReason = this.trajectoryFrameDeletionReason();
             remove.hidden = count < 2;
             remove.disabled = Boolean(deletionReason && !this.state.vizOnly);
-            remove.title = deletionReason || 'Delete the current source frame';
+            remove.title = deletionReason || 'Delete frames…';
+            const interpolate = document.getElementById('btn-interpolate-trajectory-frames');
+            interpolate.hidden = remove.hidden;
+            interpolate.disabled = remove.disabled;
+            interpolate.title = deletionReason ? deletionReason.replace('delete a frame','interpolate frames')
+                .replace('deleting a frame','interpolating frames') : 'Interpolate frames…';
+            const source = this.primaryTimelineSource() === 'loaded';
+            drawTimelines(this);
+            document.getElementById('frame-label').toggleAttribute('data-interpolated',
+                source && !!meta.interpolated_frames?.includes(this.timelineFrameIndex()));
 
             const settings = this.state.display.energyOverlay;
             this.syncTrajectoryEnergyStatus();
@@ -341,29 +463,58 @@ export function installTrajectoryTools(App) {
             return '';
         },
 
-        async deleteCurrentTrajectoryFrame() {
+        deleteCurrentTrajectoryFrame() { return this.editTrajectoryRange(false); },
+
+        async editTrajectoryRange(add) {
             const reason = this.trajectoryFrameDeletionReason();
-            if (reason) return this.toast(reason, 'info');
+            if (reason) return this.toast(add ? document.getElementById('btn-interpolate-trajectory-frames').title : reason, 'info');
             try {
                 await this.stopPlayback();
                 await this.frameCommitTask;
                 await this.settleScientificMutations();
                 const index = this.currentTrajectoryFrame();
-                const confirmed = await this.showConfirmModal({
-                    title: `Delete frame ${index + 1}?`,
-                    intro: 'Undo restores the removed frame and its data.',
-                    confirmText: 'Delete frame', cancelText: 'Cancel', danger: true,
+                const count = this.loadedFrameCount();
+                const first = add ? Math.min(index+1,count-1) : index+1;
+                const confirmed = this.showConfirmModal({
+                    title: add ? 'Interpolate frames' : 'Delete frames',
+                    intro: add ? 'Linear interpolation follows atom indices between each consecutive pair. If the order differs, cancel and right-click the source timeline and choose Match trajectory atom indices.'
+                        : 'Choose the first and last source frames to remove, inclusive. Undo restores their data.',
+                    confirmText: add ? 'Interpolate' : 'Delete frames', cancelText:'Cancel', danger:!add,
                 });
-                if (!confirmed) return;
+                const form = document.createElement('div');
+                form.className = 'frame-edit-fields';
+                form.innerHTML = `<label>From frame<input id="frame-range-start" type="number" required min="1" max="${count}" value="${first}"></label>
+                    <label>Through frame<input id="frame-range-end" type="number" required min="1" max="${count}" value="${first+Number(add)}"></label>
+                    ${add ? `<label>Images per pair (incl. ends)<input id="frame-images" type="number" required min="3" max="10002" value="5"></label>
+                    <label>Constraints<select id="frame-constraints"><option value="auto">Check for conflicts</option><option value="yes">Apply</option><option value="no">Ignore</option></select></label>
+                    <label class="frame-mic"><input id="frame-mic" type="checkbox"> Minimum image (MIC) on periodic axes</label>` : ''}
+                    <output aria-live="polite"></output>`;
+                document.querySelector('#modal-container .modal-intro').after(form);
+                const action = document.getElementById('modal-confirm-action');
+                let payload;
+                form.oninput = () => {
+                    const [a,b,n] = [...form.querySelectorAll('[type=number]')].map(el=>el.validity.valid ? el.valueAsNumber : NaN);
+                    const change = add ? (b-a)*(n-2) : -(b-a+1);
+                    const ok = Number.isInteger(change) && (add ? change>0 && change<=10000 : change<0 && count+change>0);
+                    action.disabled = !ok;
+                    form.querySelector('output').textContent = ok ?
+                        `${count} → ${count+change} frames · ${Math.abs(change)} ${add?'inserted':'removed'}` :
+                        add ? 'Select at least two ordered frames and insert 1 to 10,000 images.' : 'Choose a valid range and keep at least one frame.';
+                    payload = {start:a-1,end:b-1,frame_index:index,frame_count:count};
+                    if (add) Object.assign(payload,{images:n,mic:form.querySelector('#frame-mic').checked,
+                        apply_constraint:({auto:null,yes:true,no:false})[form.querySelector('select').value]});
+                };
+                form.oninput();
+                if (!await confirmed || action.disabled) return;
                 const retainedLabels = this.uniqueAtomLabels();
-                const data = await this.withBusy('Deleting frame…', () =>
-                    this.api.jsonPost('/api/trajectory/delete-frame/{session_id}', { frame_index: index }));
+                const data = await this.withBusy(add ? 'Interpolating frames…' : 'Deleting frames…', () =>
+                    this.api.jsonPost(add ? '/api/trajectory/interpolate/{session_id}' : '/api/trajectory/delete-frame/{session_id}',payload));
                 this.state.display.retainedLabels = retainedLabels;
                 this.clearViewIdentityOverrides();
                 this.state.timelineSource = 'loaded';
                 this.state.displayedTimelineSource = 'loaded';
                 this.setAtomsData(data, { preserveDisplay: false });
-                this.toast(`Deleted frame ${index + 1}.`, 'success');
+                this.toast(`${add?'Interpolated':'Deleted'} frames ${payload.start+1}–${payload.end+1}.`, 'success');
             } catch (error) { this.toast(error.message, 'error'); }
         },
 

@@ -9,7 +9,8 @@ organize tools. The inspector title and **Find tools… (⌘F / Ctrl+F)** open t
 same global search, including tools from other categories and document commands.
 Native desktop menus live in the OS menu bar; browser/notebook hosts retain a
 compact **…** menu. **Camera** groups camera presets, rotation, grid and lighting.
-**Display & guides** includes Graphite/Slate/Stone/Moss and System/Light/Dark.
+**Settings…** (Ctrl+, / ⌘,) holds the language, Graphite/Slate/Stone/Moss,
+System/Light/Dark and the viewport defaults for new documents.
 
 The canvas toolbar separates selection/measurement, Move/Rotate/Scale, Orbit and
 Add atoms. Transform buttons activate when a suitable object is selected. Click
@@ -62,7 +63,7 @@ Press these keys to enter transformation mode:
 | **Y** | **Align / Lock Y** | In select mode, restore the canonical +Y pose, including screen-up orientation. Press Y again only from that exact pose to flip to -Y. During G/R/S, lock the transform to Y. |
 | **Z** | **Align / Lock Z** | In select mode, restore the canonical +Z pose, including screen-up orientation. Press Z again only from that exact pose to flip to -Z. During G/R/S, lock the transform to Z. |
 | **A / B / C** | **Unit-cell view** | Look from +a / +b / +c toward the current target; repeat to view from the opposite side. Uses the current cell vectors, including skewed cells, not Cartesian axes or plane normals. A zero/missing vector disables that key. |
-| **Esc** | **Cancel / Inspector** | Revert an active transform or close a modal. Otherwise, open a collapsed control panel; when the panel is open, commit its active field, close it, and return keyboard focus to the viewport. |
+| **Esc** | **Cancel / Inspector** | Cancel a preview and reveal the hidden Transform panel, or close a modal. In the control panel, commit its active field and hand the keyboard back to the viewport (the panel stays open). With the keyboard already in the viewport, open or close the control panel. |
 | **Enter / Left Click** | **Confirm** | Confirm the current atom or Sun transform. |
 | **Shift+A** | **Invert selection** | Invert the current visible atom selection. |
 | **Alt+A** | **Clear selection** | Deselect atoms without changing the structure. |
@@ -180,7 +181,9 @@ rotation. Commensurate or magnetic candidates use separate cyan guides.
 For a specific-atom pivot, select the moving atoms first, Shift-select the
 pivot atom last, and choose **Active atom (last selected)** under
 **Build → Transform selection**. The active atom remains at the pivot while the
-selected geometry rotates around it.
+selected geometry rotates around it. In a periodic cell, turn on
+**Minimum image (MIC) for R and S** to rotate a fragment split by the cell
+boundary as one piece.
 
 ## Saving
 

@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { PolyhedraBSP } from './polyhedra_bsp.js';
-import { createViewportGrid } from './viewport_grid.js?ui=20261111.1';
+import { createViewportGrid } from './viewport_grid.js?ui=20261211.1';
 import { installWaterRenderer } from './water_layer.js';
 import {
-    gpuPathTraceSupportIssue, installRenderQuality, normalizeSegments
+    gpuPathTraceSupportIssue, installRenderQuality, normalizeSegments, visitPathTraceMeshes
 } from './render_quality.js';
 import { bondPairValue, pairKey } from './label_pairs.js';
-import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.6.3';
+import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.6.4';
 
 function isPathTracedMode(mode) {
     return mode === 'gpu-path-tracing' || mode === 'cycles';
@@ -853,6 +853,7 @@ export class ASERenderer {
             displacementReferenceFrame: 0,
             displacementMic: true,
             displacementStyle: '3d',
+            displacementAnchor: 'current',
             displacementScale: 1,
             displacementThickness: 0.08,
             displacementColor: '#e58b2a',
@@ -1391,7 +1392,7 @@ export class ASERenderer {
         const requestedDevice = options.renderComputeDevice ?? previousDevice;
         const renderComputeDevice = ['cpu', 'gpu'].includes(requestedDevice) ? requestedDevice : 'auto';
         if (requestRender && (previousMode !== mode || previousDevice !== renderComputeDevice)) {
-            if (mode === 'gpu-path-tracing' && previousMode !== mode) {
+            if (isPathTracedMode(mode) && previousMode !== mode) {
                 this.gpuPreviousMode = previousMode;
                 this.gpuPreviousDevice = previousDevice;
             }
@@ -2138,6 +2139,8 @@ export class ASERenderer {
         if (!this.atomLabelVisible(index)) return false;
         const hidden = this.hiddenAtomReferenceSet
             || new Set(this.displayOptions?.hiddenAtomReferences || []);
+        // Nothing hidden is the usual case; skip building a key per atom.
+        if (!hidden.size) return true;
         return !hidden.has(this.atomReferenceKey(index, cellOffset));
     }
 
@@ -3697,18 +3700,54 @@ export class ASERenderer {
 
     insertionRegionImages(region, cellData, pbc, pbcAware) {
         const bounds = region.bounds.map(Number);
+        if (region.basis === 'fractional') {
+            if (!cellData) throw new Error('Fractional regions require a finite unit cell.');
+            // Mirror insertion_regions._axis_pieces. A span of one period or
+            // more covers that entire axis once, irrespective of its origin.
+            const pieces = [0, 1, 2].map(i => {
+                const lo = bounds[i*2], hi = bounds[i*2+1];
+                if (!pbcAware || !pbc[i]) {
+                    const a = Math.max(lo, 0), b = Math.min(hi, 1);
+                    return b > a ? [[a,b,0]] : [];
+                }
+                if (hi-lo >= 1) return [[0,1,0]];
+                const shift = -Math.floor(lo);
+                const set = [[lo+shift, Math.min(hi+shift, 1), shift]];
+                if (hi+shift > 1) set.push([0, hi+shift-1, shift-1]);
+                return set;
+            });
+            const result = [];
+            for (const a of pieces[0]) for (const b of pieces[1]) for (const c of pieces[2]) {
+                result.push({bounds:[a[0],a[1],b[0],b[1],c[0],c[1]], shift:[a[2],b[2],c[2]]});
+            }
+            return result;
+        }
         if (!cellData || !pbcAware || !pbc.some(Boolean)) {
             return [{ bounds, shift: [0, 0, 0] }];
+        }
+        const directions = cellData.basis.map(v => v.toArray());
+        if ([0,1,2].every(i =>
+            bounds[i*2] <= directions.reduce((s,row) => s+Math.min(0,row[i]),0)
+            && bounds[i*2+1] >= directions.reduce((s,row) => s+Math.max(0,row[i]),0))) {
+            return [{bounds, shift:[0,0,0]}];
         }
         const fractional = this.insertionRegionBoundsCorners(bounds).map(point => (
             cellData.reciprocal.map(vector => point.dot(vector))
         ));
+        if (pbc.some((periodic,i) => !periodic && (
+            fractional.every(v => v[i] <= 0) || fractional.every(v => v[i] >= 1)))) return [];
+        let candidates = 1;
         const ranges = [0, 1, 2].map(axis => {
             if (!pbc[axis]) return [0];
             const values = fractional.map(value => value[axis]);
             const lower = Math.ceil(-Math.max(...values) - 1e-9);
             const upper = Math.floor(1 - Math.min(...values) + 1e-9);
-            return Array.from({ length: Math.max(0, upper - lower + 1) }, (_, index) => lower + index);
+            const length = Math.max(0, upper - lower + 1);
+            candidates *= length;
+            if (!Number.isSafeInteger(candidates) || candidates > 4096) {
+                throw new Error('Too many Cartesian images. Use cell fractions or reduce the bounds.');
+            }
+            return Array.from({ length }, (_, index) => lower + index);
         });
         const images = [];
         for (const i of ranges[0]) {
@@ -3745,7 +3784,25 @@ export class ASERenderer {
             .divideScalar(determinant);
     }
 
-    clippedInsertionRegionGeometry(bounds, cellData = null) {
+    clippedInsertionRegionGeometry(bounds, cellData = null, fractional = false) {
+        if (fractional) {
+            // Each piece is already clipped in fractional space. Map its
+            // eight corners once, without a scale-dependent plane solve.
+            const vertices = this.insertionRegionBoundsCorners(bounds).map(f =>
+                new THREE.Vector3().addScaledVector(cellData.basis[0], f.x)
+                    .addScaledVector(cellData.basis[1], f.y)
+                    .addScaledVector(cellData.basis[2], f.z));
+            const faces = [[0,2,4,1],[3,5,7,6],[0,1,5,3],[2,6,7,4],[0,3,6,2],[1,4,7,5]];
+            const geometry = new THREE.BufferGeometry().setFromPoints(vertices);
+            geometry.setIndex(faces.flatMap(([a,b,c,d]) => [a,b,c,a,c,d]));
+            geometry.computeVertexNormals();
+            const segments = [];
+            for (const face of faces) face.forEach((a,i) => {
+                const b = face[(i+1)%4];
+                if (a < b) segments.push([vertices[a], vertices[b]]);
+            });
+            return {geometry, segments};
+        }
         const [xmin, xmax, ymin, ymax, zmin, zmax] = bounds.map(Number);
         if (![xmin, xmax, ymin, ymax, zmin, zmax].every(Number.isFinite)) return null;
         if (xmax <= xmin || ymax <= ymin || zmax <= zmin) return null;
@@ -3805,12 +3862,16 @@ export class ASERenderer {
 
         const triangles = [];
         const edgeKeys = new Set();
+        const faces = new Set();
         const segments = [];
         planes.forEach(plane => {
             const face = vertices
                 .map((point, index) => ({ point, index }))
                 .filter(item => Math.abs(plane.normal.dot(item.point) - plane.limit) <= 5e-7);
             if (face.length < 3) return;
+            const faceKey = face.map(v => v.index).join(',');
+            if (faces.has(faceKey)) return;
+            faces.add(faceKey);
             const center = face.reduce(
                 (sum, item) => sum.add(item.point),
                 new THREE.Vector3()
@@ -3882,148 +3943,47 @@ export class ASERenderer {
             const rejected = region.role === 'reject' || region.role === 'prohibited';
             const isSelected = selected.has(regionId);
             const color = rejected ? 0xad3b98 : 0x008f78;
-            const source = this.clippedInsertionRegionGeometry(bounds, null);
-            if (!source) return;
-            const sourceEdgeMaterial = new THREE.MeshBasicMaterial({
-                color,
-                transparent: true,
-                opacity: isSelected ? 1 : 0.94,
-                depthTest: true,
-                depthWrite: false
-            });
-            if (isSelected) sourceEdgeMaterial.color.offsetHSL(0, 0, 0.12);
-            const sourceEdgeMesh = this.addCellEdgeInstances(
-                this.addAtomsRegionGroup,
-                source.segments,
-                {
-                    addAtomsRegion: true,
-                    insertionRegionSourceBox: true,
-                    regionId
-                },
-                {
-                    material: sourceEdgeMaterial,
-                    radius: isSelected ? 0.062 : 0.047
+            const images = this.insertionRegionImages(region, cellData, pbc, configuration.pbcAware !== false);
+            const segments = [[], []], seen = new Set();
+            for (const image of images) {
+                // Clip the unshifted piece as well. Never display an unbounded
+                // source box overlapping its own periodic copies.
+                const part = this.clippedInsertionRegionGeometry(
+                    image.bounds, cellData, region.basis === 'fractional');
+                if (!part) continue;
+                const wrapped = image.shift.some(v => v !== 0);
+                for (const edge of part.segments) {
+                    const key = this.insertionRegionSegmentKey(...edge);
+                    if (!seen.has(key)) segments[Number(wrapped)].push(edge);
+                    seen.add(key);
                 }
-            );
-            if (sourceEdgeMesh) {
-                sourceEdgeMesh.renderOrder = 15;
-                sourceEdgeMesh.userData.role = rejected ? 'reject' : 'allow';
-                sourceEdgeMesh.userData.shift = [0, 0, 0];
-                pickables.push(sourceEdgeMesh);
-            }
-            const sourceFillOptions = {
-                    color,
-                    transparent: true,
-                    opacity: isSelected ? 0.18 : (rejected ? 0.13 : 0.10),
-                    side: THREE.DoubleSide,
-                    depthTest: true,
-                    depthWrite: false
-            };
-            const sourceFillMaterial = this.atomDisplayMode() === '2d'
-                ? new THREE.MeshBasicMaterial({ ...sourceFillOptions, toneMapped: false })
-                : new THREE.MeshStandardMaterial({
-                    ...sourceFillOptions,
-                    emissive: color,
-                    emissiveIntensity: isSelected ? 0.16 : 0.09,
-                    metalness: 0.02,
-                    roughness: 0.52
-                });
-            const sourceFill = new THREE.Mesh(
-                source.geometry,
-                sourceFillMaterial
-            );
-            sourceFill.renderOrder = 14;
-            sourceFill.userData = {
-                addAtomsRegion: true,
-                insertionRegionSourceBox: true,
-                regionId,
-                role: rejected ? 'reject' : 'allow',
-                shift: [0, 0, 0]
-            };
-            this.addAtomsRegionGroup.add(sourceFill);
-
-            const images = this.insertionRegionImages(
-                { ...region, bounds },
-                cellData,
-                pbc,
-                configuration.pbcAware !== false
-            );
-            const wrappedSegments = [];
-            const segmentKeys = new Set(source.segments.map(
-                ([start, end]) => this.insertionRegionSegmentKey(start, end)
-            ));
-            images.forEach(image => {
-                if (image.shift.every(value => value === 0)) return;
-                const clipped = this.clippedInsertionRegionGeometry(image.bounds, cellData);
-                if (!clipped) return;
-                clipped.segments.forEach(segment => {
-                    const key = this.insertionRegionSegmentKey(segment[0], segment[1]);
-                    if (segmentKeys.has(key)) return;
-                    segmentKeys.add(key);
-                    wrappedSegments.push(segment);
-                });
-                const wrappedFillOptions = {
-                        color,
-                        transparent: true,
-                        opacity: isSelected ? 0.12 : (rejected ? 0.085 : 0.065),
-                        side: THREE.DoubleSide,
-                        depthTest: true,
-                        depthWrite: false,
-                        polygonOffset: true,
-                        polygonOffsetFactor: -1,
-                        polygonOffsetUnits: -1
-                };
-                const wrappedFillMaterial = this.atomDisplayMode() === '2d'
-                    ? new THREE.MeshBasicMaterial({ ...wrappedFillOptions, toneMapped: false })
-                    : new THREE.MeshStandardMaterial({
-                        ...wrappedFillOptions,
-                        emissive: color,
-                        emissiveIntensity: isSelected ? 0.12 : 0.06,
-                        metalness: 0.02,
-                        roughness: 0.56
-                    });
-                const fill = new THREE.Mesh(
-                    clipped.geometry,
-                    wrappedFillMaterial
-                );
+                const fill = new THREE.Mesh(part.geometry, new THREE.MeshBasicMaterial({
+                    color, transparent: true, opacity: isSelected ? 0.16 : 0.085,
+                    side: THREE.DoubleSide, depthTest:true, depthWrite:false,
+                    polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1,
+                    toneMapped:false
+                }));
                 fill.renderOrder = 13;
-                fill.userData = {
-                    addAtomsRegion: true,
-                    insertionRegionWrappedFragment: true,
-                    regionId,
-                    role: rejected ? 'reject' : 'allow',
-                    shift: image.shift
-                };
+                fill.userData = {addAtomsRegion:true, regionId, role:region.role, shift:image.shift,
+                    insertionRegionSourceBox:!wrapped, insertionRegionWrappedFragment:wrapped};
                 this.addAtomsRegionGroup.add(fill);
-            });
-            if (wrappedSegments.length) {
-                const wrappedEdgeMaterial = new THREE.MeshBasicMaterial({
-                    color,
-                    transparent: true,
-                    opacity: isSelected ? 0.72 : 0.52,
-                    depthTest: true,
-                    depthWrite: false
-                });
-                if (isSelected) wrappedEdgeMaterial.color.offsetHSL(0, 0, 0.12);
-                const wrappedEdgeMesh = this.addCellEdgeInstances(
-                    this.addAtomsRegionGroup,
-                    wrappedSegments,
-                    {
-                        addAtomsRegion: true,
-                        insertionRegionWrappedFragment: true,
-                        regionId
-                    },
-                    {
-                        material: wrappedEdgeMaterial,
-                        radius: isSelected ? 0.040 : 0.030
-                    }
-                );
-                if (wrappedEdgeMesh) {
-                    wrappedEdgeMesh.renderOrder = 14;
-                    wrappedEdgeMesh.userData.role = rejected ? 'reject' : 'allow';
-                    pickables.push(wrappedEdgeMesh);
-                }
             }
+            segments.forEach((edges, wrapped) => {
+                if (!edges.length) return;
+                const material = new THREE.MeshBasicMaterial({
+                    color, transparent:true, opacity:isSelected ? 1 : 0.85,
+                    depthTest:true, depthWrite:false
+                });
+                if (isSelected) material.color.offsetHSL(0,0,0.12);
+                const mesh = this.addCellEdgeInstances(this.addAtomsRegionGroup, edges, {
+                    addAtomsRegion:true, regionId, role:region.role,
+                    insertionRegionSourceBox:!wrapped, insertionRegionWrappedFragment:Boolean(wrapped)
+                }, {material, radius:isSelected ? 0.062 : 0.040});
+                if (mesh) {
+                    mesh.renderOrder = 15;
+                    pickables.push(mesh);
+                }
+            });
         });
         this.addAtomsRegionGroup.userData = {
             pickables,
@@ -4391,6 +4351,7 @@ export class ASERenderer {
             !numberArrayEqual(previous.sunTarget, this.displayOptions.sunTarget);
         const displacementChanged = atomDisplayModeChanged ||
             previous.showDisplacements !== this.displayOptions.showDisplacements ||
+            previous.displacementAnchor !== this.displayOptions.displacementAnchor ||
             previous.displacementStyle !== this.displayOptions.displacementStyle ||
             previous.displacementScale !== this.displayOptions.displacementScale ||
             previous.displacementThickness !== this.displayOptions.displacementThickness ||
@@ -5854,6 +5815,11 @@ export class ASERenderer {
             const baseStart = visibleStart
                 ? visibleStart.clone()
                 : new THREE.Vector3(...start.map(Number));
+            // Subtract the unscaled, MIC-corrected displacement to put the
+            // reference image in the same display copy as the current atom.
+            if (options.displacementAnchor === 'reference') {
+                baseStart.sub(new THREE.Vector3().fromArray(vector));
+            }
             displacementTranslations.forEach(translation => {
                 const cellReference = translation.cellOffset.some(Boolean)
                     ? translation.cellOffset
@@ -6202,12 +6168,16 @@ export class ASERenderer {
         }
         this.bondPairs = pairs;
         this.domElement.dataset.bondCount = String(this.bondPairs.length);
-        const segments = this.bondPairs.flatMap(([i, j]) => this.bondSegmentsForPair(i, j));
         const segmentsByAppearance = new Map();
-        segments.forEach(segment => {
-            const key = this.bondAppearanceKey(segment);
-            if (!segmentsByAppearance.has(key)) segmentsByAppearance.set(key, []);
-            segmentsByAppearance.get(key).push(segment);
+        this.withBondAppearanceMemo(() => {
+            for (const [i, j] of this.bondPairs) {
+                for (const segment of this.bondSegmentsForPair(i, j)) {
+                    const key = this.bondAppearanceKey(segment);
+                    const group = segmentsByAppearance.get(key);
+                    if (group) group.push(segment);
+                    else segmentsByAppearance.set(key, [segment]);
+                }
+            }
         });
         segmentsByAppearance.forEach(colorSegments => {
             const sample = colorSegments[0];
@@ -7414,11 +7384,33 @@ export class ASERenderer {
         const dz = (end?.z ?? fallbackEnd?.[2] ?? 0) - (start?.z ?? fallbackStart?.[2] ?? 0);
 
         if (usePeriodicImages) {
+            const cache = cellCache || this.ensureCellCache();
+            const direct = dx * dx + dy * dy + dz * dz;
+            if (direct < this.minimumImageSafeRadiusSquared(cache)) return direct;
             this.bondDistanceScratch ||= new THREE.Vector3();
-            return this.minimumImageVector(this.bondDistanceScratch.set(dx, dy, dz),
-                cellCache || this.ensureCellCache()).lengthSq();
+            return this.minimumImageVector(this.bondDistanceScratch.set(dx, dy, dz), cache).lengthSq();
         }
         return dx * dx + dy * dy + dz * dz;
+    }
+
+    /** Below this squared length a displacement is already its own unique
+     * minimum image: any lattice vector L has |L| >= h, the smallest periodic
+     * plane spacing (|L·b_d| = |n_d| >= 1), so |d + L| >= h - |d| > |d| when
+     * |d| < h/2. Bond searches skip the image search for such pairs. */
+    minimumImageSafeRadiusSquared(cache) {
+        const geometry = this.periodicGeometry(cache);
+        if (!geometry) return Infinity;
+        if (geometry.safeRadiusSquared === undefined) {
+            const { reciprocal, pbc } = geometry.grid;
+            let spacing = Infinity;
+            for (let axis = 0; axis < 3; axis++) {
+                if (pbc[axis]) spacing = Math.min(spacing, 1 / Math.hypot(...reciprocal[axis]));
+            }
+            geometry.safeRadiusSquared = Number.isFinite(spacing) && spacing > 0
+                ? (spacing / 2) ** 2 * (1 - 1e-9)
+                : 0;
+        }
+        return geometry.safeRadiusSquared;
     }
 
     bondDeltaForImageOffset(i, j, imageOffset = [0, 0, 0], startOverride = null) {
@@ -7462,6 +7454,35 @@ export class ASERenderer {
     bondAppearance(i, j, endpointIndex = null) {
         const left = this.atomsData?.symbols?.[i] || '';
         const right = this.atomsData?.symbols?.[j] || '';
+        // During a bond rebuild the result depends only on the two labels and
+        // the endpoint's label style, unless that endpoint has its own
+        // per-atom style. Reuse it then: 10^5 bonds made 3×10^5 lookups.
+        const memo = this.bondAppearanceMemo;
+        let memoKey = null;
+        if (memo) {
+            if (endpointIndex === null) memoKey = `${left}\u0000${right}`;
+            else if (atomAppearanceOverride(this.atomsData, this.displayOptions.atomBondStyles, endpointIndex) == null) {
+                memoKey = `${left}\u0000${right}\u0000${this.atomsData?.symbols?.[endpointIndex]}`;
+            }
+            const cached = memoKey === null ? undefined : memo.get(memoKey);
+            if (cached) return cached;
+        }
+        const appearance = this.computeBondAppearance(left, right, endpointIndex);
+        if (memoKey !== null) memo.set(memoKey, appearance);
+        return appearance;
+    }
+
+    /** Run `build` with bond appearances shared per label pair; outside a
+     * rebuild every call computes a fresh object, as before. */
+    withBondAppearanceMemo(build) {
+        if (this.bondAppearanceMemo) return build();
+        this.bondAppearanceMemo = new Map();
+        this.bondAppearanceKeyPrefixes = new WeakMap();
+        try { return build(); }
+        finally { this.bondAppearanceMemo = null; this.bondAppearanceKeyPrefixes = null; }
+    }
+
+    computeBondAppearance(left, right, endpointIndex) {
         const override = bondPairValue(this.displayOptions.pairwiseBondStyles, left, right, this.atomsData?.symbols);
         const source = override && typeof override === 'object' ? override : {};
         const endpoint = endpointIndex === null ? null : this.bondEndpointOverride(endpointIndex);
@@ -7530,13 +7551,18 @@ export class ASERenderer {
     bondAppearanceKey(segment) {
         const appearance = segment.appearance || this.bondAppearance(segment.i, segment.j);
         const color = this.bondSegmentColor(segment);
-        return [
-            appearance.style,
-            appearance.material,
-            appearance.thickness.toFixed(4),
-            appearance.opacity.toFixed(4),
-            color
-        ].join(':');
+        const prefixes = this.bondAppearanceKeyPrefixes;
+        let prefix = prefixes?.get(appearance);
+        if (prefix === undefined) {
+            prefix = [
+                appearance.style,
+                appearance.material,
+                appearance.thickness.toFixed(4),
+                appearance.opacity.toFixed(4)
+            ].join(':');
+            prefixes?.set(appearance, prefix);
+        }
+        return `${prefix}:${color}`;
     }
 
     bondSegmentColor(segment) {
@@ -8191,24 +8217,27 @@ export class ASERenderer {
             shift,
             imageOffset = null,
             bridge = false,
-            cellOffset = null
+            cellOffset = null,
+            key = this.bondAppearanceKey(segment)
         ) => {
-            const key = this.bondAppearanceKey(segment);
             if (!instancesByAppearance.has(key)) instancesByAppearance.set(key, []);
             instancesByAppearance.get(key).push({ segment, shift, imageOffset, bridge, cellOffset });
         };
 
-        this.bondPairs.forEach(([i, j]) => {
+        // One appearance key per segment, shared by all its translated copies.
+        this.withBondAppearanceMemo(() => this.bondPairs.forEach(([i, j]) => {
             this.bondSegmentsForPair(i, j).forEach(segment => {
+                const key = this.bondAppearanceKey(segment);
                 translations.forEach(translation => addInstance(
                     segment,
                     translation.vector,
                     null,
                     false,
-                    translation.cellOffset
+                    translation.cellOffset,
+                    key
                 ));
             });
-        });
+        }));
 
         const bridgeRecords = precomputedBridgeRecords === null
             ? this.inferSupercellBridgeBondRecords(repeats)
@@ -9462,7 +9491,7 @@ export class ASERenderer {
     }
 
     beginFrameUpdate() {
-        this.cancelPathTracePreview();
+        this.cancelPathTracePreview({retain:true});
         this.frameUpdateDepth = (this.frameUpdateDepth || 0) + 1;
     }
 
@@ -9483,7 +9512,6 @@ export class ASERenderer {
 
     requestRender() {
         if (this.exportCaptureActive) return;
-        this.cancelPathTracePreview();
         if (this.suspended || this.frameUpdateDepth || this.renderRequestId !== null) return;
         this.renderRequestId = requestAnimationFrame(() => {
             this.renderRequestId = null;
@@ -9555,7 +9583,7 @@ export class ASERenderer {
             }
             this.renderer.clear();
             this.renderer.render(this.scene, view.camera);
-            canvas.getContext('2d').drawImage(this.renderer.domElement, 0, 0);
+            canvas.getContext('2d').drawImage(this.renderer.domElement, 0, 0, canvas.width, canvas.height);
             return canvas;
         } finally {
             this.scene.background = background;
@@ -9567,7 +9595,7 @@ export class ASERenderer {
     }
 
     viewportGpuPathTraceIssue(device) {
-        if (device === 'cpu') return 'Set Compute device to GPU only or Auto, or choose Cycles for CPU rendering.';
+        if (device === 'cpu') return 'Set Compute device to GPU only or Auto, or use Sun + Soft Shadow.';
         if (this.atomDisplayMode() === '2d') return 'Choose 3D spheres before enabling GPU Path Tracing.';
         if (typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined') return 'GPU Path Tracing requires OffscreenCanvas and Web Workers.';
         return gpuPathTraceSupportIssue(this.renderer);
@@ -9575,12 +9603,12 @@ export class ASERenderer {
 
     async renderPathTraced(width, height, options, callbacks = {}) {
         if (options.renderMode === 'gpu-path-tracing' && options.renderComputeDevice === 'cpu') {
-            throw new Error('GPU Path Tracing requires a GPU. Choose Cycles for CPU rendering, or change Compute device.');
+            throw new Error('GPU Path Tracing requires a GPU. Change Compute device, or use Sun + Soft Shadow.');
         }
         if (options.renderMode === 'cycles' && (!options.renderComputeDevice || options.renderComputeDevice === 'auto')) {
             options = {...options, rendererActivation: this.cyclesActivation || crypto.randomUUID()};
         }
-        const engine = await import('./path_traced_export.js?v=1');
+        const engine = await import('./path_traced_export.js?v=2');
         callbacks.signal?.throwIfAborted();
         const capture = this.beginExportCapture(width, height, {...options, renderMode: 'studio'}, callbacks.fields);
         let snapshot, guides;
@@ -9596,8 +9624,10 @@ export class ASERenderer {
                 snapshot = prepare(this.scene, camera, {
                     center: bounds.getCenter(new THREE.Vector3()),
                     span: bounds.getSize(new THREE.Vector3()).length(),
-                    position: new THREE.Vector3(...light.sunPosition),
-                    target: new THREE.Vector3(...light.sunTarget),
+                    // Use the same effective Sun as the viewport, including its
+                    // fallback direction when the editable handles coincide.
+                    position: this.studioSunLight.position.clone(),
+                    target: this.studioSunTarget.position.clone(),
                     intensity: light.sunIntensity,
                     color: this.studioSunLight.color
                 }, {localCycles: !callbacks.server});
@@ -9623,17 +9653,86 @@ export class ASERenderer {
         }
         const trace = options.renderMode === 'cycles' ? engine.traceCyclesImage : engine.traceInWorker;
         try {
+            if (options.renderMode==='cycles' && callbacks.onCyclesLayers) {
+                callbacks.onCyclesLayers(snapshot.tracedObjects,guides);
+                guides = null;
+            }
             return await trace(snapshot, capture.exportView, guides, options, callbacks);
         } finally {
             capture.volumetric?.dispose();
         }
     }
 
-    cancelPathTracePreview() {
+    gpuSceneStamp() {
+        const { width, height } = this.containerSize();
+        const light = this.lightingOptions;
+        const keys = [width, height, light.sunIntensity, light.sunPosition, light.sunTarget,
+            this.camera.type, this.scene.background?.getHex?.(), light.renderComputeDevice];
+        visitPathTraceMeshes(this.scene, this.camera, null, mesh => {
+            keys.push(mesh.id, mesh.geometry.id, mesh.geometry.attributes.position.version,
+                mesh.matrixWorld.elements.join(','), mesh.count, mesh.instanceMatrix?.version,
+                mesh.instanceColor?.version);
+            for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+                keys.push(m.id, m.color?.getHex(), m.opacity, m.roughness, m.metalness,
+                    m.transmission, m.visible, m.emissive?.getHex());
+            }
+        });
+        return keys.join('|');
+    }
+
+    gpuPoseKey() {
+        return this.camera.matrixWorld.elements.join(',') + '/' + this.camera.projectionMatrix.elements.join(',');
+    }
+
+    paintGpuPreview(job) {
+        const canvas = this.pathTraceCanvas;
+        if (job.signal.aborted || !job.surface || job !== this.pathTraceJob) return;
+        const painter = canvas.getContext('2d');
+        painter.clearRect(0,0,canvas.width,canvas.height);
+        painter.drawImage(job.surface, 0, 0, canvas.width, canvas.height);
+        if (job.guides && job.presented === job.revision) painter.drawImage(job.guides, 0, 0, canvas.width, canvas.height);
+        canvas.hidden = false;
+    }
+
+    refreshGpuView(job) {
+        if (job.sceneStamp !== this.gpuSceneStamp()) return false;
+        const pose = this.gpuPoseKey();
+        if (pose !== job.pose) {
+            job.pose = pose;
+            job.revision++;
+            this.withScientificCamera(this.camera, () => job.sendPose({
+                revision:job.revision, world:this.camera.matrixWorld.toArray(),
+                projection:this.camera.projectionMatrix.toArray()
+            }));
+            this.domElement.dataset.pathTraceStatus = 'moving';
+            this.onPathTraceStatus?.('GPU Path Tracing · Moving…');
+            job.watch();
+        }
+        // Selection outlines and the grid don't invalidate accumulated light.
+        const clear = this.renderer.getClearColor(new THREE.Color());
+        const alpha = this.renderer.getClearAlpha();
+        try {
+            this.withScientificCamera(this.camera, () => {
+                job.guides = this.capturePathTraceGuides({exportView:{camera:this.camera,
+                    outputWidth:job.width,outputHeight:job.height}}, job.meshes);
+            });
+        } finally {
+            this.renderer.setClearColor(clear, alpha);
+            this.renderScientificScene(this.camera);
+        }
+        if (job.presented === job.revision) this.paintGpuPreview(job);
+        return true;
+    }
+
+    cancelPathTracePreview({retain=false}={}) {
         if (this.pathTraceTimer != null) clearTimeout(this.pathTraceTimer);
         this.pathTraceTimer = null;
+        clearTimeout(this.pathTraceJob?.watchdog);
         this.pathTraceJob?.abort();
         this.pathTraceJob = null;
+        // Retain the last complete pixels, never the old job or its callbacks.
+        // Mode switches, errors, exports and user cancellation still clear them.
+        if (retain && !this.pathTraceCanvas?.hidden && this.pathTraceCanvas) return;
         this.onPathTraceStatus?.('');
         if (this.pathTraceCanvas) {
             this.pathTraceCanvas.hidden = true;
@@ -9645,19 +9744,64 @@ export class ASERenderer {
 
     schedulePathTracePreview() {
         const {lightingMode, renderComputeDevice} = this.lightingOptions;
-        if (!this.pathTracingEnabled || !isPathTracedMode(lightingMode) || this.atomDisplayMode() === '2d') return;
-        if (this.pathTraceTimer != null || this.pathTraceJob) return;
-        if (lightingMode === 'gpu-path-tracing') this.onPathTraceStatus?.('Preparing GPU Path Tracing…');
+        if (!this.pathTracingEnabled || !isPathTracedMode(lightingMode) || this.atomDisplayMode() === '2d') {
+            if (this.pathTraceJob || this.pathTraceTimer!=null || this.pathTraceCanvas?.hidden===false) this.cancelPathTracePreview();
+            return;
+        }
+        if (this.pathTraceTimer != null) return;
+        if (this.pathTraceJob) {
+            const active = this.pathTraceJob;
+            if (active.mode === lightingMode && !active.sendPose && active.sceneStamp===this.gpuSceneStamp()) {
+                if (active.pose===this.gpuPoseKey()) {
+                    active.replaceDraft = false;
+                    if (active.finished && active.meshes) this.refreshGpuView(active);
+                    return;
+                }
+                // Native Cycles starts a process per image. Let one small preview
+                // finish, coalescing intermediate camera poses instead of starving it.
+                if (lightingMode==='cycles' && !active.drafted) {
+                    active.replaceDraft = true;
+                    return;
+                }
+            }
+            if (this.pathTraceJob.sendPose) {
+                try {
+                    if (this.refreshGpuView(this.pathTraceJob)) return;
+                } catch (error) {
+                    this.cancelPathTracePreview();
+                    this.onPathTraceStatus?.(error.message, {failedMode:lightingMode});
+                    return;
+                }
+            }
+            this.cancelPathTracePreview({retain:true});
+        }
+        this.onPathTraceStatus?.(lightingMode==='cycles' ? 'Cycles · Preparing preview…' : 'Preparing GPU Path Tracing…');
         this.pathTraceTimer = setTimeout(async () => {
             this.pathTraceTimer = null;
             if (this.suspended || this.exportCaptureActive || this.frameUpdateDepth) return;
             const job = new AbortController();
             this.pathTraceJob = job;
+            job.mode = lightingMode;
+            job.pose = this.gpuPoseKey();
+            job.sceneStamp = this.gpuSceneStamp();
             const {width, height} = this.containerSize();
             // Cap the working preview independently of the image export size.
             const gpu = lightingMode === 'gpu-path-tracing';
             const slow = gpu && this.gpuSampleMs > 250;
-            const scale = Math.min(1, (slow ? 560 : 900) / Math.max(width, height));
+            // Slow devices can spend less time on accumulation without
+            // permanently reducing spatial resolution after a camera move.
+            const scale = Math.min(window.devicePixelRatio || 1, 1920 / Math.max(width, height));
+            const total = gpu ? (slow ? 32 : 96) : 32;
+            const pixels = `${Math.round(width*scale)} × ${Math.round(height*scale)}`;
+            job.watch = () => {
+                clearTimeout(job.watchdog);
+                job.watchdog = setTimeout(() => {
+                    if (this.pathTraceJob !== job || job.signal.aborted) return;
+                    this.cancelPathTracePreview();
+                    this.onPathTraceStatus?.('No GPU progress for 90 seconds. Try a smaller scene or restart tracing.', {failedMode:lightingMode});
+                }, 90000);
+            };
+            if (gpu) job.watch();
             let sampleStart = 0;
             const canvas = this.pathTraceCanvas || document.createElement('canvas');
             if (!this.pathTraceCanvas) {
@@ -9668,10 +9812,10 @@ export class ASERenderer {
                 this.pathTraceCanvas = canvas;
             }
             this.domElement.dataset.pathTraceStatus = 'rendering';
-            this.onPathTraceStatus?.(gpu ? 'Preparing GPU scene…' : 'Rendering preview…');
+            this.onPathTraceStatus?.(gpu ? 'Preparing GPU scene…' : 'Cycles · Rendering preview…');
             try {
                 await this.renderPathTraced(Math.round(width * scale), Math.round(height * scale), {
-                    renderMode: lightingMode, renderComputeDevice, pathTraceSamples: slow ? 8 : 16,
+                    renderMode: lightingMode, renderComputeDevice, pathTraceSamples: total,
                     includeGrid: this.displayOptions.showGrid !== false,
                     includeAxes: this.displayOptions.showAxes !== false,
                     includeCell: this.displayOptions.showCell !== false,
@@ -9679,32 +9823,101 @@ export class ASERenderer {
                     selectionAppearance: 'interactive'
                 }, {
                     signal: job.signal,
+                    onCameraChannel: gpu ? (sendPose, meshes, guides) => {
+                        if (job.signal.aborted || this.pathTraceJob !== job) return;
+                        job.sendPose = sendPose;
+                        job.meshes = meshes;
+                        job.guides = guides;
+                        job.revision = 0;
+                        job.width = guides.width;
+                        job.height = guides.height;
+                        job.sceneStamp = this.gpuSceneStamp();
+                        job.pose = this.gpuPoseKey();
+                    } : undefined,
+                    onCyclesLayers: (meshes, guides) => {
+                        job.meshes = meshes;
+                        job.guides = guides;
+                        job.width = guides.width;
+                        job.height = guides.height;
+                        job.presented = job.revision = 0;
+                        job.sceneStamp = this.gpuSceneStamp();
+                    },
                     onProgress: event => {
-                        if (!gpu || job.signal.aborted || this.pathTraceJob !== job) return;
+                        if (!gpu && !job.signal.aborted && job===this.pathTraceJob) {
+                            const ratio = job.drafted && Number.isFinite(event.ratio) ? Math.min(.99,event.ratio) : null;
+                            this.onPathTraceStatus?.(ratio==null ? 'Cycles · Preparing preview…'
+                                : `Cycles · Refining ${pixels} · ${Math.floor(100*ratio)}%`,{ratio});
+                        }
+                        if (!gpu || job.signal.aborted || this.pathTraceJob !== job ||
+                            (event.revision ?? 0) !== (job.revision ?? 0)) return;
+                        job.watch();
                         if (event.phase === 'trace-scene') this.onPathTraceStatus?.('Building GPU scene…');
                         if (event.phase === 'trace-start') {
                             sampleStart = performance.now();
                             this.onPathTraceStatus?.('Rendering first GPU sample…');
                         }
-                        if (event.samples && sampleStart) {
+                        if (event.phase === 'trace-samples' && event.samples && event.ratio === event.samples / event.total) {
+                            const complete = event.samples === event.total && job.presented === job.revision
+                                && job.presentedSamples === total;
                             this.gpuSampleMs = (performance.now() - sampleStart) / event.samples;
-                            this.onPathTraceStatus?.('GPU Path Tracing · ' + event.samples + ' / ' + event.total);
+                            this.domElement.dataset.pathTraceStatus = complete ? 'ready' : 'rendering';
+                            if (complete) clearTimeout(job.watchdog);
+                            this.onPathTraceStatus?.(complete ? `GPU Path Tracing · Complete · ${event.total}/${event.total}`
+                                : `GPU Path Tracing · ${event.samples}/${event.total} · ${Math.floor(event.ratio*100)}%`,
+                                {ratio:event.ratio,complete});
                         }
                     },
-                    onPreview: (source, samples, device = 'GPU') => {
+                    onPreview: (source, samples, device = 'GPU', revision = 0) => {
                         if (job.signal.aborted || this.pathTraceJob !== job
                             || this.lightingOptions.lightingMode !== lightingMode) return;
-                        canvas.width = source.width;
-                        canvas.height = source.height;
-                        canvas.getContext('2d').drawImage(source, 0, 0);
-                        canvas.hidden = false;
+                        if (job.sendPose || job.meshes && !gpu) {
+                            // During continuous orbit the worker can lag the pointer by
+                            // several poses. Let a newer draft advance the visible view,
+                            // but only the current pose may refine or complete it.
+                            const movingDraft = gpu && samples === 1 && revision > (job.presented ?? -1)
+                                && revision < job.revision && this.domElement.dataset.pathTraceStatus === 'moving';
+                            if ((!movingDraft && revision !== job.revision)
+                                || (job.presented === revision && samples < (job.presentedSamples || 0))) return;
+                            if (samples === total && (source.width !== job.width || source.height !== job.height)) {
+                                throw new Error('Final render resolution does not match the viewport.');
+                            }
+                            job.presentedSamples = samples;
+                            job.presented = revision;
+                            if (!job.surface || job.surface.width !== source.width || job.surface.height !== source.height) {
+                                job.surface = document.createElement('canvas');
+                                canvas.width = job.surface.width = source.width;
+                                canvas.height = job.surface.height = source.height;
+                            }
+                            const surface = job.surface.getContext('2d');
+                            surface.clearRect(0,0,source.width,source.height);
+                            surface.drawImage(source,0,0);
+                            this.paintGpuPreview(job);
+                        } else {
+                            canvas.width = source.width;
+                            canvas.height = source.height;
+                            canvas.getContext('2d').drawImage(source, 0, 0);
+                            canvas.hidden = false;
+                        }
+                        if (!gpu) {
+                            job.drafted = true;
+                            if (job.replaceDraft) {
+                                this.cancelPathTracePreview({retain:true});
+                                this.requestRender();
+                                return;
+                            }
+                        }
                         this.domElement.dataset.pathTraceSamples = String(samples);
                         this.domElement.dataset.pathTraceDevice = device;
+                        this.onComputeDevice?.(lightingMode, renderComputeDevice, device);
                     }
                 });
                 if (!job.signal.aborted && this.pathTraceJob === job) {
+                    if (job.presentedSamples !== total || job.presented !== job.revision) {
+                        throw new Error('Tracing stopped before the final image was displayed.');
+                    }
                     this.domElement.dataset.pathTraceStatus = 'ready';
-                    this.onPathTraceStatus?.('');
+                    job.finished = !gpu;
+                    this.onPathTraceStatus?.(`${gpu?'GPU Path Tracing':'Cycles'} · Complete · ${pixels} · ${total}/${total}`,{ratio:1,complete:true});
                 }
             } catch (error) {
                 if (!job.signal.aborted && this.pathTraceJob === job) {
@@ -9713,9 +9926,10 @@ export class ASERenderer {
                     this.onPathTraceStatus?.(error.message, { failedMode: lightingMode });
                 }
             } finally {
-                if (this.pathTraceJob === job) this.pathTraceJob = null;
+                clearTimeout(job.watchdog);
+                if (this.pathTraceJob === job && !job.finished) this.pathTraceJob = null;
             }
-        }, 220);
+        }, lightingMode==='cycles' ? 70 : 110);
     }
 
     renderScientificScene(camera) {
@@ -9747,7 +9961,6 @@ export class ASERenderer {
 
     renderNow() {
         if (this.suspended || this.exportCaptureActive) return;
-        this.cancelPathTracePreview();
         if (this.renderRequestId !== null) {
             cancelAnimationFrame(this.renderRequestId);
             this.renderRequestId = null;

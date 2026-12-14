@@ -22,6 +22,7 @@ extensions = [
     "myst_parser",
     "sphinx_rtd_theme",
     "vase_demo",
+    "hands_on",
     "desktop_downloads",
 ]
 
@@ -59,7 +60,7 @@ html_js_files = ["copy-code.js"]
 html_theme_options = {
     "collapse_navigation": True,
     "navigation_depth": 3,
-    "prev_next_buttons_location": None,
+    "prev_next_buttons_location": "bottom",
     "sticky_navigation": True,
     "titles_only": True,
 }
@@ -92,6 +93,7 @@ linkcheck_ignore = [
     # bot-protection pages even though the DOI records are valid.
     r"https://doi\.org/10\.1073/pnas\.1108174108",
     r"https://doi\.org/10\.1103/PhysRevB\.86\.155449",
+    r"https://doi\.org/10\.1103/PhysRevLett\.28\.738",
     # The page returns 200 to direct clients but repeatedly times out through
     # Sphinx's linkcheck requests on the release runner.
     r"https://docs\.scipy\.org/doc/scipy/reference/generated/scipy\.ndimage\.gaussian_filter\.html",

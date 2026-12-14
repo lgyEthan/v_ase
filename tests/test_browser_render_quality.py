@@ -260,3 +260,96 @@ def test_modeling_unmasks_live_scene_and_rejects_late_preview():
             browser.close()
     finally:
         editor.close()
+
+
+def test_live_gpu_pose_completion_and_late_sample_after_cancel():
+    editor = view(Atoms('Ar'), notebook=True, block=False,
+                  port=find_free_port(), close_on_disconnect=False)
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.goto(editor.url)
+            page.wait_for_function("window.__ASE_APP__?.collaborationReady")
+            page.evaluate("""() => {
+                const a = window.__ASE_APP__, r = a.renderer;
+                r.camera.zoom = 1.63;
+                r.camera.updateProjectionMatrix();
+                r.viewportGpuPathTraceIssue = () => '';
+                window.jobs = 0;
+                r.renderPathTraced = (_w, _h, opts, callbacks) => new Promise(resolve => {
+                    window.jobs++;
+                    const canvas = document.createElement('canvas');
+                    callbacks.onCameraChannel(pose => {window.pose = pose}, [], canvas);
+                    callbacks.signal.addEventListener('abort', resolve, {once:true});
+                    window.deliver = (revision, samples = opts.pathTraceSamples) => {
+                        callbacks.onPreview(canvas, samples, 'GPU', revision);
+                        callbacks.onProgress({phase:'trace-samples', revision, samples,
+                            total:opts.pathTraceSamples, ratio:samples/opts.pathTraceSamples});
+                    };
+                    window.deliver(0, 1);
+                });
+            }""")
+            page.locator('#btn-lighting-toggle').click()
+            mode = page.locator('#lighting-mode')
+            mode.select_option('gpu-path-tracing')
+            status = page.locator('#gpu-preview-progress')
+            page.wait_for_function("window.jobs === 1 && typeof window.deliver === 'function'")
+            expect(status.locator('progress')).to_be_visible()
+            page.evaluate('window.__ASE_APP__.rotateCameraView("right", 15)')
+            page.wait_for_function('window.pose?.revision > 0')
+            page.evaluate("deliver(0)")
+            expect(status).not_to_contain_text('Complete')
+            page.evaluate("deliver(pose.revision)")
+            expect(status).to_contain_text('Complete')
+            expect(status.locator('progress')).to_be_hidden()
+            assert page.evaluate('window.jobs === 1 && window.__ASE_APP__.renderer.camera.zoom === 1.63')
+            page.evaluate('window.__ASE_APP__.rotateCameraView("right", 15)')
+            status.locator('button').click()
+            page.evaluate("deliver(pose.revision)")
+            expect(status).to_be_hidden()
+            expect(page.locator('.path-trace-preview')).to_be_hidden()
+            expect(mode).to_have_value('modeling')
+            browser.close()
+    finally:
+        editor.close()
+
+
+def test_stalled_gpu_preview_aborts_and_identifies_the_visible_renderer():
+    editor = view(Atoms('Ar'), notebook=True, block=False, port=find_free_port(),
+                  close_on_disconnect=False)
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.goto(editor.url)
+            page.wait_for_function("window.__ASE_APP__?.collaborationReady")
+            page.evaluate("""() => {
+                const renderer = window.__ASE_APP__.renderer;
+                // Advance only the stalled-job timer, keeping the real UI event loop.
+                const schedule = window.setTimeout.bind(window);
+                window.setTimeout = (fn, delay, ...args) =>
+                    schedule(fn, delay === 90000 ? 250 : delay, ...args);
+                renderer.viewportGpuPathTraceIssue = () => '';
+                renderer.renderPathTraced = (_w, _h, opts, callbacks) => new Promise(resolve => {
+                    window.renderSignal = callbacks.signal;
+                    callbacks.signal.addEventListener('abort', resolve, {once:true});
+                    callbacks.onPreview(document.createElement('canvas'), 1);
+                    callbacks.onProgress({phase:'trace-samples', samples:1,
+                        total:opts.pathTraceSamples, ratio:1/opts.pathTraceSamples});
+                });
+            }""")
+            page.locator('#btn-lighting-toggle').click()
+            mode = page.locator('#lighting-mode')
+            mode.select_option('gpu-path-tracing')
+            page.wait_for_function("window.renderSignal?.aborted")
+            warning = page.locator('#toast-container .toast.warning').last
+            expect(warning).to_contain_text('No GPU progress for 90 seconds')
+            expect(warning).to_contain_text('Showing Sun + Soft Shadow')
+            expect(mode).to_have_value('studio-shadow')
+            expect(page.locator('#renderer-lighting-mode')).to_have_value('studio-shadow')
+            expect(page.locator('#gpu-preview-progress')).to_be_hidden()
+            expect(page.locator('.path-trace-preview')).to_be_hidden()
+            browser.close()
+    finally:
+        editor.close()

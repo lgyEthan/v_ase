@@ -694,7 +694,7 @@ def test_html_export_button_downloads_an_offline_document_that_reopens(tmp_path)
             page.wait_for_function(
                 "document.querySelector('#btn-export-html')?.getBoundingClientRect().height > 0"
             )
-            page.locator("#render-shared-settings > summary").click()
+            open_editor_route(page, 'export')
             page.fill("#image-width", "900")
             page.fill("#image-height", "900")
             page.click("#btn-preview-image")
@@ -707,6 +707,7 @@ def test_html_export_button_downloads_an_offline_document_that_reopens(tmp_path)
                 1.0,
                 abs=0.01,
             )
+            open_editor_route(page, 'render-html')
             page.click("#btn-export-html")
             page.locator("#html-export-confirm").wait_for(state="visible")
             assert page.locator("#html-embed-project").is_checked() is False

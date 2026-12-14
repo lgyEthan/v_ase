@@ -1,12 +1,319 @@
 # Charge density difference
 
-Compare the electron density of a combined structure with the sum of its
-frozen fragments. v_ase uses Δn = n(total) − n(fragment A) − n(fragment B).
-Positive Δn is electron accumulation and negative Δn is depletion.
+Where do electrons accumulate when CO binds to copper? Subtract the densities
+of the frozen slab and molecule from the density of the combined system.
+Positive Δn shows accumulation and negative Δn shows depletion.
+
+{download}`Download the three POSCAR and CHGCAR pairs (ZIP, 31 MB) <assets/surface-analysis/CO-Cu-inputs.zip>`
+· [Start with the files](#open-combined) · [한국어](charge-density-difference-ko.md)
+
+::::{container} surface-systems
+
+```{figure} assets/surface-analysis/system-0.png
+:alt: CO adsorbed on 16 Cu atoms
+
+**A · CO on Cu**
+
+`1_total` · 16 Cu + C + O
+```
+
+```{figure} assets/surface-analysis/system-1.png
+:alt: Frozen copper slab
+
+**B · Cu slab**
+
+`2_slab` · 16 Cu
+```
+
+```{figure} assets/surface-analysis/system-2.png
+:alt: CO at its original adsorption site
+
+**C · CO molecule**
+
+`3_CO` · C + O
+```
+
+::::
+
+**Δn(r) = n<sub>A</sub>(r) − n<sub>B</sub>(r) − n<sub>C</sub>(r)**
+
+Compare the heights of C and O in A and C. When you remove the slab, the
+molecule stays above the empty adsorption site. Recentering it would subtract
+density at the wrong position.
+
+## Calculate from your own CHGCAR files
+
+Extract the ZIP to find one POSCAR and one CHGCAR in each folder.
+The sample grids reproduce the project densities for visualization. They
+omit PAW augmentation data and the archive has no POTCAR. Use your
+original calculation files for a VASP restart. With the sample, skip to
+[step 3](#open-combined). For your own calculation, start below.
+
+### 1. Freeze the three structures
+
+Relax the molecule and slab together. Use the final coordinates as the
+starting point for three separate static calculations. Preserve the full
+cell, including the vacuum, and the exact positions of all retained atoms.
+Moving CO to the centre of its box would subtract the molecule in the wrong
+place. Relaxing the fragments would also include their structural response.
+
+| Folder | Keep at their final positions | Label in v_ase | Sign |
+| --- | --- | --- | --- |
+| `1_total/` | Cu slab and CO | CO on Cu | +1 |
+| `2_slab/` | Cu only | Cu slab | −1 |
+| `3_CO/` | C and O only | CO molecule | −1 |
+
+In each directory prepare a POSCAR and the corresponding POTCAR in species
+order. Use the same PAW data for each element wherever it occurs. Keep the
+functional, cutoff, k-point mesh and numerical settings consistent. Check
+the intended electron count and spin state of each fragment. Do not copy
+a fixed `NELECT` from the complete system to both fragments.
+
+### 2. Write three comparable densities
+
+Run self-consistent single points. This is the relevant part of an INCAR
+for reproducing the **grid dimensions** of this example. Choose the actual
+cutoff, sampling and convergence settings for your system.
+
+```text
+IBRION = -1
+NSW    = 0
+LCHARG = .TRUE.
+PREC   = Accurate
+EDIFF  = 1E-7
+NGXF   = 80
+NGYF   = 80
+NGZF   = 384
+```
+
+For a different cell, start with the converged total system. Read its fine
+FFT grid from `OUTCAR` and use those dimensions for both fragments. Check
+the actual grid, electron count and electronic convergence in all three runs.
+
+```bash
+for run in 1_total 2_slab 3_CO
+do
+  echo "$run"
+  grep -E 'NELECT|NGXF|EDIFF is reached' "$run/OUTCAR" | tail -5
+done
+```
+
+Copy each CHGCAR to your computer, retaining the folder names. Also copy the
+total structure. Leave the filename `CHGCAR` in each folder. The directory
+identifies which atoms were present. Use the total charge block in each file.
+
+(open-combined)=
+### 3. Open the combined system
+
+Open `1_total/POSCAR`. Select **Style → Volumetric data**. In the
+[desktop tutorial](tutorials/cdd.md), the combined structure is already open.
+
+```{figure} assets/surface-analysis/co-start.png
+:alt: CO on Cu with an empty dataset list
+
+Look for 16 Cu atoms and one CO molecule. No grids have been imported yet.
+```
+
+Click **Import volumetric data…**. In the main editor, navigate to the folder
+you extracted. The tutorial opens the sample picker shown here.
+
+```{figure} assets/surface-analysis/co-folders.png
+:alt: Sample folders for the combined system and fragments
+
+All three files are named CHGCAR. Check the folder before each import.
+```
+
+(import-total)=
+### 4. Import CO on Cu
+
+Open **1_total**. Select **CHGCAR** and click **Open**.
+Enter **CO on Cu** under **Name**. Choose **VASP · CHGCAR** and **FP64**, then click **Import**.
+
+::::{container} surface-import
+
+```{figure} assets/surface-analysis/co-choose.png
+:alt: 1_total/CHGCAR selected
+
+**1_total** / CHGCAR
+```
+
+```{figure} assets/surface-analysis/co-import.png
+:alt: CO on Cu import settings
+
+**CO on Cu** · VASP · CHGCAR · FP64
+```
+
+::::
+
+FP64 preserves the available precision when two large values nearly cancel. v_ase converts the density to e/Å³. Dividing by the cell volume again would scale it twice.
+
+```{figure} assets/surface-analysis/co-ready-1.png
+:alt: Scene after importing CO on Cu
+
+**1 / 3** · CO on Cu
+```
+
+### 5. Import Cu slab
+
+In the same tab, click **Import volumetric data…** again. Open **2_slab**, select **CHGCAR** and click **Open**.
+Enter **Cu slab** under **Name**. Choose **VASP · CHGCAR** and **FP64**, then click **Import**.
+
+::::{container} surface-import
+
+```{figure} assets/surface-analysis/co-slab.png
+:alt: 2_slab/CHGCAR selected
+
+**2_slab** / CHGCAR
+```
+
+```{figure} assets/surface-analysis/co-import-slab.png
+:alt: Cu slab import settings
+
+**Cu slab** · VASP · CHGCAR · FP64
+```
+
+::::
+
+Look for two datasets on the left. The viewport should still show CO above the slab. You added a grid to the combined structure.
+
+```{figure} assets/surface-analysis/co-ready-2.png
+:alt: Scene after importing Cu slab
+
+**2 / 3** · CO on Cu · Cu slab
+```
+
+### 6. Import CO molecule
+
+Click **Import volumetric data…** once more. Open **3_CO**, select **CHGCAR** and click **Open**.
+Enter **CO molecule** under **Name**. Choose **VASP · CHGCAR** and **FP64**, then click **Import**.
+
+::::{container} surface-import
+
+```{figure} assets/surface-analysis/co-molecule.png
+:alt: 3_CO/CHGCAR selected
+
+**3_CO** / CHGCAR
+```
+
+```{figure} assets/surface-analysis/co-import-molecule.png
+:alt: CO molecule import settings
+
+**CO molecule** · VASP · CHGCAR · FP64
+```
+
+::::
+
+Open **Grid details** for each dataset. All three should have **80 × 80 × 384** points. Also compare the cell, origin, boundaries, endpoint convention and units. Equal grid dimensions alone cannot establish that samples coincide.
+
+```{figure} assets/surface-analysis/co-ready-3.png
+:alt: Scene after importing CO molecule
+
+**3 / 3** · CO on Cu · Cu slab · CO molecule
+```
+
+### 7. Subtract both fragments
+
+Click **Combine**. Set **CO on Cu** to **+ Add**, **Cu slab** and **CO molecule**
+to **− Subtract**, and each scale to **1**. Leave unrelated datasets on **Exclude**.
+
+```{figure} assets/surface-analysis/co-combine.png
+:alt: Three signed terms in Combine
+
+Check the expression below the rows. It should read CO on Cu − Cu slab − CO molecule.
+```
+
+Click **Combine datasets** and select the new result in **Scene → Volumetric data**.
+
+```{figure} assets/surface-analysis/co-result.png
+:alt: Charge density difference and its three inputs
+
+The result is a fourth dataset. The three inputs remain available.
+```
+
+The example densities integrate to approximately **282, 272 and 10 electrons**
+respectively. Their difference integrates to about **2 × 10⁻⁸ electrons**
+in this file. For neutral fragments the signed integral should be close to
+zero, even when the density changes considerably around a bond. For charged
+fragments compare the integral with the specified electron-count difference.
+
+### 8. Compare accumulation and depletion
+
+Open **Isosurface → Positive + negative**. Set the positive level to
+**0.006 e/Å³** and leave **Negative magnitude** empty to match the two magnitudes.
+
+```{figure} assets/surface-analysis/co-iso.png
+:alt: Signed isosurfaces at ±0.006 e/Å³
+
+At ±0.006 e/Å³, blue shows accumulation and red shows depletion in this scene. Check the color settings when you open a different project.
+```
+
+Double the level to **0.012 e/Å³**. Compare the lobes at the same Cu–C bond.
+
+```{figure} assets/surface-analysis/co-stronger.png
+:alt: The same scene at ±0.012 e/Å³
+
+The weaker lobes disappear. To quantify electron transfer, integrate Δn over a stated region.
+```
+
+(slice-co)=
+### 9. Slice through the Cu–C–O axis
+
+Return the level to **0.006 e/Å³**. With the difference selected, choose
+**Analyze → Volumetric data → 2D slice plots → Add Plane**.
+
+```{figure} assets/surface-analysis/co-plane-add.png
+:alt: Add Plane in the analysis panel
+
+Check that the active dataset is the difference before adding the plane.
+```
+
+Choose **(100)**. The center of this cell lies at x = 2.55619 Å. Both C and
+O lie at fractional x = 0.625, so the cut needs to move to
+**0.625 × 5.112382 Å ≈ 3.19524 Å**. Enter **3.19524** in **Offset / Å** and
+press Enter. Alternatively, choose **Through atom…** and click carbon.
+
+```{figure} assets/surface-analysis/co-plane.png
+:alt: Vertical section at x = 3.19524 Å
+
+The plane intersects C, O and the Cu atom below the molecule.
+```
+
+Choose **Open 2D slice plot**. Locate zero on the color bar and compare
+the Cu–C bond with the region above O. The map samples the density at each
+point on the plane. A planar average would reduce the pattern to a single value.
+
+```{figure} assets/surface-analysis/co-cross-section.png
+:alt: CO and Cu along the cut with its matching 2D plot
+
+The graph and the plane in the viewport show the same section in e/Å³.
+```
+
+Open the graph settings. Choose **Display → Map + contours**, set **Contour
+interval** to **0.006** in e/Å³ and turn on **Atom positions** and
+**Element labels**. Use the atoms to line up the map with the structure.
+
+```{figure} assets/surface-analysis/co-contours.png
+:alt: Map and contours through the adsorbed molecule
+
+Positive and negative contours use separate colors. A smaller interval gives more lines.
+```
+
+Switch **Display** to **Contours** to remove the colored background.
+Check the positive and negative line styles before saving the figure with **PNG**.
+Use **CSV** to inspect the underlying samples.
+
+```{figure} assets/surface-analysis/co-lines.png
+:alt: Signed contour lines without the color map
+
+With the signed line style, solid lines mark positive Δn and dotted lines mark negative Δn.
+```
+
+For more settings, see [section plots](field-planes.md).
+For the vacuum potential, see [Work function of Cu(111)](work-function.md).
 
 ## Open the CO on Cu example
 
-Download [CO on Cu](https://github.com/lgyEthan/v_ase/raw/v0.6.3/v_ase/data/CO-on-Cu.vase)
+Download {download}`CO on Cu project <../v_ase/data/CO-on-Cu.vase>`
 and open the project with **File → Open**. It contains four 80 × 80 × 384 grids,
 signed isosurfaces and a (100) section through C and O. Select a dataset in
 **Scene → Volumetric data** to inspect its values or change its appearance.
@@ -15,27 +322,6 @@ signed isosurfaces and a (100) section through C and O. Select a dataset in
 :fallback: assets/charge_density_difference.png
 :alt: Signed charge density difference isosurfaces on a copper slab with a section extending across periodic cells
 ```
-
-## Calculate from your own CHGCAR files
-
-1. Run single-point calculations for the combined system and each fragment.
-   Keep the fragment positions and unit cell as in the combined structure,
-   and use compatible electronic-structure settings and the same fine FFT
-   grid. Check electronic convergence and the fragment electron counts.
-2. Open the combined structure, then choose **Style → Volumetric data →
-   Import volumetric data…** for each grid. Pick **CHGCAR** and **FP64**.
-   Name the three grids `Total`, `Slab` and `CO` so you can distinguish them
-   even when every file is named CHGCAR. Use the eye beside each input to
-   hide its surface while viewing the result.
-3. In **Combine**, choose **Charge density difference** and assign **Total
-   system**, **Fragment A** and **Fragment B**. Click **Calculate Δn**. The
-   fields must share the same grid dimensions, cell, origin, boundary
-   conditions, endpoint convention and density units. The input grids stay
-   available in the document.
-4. In **Isosurface**, set the threshold and positive and negative colors.
-   **Negative magnitude** can be set independently or left empty to use the
-   positive magnitude. Use equal magnitudes when comparing the extent of the
-   two lobes. The units are e/Å³.
 
 ## Read the units for your calculation
 
@@ -96,8 +382,10 @@ Under **Contours & annotations**, choose the contour interval, line style,
 width, colors and background. Toggle **Unit cell** for dashed cell boundaries,
 including in periodic fill. **Atom positions** and **Element labels** work
 independently. The *u* and *v* windows set the initial crop as percentages
-of the section extent. The initial view uses equal physical scales. Drag a
-box to zoom independently along the two axes. In **Periodic fill**, drag
+of the section extent. Drag a box to zoom into a region.
+The plot keeps the same distance per pixel along *u* and *v* when you resize
+the window, zoom or change the crop. A rectangular selection can change the
+shape of the plot without stretching the contours. In **Periodic fill**, drag
 to pan or hold **Shift** while dragging to zoom into a rectangle.
 **Reset graph view** restores the configured view and keeps the colors,
 units and annotations.
@@ -121,7 +409,9 @@ quantities.
 
 ## Locate the vacuum level in a slab calculation
 
-Download the [Cu(111) LOCPOT example](https://github.com/lgyEthan/v_ase/raw/v0.6.3/examples/cu111_locpot/Cu111-LOCPOT.zip),
+For a complete calculation, follow [Work function of Cu(111)](work-function.md).
+
+Download the {download}`Cu(111) LOCPOT example <../examples/cu111_locpot/Cu111-LOCPOT.zip>`,
 unzip it, and open `LOCPOT`. The example has six Cu layers in a 1×1
 surface cell with 12 Å of vacuum on each side. The static PBE calculation
 uses VASP 6.4.3, a 15×15×1 Γ-centered mesh, a 500 eV cutoff, and an
@@ -134,8 +424,11 @@ exchange and correlation. Both use eV. Select the appropriate spin channel
 when the calculation writes two potentials. [VASP LOCPOT](https://vasp.at/wiki/LOCPOT)
 
 Choose **Analyze → Volumetric data → Planar average → Open planar average**.
-Choose **c* · (001)** for this slab. Hover over a sample to show a plane
-at its position in the 3D view. Change **Normal** in the graph settings
+Choose **c* · (001)** for this slab. Move the pointer anywhere inside the
+plot to see a vertical line and its plane in 3D. Click once to pin the pair.
+Move near a pinned line and click the red minus at the top to remove it.
+Place the graph in the viewport and include graphs in the image or HTML
+export to keep those references. Change **Normal** in the graph settings
 to average along another lattice direction. Drag a box to zoom or use
 **Reset graph view** to return to the initial extent.
 
@@ -148,8 +441,16 @@ For N VASP layers at perpendicular cell height H, sample i lies at
 iH/N for i = 0, …, N − 1.
 
 Expand **Vacuum level** and inspect the candidates above and below the atoms.
+Choosing a **Region** adds an amber band to the graph. Its width represents
+the averaging interval. The black line and turquoise plane mark one height.
 The default search requires at least 1 Å of consecutive steps with changes
 below 0.002 eV per step after a circular five-point moving average. The
 reported mean and energy span use the original samples. Check the shaded
 interval against the structure and the slope of the potential. For a slab
 that crosses the cell boundary, center it before looking for both plateaus.
+
+```{toctree}
+:hidden:
+
+charge-density-difference-ko
+```

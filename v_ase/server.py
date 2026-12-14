@@ -130,6 +130,7 @@ from .preferences import (
     graph_presets,
     load_visual_defaults,
     save_visual_defaults,
+    tutorial_progress,
 )
 from .trajectory_tools import (
     displacement_correspondence, displacement_length_unit, match_trajectory_indices,
@@ -321,7 +322,17 @@ if FASTAPI_AVAILABLE:
 # Ensure static mount
 static_dir = os.path.join(os.path.dirname(__file__), "static")
 if FASTAPI_AVAILABLE:
-    app.mount("/static", StaticFiles(directory=static_dir), name="static")
+    class RevalidatedStaticFiles(StaticFiles):
+        """Loopback assets are cheap to revalidate. Without an explicit policy,
+        browsers apply heuristic freshness, so an updated install could keep
+        running stale interface modules imported under an unchanged URL."""
+
+        def file_response(self, *args, **kwargs):
+            response = super().file_response(*args, **kwargs)
+            response.headers.setdefault("Cache-Control", "no-cache")
+            return response
+
+    app.mount("/static", RevalidatedStaticFiles(directory=static_dir), name="static")
 
 
 def v_ase_license_text() -> str:
@@ -600,6 +611,7 @@ def session_atoms_to_json(session: EditorSession, include_inline_trajectory: boo
         numbers = session.working_atoms.numbers
         molecular_source = molecular_source and bool(np.any(numbers == 8) and np.count_nonzero(numbers == 1) >= 2)
     data["metadata"]["water_molecule_topology_dynamic"] = molecular_source
+    data["metadata"]["interpolated_frames"] = session.config.get("interpolated_frames", [])
     data["metadata"]["trajectory_positions_cached"] = trajectory_positions is not None
     data["metadata"]["trajectory_identity_compatible"] = trajectory_identity_compatible(session)
     if trajectory_positions is not None:
@@ -2146,7 +2158,7 @@ def editor_build_version() -> str:
 
 @app.get("/")
 async def get_index():
-    with open(os.path.join(static_dir, "index.html"), "r") as f:
+    with open(os.path.join(static_dir, "index.html"), "r", encoding="utf-8") as f:
         return HTMLResponse(f.read().replace("{{EDITOR_BUILD_VERSION}}", editor_build_version()))
 
 
@@ -2184,7 +2196,7 @@ async def get_license():
 
 @app.get("/workspace")
 async def get_workspace_index():
-    with open(os.path.join(static_dir, "workspace.html"), "r") as f:
+    with open(os.path.join(static_dir, "workspace.html"), "r", encoding="utf-8") as f:
         return HTMLResponse(f.read().replace("{{EDITOR_BUILD_VERSION}}", editor_build_version()))
 
 
@@ -2237,10 +2249,14 @@ async def workspace_state(workspace_id: str):
 async def create_workspace_document(workspace_id: str, payload: Dict[str, Any] | None = None):
     workspace = get_workspace(workspace_id)
     source_session_id = (payload or {}).get("source_session_id")
-    session = create_workspace_session(
-        workspace,
-        source_session_id=str(source_session_id) if source_session_id else None,
-    )
+    try:
+        session = create_workspace_session(
+            workspace,
+            source_session_id=str(source_session_id) if source_session_id else None,
+            copy_frame=(payload or {}).get("copy_frame"),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return workspace_session_payload(session)
 
 
@@ -2291,7 +2307,14 @@ async def close_workspace_browser(workspace_id: str, client_id: str):
     return {"status": "scheduled"}
 
 
-@app.get("/api/atoms/{session_id}")
+# Structure payloads hold several lists per atom. Declaring the response as a
+# plain dict lets FastAPI write it with Pydantic's JSON writer instead of
+# walking every value through jsonable_encoder (200k atoms: 7.6 s -> 0.2 s).
+# The handlers still return ordinary dicts.
+STRUCTURE_PAYLOAD = Dict[str, Any]
+
+
+@app.get("/api/atoms/{session_id}", response_model=STRUCTURE_PAYLOAD)
 async def get_atoms(session_id: str):
     session = get_session(session_id)
     return session_atoms_to_json(session)
@@ -2799,6 +2822,7 @@ async def duplicate_trajectory_frame(session_id: str, payload: Dict[str, Any]):
     if not len(session.working_atoms):
         raise HTTPException(status_code=400, detail="Load or build a structure before adding a frame.")
     copy = session._copy_atoms(session.working_atoms)
+    copy.info.pop("v_ase_interpolated", None)
     if payload.get("positions") is not None:
         try:
             displayed_positions = np.asarray(payload["positions"], dtype=float)
@@ -2829,25 +2853,84 @@ async def duplicate_trajectory_frame(session_id: str, payload: Dict[str, Any]):
     return session_update_to_json(session)
 
 
-@app.post("/api/trajectory/delete-frame/{session_id}")
-async def delete_trajectory_frame(session_id: str, payload: Dict[str, Any]):
-    session = get_session(session_id)
-    require_editable(session, "Deleting a trajectory frame")
+def _frame_edit_range(session, payload, action):
+    require_editable(session, action)
     if session.is_relaxing or session.relaxation_mode_active:
-        raise HTTPException(status_code=409, detail="Finish the relaxation before deleting a frame.")
-    if session.frame_count <= 1:
-        raise HTTPException(status_code=400, detail="Keep at least one structure in the document.")
-    index = sync_session_frame_from_payload(session, payload)
+        raise HTTPException(409, "Finish the relaxation before editing the timeline.")
+    if session.trajectory_source is not None:
+        raise HTTPException(409, "Load the source frames in Edit mode before editing the timeline.")
+    index = payload.get("frame_index", session.current_frame)
+    start = payload.get("start", index)
+    end = payload.get("end", start)
+    if (not all(type(value) is int for value in (index, start, end))
+            or not 0 <= start <= end < session.frame_count or not 0 <= index < session.frame_count):
+        raise HTTPException(400, "Choose a valid, increasing range of source frames.")
+    if payload.get("frame_count", session.frame_count) != session.frame_count:
+        raise HTTPException(409, "The timeline changed. Select the range again.")
+    return start, end
+
+
+def _commit_frame_edit(session, frames, originals, indices, active):
+    # Every generated image inherits the left endpoint's overlay assignment.
+    previous = session.structure_overlays
+    assignments = {str(j): previous[str(i)] for j, i in enumerate(indices) if str(i) in previous}
     session.push_history(include_trajectory=True, include_original=True)
-    overlays.reindex(session, index)
-    session.trajectory_frames.pop(index)
-    session.original_frames.pop(index)
-    session.set_frame(min(index, session.frame_count - 1))
-    session.original_atoms = session._copy_atoms(session.original_frames[session.current_frame])
+    session.structure_overlays = assignments
+    session.trajectory_frames = frames
+    session.original_frames = originals
+    session.set_frame(active)
+    session.original_atoms = session._copy_atoms(originals[active])
     session.invalidate_trajectory_layout()
     session.refresh_trajectory_identity()
     scientific_content_changed(session, all_frames=True)
     return session_update_to_json(session)
+
+
+@app.post("/api/trajectory/delete-frame/{session_id}")
+async def delete_trajectory_frame(session_id: str, payload: Dict[str, Any]):
+    session = get_session(session_id)
+    start, end = _frame_edit_range(session, payload, "Deleting trajectory frames")
+    keep = [i for i in range(session.frame_count) if not start <= i <= end]
+    if not keep:
+        raise HTTPException(400, "Keep at least one structure in the document.")
+    frames = loaded_trajectory_frames(session)
+    index = payload.get("frame_index", session.current_frame)
+    active = keep.index(index) if index in keep else min(start, len(keep)-1)
+    return _commit_frame_edit(session, [frames[i] for i in keep],
+                              [session.original_frames[i] for i in keep], keep, active)
+
+
+@app.post("/api/trajectory/interpolate/{session_id}")
+async def interpolate_trajectory_frames(session_id: str, payload: Dict[str, Any]):
+    from .trajectory_tools import interpolated_segments
+    session = get_session(session_id)
+    start, end = _frame_edit_range(session, payload, "Interpolating trajectory frames")
+    source = session.trajectory_frames
+    revision = session.scientific_content_identity()
+    current = session.current_frame
+    frames = loaded_trajectory_frames(session)
+    try:
+        segments = await asyncio.to_thread(
+            interpolated_segments, frames, start, end, payload.get("images", 5),
+            mic=payload.get("mic", False), constraints=payload.get("apply_constraint"))
+    except (ValueError, IndexError, RuntimeError, np.linalg.LinAlgError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+    _frame_edit_range(session, payload, "Interpolating trajectory frames")
+    if (session.trajectory_frames is not source or session.current_frame != current
+            or session.scientific_content_identity() != revision):
+        raise HTTPException(409, "The trajectory changed during interpolation. Try again.")
+    new, originals, indices = [], [], []
+    for i, atom in enumerate(frames):
+        new.append(session._copy_atoms(atom) if i == current else atom)
+        originals.append(session.original_frames[i])
+        indices.append(i)
+        if start <= i < end:
+            for image in segments[i-start]:
+                session._ensure_session_calculator(image)
+                new.append(image)
+                originals.append(session._copy_atoms(image))
+                indices.append(i)
+    return _commit_frame_edit(session, new, originals, indices, start)
 
 
 def trajectory_appearance_frame(session, payload):
@@ -3530,7 +3613,7 @@ async def _append_session_from_file(
     return data
 
 
-@app.post("/api/file/load/{session_id}")
+@app.post("/api/file/load/{session_id}", response_model=STRUCTURE_PAYLOAD)
 async def load_structure_file(
     session_id: str,
     request: Request,
@@ -3573,7 +3656,7 @@ async def load_structure_file(
             _remove_temporary_file(tmp_path)
 
 
-@app.post("/api/file/load-path/{session_id}")
+@app.post("/api/file/load-path/{session_id}", response_model=STRUCTURE_PAYLOAD)
 async def load_structure_path(session_id: str, payload: Dict[str, Any]):
     """Load a file selected from the terminal launch directory."""
     session = get_session(session_id)
@@ -3616,6 +3699,28 @@ async def load_structure_path(session_id: str, payload: Dict[str, Any]):
         raise
     except Exception as exc:
         raise _file_read_http_error("load", display_name, exc) from exc
+
+
+@app.post("/api/workspace/{workspace_id}/sessions/{session_id}/append-batch/{source_id}")
+async def append_staged_trajectory(workspace_id: str, session_id: str, source_id: str):
+    """Commit a fully parsed batch with one trajectory history entry."""
+    workspace = get_workspace(workspace_id)
+    if session_id == source_id or not {session_id, source_id}.issubset(workspace.session_ids):
+        raise HTTPException(status_code=400, detail="Select two documents in this workspace.")
+    target, source = get_session(session_id), get_session(source_id)
+    with source.mode_transition_lock:
+        frames = list(loaded_trajectory_frames(source))
+    if not frames or source.config.get("empty_workspace"):
+        raise HTTPException(status_code=400, detail="No frames to append.")
+    with target.mode_transition_lock:
+        require_no_atom_addition(target, "Appending trajectory frames")
+        require_no_registry_relaxation(target, "Appending trajectory frames")
+        count = append_session_frames(target, frames)
+        target.config["empty_workspace"] = False
+    data = session_atoms_to_json(target)
+    data["loaded_file"] = {"kind": "append", "source_kind": "trajectory",
+                           "appended_frames": count, "format": "auto"}
+    return data
 
 
 @app.post("/api/file/append/{session_id}")
@@ -4454,6 +4559,96 @@ async def load_visual_settings(session_id: str, request: Request):
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"schema": SETTINGS_SCHEMA, "settings": settings}
     raise HTTPException(status_code=400, detail="Visual settings file must contain a JSON object.")
+
+
+TUTORIAL_DATA_DIR = Path(__file__).resolve().parent / "data"
+_TUTORIAL_ASSET_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$")
+
+
+@app.get("/api/tutorial/progress")
+async def get_tutorial_progress():
+    """Per-OS-user tutorial progress; it survives loopback port changes."""
+    return {"version": __version__, **tutorial_progress()}
+
+
+@app.post("/api/tutorial/progress")
+async def update_tutorial_progress(payload: Dict[str, Any]):
+    try:
+        if payload.get("reset") is True:
+            state = tutorial_progress(reset=True)
+            update = {key: payload[key] for key in ("completed", "skipped", "last_step", "postponed_version")
+                      if key in payload}
+            if update:
+                state = tutorial_progress(update)
+        else:
+            state = tutorial_progress(payload)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"version": __version__, **state}
+
+
+_TUTORIAL_GRIDS = ("CHGCAR.total", "CHGCAR.slab", "CHGCAR.CO")
+
+
+def _tutorial_density_sample(name: str) -> bytes:
+    """Rebuild the teaching grids from the three frozen, full precision inputs."""
+    import zipfile
+    from ase.io import read, write
+
+    with zipfile.ZipFile(TUTORIAL_DATA_DIR / "CO-on-Cu.vase") as bundle:
+        structure = bundle.read("structure.traj")
+        if name == "CO_Cu.traj":
+            return structure
+        index = _TUTORIAL_GRIDS.index(name)
+        atoms = read(io.BytesIO(structure), format="traj")
+        if index:
+            atoms = atoms[[i for i, atom in enumerate(atoms) if (atom.symbol == "Cu") == (index == 1)]]
+        with np.load(io.BytesIO(bundle.read(f"volumetric/{index:04d}.npz")), allow_pickle=False) as grid:
+            if not np.allclose(atoms.cell.array, grid["cell"]) or np.any(grid["origin"]):
+                raise ValueError("Unexpected tutorial grid geometry.")
+            values = grid["values"]
+    header = io.StringIO()
+    write(header, atoms, format="vasp", direct=True, vasp5=True)
+    header.write("\n" + " ".join(map(str, values.shape)) + "\n")
+    output = io.BytesIO()
+    output.write(header.getvalue().encode("ascii"))
+    # VASP stores n(r) times cell volume, with the first grid index fastest.
+    flat = values.ravel(order="F") * atoms.get_volume()
+    end = flat.size - flat.size % 5
+    np.savetxt(output, flat[:end].reshape(-1, 5), fmt="%.16E")
+    if end != flat.size:
+        np.savetxt(output, flat[end:][None, :], fmt="%.16E")
+    return output.getvalue()
+
+
+@app.get("/api/tutorial/assets/{name}")
+async def get_tutorial_asset(name: str):
+    """Serve bundled tutorial sample files only; never an arbitrary path."""
+    if not _TUTORIAL_ASSET_NAME.match(name or ""):
+        raise HTTPException(status_code=404, detail="Unknown tutorial sample.")
+    if name in _TUTORIAL_GRIDS or name == "CO_Cu.traj":
+        payload = await asyncio.to_thread(_tutorial_density_sample, name)
+        return Response(payload, media_type="application/octet-stream", headers={"Cache-Control": "no-store"})
+    if name == "LOCPOT":
+        # The packaged LOCPOT stays compressed; the reader needs the bare file.
+        import zipfile
+
+        archive = TUTORIAL_DATA_DIR / "tutorial" / "Cu111-LOCPOT.zip"
+        try:
+            with zipfile.ZipFile(archive) as bundle:
+                payload = bundle.read("LOCPOT")
+        except (OSError, KeyError, zipfile.BadZipFile):
+            raise HTTPException(status_code=404, detail="Unknown tutorial sample.") from None
+        return Response(payload, media_type="application/octet-stream", headers={"Cache-Control": "no-store"})
+    candidate = TUTORIAL_DATA_DIR / ("CO-on-Cu.vase" if name == "CO-on-Cu.vase" else f"tutorial/{name}")
+    try:
+        resolved = candidate.resolve(strict=True)
+    except OSError:
+        raise HTTPException(status_code=404, detail="Unknown tutorial sample.") from None
+    if TUTORIAL_DATA_DIR not in resolved.parents or not resolved.is_file():
+        raise HTTPException(status_code=404, detail="Unknown tutorial sample.")
+    return FileResponse(resolved, media_type="application/octet-stream",
+                        headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/preferences/visual-defaults/{session_id}")
@@ -6410,6 +6605,16 @@ if FASTAPI_AVAILABLE:
         except CyclesUnavailable:
             return {"installed": False}
         return {"installed": True}
+
+    @app.get("/api/render/cycles/devices")
+    async def api_cycles_devices(request: Request):
+        from .cycles_render import CyclesUnavailable, cycles_executable, gpu_models
+        if request.client and request.client.host not in ("127.0.0.1", "::1", "testclient"):
+            raise HTTPException(status_code=403, detail="Local workspace only.")
+        try:
+            return await asyncio.to_thread(gpu_models, cycles_executable())
+        except CyclesUnavailable:
+            return {}
 
     @app.post("/api/render/cycles")
     async def api_render_cycles(request: Request, progress: bool = False):

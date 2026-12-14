@@ -1,13 +1,13 @@
-import { restoreWindowDocument } from './workspace_windows.js?v=0.6.3';
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.3';
-import { captureDocumentRecovery, restoreDocumentRecovery } from './workspace_recovery.js?v=0.6.3';
-import { createWorkspaceAIBridge, handleWorkspaceAICommand } from './workspace_ai.js?v=0.6.3';
-import { installShortcutCapture } from './shortcut_capture.js?v=0.6.3';
-import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.6.3';
-import { installInterfaceControls } from './interface.js?v=0.6.3&ui=20261111.1';
-import { renderSceneNavigator } from './scene_navigator.js?v=0.6.3&ui=20261111.1';
+import { restoreWindowDocument } from './workspace_windows.js?v=0.6.4';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.4';
+import { captureDocumentRecovery, restoreDocumentRecovery } from './workspace_recovery.js?v=0.6.4';
+import { createWorkspaceAIBridge, handleWorkspaceAICommand } from './workspace_ai.js?v=0.6.4';
+import { installShortcutCapture } from './shortcut_capture.js?v=0.6.4';
+import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.6.4';
+import { installInterfaceControls } from './interface.js?v=0.6.4&ui=20261211.1';
+import { renderSceneNavigator } from './scene_navigator.js?v=0.6.4&ui=20261211.1';
 import { commandIdForEvent, editorAriaShortcut, editorShortcutLabel, resolveShortcutPlatform,
-    viewportNavigationForEvent, documentCommandIdForEvent } from './editor_commands.js?v=0.6.3&ui=20261111.1';
+    viewportNavigationForEvent, documentCommandIdForEvent } from './editor_commands.js?v=0.6.4&ui=20261211.1';
 
 class VAseWorkspace {
     constructor() {
@@ -78,7 +78,10 @@ class VAseWorkspace {
             }
         };
         window.addEventListener('pagehide', closeWorkspace, { once: true });
+        this.installTutorial();
         window.addEventListener('beforeunload', event => {
+            // Tutorial documents are disposable samples; never block closing.
+            if (this.tutorialMode) return;
             if (![...this.tabs.values()].some(entry => {
                 const app = entry.pane?.contentWindow?.__ASE_APP__;
                 return entry.dirty || app?.projectFile?.dirty
@@ -99,6 +102,43 @@ class VAseWorkspace {
             return;
         }
         this.activateDocument(initial);
+    }
+
+    /** The window title: the active document, marked in the tutorial window. */
+    syncWindowTitle() {
+        if (this.documentTitle == null) return;
+        const i18n = window.v_aseI18n;
+        const tag = i18n?.current?.() === 'ko' ? '튜토리얼' : 'Tutorial';
+        // "Untitled" is interface text; a file name has no dictionary entry and stays.
+        const name = i18n?.translate ? i18n.translate(this.documentTitle) : this.documentTitle;
+        document.title = this.tutorialMode ? `${tag} · ${name} - v_ase` : `${name} - v_ase`;
+    }
+
+    installTutorial() {
+        // The native menu bar and the window title follow the interface language.
+        const syncNativeLanguage = lang => { if (lang) void window.vaseDesktop?.setLanguage?.(lang)?.catch?.(() => {}); };
+        window.addEventListener('v_ase-language-change', event => {
+            syncNativeLanguage(event.detail?.language);
+            this.syncWindowTitle();
+        });
+        if (window.v_aseI18n) syncNativeLanguage(window.v_aseI18n.current());
+        const target = new URLSearchParams(location.search).get('tutorial');
+        if (target) {
+            this.tutorialMode = true;
+            document.documentElement.dataset.tutorialWindow = 'true';
+            import('./guide/tutorial_window.js?v=0.6.4-10')
+                .then(module => module.runTutorialWindow(this, target))
+                .catch(error => this.showError(`The tutorial could not start: ${error.message}`));
+            return;
+        }
+        import('./guide/launcher.js?v=0.6.4-10').then(async module => {
+            const tutorial = module.installTutorialLauncher(this);
+            for (const entry of this.tabs.values()) {
+                try { tutorial.decorateEditorMenu(entry.pane?.contentDocument); } catch {}
+            }
+            try { await this.ready; } catch { return; }
+            setTimeout(() => tutorial.maybeShowCard().catch(() => {}), 900);
+        }).catch(() => {});
     }
 
     setupNavigator() {
@@ -313,7 +353,8 @@ class VAseWorkspace {
             type: 'v_ase:workspace-active',
             active: true,
         }, window.location.origin);
-        document.title = `${next.title} - v_ase`;
+        this.documentTitle = next.title;
+        this.syncWindowTitle();
     }
 
     dispatchParentShortcut(event) {
@@ -349,7 +390,7 @@ class VAseWorkspace {
         entry.pane.src = entry.pane.dataset.editorUrl;
     }
 
-    async createDocument({ activate = true } = {}) {
+    async createDocument({ activate = true, copyFrame, sourceId = this.activeSessionId } = {}) {
         this.newButton.disabled = true;
         try {
             const documentState = await this.request(
@@ -357,7 +398,7 @@ class VAseWorkspace {
                 {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ source_session_id: this.activeSessionId }),
+                    body: JSON.stringify({ source_session_id: sourceId, copy_frame: copyFrame }),
                 }
             );
             this.addDocument(documentState);
@@ -597,6 +638,41 @@ class VAseWorkspace {
         return result;
     }
 
+    /** The editor of the active tab, or null while none has loaded. */
+    activeApp() {
+        const entry = this.tabs.get(this.activeSessionId);
+        if (!entry) return null;
+        try { return entry.host ? this.app : entry.pane?.contentWindow?.__ASE_APP__ || null; } catch { return null; }
+    }
+
+    /** App-wide Settings over the whole window: language, tutorial language,
+     * theme and viewport defaults for new documents. */
+    async openAppSettings(section = 'general') {
+        const module = await import('./app_settings.js?v=0.6.4-2');
+        return module.openAppSettings(document, {
+            app: () => this.activeApp(),
+            setLanguage: value => this.applyWorkspaceLanguage(value),
+            setTheme: patch => {
+                const info = window.v_aseTheme.info();
+                return this.applyWorkspaceTheme(patch.preference ?? info.preference, { palette: patch.palette ?? info.palette, persist: true });
+            },
+        }, section);
+    }
+
+    /** Stores the language preference and applies it to this window, every
+     * document in it and, in the desktop app, the native menus. */
+    async applyWorkspaceLanguage(preference) {
+        const i18n = window.v_aseI18n;
+        if (!i18n) return null;
+        const lang = i18n.resolve(i18n.store(preference));
+        await i18n.apply(lang);
+        for (const entry of this.tabs.values()) {
+            const target = entry.host ? null : entry.pane.contentWindow;
+            try { await target?.v_aseI18n?.apply?.(lang); } catch {}
+        }
+        return lang;
+    }
+
     broadcastVisualDefaults(message) {
         this.tabs.forEach(entry => {
             entry.pane.contentWindow?.postMessage({
@@ -724,6 +800,7 @@ class VAseWorkspace {
                 collapsed: document.body.classList.contains('workspace-nav-collapsed'),
             }, window.location.origin);
             app?.publishSceneNavigator?.();
+            try { this.tutorial?.decorateEditorMenu(entry.pane.contentDocument); } catch {}
         }
     }
 
@@ -736,7 +813,10 @@ class VAseWorkspace {
         entry.select.querySelector('.document-title').textContent = normalized;
         entry.close.setAttribute('aria-label', `Close ${normalized}`);
         entry.pane.title = `${normalized} editor`;
-        if (this.activeSessionId === sessionId) document.title = `${normalized} - v_ase`;
+        if (this.activeSessionId === sessionId) {
+            this.documentTitle = normalized;
+            this.syncWindowTitle();
+        }
     }
 
     showError(message) {

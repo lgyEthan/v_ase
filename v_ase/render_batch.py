@@ -91,6 +91,20 @@ def render_frame(args, job, entry, target, engine):
         raw.replace(target)
 
 
+def cycles_display_rgba(image):
+    """Convert the standalone engine's linear RGB samples to display sRGB once.
+
+    The bundled binary writes linear bytes even when the PNG contains an
+    sRGB tag. Alpha represents coverage and must remain linear.
+    """
+    def encode(byte):
+        x = byte / 255
+        return round(255 * (12.92 * x if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055))
+
+    rgb = [encode(i) for i in range(256)]
+    return image.convert('RGBA').point(rgb * 3 + list(range(256)))
+
+
 def cycles_image(args, job, engine, i, target):
     from PIL import Image
 
@@ -108,7 +122,7 @@ def cycles_image(args, job, engine, i, target):
         finally:
             Path(f.name).unlink(missing_ok=True)
         with Image.open(raw) as image:
-            return image.convert('RGBA')
+            return cycles_display_rgba(image)
 
 
 def main():

@@ -1632,6 +1632,8 @@ def test_browser_random_add_atoms_mode_scatter_relax_and_finish():
             assert page.locator("#add-atoms-spacing-basis-row").is_hidden()
             assert page.locator("#add-atoms-placement-pbc-row").is_hidden()
             assert not page.locator("#add-atoms-constrain-domain").is_checked()
+            # Exercise the explicit legacy Å input mode including G X 1.
+            page.select_option("#add-atoms-region-basis", "cartesian")
             page.click("#btn-add-atoms-allow-region")
             page.click("#btn-add-atoms-reject-region")
             assert page.locator("#add-atoms-region-list .add-atoms-region-item").count() == 2
@@ -1711,8 +1713,9 @@ def test_browser_random_add_atoms_mode_scatter_relax_and_finish():
             }""")
             assert periodic_box_visuals["sourceFillCount"] == 1
             assert periodic_box_visuals["sourceEdgeCount"] == 1
+            # x at the a=0 face for y=1,z=3, not the out-of-cell source xmin.
             assert periodic_box_visuals["sourceBounds"] == pytest.approx(
-                [-1, 2, 1, 3, 1, 3]
+                [-1 / 3, 2, 1, 3, 1, 3]
             )
             assert periodic_box_visuals["wrappedFillCount"] >= 1
             assert periodic_box_visuals["wrappedEdgeCount"] == 1

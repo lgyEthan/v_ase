@@ -16,7 +16,8 @@ When a document contains work, **Open in new tab** is the default for File → O
 and drag-and-drop. Replacing it or adding frames to its trajectory requires an
 explicit selection. An empty tab opens a single file directly. Selecting several
 files offers **Separate tabs** (one new tab per file) or **One trajectory** (all
-files' frames in one new tab); existing documents stay open in either case.
+files' frames in one new tab). To extend the open document instead, drop the
+files on its viewport and choose **Append to current tab**.
 
 The Scene toolbar button shows/hides the sidebar; it collapses by default at
 1100 px or below. The independent inspector toggle controls the right panel.
@@ -49,8 +50,8 @@ Opening or dismissing the menu keeps that selection. Editing a label opens
 the Selected atoms field, and blank space offers Add atoms & molecules.
 Right-drag pans the viewport.
 
-**Style → Display & guides** offers **Graphite** (neutral default), **Slate**,
-**Stone** and **Moss**, independently of **System / Light / Dark**. Preferences
+**Settings ▸ Appearance** offers **Graphite** (neutral default), **Slate**,
+**Stone** and **Moss**, independently of **System / Light / Dark**. These choices
 persist locally and update the entire workspace together. They change interface
 surfaces and controls without altering the scientific background, atom colors,
 lighting, camera or image export profile. Set the canvas background separately.
@@ -59,7 +60,7 @@ Expand an atom-label row for element, radius, opacity and material. Visibility
 and selection remain independently usable without expanding it. Add atoms shows
 XYZ coordinates. Constraints show the current selection scope and relevant
 parameters. **Render → Image** exposes exact dimensions and framing immediately;
-**Advanced render settings** contains shared lighting, quality and camera options.
+**Render → Renderer** contains shared lighting, quality and camera options.
 
 Hide the Scene sidebar or the inspector to make more room for the structure.
 The inspector moves below the canvas in narrow portrait windows. Press Escape
@@ -69,8 +70,8 @@ The inspector and analysis separators also support keyboard resizing: focus an
 edge and use the arrow keys, or hold Shift for larger steps. Home/End chooses
 the size bounds; double-click restores the default. Keyboard steps commit
 immediately. Escape during a pointer/touch drag or an interrupted drag restores
-its starting size. After a committed key step, Escape keeps that size and closes
-the inspector. Resizing does not enter the structure's Undo
+its starting size. After a keyboard resize, press Escape to return focus to the viewport.
+Press Escape again to close the inspector. It keeps the width you chose. Resizing does not enter the structure's Undo
 history. The bond label-column separator follows the same cancellation model.
 
 Analysis results open below the canvas. Drag the top edge to resize that area.

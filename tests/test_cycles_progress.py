@@ -159,3 +159,83 @@ def test_cycles_cpu_progress_cancel_and_retry_from_modeling(monkeypatch, tmp_pat
             browser.close()
     finally:
         editor.close()
+
+
+def test_bundled_engine_requires_local_activation(monkeypatch, tmp_path):
+    import pytest
+    engine = tmp_path / "bundled" / "cycles"
+    engine.parent.mkdir()
+    engine.touch()
+    addon = tmp_path / "renderers"
+    addon.mkdir()
+    monkeypatch.delenv('V_ASE_CYCLES_EXECUTABLE', raising=False)
+    monkeypatch.setenv("V_ASE_CYCLES_ADDON_DIR", str(addon))
+    monkeypatch.setenv("V_ASE_BUNDLED_CYCLES", str(engine))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(cycles.shutil, "which", lambda _: None)
+    monkeypatch.setattr(cycles.sys, 'platform', 'linux')
+    with pytest.raises(cycles.CyclesUnavailable):
+        cycles.cycles_executable()
+    (addon / 'bundled-enabled').write_text("1")
+    assert cycles.cycles_executable() == str(engine.resolve())
+    assert list(addon.iterdir()) == [addon / 'bundled-enabled']
+
+
+def test_bundled_cycles_first_choice_keeps_both_menus_in_sync():
+    """First activation can finish while the right-hand selector still has focus."""
+    editor = view(Atoms("Cu"), notebook=True, block=False, open_browser=False,
+                  port=find_free_port(), close_on_disconnect=False)
+    installed = False
+
+    def activate(accepted):
+        nonlocal installed
+        installed = accepted
+        return installed
+
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1360, "height": 860})
+            page.expose_function("activateCycles", activate)
+            page.route("**/api/render/cycles", lambda r: r.fulfill(json={"installed": installed}))
+            page.goto(editor.url)
+            page.wait_for_function("window.__ASE_APP__?.collaborationReady")
+            page.evaluate("""async () => {
+                const app = window.__ASE_APP__;
+                await app.ready;
+                window.attempts = 0;
+                app.cyclesAddonAvailable = async () => 'bundled';
+                app.installCyclesAddon = () => window.activateCycles(++window.attempts === 3);
+                app.renderer.renderPathTraced = () => new Promise(() => {});
+                await app.refreshCyclesAvailability();
+            }""")
+            page.locator("#lighting-mode").select_option("cycles", force=True)
+            page.wait_for_function("attempts === 1 && !window.__ASE_APP__.installingCycles")
+            expect(page.locator("#lighting-mode")).to_have_value("modeling")
+            expect(page.locator("#renderer-lighting-mode")).to_have_value("modeling")
+            page.evaluate("window.__ASE_APP__.showExportImageModal()")
+            mode = page.locator("#export-render-mode")
+            original = mode.input_value()
+            mode.select_option("cycles")
+            page.wait_for_function("attempts === 2 && !window.__ASE_APP__.installingCycles")
+            expect(mode).to_have_value(original)
+            expect(page.locator("#modal-export-image")).to_be_enabled()
+            page.evaluate("window.__ASE_APP__.closeModal()")
+            page.locator("#editor-render").click()
+            picker = page.locator("#renderer-lighting-mode")
+            picker.focus()
+            picker.select_option("cycles")
+            page.wait_for_function("attempts === 3 && !window.__ASE_APP__.installingCycles")
+            assert installed and page.evaluate("window.__ASE_APP__.state.display.lightingMode === 'cycles'")
+            expect(picker).to_have_value("cycles")
+            expect(page.locator("#lighting-mode")).to_have_value("cycles")
+            browser.close()
+    finally:
+        editor.close()
+
+
+def test_cycles_display_converts_linear_rgb_without_changing_coverage():
+    from v_ase.render_batch import cycles_display_rgba
+    from PIL import Image
+    image = Image.new('RGBA', (1, 1), (0, 46, 255, 127))
+    assert cycles_display_rgba(image).getpixel((0, 0)) == (0, 118, 255, 127)

@@ -29,7 +29,7 @@ This periodic graphene-oxide fixture has an exact accessible solvent volume of
 1926.683 Å³. Two 2 Å-thick Reject regions cover the oxide planes while leaving
 distinct left and right solvent chambers.
 
-Use these two **Reject** boxes in Å. Set y max to the cell y length
+Select **Cartesian (Å)** before adding the two **Reject** regions. Set y max to the cell y length
 **7.378536440243417 Å** in both rows:
 
 | Region | x min / max | y min / max | z min / max |

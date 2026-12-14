@@ -1,0 +1,71 @@
+/* v_ase Settings window. Interface colors only; follows the light/dark palette. */
+dialog.vase-settings {
+    width: min(680px, calc(100vw - 32px));
+    max-height: min(560px, calc(100vh - 48px));
+    padding: 0;
+    border: 1px solid var(--ui-border, #c7cdd5);
+    border-radius: 12px;
+    background: var(--ui-surface, #fafafb);
+    color: var(--ui-ink, #25282e);
+    box-shadow: 0 24px 60px rgba(15, 20, 30, .28), 0 2px 8px rgba(15, 20, 30, .12);
+    font: 13px/1.45 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    overflow: hidden;
+}
+dialog.vase-settings[open] { display: flex; animation: vs-in .14s ease-out; }
+dialog.vase-settings::backdrop { background: rgba(12, 16, 24, .38); }
+@keyframes vs-in { from { opacity: 0; transform: translateY(6px) scale(.99); } }
+@media (prefers-reduced-motion: reduce) { dialog.vase-settings[open] { animation: none; } }
+
+.vase-settings .vs-frame { display: flex; flex-direction: column; width: 100%; min-height: 0; margin: 0; }
+.vase-settings .vs-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 12px 20px; border-bottom: 1px solid var(--ui-line, #dce0e6); }
+.vase-settings .vs-head h2 { margin: 0; font-size: 16px; font-weight: 650; }
+.vase-settings .vs-close { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--ui-secondary, #606773); cursor: pointer; }
+.vase-settings .vs-close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.vase-settings .vs-close:hover { background: var(--ui-hover, #e6e8ed); color: var(--ui-ink, #25282e); }
+
+.vase-settings .vs-body { display: grid; grid-template-columns: 168px minmax(0, 1fr); min-height: 0; flex: 1; }
+.vase-settings .vs-nav { display: flex; flex-direction: column; gap: 2px; padding: 12px 10px; border-right: 1px solid var(--ui-line, #dce0e6); background: var(--ui-navigator, #e9ebee); }
+.vase-settings .vs-nav a { padding: 7px 10px; border-radius: 7px; color: var(--ui-secondary, #606773); text-decoration: none; font-weight: 550; }
+.vase-settings .vs-nav a:hover { background: var(--ui-hover, #e6e8ed); color: var(--ui-ink, #25282e); }
+.vase-settings .vs-nav a[aria-current="true"] { background: var(--ui-accent-wash, #e9effb); color: var(--ui-accent, #3267cf); }
+.vase-settings .vs-nav a:focus-visible { outline: 2px solid var(--ui-ring, #648be0); outline-offset: 1px; }
+
+.vase-settings .vs-pages { overflow: auto; padding: 16px 20px 20px; min-height: 340px; }
+.vase-settings .vs-page h3 { margin: 0 0 12px; font-size: 14px; font-weight: 650; }
+.vase-settings .vs-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 38px; padding: 3px 0; }
+.vase-settings .vs-row label { font-weight: 550; }
+.vase-settings select {
+    min-width: 190px; height: 32px; padding: 0 30px 0 10px;
+    border: 1px solid var(--ui-border, #c7cdd5); border-radius: 7px;
+    background: var(--ui-field, #fff) var(--vs-arrow) no-repeat right 10px center;
+    color: var(--ui-ink, #25282e); font: inherit; appearance: none;
+}
+dialog.vase-settings { --vs-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='%23606773' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+html[data-ui-theme="dark"] dialog.vase-settings { --vs-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='%23b1b9c5' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+@media (forced-colors: active) { .vase-settings select { appearance: auto; background-image: none; } }
+.vase-settings select:focus-visible, .vase-settings input:focus-visible, .vase-settings .vs-btn:focus-visible {
+    outline: none; border-color: var(--ui-ring, #648be0);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-ring, #648be0) 22%, transparent);
+}
+.vase-settings input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--ui-accent, #3267cf); }
+.vase-settings .vs-note { margin: 2px 0 12px; color: var(--ui-secondary, #606773); font-size: 12px; }
+.vase-settings .vs-status { margin: 0 0 8px; padding: 7px 10px; border-radius: 7px; background: var(--ui-canvas, #f1f2f4); color: var(--ui-secondary, #606773); font-size: 12px; }
+.vase-settings .vs-status[data-state="personal"] { background: var(--ui-accent-wash, #e9effb); color: var(--ui-accent, #3267cf); }
+.vase-settings .vs-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.vase-settings .vs-btn { height: 30px; padding: 0 12px; border: 1px solid var(--ui-border, #c7cdd5); border-radius: 7px; background: var(--ui-elevated, #fff); color: var(--ui-ink, #25282e); font: inherit; font-weight: 550; cursor: pointer; }
+.vase-settings .vs-btn:hover:not(:disabled) { background: var(--ui-hover, #e6e8ed); }
+.vase-settings .vs-btn:disabled, .vase-settings select:disabled, .vase-settings input:disabled { opacity: .5; cursor: default; }
+.vase-settings .vs-danger { color: #b42318; }
+.vase-settings .vs-danger[data-confirm="true"] { background: #b42318; border-color: #b42318; color: #fff; }
+html[data-ui-theme="dark"] .vase-settings .vs-danger:not([data-confirm="true"]) { color: #ff9b8f; }
+.vase-settings .vs-feedback { min-height: 18px; margin-top: 10px; }
+.vase-settings .vs-feedback[data-kind="ok"] { color: #1f7a45; }
+.vase-settings .vs-feedback[data-kind="error"] { color: #b42318; }
+html[data-ui-theme="dark"] .vase-settings .vs-feedback[data-kind="ok"] { color: #7fd4a2; }
+html[data-ui-theme="dark"] .vase-settings .vs-feedback[data-kind="error"] { color: #ff9b8f; }
+
+@media (max-width: 560px) {
+    .vase-settings .vs-body { grid-template-columns: 1fr; }
+    .vase-settings .vs-nav { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--ui-line, #dce0e6); }
+    .vase-settings select { min-width: 150px; }
+}

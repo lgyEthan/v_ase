@@ -1,5 +1,14 @@
 # Workflows And Examples
 
+Start with **Tutorial → Basics → 1. View & camera**. Choose any lesson and step
+from the progress bar. **Show me** demonstrates the controls in a practice
+document. The fourth lesson, **Files, tabs & playback**, starts with ferrocene.
+Drag the C₆₀ files numbered 01 through 08 together and choose
+**One trajectory**. The C₆₀ tab has eight frames and a **Play** control.
+The ferrocene tab remains a single structure. Use **Separate tabs** when you
+want an independent document for each input file. To extend a loaded
+trajectory, drop the files into its viewport and select **Append to current tab**.
+
 ## Contents
 
 1. Analyze, Style, And Render
@@ -753,7 +762,9 @@ for (let index = 0; index < baseline.atomCount; index += 1) {
 }
 ```
 
-For Cartesian regions, use six Angstrom bounds. The exact domain is the finite
+For Cartesian regions, use six Angstrom bounds. For a slab aligned to
+cell faces, use `basis:"fractional"` and e.g. `bounds:[0,1,0,1,0.6,0.9]`
+on the Allow region. All regions in one domain share a basis. The exact domain is the finite
 cell intersected with the Allow union, or the complete cell when there is no
 Allow, minus the Reject union. Without a finite cell, require an Allow region.
 `constrainToDomain:false` is the default and means the Boolean domain only
@@ -767,9 +778,8 @@ policy without moving staged atoms. Verify the returned exact volume, periodic i
 sampling diagnostics, mode-only placement timeline, and host invariants before
 optimization. Use `cancel-add-atoms` at any point before finish to restore
 coordinates, constraints, arrays, labels, history, and redo state exactly.
-For GUI validation, require one intact source cuboid with its original six
-Cartesian bounds plus only cell-clipped, nonzero lattice-shift fragments at the
-opposite periodic faces. Shared fragment edges must not be drawn twice.
+For GUI validation, require every source and wrapped piece to be clipped
+to the actual cell. Shared fragment edges must not be drawn twice.
 
 For molecules, discover the installed catalog and preserve geometry unless
 the user explicitly requests atomwise internal motion. The concrete density
@@ -855,6 +865,14 @@ above-to-below orbit after the final coordinate commit.
 For a human edit, switch to **Edit structure**. Select the moving atoms first,
 Shift-select the pivot atom last, and choose **Active atom (last selected)** under
 **Build > Transform selection**. The selected pivot atom stays in place.
+If a field in the inspector has focus, press **Esc** once to return to the
+viewport. Press **R**, move the pointer in an arc, then click.
+For an exact 30° turn about Y, use **R → Y → 30 → Enter**.
+**G**, **R** and **S** switch the inspector to **Build → Transform** without
+reopening a hidden inspector. **Esc** cancels the preview and reveals it.
+In a periodic cell, **Minimum image (MIC) for R and S** (off by default)
+rotates each atom by its minimum-image offset from the pivot, so a fragment
+split by the cell boundary turns as one piece; semantically pass `mic: true`.
 Use **Rotate selection** or `R`. Hover a disabled transform to see what is needed.
 For a change of viewpoint, use **Orbit camera**. It works in either mode without
 a selection.

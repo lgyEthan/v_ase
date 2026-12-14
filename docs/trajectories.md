@@ -55,6 +55,56 @@ The selected timeline alone receives playback and modified-arrow input. Plain
 arrow keys orbit or tilt the structure view without changing frames. Optimizer
 timelines are mode state, not silently appended source trajectories.
 
+With repeat off, stepping stops at the first or last frame. Holding the
+shortcut or clicking again stays there. Switch repeat on to wrap around.
+Right-click a dot and choose **Copy frame … to new tab** to edit just that
+frame. The number follows the dot you clicked. The viewport menu uses the
+current frame. Finish or cancel an active relaxation before copying.
+
+```{figure} assets/surface-analysis/copy-frame.png
+:alt: Copying the frame under the pointer from the timeline
+
+Use the frame number shown in the menu to check which snapshot will open in the new tab.
+```
+
+### Read the timeline
+
+Large dots mark original frames. The outlined playhead and brighter track
+show how far the movie has played. Ordinary intervals fill in blue. Across
+an interpolated interval, teal rings mark the inserted frames. The connecting
+line is pale teal ahead of the playhead and darker teal behind it.
+
+![Frame 2 of 5 with three intermediate structures between two original frames](assets/surface-analysis/interpolation-timeline.png)
+
+The orange branch joins **Relaxation** to the source dot where the trial
+started. In this example the first of two source frames has five relaxation
+snapshots. Choose **Relaxation** beside ▶ to replay those snapshots.
+Choose **Source frames** to play the two-frame movie. During review, that
+first frame shows the trial’s final geometry even after you scrub back to
+an earlier relaxation snapshot. Other source frames keep their coordinates.
+The preview is temporary. **Finish** keeps the result and **Cancel** discards it.
+
+![The orange line connects source frame 1 to its five relaxation snapshots](assets/surface-analysis/relaxation-timeline.png)
+
+### Prepare an initial path for NEB
+
+1. Open **Advanced tools → Prepare an initial path for NEB**. Select
+   `Cu_hop_01_start.traj` and Shift-click `Cu_hop_02_end.traj`. These examples
+   place a Cu adatom at two neighboring, EMT-relaxed sites on Cu(111).
+2. Drag both files onto the viewport. Choose **One trajectory**, check
+   start comes before end, and click **Open trajectory**. Inspect both frames.
+3. Check that each atom has the same index at the two endpoints. If the order
+   differs, right-click the timeline and use **Match trajectory atom indices…**.
+   Inspect the match, especially for atoms of the same species near a boundary.
+4. In **Edit structure**, choose **Interpolate frames**, frames **1** to **2**,
+   **5** images per pair. Keep **MIC** off for this path. Choose **Interpolate**
+   once. The timeline now contains the two endpoints and three intermediate images.
+5. Play or scrub through all five. Follow the Cu adatom highlighted in teal.
+   Check for overlaps or an unintended jump
+   across the cell. Export the sequence as an initial path for an external
+   NEB calculation. The interpolated images still need optimization. v_ase
+   does not calculate an NEB barrier.
+
 ### Add or replace frames
 
 **Open** can replace the current document, append compatible frames, or open a
@@ -62,11 +112,38 @@ new tab. Appending keeps the active frame, camera, and visual state. Appending
 a `.vase` imports only its structures; replacing or opening it in a new tab
 restores the complete saved project.
 
-In **Edit structure**, right-click the timeline and choose **Delete current
-frame**. The next source frame becomes active. Deleting the last frame moves
-the timeline to the preceding one. When one frame remains it becomes a single
-structure. One Undo restores the removed frame, including its labels,
-properties, energies and forces.
+### Build a trajectory from one structure
+
+1. Open a structure and choose **Edit structure**. Right-click the viewport
+   and choose **Trajectory → Duplicate to next frame**. The shortcut is
+   **⌘T** on Mac or **Ctrl+T** on Windows and Linux. Add **Shift** to append
+   a copy at the end.
+2. In frame 2, select the moving atoms. For a 1 Å translation, press
+   **G → Z → 1 → Enter**. Step back to frame 1 to check that it is unchanged.
+3. With **Source frames** active, choose **Interpolate frames** beside
+   **Delete frames**. Enter **1** through **2**, with **5** images per pair.
+   Confirm to insert three intermediate structures. Use **▶** to preview.
+   Large dots on the slider mark source structures. Teal rings show
+   inserted images. Relaxation has its own timeline.
+4. **Delete frames** removes both limits of the selected range and everything
+   between them. **2** through **4** leaves just the two endpoints. For one
+   frame use the same number twice. Always keep at least one frame. One Undo
+   restores the entire edit including the original arrays and stored results.
+
+For a longer range each pair uses its own starting coordinates and
+displacement. Frames 1 through 5 give four intervals. At five images per
+pair the result has 5 + 4 × 3 = 17 frames, counting shared endpoints once.
+
+Before interpolating, [match atom indices](#match-atom-indices-across-source-frames)
+if necessary. Use the same element order, coordinate units, unit cell and
+periodic directions. **Minimum image (MIC)** is off by default. Enable it to
+take the shortest periodic displacement separately in each interval. A saved
+endpoint can be in another periodic image. With constraints, the default checks
+for conflicts. Choose **Apply** or **Ignore** explicitly if the positions differ.
+
+The [ASE linear interpolation](https://docs.ase-lib.org/ase/neb.html)
+creates editable geometries. It does not run a force calculation or optimize
+a transition path. Evaluate each new image before using its energy.
 
 If appended frames introduce new labels, v_ase registers them without
 discarding existing appearance. A variable atom count or changed element order
@@ -90,6 +167,22 @@ stored results in moved frames. Undo restores the coordinates, order and
 stored results. Verify particle
 IDs or known correspondences if equivalent atoms can exchange places. [Matching
 methods](data-input.md#trajectory-tools)
+
+## Read a displacement arrow
+
+Choose **Analyze → Displacements** on a later frame. Turn on **Show vectors**
+and check how many atoms matched. **Previous frame** measures one step.
+**Specific frame** lets you compare the current configuration with a fixed
+reference. For the C₆₀ contraction exercise, compare frame 8 with frame 1.
+
+Set **Arrow origin → Reference position**. At scale 1× the tail lies at the
+reference site and the tip lies at the current atom. With **Minimum image**,
+the tail uses the closest equivalent reference site on periodic axes.
+**Current position** places the tail on the current atom instead. The vector
+is always the current position minus the reference position. Increasing the
+scale under **Style → Vector layers** magnifies the arrow for visibility.
+Only the 1× arrow from the reference traces the actual start and end points.
+Changing the scale leaves the measured distances and coordinates unchanged.
 
 ## Frame identity and selection
 

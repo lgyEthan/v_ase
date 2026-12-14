@@ -101,6 +101,45 @@ def test_workspace_documents_have_independent_structure_and_configuration():
         sessions.pop(host.session_id, None)
 
 
+def test_workspace_copy_one_source_frame_is_independent_and_validated():
+    from ase.constraints import FixAtoms
+    from fastapi import HTTPException
+
+    host, workspace = _workspace_host()
+    try:
+        second = host.working_atoms.copy()
+        second.positions += [0.2, 0.4, 1.0]
+        second.set_constraint(FixAtoms(indices=[0]))
+        second.set_array("test_ids", np.array([7, 4, 3]))
+        host.trajectory_frames.append(second)
+        host.original_frames.append(second.copy())
+
+        def request(frame, source=host.session_id):
+            return asyncio.run(create_workspace_document(workspace.workspace_id, {
+                "source_session_id": source, "copy_frame": frame,
+            }))
+
+        for index in [-1, 2, True, 1.1]:
+            with pytest.raises(HTTPException, match="valid source frame"):
+                request(index)
+        with pytest.raises(HTTPException, match="outside this workspace"):
+            request(0, "foreign-session")
+        assert len(workspace.session_ids) == 1
+        child = sessions[request(1)["session_id"]]
+        assert child.frame_count == 1 and not child.config["viz_only"]
+        assert not child.config["empty_workspace"] and host.current_frame == 0
+        assert host.frame_count == 2
+        assert child.working_atoms == second
+        np.testing.assert_array_equal(child.working_atoms.arrays["test_ids"], [7, 4, 3])
+        np.testing.assert_array_equal(child.working_atoms.constraints[0].get_indices(), [0])
+        child.working_atoms.positions[1] += 7
+        child.working_atoms.arrays["test_ids"][0] = 0
+        assert second == host.original_frames[1] and second.arrays["test_ids"][0] == 7
+    finally:
+        finalize_workspace(workspace.workspace_id)
+        sessions.pop(host.session_id, None)
+
+
 def test_workspace_finalize_releases_children_and_unblocks_host():
     host, workspace = _workspace_host()
     child_payload = asyncio.run(create_workspace_document(workspace.workspace_id, {}))
@@ -687,7 +726,8 @@ def test_regular_workspace_mac_parent_shortcut_targets_active_child_once():
         editor.close()
 
 
-def test_last_workspace_tab_cancel_then_discard_keeps_workspace_alive():
+def test_last_workspace_tab_cancel_then_discard_keeps_workspace_alive(tmp_path, monkeypatch):
+    monkeypatch.setenv("V_ASE_CONFIG_DIR", str(tmp_path / "preferences"))
     sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
     playwright_error = pytest.importorskip("playwright._impl._errors").Error
     editor = view(Atoms("H", positions=[[0, 0, 0]]), notebook=True,
@@ -706,6 +746,7 @@ def test_last_workspace_tab_cancel_then_discard_keeps_workspace_alive():
                 f"http://127.0.0.1:{editor.port}/workspace"
                 f"?workspace_id={workspace.workspace_id}&session_id={host.session_id}"
             )
+            page.locator('.vg-launch [data-l="later"]').click()
             page.wait_for_function("document.querySelectorAll('.document-tab').length === 1")
             frame = page.frame_locator(f'iframe[data-session-id="{host.session_id}"]')
             frame.locator('#app-viewport').wait_for()

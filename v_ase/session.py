@@ -595,6 +595,10 @@ class EditorSession:
                     elements[label].append(element)
 
         payload = {"labels": labels, "elements": elements, "counts": counts}
+        self.config["interpolated_frames"] = [
+            i for i, frame in enumerate(frames)
+            if isinstance(frame, Atoms) and frame.info.get("v_ase_interpolated") is True
+        ] if self.trajectory_source is None else []
         self.config["trajectory_identity"] = payload
         self.config["trajectory_match_compatible"] = trajectory_match_compatible(frames)
         return payload
@@ -847,9 +851,12 @@ def create_workspace_session(
     workspace: EditorWorkspace,
     *,
     source_session_id: str | None = None,
+    copy_frame: int | None = None,
 ) -> EditorSession:
-    """Create a blank editable document while inheriting visual preferences."""
+    """Create a blank document or an independent editable source-frame copy."""
     with workspace.lock:
+        if source_session_id and source_session_id not in workspace.session_ids:
+            raise ValueError("The source document is outside this workspace.")
         source = sessions.get(source_session_id or "") or workspace.host_session
         source_config = source.config or {}
         config = {
@@ -875,14 +882,28 @@ def create_workspace_session(
             "document_name": "Untitled",
         })
         session_id = str(uuid.uuid4())
-        original = Atoms()
-        working = Atoms()
+        if copy_frame is None:
+            original, working = Atoms(), Atoms()
+        else:
+            if not source_session_id or source.session_id != source_session_id:
+                raise ValueError("The trajectory is no longer open.")
+            if type(copy_frame) is not int or not 0 <= copy_frame < source.frame_count:
+                raise ValueError("Choose a valid source frame.")
+            if source.is_relaxing or source.atom_addition is not None:
+                raise ValueError("Finish the active operation before copying a frame.")
+            # Do not switch the source frame or materialize a lazy trajectory.
+            atoms = source.working_atoms if copy_frame == source.current_frame else (
+                source.trajectory_source.read_atoms(copy_frame) if source.trajectory_source is not None
+                else source.trajectory_frames[copy_frame])
+            original = source._copy_atoms(atoms)
+            working = source._copy_atoms(original)
+            config.update(empty_workspace=False, document_name=f"Frame {copy_frame + 1} · Copy")
         session = EditorSession(
             session_id=session_id,
             original_atoms=original,
             working_atoms=working,
-            original_frames=[original.copy()],
-            trajectory_frames=[working.copy()],
+            original_frames=[source._copy_atoms(original)],
+            trajectory_frames=[source._copy_atoms(working)],
             config=config,
         )
         sessions[session_id] = session

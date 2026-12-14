@@ -185,7 +185,7 @@ def test_complete_user_requested_workflow_showcase():
     assert "hover-readout" in index_html
     assert "sphere-quality" in index_html
     assert "pairwise-bond-list" in index_html
-    assert "this.constrainedMoveDelta(idx, rotatedTarget.sub(origVec))" in main_js
+    assert "this.constrainedMoveDelta(idx, after.sub(before))" in main_js
     assert "this.transform.rotationAngle -= delta" in main_js
     assert "snapMoveDelta" in main_js
     assert "snapRotationAngle" in main_js

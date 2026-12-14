@@ -39,7 +39,7 @@ export function syncBusyIsolation(overlay, active) {
 }
 
 // The glyph, label and accessibility state describe the same panel state.
-export function syncPanelToggle(button, expanded, side = 'left', name = 'Scene sidebar') {
+export function syncPanelToggle(button, expanded, side = 'left', name = 'Scene sidebar', shortcut = '') {
     if (!button) return;
     if (!button.dataset.panelToggleGlyphs) {
         const pane = side === 'left' ? '<path d="M9 4v16"/><rect x="4" y="5" width="4" height="14" fill="currentColor" opacity=".22" stroke="none"/>' : '<path d="M15 4v16"/><rect x="16" y="5" width="4" height="14" fill="currentColor" opacity=".22" stroke="none"/>';
@@ -52,7 +52,10 @@ export function syncPanelToggle(button, expanded, side = 'left', name = 'Scene s
     button.setAttribute('aria-pressed',String(expanded));
     button.setAttribute('aria-expanded',String(expanded));
     const label = `${expanded ? 'Hide' : 'Show'} ${name}`;
-    button.setAttribute('aria-label',label);button.title=label;button.dataset.tooltip=label;
+    // The tooltip names the key that does the same, e.g. "Hide inspector (Esc)".
+    const tip = shortcut ? `${label} (${shortcut})` : label;
+    button.setAttribute('aria-label',label);button.title=tip;button.dataset.tooltip=tip;
+    if (shortcut === 'Esc') button.setAttribute('aria-keyshortcuts','Escape');
 }
 
 // A separator is usable with a pointer, touch, or keyboard. Interrupted drags
@@ -156,7 +159,7 @@ export function installInterfaceControls() {
     document.body.appendChild(tooltip);
     let target = null, timer = null, oldDescription = null, refreshTooltip = null;
     const titleMessages = new WeakMap();
-    const canShowTooltip = element => element?.dataset.tooltip && (!element.disabled || element.dataset.disabledTooltip);
+    const canShowTooltip = element => element?.dataset.tooltip && !element.closest('#inspector-tool-menu') && (!element.disabled || element.dataset.disabledTooltip);
     const messageFor = element => (element.disabled && element.dataset.disabledTooltip)
         || titleMessages.get(element) || element.dataset.tooltip;
     const consumeTitle = element => {
