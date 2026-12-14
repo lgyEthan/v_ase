@@ -1,7 +1,7 @@
 # Find your way around
 
-The structure stays in a framed canvas. Open documents appear in horizontal
-tabs at the top; Scene occupies the left sidebar and the selected tool the right.
+Each document has its own tab above the structure. Use **Scene** on the left to
+choose what you see and the panel on the right to adjust the active tool.
 
 ## Workspace and documents
 

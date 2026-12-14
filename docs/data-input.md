@@ -1,7 +1,7 @@
 # Open structures and projects
 
-Choose **File → Open** or drag a file into v_ase. Use the automatic reader for
-standard file names, or choose a reader explicitly when needed.
+Choose **File → Open** or drag a file into the editor. v_ase recognizes standard
+names such as `POSCAR`. If you renamed a file, select its format in the dialog.
 
 (open-from-the-browser)=
 

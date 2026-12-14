@@ -1,8 +1,8 @@
 # Unit cells, PBC and supercells
 
-Set boundary conditions, repeat a physical structure or display more periodic
-images. Open **Style > Cell**. Choose the operation according
-to whether the exported ASE structure should change.
+Open **Style → Cell**. To see the neighbors across a boundary, display periodic
+copies. To edit one copy independently or include it in an ASE export, build a
+supercell. You can also set which cell directions are periodic.
 
 ## Cell and periodic boundary conditions
 

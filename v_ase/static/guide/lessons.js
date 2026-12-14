@@ -13,7 +13,7 @@
  * - Text is bilingual: L(English, 한국어). UI names go through ui()/tr(), so
  *   they match the interface language exactly.
  */
-import { mouseSvg, L } from './engine.js?v=0.6.4-10';
+import { mouseSvg, L } from './engine.js?v=0.6.5-10';
 
 const SAMPLES = {
     ferrocene: 'ferrocene.traj',
@@ -126,7 +126,7 @@ async function useMovie(ctx) {
     if (hasMovie(tabApp(ctx, ctx.lmem.movieTab))) {
         ctx.ws.activateDocument(ctx.lmem.movieTab);
     } else {
-        const { importFileBatch } = await import('../file_open_batch.js?v=0.6.4&ui=20261111.2');
+        const { importFileBatch } = await import('../file_open_batch.js?v=0.6.5&ui=20261111.2');
         const entries = await Promise.all(MOVIE.map(async name => ({ file: await ctx.fetchSample(name) })));
         const app = await ctx.ready();
         const [id] = await importFileBatch(ctx.ws, app, entries, 'trajectory');
@@ -490,7 +490,7 @@ function densityChecklist() {
         },
         target:ctx=>ctx.mem.pending&&!ctx.visible('#volume-import[open]') ? null : active(ctx)?.target(ctx), also:ctx=>active(ctx)?.also(ctx)||[],
         done:ctx=>nextDensity(ctx)<0,
-        doneText:L('All three grids are ready.','격자 세 개를 모두 불러왔습니다.'),
+        doneText: L('Check the three names before assigning signs. All three files are called CHGCAR.', '세 파일의 이름이 모두 CHGCAR입니다. 부호를 정하기 전에 각 폴더에서 불러온 데이터의 이름을 확인하세요.'),
         showMe:async ctx=>{
             for (let i=0;i<steps.length;i++) {
                 if (densityReady(ctx,i)) continue;
@@ -862,7 +862,6 @@ function relaxTarget(ctx) {
     if (!contactsApplied(ctx)) return distanceTarget(ctx);
     return !(Number(ctx.$('#relax-steps')?.value)>0) ? '#relax-steps' : '#btn-relax';
 }
-const vectorStyleButton = '[data-panel="displacement"] [data-editor-route="scene-vectors"]';
 const vectors = ctx => ctx.app?.state.displacementStats;
 const vectorReady = ctx => ctx.$('#chk-displacement')?.checked && vectors(ctx)?.matched===60 && vectors(ctx)?.current_frame===7;
 async function vectorOn(ctx) {
@@ -885,7 +884,6 @@ const vectorSetup = stage => async ctx => {
     if (reset) {
         ctx.setValue('#atom-radius-scale',0.25);
         ctx.setValue('#displacement-anchor','reference');
-        ctx.setValue('#displacement-scale',1);
     }
     app.stopPlayback();
     if (app.timelineFrameIndex('loaded')!==7) await app.loadFrame(7);
@@ -893,23 +891,21 @@ const vectorSetup = stage => async ctx => {
     if (!stage) return;
     ctx.route('displacement');
     await vectorOn(ctx);
-    if (stage>=2) await fixedReference(ctx);
-    if (stage===3) ctx.mem.source=app.sessionId;
 };
 
 export const LESSONS = [
     /* ------------------------------------------------- 1. View & camera */
     {
         id: 'view', group: 'basics', title: L('View & camera', '보기와 카메라'), short: L('View', '보기'),
-        lead: L('Explore a sample structure from different angles.', '예제 구조를 여러 방향에서 살펴봅니다.'),
-        intro: L(['Rotate, zoom, pan and select with the mouse', 'Look along X, Y, Z or the cell vectors a, b, c'],
-            ['마우스로 회전, 확대·축소, 이동, 선택하기', 'X, Y, Z 축이나 셀 벡터 a, b, c 방향에서 보기']),
+        lead: L('Look at Cu₂O on Cu(111) from above and from the side.', 'Cu(111) 위에 놓인 Cu₂O를 위에서 보고 옆에서도 봅니다.'),
+        intro: L(['Find a surface site and zoom in', 'Line up the view with an axis and select atoms'],
+            ['표면의 한 자리를 찾아 확대하기', '축 방향에서 보고 원자 선택하기']),
         sampleNote: L('a Cu₂O film on a Cu(111) slab', 'Cu(111) 슬래브 위의 Cu₂O 박막'),
         steps: [
             {
-                id: 'rotate', title: L('Rotate the view', '회전: 휠 버튼을 누른 채 드래그'), wide: true,
-                body: L(ctx => withMouse(ctx, { wheel: true }, '<p>Hold down the <b>middle mouse button</b> (the scroll wheel) and drag to see the structure from another angle.</p>'),
-                    ctx => withMouse(ctx, { wheel: true }, '<p><b>마우스 휠</b>을 누른 채 움직이면 구조가 회전합니다.</p>')),
+                id: 'rotate', title: L('Rotate the view', '표면을 옆에서 보기'), wide: true,
+                body: L(ctx => withMouse(ctx, { wheel: true }, '<p>Press the <b>scroll wheel</b> and drag until you can see the copper layers beneath the oxide.</p>'),
+                    ctx => withMouse(ctx, { wheel: true }, '<p><b>마우스 휠</b>을 누른 채 드래그하세요. 산화물 아래에 구리 층이 보일 때까지 시점을 돌려 보세요.</p>')),
                 shortcut: L(() => `Trackpad: two-finger swipe · Keyboard: ${kbd('←')} ${kbd('→')} ${kbd('↑')} ${kbd('↓')} orbit`,
                     () => `트랙패드: 두 손가락으로 쓸기 · 키보드: ${kbd('←')} ${kbd('→')} ${kbd('↑')} ${kbd('↓')} 회전`),
                 target: { viewport: true, inset: 8 }, scrim: 'none', place: 'corner', corner: 'right', arrow: false,
@@ -923,13 +919,13 @@ export const LESSONS = [
                     const a = ctx.mem.cam, b = camParts(ctx.app);
                     return a && b && a.q.angleTo(b.q) > 0.35;
                 },
-                doneText: L('The view rotated. The atom positions stayed fixed.', '시점만 회전하고 원자 위치는 그대로입니다.'),
+                doneText: L('From the side you can see which atoms sit above the surface.', '옆에서 보면 표면 위로 어떤 원자가 튀어나와 있는지 구분하기 쉽습니다.'),
                 showMe: ctx => ctx.orbit(),
             },
             {
                 id: 'zoom', title: L('Zoom in on an atom', '확대/축소: 휠 스크롤'), wide: true,
-                body: L(ctx => withMouse(ctx, { scroll: true }, '<p>Point at an atom and scroll to zoom in. Scroll the other way to zoom out.</p>'),
-                    ctx => withMouse(ctx, { scroll: true }, '<p>스크롤하면 커서 위치를 향해 확대/축소됩니다.</p>')),
+                body: L(ctx => withMouse(ctx, { scroll: true }, '<p>Point at a surface atom and scroll toward it. Reverse the scroll to bring the whole slab back into view.</p>'),
+                    ctx => withMouse(ctx, { scroll: true }, '<p>표면의 원자 하나에 마우스를 대고 휠을 굴려 확대해 보세요. 반대로 굴리면 다시 작아집니다.</p>')),
                 shortcut: L(() => `Trackpad: pinch · ${kbd('Ctrl')} + scroll also zooms`, () => `트랙패드: 두 손가락 오므리기/벌리기 · ${kbd('Ctrl')} + 스크롤도 확대/축소`),
                 target: { viewport: true, inset: 8 }, scrim: 'none', place: 'corner', corner: 'right', arrow: false,
                 setup: async ctx => { await cu2oBase(ctx); ctx.mem.cam = camParts(ctx.app); ctx.focusViewport(); },
@@ -937,20 +933,20 @@ export const LESSONS = [
                     const a = ctx.mem.cam, b = camParts(ctx.app);
                     return a && b && (Math.abs(b.dist / a.dist - 1) > 0.18 || Math.abs(b.zoom / a.zoom - 1) > 0.18);
                 },
-                doneText: L('The zoom follows the pointer.', '포인터가 가리키는 곳을 중심으로 배율이 바뀝니다.'),
+                doneText: L('To inspect another site, move the pointer there before you scroll.', '다른 자리를 확대하려면 먼저 그 위로 커서를 옮기세요.'),
                 showMe: async ctx => { await ctx.point({viewport:true},ctx.lang === 'ko' ? '휠 스크롤' : 'Scroll',false); ctx.focusViewport(); await ctx.wheel(-240, 6); },
             },
             {
                 id: 'pan', title: L('Pan across the structure', '이동: 오른쪽 드래그'), wide: true,
-                body: L(ctx => withMouse(ctx, { right: true }, '<p>Drag with the <b>right mouse button</b> to pan. You can also hold <b>Shift</b> and drag with the middle button.</p>'),
-                    ctx => withMouse(ctx, { right: true }, '<p><b>오른쪽 버튼</b>을 누른 채 드래그하면 화면이 평행 이동합니다. <b>Shift</b> + 휠 버튼 드래그도 같습니다.</p>')),
+                body: L(ctx => withMouse(ctx, { right: true }, '<p>Drag with the <b>right mouse button</b> to bring the atom to the center. You can also hold <b>Shift</b> and drag with the scroll wheel.</p>'),
+                    ctx => withMouse(ctx, { right: true }, '<p><b>마우스 오른쪽 버튼</b>을 누른 채 드래그해 원자를 화면 가운데로 옮겨 보세요. <b>Shift</b>를 누른 채 휠 버튼으로 드래그해도 됩니다.</p>')),
                 target: { viewport: true, inset: 8 }, scrim: 'none', place: 'corner', corner: 'right', arrow: false,
                 setup: async ctx => { await cu2oBase(ctx); ctx.mem.cam = camParts(ctx.app); ctx.focusViewport(); },
                 done: ctx => {
                     const a = ctx.mem.cam, b = camParts(ctx.app);
                     return a && b && Math.hypot(...a.target.map((v, i) => v - b.target[i])) > 1.5;
                 },
-                doneText: L('The view shifted without rotating.', '시점이 회전하지 않고 평행 이동했습니다.'),
+                doneText: L('Use pan to follow a row of atoms beyond the edge of the window.', '화면 밖으로 이어지는 원자 열도 이런 식으로 따라갈 수 있습니다.'),
                 showMe: async ctx => {
                     await ctx.orbit(true);
                 },
@@ -978,7 +974,7 @@ export const LESSONS = [
                     return ctx.mem.seen.size >= 2;
                 },
                 advice: ctx => (ctx.mem.seen?.size === 1 ? L('One direction done. Press another key, for example X after Z.', '한 방향을 봤습니다. 다른 키도 눌러 보세요. 예를 들어 Z 다음에 X.') : null),
-                doneText: L('You can also use these shortcuts while editing, before starting a transform.', '편집 모드에서도 변형을 시작하기 전에는 같은 키를 쓸 수 있습니다.'),
+                doneText: L('In a tilted cell, compare the views along Z and c.', '비스듬한 셀에서는 Z축과 c 벡터 방향에서 본 모습이 다를 수 있습니다.'),
                 showMe: async ctx => {
                     ctx.focusViewport();
                     await ctx.point({viewport:true},'Z',false); await ctx.typeKeys('z',false); await ctx.sleep(700);
@@ -989,13 +985,13 @@ export const LESSONS = [
             },
             {
                 id: 'select', title: L('Select atoms', '선택: 왼쪽 클릭'), wide: true,
-                body: L(ctx => withMouse(ctx, { left: true }, '<p>Click any atom to select it. <b>Shift</b>+click adds atoms. Drag on empty space to draw a selection box.</p>'),
-                    ctx => withMouse(ctx, { left: true }, '<p>원자를 클릭하면 선택됩니다. <b>Shift</b>+클릭으로 원자를 추가하고, 빈 곳에서 드래그하면 영역으로 선택합니다.</p>')),
+                body: L(ctx => withMouse(ctx, { left: true }, '<p>Click an atom, then <b>Shift</b>-click a neighbor to add it. To select a group, drag a box around the atoms, starting in empty space.</p>'),
+                    ctx => withMouse(ctx, { left: true }, '<p>원자 하나를 클릭하세요. 하나 더 고르려면 <b>Shift</b>를 누른 채 클릭하세요. 여러 개를 한꺼번에 고를 때는 빈 곳에서 드래그해 원자들을 감싸세요.</p>')),
                 shortcut: L(ctx => `${sc(ctx, 'A')} selects all · ${kbd(`${ctx.platform.mac ? '⌥' : 'Alt'}+A`)} clears`, ctx => `${sc(ctx, 'A')} 모두 선택 · ${kbd(`${ctx.platform.mac ? '⌥' : 'Alt'}+A`)} 선택 해제`),
                 target: { viewport: true, inset: 8 }, scrim: 'none', place: 'corner', corner: 'right', arrow: false,
                 setup: async ctx => { await cu2oBase(ctx); if (fresh(ctx)) ctx.select([]); ctx.mem.start = ctx.selected().join(); ctx.focusViewport(); },
                 done: ctx => (ctx.app?.selectionCount?.() || 0) > 0 && ctx.selected().join() !== ctx.mem.start,
-                doneText: L('Selected. The status bar shows how many atoms are selected.', '선택했습니다. 상태 표시줄에 선택된 원자 수가 표시됩니다.'),
+                doneText: L('Check the count at the bottom. Click an empty spot to clear the selection.', '아래 상태 표시줄에 선택한 원자 수가 나옵니다. 빈 곳을 클릭하면 선택이 풀립니다.'),
                 showMe: async ctx => {
                     const atoms = ctx.app.state.atoms.positions;
                     const index = atoms.findIndex((_,i) => ctx.engine.projectAtoms([i],10).length);
@@ -1008,17 +1004,15 @@ export const LESSONS = [
     /* -------------------------------------------------- 2. Appearance */
     {
         id: 'appearance', group: 'basics', title: L('Atom appearance & labels', '원자 모양과 레이블'), short: L('Appearance', '모양'),
-        lead: L('Style one group of atoms without touching the chemistry.', '화학 정보는 그대로 두고 원자 그룹의 모양만 바꾸는 방법입니다.'),
-        intro: L(['Box-select the copper substrate in a side view', 'Give it its own label, Cu_sub', 'Change its material and atom size', 'Style a whole label at once'],
-            ['옆에서 보며 구리 기판을 영역 선택하기', '기판에 Cu_sub라는 별도 레이블 붙이기', '재질과 원자 크기 바꾸기', '레이블 전체를 한 번에 꾸미기']),
+        lead: L('Which Cu atoms belong to the substrate? Give them a separate label to make the interface easier to see.', '산화물에도 기판에도 Cu가 있습니다. 기판 쪽 Cu에만 이름을 붙이면 두 층을 구분하기 쉽습니다.'),
+        intro: L(['Select the lower two Cu layers', 'Use Cu_sub to change their material and size', 'Pick out the oxygen sites'],
+            ['아래쪽 Cu 두 층 선택하기', 'Cu_sub의 재질과 크기 바꾸기', 'O만 한꺼번에 선택하기']),
         sampleNote: L('a Cu₂O film on a Cu(111) slab, seen from the side', '옆에서 본 Cu(111) 슬래브 위의 Cu₂O 박막'),
         steps: [
             {
                 id: 'select-substrate', title: L('Select the Cu(111) substrate', 'Cu(111) 기판 선택하기'),
-                body: L(`<p>The bottom two copper layers form the substrate. Start in empty space and drag a <b>selection box</b> around both layers.</p>
-                    <p class="vg-muted">Hold Shift and drag to add any atoms you missed.</p>`,
-                `<p>구리 기판은 맨 아래 두 층입니다. 빈 곳에서 왼쪽 드래그로 한 모서리에서 반대 모서리까지 <b>영역</b>을 그려 감싸세요.</p>
-                    <p class="vg-muted">Shift+드래그로 선택에 추가할 수 있습니다. 한 층만 선택해도 계속 진행할 수 있습니다.</p>`),
+                body: L(() => `<p>The oxide and the slab both contain Cu. Start the box in empty space and drag around the bottom two layers. Use Shift and drag again to add any sites you missed.</p>`,
+                    () => `<p>산화물과 기판에 모두 Cu가 있습니다. 빈 곳에서 드래그해 아래쪽 두 층만 감싸세요. 빠진 원자는 Shift를 누른 채 한 번 더 드래그해서 추가합니다.</p>`),
                 target: { atoms: ctx => substrate(ctx.app), pad: 18 }, allow: { viewport: true }, scrim: 'light', label: L('Box-select these layers', '이 층들을 영역 선택'),
                 needs: [SIDE_NEED],
                 setup: async ctx => {
@@ -1041,15 +1035,13 @@ export const LESSONS = [
                     ctx.lmem.group = hit;
                     return true;
                 },
-                doneText: L('Substrate selected. The right sidebar shows Selected atoms.', '기판을 선택했습니다. 오른쪽 사이드바에 선택한 원자 설정이 나타납니다.'),
+                doneText: L('Check the top edge of the selection for stray oxygen atoms.', '선택 영역 위쪽에 O 원자가 섞여 있지 않은지 확인하세요.'),
                 showMe: async ctx => ctx.select(substrate(ctx.app)),
             },
             {
                 id: 'label', title: L('Give the substrate its own label', '기판에 별도 레이블 붙이기'), wide: true,
-                body: L(() => `<p>Type <b>Cu_sub</b> in <b>${tr('Label')}</b> and press <kbd>Enter</kbd> — or click the suggestion above the field.</p>
-                    <div class="vg-note"><span>A label lets you select, style and define bonds for this group separately. Calculations, analysis and structure exports still treat these atoms as Cu.</span></div>`,
-                () => `<p><b>${tr('Label')}</b> 칸에 <b>Cu_sub</b>를 입력하고 <kbd>Enter</kbd>를 누르세요. 칸 위의 추천 값을 클릭해도 됩니다.</p>
-                    <div class="vg-note"><span>레이블은 <b>시각화용 그룹</b>입니다. 원소는 <b>바뀌지 않습니다</b>. Calculator, 분석, 구조 내보내기에서는 여전히 Cu입니다. 레이블로 그룹마다 따로 꾸미고, 선택하고, 결합을 설정할 수 있습니다.</span></div>`),
+                body: L(() => `<p>Enter <b>Cu_sub</b> in ${controlName('Label')} and press <kbd>Enter</kbd>. You can also click the suggestion above the field.</p><p>The label gives the substrate its own appearance and bond settings. It still exports as Cu.</p>`,
+                    () => `<p>${controlName('Label')}에 <b>Cu_sub</b>를 입력하고 <kbd>Enter</kbd>를 누르세요. 입력란 위의 추천값을 눌러도 됩니다.</p><p>Cu_sub는 기판의 색이나 결합선을 따로 지정할 때 쓰는 이름입니다. POSCAR에 기록되는 원소는 Cu입니다.</p>`),
                 shortcut: L(ctx => `Shortcut: ${sc(ctx, 'P', true)} jumps here and edits the selected labels`, ctx => `단축키: ${sc(ctx, 'P', true)}로 이곳으로 이동해 선택한 원자의 레이블 편집`),
                 target: '#selected-atom-label', allow: '#inspector-pane',
                 suggest: { target: '#selected-atom-label', value: 'Cu_sub' },
@@ -1076,13 +1068,13 @@ export const LESSONS = [
                     ctx.lmem.group = group; ctx.lmem.label = label;
                     return true;
                 },
-                doneText: L('The label changed. The element is still Cu.', '새 레이블이 붙었습니다. 원소는 여전히 Cu입니다.'),
+                doneText: L('Use Cu_sub to change the substrate independently of Cu in the oxide.', '이제 Cu_sub를 고르면 산화물 속 Cu를 제외하고 기판만 편집할 수 있습니다.'),
                 showMe: async ctx => { await ctx.setValue('#selected-atom-label','Cu_sub'); },
             },
             {
                 id: 'material', title: L('Change the material', '재질 바꾸기'),
-                body: L(() => `<p>Set <b>${tr('Material')}</b> to <b>${tr('Metal')}</b>. Compare the highlights on the copper atoms. Reflections and shadows depend on the renderer and lighting.</p>`,
-                    () => `<p><b>${tr('Material')}</b>${pk(tr('Material'), '을')} <b>${tr('Metal')}</b>${pk(tr('Metal'), '로')} 바꾸세요. 구리 원자에 빛이 반사되는 모습을 비교해 보세요. 반사와 그림자는 렌더러와 조명에 따라 달라집니다.</p>`),
+                body: L(() => `<p>Choose ${controlName('Metal')} under ${controlName('Material')} for Cu_sub. Compare the highlights on the substrate with those on the surface Cu.</p>`,
+                    () => `<p>Cu_sub의 ${controlName('Material')}에서 ${controlName('Metal', '을')} 고르세요. 기판과 산화물에 있는 Cu가 빛을 어떻게 반사하는지 비교해 보세요.</p>`),
                 target: '#selected-atom-material', allow: '#inspector-pane',
                 setup: async ctx => {
                     await cu2oBase(ctx);
@@ -1113,15 +1105,13 @@ export const LESSONS = [
                     const app = ctx.app, i = (ctx.lmem.group || ctx.selected())[0];
                     return i !== undefined && (app.atomMaterialPreset?.(i) === 'metal' || app.state.display.labelMaterials?.[labelOf(app, i)] === 'metal');
                 },
-                doneText: L('The substrate now uses the Metal material.', '금속 재질 기판이 되었습니다.'),
+                doneText: L('Rotate the slab a little to catch the highlights on the lower layers.', '기판을 살짝 돌리면 아래쪽 Cu 원자에 비치는 반사광이 잘 보입니다.'),
                 showMe: async ctx => ctx.setValue('#selected-atom-material', 'metal'),
             },
             {
                 id: 'radius', title: L('Increase the radius for this label', '원자 크게 만들기'),
-                body: L(() => `<p>Drag the <b>${tr('Radius scale')}</b> slider to the right, or type a value such as <b>1.4</b>. It scales only the selected label.</p>
-                    <p class="vg-muted">The atom size control at the top of the panel scales every atom at once.</p>`,
-                () => `<p><b>${tr('Radius scale')}</b> 슬라이더를 오른쪽으로 끌거나 <b>1.4</b> 같은 값을 입력하세요. 선택한 레이블만 크기가 바뀝니다.</p>
-                    <p class="vg-muted">패널 위쪽의 원자 크기 설정은 모든 원자를 한꺼번에 키웁니다.</p>`),
+                body: L(() => `<p>Drag ${controlName('Radius scale')} to the right. Watch the lower two layers. The size slider at the top of the panel would affect every label.</p>`,
+                    () => `<p>${controlName('Radius scale')} 슬라이더를 오른쪽으로 옮기면서 아래 두 층을 보세요. 전체 원자의 크기를 바꾸려면 패널 맨 위의 슬라이더를 씁니다.</p>`),
                 target: '#selected-atom-radius-scale', also: ['#selected-atom-radius-scale-number'], allow: '#inspector-pane',
                 setup: async ctx => {
                     await cu2oBase(ctx);
@@ -1144,15 +1134,15 @@ export const LESSONS = [
                     const now = Number(ctx.$('#selected-atom-radius-scale-number')?.value || ctx.$('#selected-atom-radius-scale')?.value || 0);
                     return Math.abs(now - (ctx.mem.radius || 1)) > 0.1;
                 },
-                doneText: L('New atom size for this label.', '이 레이블의 원자 크기가 바뀌었습니다.'),
+                doneText: L('Compare a Cu atom in the substrate with one in the oxide.', '기판과 산화물에서 Cu 원자 하나씩을 골라 크기를 비교해 보세요.'),
                 showMe: async ctx => ctx.setValue('#selected-atom-radius-scale-number', '1.45'),
             },
             {
                 id: 'label-table', title:L('Select all oxygen atoms','산소 원자 한 번에 선택하기'),
-                body:L(() => `<p>In <b>${tr('Per-label appearance')}</b>, tick <b>${tr('Select')}</b> in the <b>O</b> row. You can style a group without selecting its atoms one by one.</p>`,
-                    () => `<p><b>${tr('Per-label appearance')}</b> 표에서 <b>O</b> 행의 <b>${tr('Select')}</b>를 체크하세요. 같은 레이블의 원자를 한 번에 선택해 모양을 바꿀 수 있습니다.</p>`),
+                body: L(() => `<p>Find <b>O</b> in ${controlName('Per-label appearance')}. Check ${controlName('Select')} in that row to pick out the oxygen sites across the surface.</p>`,
+                    () => `<p>${controlName('Per-label appearance')} 표에서 <b>O</b> 행을 찾으세요. 그 행의 ${controlName('Select')} 칸에 체크하면 표면의 산소 원자를 한 번에 고를 수 있습니다.</p>`),
                 target:oxygenSelect, also:ctx=>ctx.$(oxygenSelect)?.closest('summary'),allow:'#inspector-pane',scrim:'light',
-                doneText: L('All oxygen atoms are selected.', '산소 원자를 모두 선택했습니다.'),
+                doneText: L('The outlines pick out the oxygen sites, including the ones behind Cu.', 'Cu 뒤에 가린 O도 함께 선택됩니다.'),
                 done:ctx=>ctx.$(oxygenSelect)?.checked===true,
                 observe:true,
                 showMe:ctx=>ctx.click(oxygenSelect),
@@ -1169,9 +1159,9 @@ export const LESSONS = [
     /* -------------------------------------------------- 3. Edit structure */
     {
         id: 'edit', group: 'basics', title: L('Edit structure: move, rotate, scale', '구조 편집: 이동, 회전, 크기 조절'), short: L('Edit', '편집'),
-        lead: L('Use the toolbar or keyboard to move atoms, rotate a ring and change its spacing.', '왼쪽 도구나 단축키로 원자를 이동하고 고리를 회전한 뒤 원자 간격을 조절합니다.'),
-        intro: L(['Switch a document from View only to Edit structure', 'Select one ring of ferrocene', 'Move it with G and lock an axis with X, Y or Z', 'Choose the pivot and rotate with R', 'Rotate around the active (last-selected) atom', 'Scale atom spacing with S'],
-            ['문서를 보기 전용에서 구조 편집으로 바꾸기', '페로센의 고리 하나 선택하기', 'G로 옮기고 X, Y, Z로 축 고정하기', '피벗을 정하고 R로 회전하기', '마지막에 선택한 철 원자를 중심으로 회전하기', 'S로 원자 간격 조절하기']),
+        lead: L('Move one ring of ferrocene, then rotate it about two different points.', 'ferrocene의 위쪽 고리를 옮기고, 회전 중심을 바꿔 가며 돌려 봅니다.'),
+        intro: L(['Select the ten atoms in one ring', 'Compare rotations about the ring center and Fe', 'Adjust the spacing within the ring'],
+            ['고리에 속한 원자 10개 고르기', '고리 중심과 Fe를 기준으로 각각 돌리기', '고리 안의 원자 간격 조절하기']),
         sampleNote: L('ferrocene, Fe(C₅H₅)₂', '페로센, Fe(C₅H₅)₂'),
         steps: [
             {
@@ -1180,8 +1170,8 @@ export const LESSONS = [
                 body: ctx => editing(ctx)
                     ? L('<p>Drag a box around the <b>upper ring</b> of ferrocene. Include all five carbon and five hydrogen atoms.</p>',
                         '<p>페로센의 <b>위쪽 고리</b>를 드래그로 감싸세요. 탄소 5개와 수소 5개를 모두 선택하면 됩니다.</p>')
-                    : L(() => `<p>Click ${ui('Edit structure')} above the viewport to allow changes to atom positions.</p>`,
-                        () => `<p>뷰포트 위 ${ui('Edit structure')} 버튼을 누르세요. 이제 원자 위치를 편집할 수 있습니다.</p>`),
+                    : L(() => `<p>Click ${ui('Edit structure')} above the molecule so you can move the ring.</p>`,
+                        () => `<p>고리를 옮길 수 있도록 분자 위쪽의 ${ui('Edit structure')} 버튼을 누르세요.</p>`),
                 target: ctx => editing(ctx) ? ringTarget : editSwitch,
                 allow: {viewport:true}, scrim:'light', needs:[SIDE_NEED],
                 setup: async ctx => {
@@ -1192,7 +1182,7 @@ export const LESSONS = [
                     ctx.select([]);
                 },
                 done: ctx => editing(ctx) && ringSelected(ctx),
-                doneText: L('All ten atoms in the upper ring are selected.', '위쪽 고리의 원자 10개를 선택했습니다.'),
+                doneText: L('The selection should contain ten atoms. Leave Fe out for now.', '상태 표시줄에 C 5개와 H 5개가 보이면 됩니다. Fe는 잠시 뒤에 선택합니다.'),
                 showMe: async ctx => {
                     await enableEditing(ctx);
                     await ctx.select(ferroceneRing(ctx.app));
@@ -1200,8 +1190,8 @@ export const LESSONS = [
             },
             {
                 id: 'grab', title:L('Move the ring', '고리 옮기기'), wide:true,
-                body: L('<p>Press <kbd>G</kbd> and move the pointer back and forth. Click to place the ring. <kbd>Esc</kbd> cancels the move.</p><p class="vg-muted"><b>Tip</b> · Press X, Y or Z after G to stay on one axis. For exactly 0.5 Å along Z, use G → Z → 0.5 → Enter.</p>',
-                    '<p><kbd>G</kbd>를 누르고 마우스를 이리저리 움직여 보세요. 원하는 위치에서 클릭하면 고리가 이동합니다. <kbd>Esc</kbd>로 취소할 수 있습니다.</p><p class="vg-muted"><b>팁</b> · G 다음에 X, Y, Z를 누르면 한 축으로만 움직입니다. Z축으로 정확히 0.5 Å 옮기려면 G → Z → 0.5 → Enter를 누르세요.</p>'),
+                body: L(() => `<p>Press <kbd>G</kbd> and move the ring a little to one side. Click to place it, or press <kbd>Esc</kbd> to cancel.</p><p class="vg-muted"><b>Tip</b> · After G, press X, Y or Z to move along one axis. For a 0.5 Å shift along Z, use G → Z → 0.5 → Enter.</p>`,
+                    () => `<p><kbd>G</kbd>를 누르고 마우스로 고리를 옆으로 조금 옮겨 보세요. 원하는 곳에서 클릭하면 고정되고 <kbd>Esc</kbd>를 누르면 제자리로 돌아갑니다.</p><p class="vg-muted"><b>팁</b> · G 다음에 X, Y, Z 중 하나를 누르면 그 축을 따라 움직입니다. Z축으로 0.5 Å 옮길 때는 G → Z → 0.5 → Enter를 누르세요.</p>`),
                 target:ringTarget, also:['#tool-move'],
                 allow:[{ viewport:true }, '#inspector-pane'], scrim:'none', arrow:false, focusViewport: true, keys: true,
                 needs: [EDIT_NEED, {
@@ -1217,17 +1207,13 @@ export const LESSONS = [
                 },
                 done: ctx => ringTransformed(ctx,'MOVE'),
                 waiting: L('G → move → click', 'G → 이동 → 클릭'),
-                doneText: L(ctx => `The ring moved. ${sc(ctx, 'Z')} undoes it.`, ctx => `고리가 이동했습니다. ${sc(ctx, 'Z')}로 되돌릴 수 있습니다.`),
+                doneText: L(ctx => `Use ${sc(ctx, "Z")} to undo the move.`, ctx => `원래 자리로 되돌리려면 ${sc(ctx, "Z")}를 누르세요.`),
                 showMe: ctx => transformDemo(ctx, 'g'),
             },
             {
                 id: 'rotate', title: L('Rotate the ring about its center', '고리 중심을 기준으로 회전하기'), wide: true,
-                body: L(() => `<p>Press <kbd>R</kbd>. Move the pointer in an arc around the ring and click to finish. <kbd>Esc</kbd> cancels the preview.</p>
-                    <p class="vg-muted"><b>Tip</b> · The default pivot, ${controlName('Selection centroid')}, is the average position of the ten selected atoms. It is already set.</p>
-                    <p class="vg-muted">Press <kbd>Z</kbd> <b>before</b> R to look down on the ring. Z <b>after</b> R locks the rotation axis. For exactly 36°, use R → Z → 36 → Enter.</p>`,
-                    () => `<p><kbd>R</kbd>을 누르고 고리 주위로 마우스를 둥글게 움직여 보세요. 클릭하면 회전이 확정되고 <kbd>Esc</kbd>를 누르면 취소됩니다.</p>
-                    <p class="vg-muted"><b>팁</b> · 기본 회전 중심인 ${controlName('Selection centroid', '는')} 선택한 원자 10개의 평균 위치입니다. 이미 설정돼 있습니다.</p>
-                    <p class="vg-muted">R을 누르기 <b>전에</b> <kbd>Z</kbd>를 누르면 고리가 위에서 잘 보입니다. R <b>다음에</b> Z를 누르면 회전축이 Z축으로 고정됩니다. 정확히 36° 돌리려면 R → Z → 36 → Enter를 누르세요.</p>`),
+                body: L(() => `<p>Press <kbd>R</kbd> and move the pointer around the ring. Click to keep the angle or press <kbd>Esc</kbd> to cancel.</p><p class="vg-muted"><b>Tip</b> · The default pivot, ${controlName('Selection centroid')}, is the average position of the ten selected atoms. Leave it as it is.</p><p class="vg-muted">Press <kbd>Z</kbd> before R for a top view. Pressing Z after R locks rotation to the Z axis.</p>`,
+                    () => `<p><kbd>R</kbd>을 누르고 고리 주위로 마우스를 둥글게 움직이세요. 원하는 각도에서 클릭하면 회전이 확정됩니다. <kbd>Esc</kbd>로 취소할 수 있습니다.</p><p class="vg-muted"><b>팁</b> · 기본 회전 중심은 ${controlName('Selection centroid')}입니다. 지금은 선택한 원자 10개의 평균 위치, 즉 고리 한가운데입니다.</p><p class="vg-muted">위에서 보면 회전이 잘 보입니다. <kbd>R</kbd>보다 먼저 <kbd>Z</kbd>를 누르세요. R 다음에 Z를 누르면 회전축이 Z축으로 고정됩니다.</p>`),
                 target:ringTarget, also:['#tool-rotate'],
                 allow:[{ viewport:true }, '#inspector-pane'], scrim:'none', arrow:false, focusViewport: true, keys: true,
                 needs: [EDIT_NEED, RING_CENTROID_NEED],
@@ -1239,21 +1225,21 @@ export const LESSONS = [
                 },
                 done: ctx => ringTransformed(ctx, 'ROTATE', 'selection'),
                 waiting: L('R → move in an arc → click', 'R → 원을 그리듯 이동 → 클릭'),
-                doneText: L('The center of the selected ring stayed in place.', '고리 중심은 그대로 두고 원자들이 회전했습니다.'),
+                doneText: L('Follow one H atom around the center of the ring. Next, try a pivot outside the ring.', '고리 한가운데는 그대로 두고 H 원자가 그 주위를 돕니다. 이번에는 Fe를 중심으로 돌려 봅니다.'),
                 showMe: ctx => transformDemo(ctx, 'r'),
             },
             {
                 id: 'rotate-active', title: L('Rotate the ring around Fe', '철 원자를 중심으로 고리 돌리기'),
                 phase: pivotPhase, protect:[ringTarget,ironTarget],
                 body: ctx => ({
-                    pivot: L(() => `<p>Under <b>${tr('Pivot')}</b>, choose <b>${tr('Active atom (last selected)')}</b>. Press <kbd>Esc</kbd> once to return keyboard input to the viewport. The last atom selected becomes the pivot.</p>`,
-                        () => `<p>오른쪽 <b>${tr('Pivot')}</b>에서 <b>${tr('Active atom (last selected)')}</b> 항목을 고르세요. <kbd>Esc</kbd>를 한 번 눌러 키보드 입력을 뷰포트로 돌려주세요. 마지막으로 선택한 원자가 회전 중심이 됩니다.</p>`),
+                    pivot: L(() => `<p>Under <b>${tr('Pivot')}</b>, choose <b>${tr('Active atom (last selected)')}</b>. The last atom you select will be the pivot. Press <kbd>Esc</kbd> once to use shortcuts in the viewport again.</p>`,
+                        () => `<p>오른쪽 <b>${tr('Pivot')}</b>에서 <b>${tr('Active atom (last selected)')}</b> 항목을 고르세요. 이제 마지막으로 고른 원자가 회전 중심이 됩니다. <kbd>Esc</kbd>를 한 번 누르면 다시 단축키를 쓸 수 있습니다.</p>`),
                     ring: L('<p>Box-select only the ten atoms in the upper ring again. You will add Fe last.</p>',
                         '<p>위쪽 고리의 원자 10개만 다시 드래그로 감싸세요. 철 원자는 마지막에 추가로 선택합니다.</p>'),
                     iron: L('<p>Keep the ring selected. Hold <kbd>Shift</kbd> and click the <b>iron atom</b> between the rings.</p>',
-                        '<p>고리는 선택된 채로 두세요. <kbd>Shift</kbd>를 누른 채 두 고리 사이의 <b>철 원자</b>를 클릭하세요.</p>'),
+                        '<p>고리를 선택한 상태에서 <kbd>Shift</kbd>를 누른 채 두 고리 사이의 <b>철 원자</b>를 클릭하세요.</p>'),
                     rotate: L('<p>Press <kbd>R</kbd> and move the pointer in an arc. Watch the ring swing around Fe. Click when you like the angle.</p><p class="vg-muted"><b>Tip</b> · To turn exactly 30° about Y, use R → Y → 30 → Enter.</p>',
-                        '<p><kbd>R</kbd>을 누르고 마우스를 원을 그리듯 움직여 보세요. 고리가 철 원자를 중심으로 어떻게 움직이는지 보면서 원하는 각도에서 클릭하세요.</p><p class="vg-muted"><b>팁</b> · Y축으로 정확히 30° 돌리려면 R → Y → 30 → Enter를 누르세요.</p>'),
+                        '<p><kbd>R</kbd>을 누르고 마우스를 둥글게 움직여 보세요. 이번에는 고리가 Fe 주위를 돕니다. 원하는 각도에서 클릭하세요.</p><p class="vg-muted"><b>팁</b> · Y축으로 정확히 30° 돌리려면 R → Y → 30 → Enter를 누르세요.</p>'),
                 })[pivotPhase(ctx)],
                 target: ctx => ({pivot:'#rotate-pivot', ring:ringTarget, iron:ironTarget, rotate:ringTarget})[pivotPhase(ctx)],
                 also:ctx => pivotPhase(ctx)==='rotate' ? ['#tool-rotate', ironTarget] : [],
@@ -1273,7 +1259,7 @@ export const LESSONS = [
                     const ironStayed = fe?.every((v,k)=>Math.abs(v-ctx.mem.fe[k])<1e-5);
                     return ironStayed && ringThenIron(ctx) && ringTransformed(ctx,'ROTATE','active');
                 },
-                doneText:L('Fe stayed in place as the ring rotated.', '철은 제자리에 있고 고리만 회전했습니다.'),
+                doneText: L('This time the center of the ring traces an arc around Fe.', '이번에는 고리의 중심도 Fe 주위로 원호를 그립니다.'),
                 showMe:async ctx => {
                     if (pivotPhase(ctx)==='pivot') await ctx.setValue('#rotate-pivot','active');
                     if (pivotPhase(ctx)==='ring') await ctx.select(ferroceneRing(ctx.app));
@@ -1287,8 +1273,8 @@ export const LESSONS = [
             },
             {
                 id: 'scale', also:['#tool-scale'], title: L('Change the spacing between atoms', '마우스로 원자 사이 간격 조절하기'),
-                body: L('<p>Only the ring is selected again. Press <kbd>S</kbd> and move the pointer toward or away from its center. Click to confirm. Spacing changes continuously, with no increment. Atom radii and the cell stay fixed.</p><p class="vg-muted"><b>Tip</b> · To increase spacing by 10%, type S → 1.1 → Enter in the viewport.</p>',
-                    '<p>다시 고리만 선택했습니다. <kbd>S</kbd>를 누르고 마우스를 고리 중심에서 멀리 또는 가까이 움직인 뒤 클릭하세요. 간격은 증분 없이 연속으로 변합니다. 원자 반지름과 셀 크기는 그대로입니다.</p><p class="vg-muted"><b>팁</b> · 간격을 정확히 10% 늘리려면 뷰포트에서 S → 1.1 → Enter를 입력하세요.</p>'),
+                body: L(() => `<p>With just the ring selected, press <kbd>S</kbd>. Move the pointer away from the center, then back toward it. Click when the spacing looks right.</p><p class="vg-muted"><b>Tip</b> · S → 1.1 → Enter increases the spacing by 10%.</p>`,
+                    () => `<p>고리만 선택한 상태에서 <kbd>S</kbd>를 누르세요. 마우스를 고리 중심에서 멀리 옮겼다가 다시 가까이 가져오면서 원자 간격을 조절하세요. 클릭하면 확정됩니다.</p><p class="vg-muted"><b>팁</b> · 간격을 10% 늘릴 때는 S → 1.1 → Enter를 누르세요.</p>`),
                 target: { atoms: ctx => ferroceneRing(ctx.app), pad: 16 }, allow: { viewport: true },
                 scrim: 'none', arrow: false, focusViewport: true, keys: true,
                 needs: [EDIT_NEED, RING_CENTROID_NEED],
@@ -1299,7 +1285,7 @@ export const LESSONS = [
                     ctx.setValue('#rotate-pivot','selection');
                 },
                 done: ctx => ringTransformed(ctx,'SCALE','selection'),
-                doneText: L('Atom spacing changed.', '원자 사이 간격을 변경했습니다.'),
+                doneText: L('Check a C–C bond against the corresponding bond in the lower ring.', '위아래 고리에서 같은 위치의 C–C 결합 길이를 비교해 보세요.'),
                 showMe: ctx => transformDemo(ctx, 's'),
             },
         ],
@@ -1308,9 +1294,9 @@ export const LESSONS = [
     /* Files and tabs */
     {
         id: 'open', group: 'basics', title: L('Files, tabs & playback', '파일 열기와 탭, 재생'), short: L('Open files', '파일 열기'),
-        lead: L('Keep a molecule open while you play a second structure’s trajectory.', '한 탭에 분자를 열어 두고 다른 탭에서 구조 변화를 재생해 봅니다.'),
-        intro: L(['Drop a file into the viewport', 'Open eight snapshots in a second tab and switch tabs', 'Play the frames in order', 'Copy one frame to a new tab'],
-            ['파일을 뷰포트로 끌어 놓기', '다른 탭에 구조 8개를 함께 열고 탭 전환하기', '여러 프레임을 순서대로 재생하기', '원하는 프레임만 새 탭에 복사하기']),
+        lead: L('Open a molecule in one tab and a C₆₀ trajectory in another.', '한 탭에는 분자 하나를, 다른 탭에는 C₆₀의 변화 과정을 엽니다.'),
+        intro: L(['Open ferrocene.traj', 'Read eight XYZ files as a single trajectory', 'Copy a frame for editing'],
+            ['ferrocene.traj 열기', 'XYZ 파일 여덟 개를 한 궤적으로 읽기', '편집할 프레임만 새 탭에 복사하기']),
         steps: [
             {
                 id: 'drag-one', place:'corner', corner:'top-right', title: L('Open a file in a tab', '탭에 파일 열기'),
@@ -1319,7 +1305,7 @@ export const LESSONS = [
                     ? L(`<p>Click ${ui('Open')} to load <b>ferrocene.traj</b> into the empty tab. The format is detected automatically.</p>`,
                         `<p>형식은 자동으로 인식합니다. ${ui('Open')}을 누르면 빈 탭에 <b>ferrocene.traj</b>가 열립니다.</p>`)
                     : hasFerrocene(ctx.app)
-                    ? L('<p>Each tab keeps its own structure and view. Click <b>Next</b> to learn how to open C₆₀ in a second tab.</p>',
+                    ? L('<p>Leave ferrocene open. Click <b>Next</b> to load the C₆₀ trajectory in a second tab.</p>',
                         '<p>탭마다 구조와 시점을 따로 관리할 수 있습니다. <b>다음</b>을 누르면 두 번째 탭에 C₆₀를 여는 방법을 안내합니다.</p>')
                     : L('<p>Drag <b>ferrocene.traj</b> from the sample window onto the viewport. A document opens in the empty tab.</p>',
                         '<p>왼쪽 예제 창에서 <b>ferrocene.traj</b>를 뷰포트로 끌어 놓으세요. 위쪽의 빈 탭에 첫 구조를 열어 보겠습니다.</p>'),
@@ -1356,7 +1342,7 @@ export const LESSONS = [
 
                 leave: ctx => ctx.mem.readerLayout?.remove(),
                 done: ctx => !ctx.modalOpen() && hasFerrocene(ctx.app),
-                doneText: L('Ferrocene is open in its own tab.', '페로센 탭이 열렸습니다.'),
+                doneText: L('Keep this tab open while you load the eight C₆₀ files.', '이 탭을 열어 둔 채 C₆₀ 파일 여덟 개를 불러옵니다.'),
 
                 showMe: async ctx => {
                     if (!ferroceneReady(ctx) && !ctx.engine.explorer?.pending) await ctx.dragFiles([SAMPLES.ferrocene]);
@@ -1372,7 +1358,7 @@ export const LESSONS = [
                     switch (moviePhase(ctx)) {
                         case 'opened': return L(
                             '<p>All eight C₆₀ frames are in the new tab. <b>Click another tab</b> to switch documents.</p><p>Use <b>+</b> for an empty tab. Next, we’ll return to C₆₀ for playback.</p>',
-                            '<p>새 탭에 C₆₀ 프레임 8개가 열렸습니다. 위쪽에서 <b>다른 탭을 클릭</b>해 문서를 전환하세요.</p><p><b>+</b>를 누르면 빈 탭이 열립니다. 다음 단계에서는 C₆₀ 탭으로 돌아와 재생합니다.</p>');
+                            '<p>새 탭에 C₆₀ 프레임 8개가 열렸습니다. 위쪽에서 <b>다른 탭을 클릭</b>해 앞서 연 분자를 다시 보세요.</p><p><b>+</b>를 누르면 빈 탭이 열립니다. 다음 단계에서는 C₆₀ 탭으로 돌아와 재생합니다.</p>');
                         case 'choose':
                         case 'confirm': return L(
                             `<p>Select ${ui('One trajectory')}, check the order <b>01 → 08</b>, then click ${ui('Open trajectory')}.</p><p class="vg-muted">This opens one new tab. ${ui('Append to current tab')} adds frames to the existing document. ${ui('Separate tabs')} would open eight documents.</p>`,
@@ -1403,15 +1389,13 @@ export const LESSONS = [
                 },
 
                 done: ctx => movieReady(ctx) && ctx.ws.activeSessionId !== ctx.lmem.movieTab && ctx.ws.tabs.has(ctx.ws.activeSessionId),
-                doneText: L('Tab switched. Next, play C₆₀.', '탭을 전환했습니다. 다음은 C₆₀ 재생입니다.'),
+                doneText: L('Use the tab names to switch between the molecule and the trajectory.', '탭 이름을 누르면 두 구조를 번갈아 볼 수 있습니다.'),
                 showMe: demonstrateMovie,
             },
             {
                 id: 'play', title: L('Play the movie', '동영상 재생하기'),
-                body: L(`<p>Back in the C₆₀ tab, click <b>▶</b> on the timeline. Watch the compressed structure expand over eight frames as the atoms repel each other.</p>
-                    <p class="vg-muted">Drag the slider to inspect a frame. Turn on Repeat ${loopIcon} to loop playback. With repeat off, stepping stops at either end.</p>`,
-                `<p>C₆₀ 탭으로 돌아왔습니다. 아래 타임라인에서 <b>▶</b>를 누르세요. 압축된 구조가 원자 간 반발로 팽창하는 과정을 8프레임으로 볼 수 있습니다.</p>
-                    <p class="vg-muted">슬라이더를 끌면 원하는 프레임으로 이동합니다. ${loopIcon} 버튼으로 반복 재생을 켜세요. 반복을 끄면 프레임 이동은 양 끝에서 멈춥니다.</p>`),
+                body: L(() => `<p>Press ▶ below the C₆₀ structure. The compressed cage expands over eight frames. Pause and drag the slider back to the frame where the change looks largest.</p><p class="vg-muted">Click Repeat ${loopIcon} to watch the motion again without stopping at the last frame.</p>`,
+                    () => `<p>C₆₀ 아래의 ▶를 누르세요. 여덟 프레임에 걸쳐 눌려 있던 분자가 펴집니다. 재생을 멈추고 슬라이더를 움직여 모양이 가장 많이 달라지는 구간을 찾아보세요.</p><p class="vg-muted">마지막 프레임에서 처음으로 돌아가려면 반복 재생 ${loopIcon} 버튼을 켜세요.</p>`),
                 shortcut: ctx => {
                     const modifier = ctx.platform.mac ? 'Option' : 'Alt';
                     const arrows = kbd(modifier + '+←') + ' / ' + kbd(modifier + '+→');
@@ -1422,7 +1406,7 @@ export const LESSONS = [
                 setup: useMovie,
                 done: ctx => movieActive(ctx) && Boolean(ctx.app?.state?.trajectoryTimer),
                 observe: true,
-                doneText: L('Playback started.', '재생을 시작했습니다.'),
+                doneText: L('Pause on a frame you want to edit separately.', '따로 편집하고 싶은 프레임에서 재생을 멈추세요.'),
                 showMe: async ctx => {
                     if (!movieActive(ctx)) await useMovie(ctx);
                     if (!ctx.app?.state?.trajectoryTimer) await ctx.click('#btn-play');
@@ -1432,9 +1416,9 @@ export const LESSONS = [
                 id: 'copy', title:L('Edit a single frame in a new tab','프레임 하나만 새 탭에서 편집하기'),
                 setup:async ctx=>{await useMovie(ctx);ctx.mem.source=ctx.ws.activeSessionId;},
                 target:'#frame-slider',allow:['#trajectory-panel',{viewport:true}],scrim:'light',
-                body:L(()=>`<p>Right-click a dot on the timeline and choose ${controlName('Copy frame … to new tab')}. The number is the frame under the pointer. To copy the frame on screen, right-click the viewport and choose the same command.</p><p>Edit the copy independently. The original eight frames stay intact.</p>`,
-                    ()=>`<p>타임라인에서 원하는 점을 오른쪽 클릭하고 ${controlName('Copy frame … to new tab','을')} 선택하세요. 메뉴의 숫자는 클릭한 프레임 번호입니다. 지금 보는 프레임을 복사하려면 뷰포트를 오른쪽 클릭해도 됩니다.</p><p>새 탭에서 원자를 추가하거나 삭제해도 원래 8프레임은 그대로 유지됩니다.</p>`),
-                doneText: L('The new tab holds one frame. The original still has eight.', '새 탭에는 한 프레임만 있고 원본에는 여덟 프레임이 남아 있습니다.'),
+                body: L(() => `<p>Right-click a timeline marker and choose ${controlName('Copy frame … to new tab')}. The number in the menu tells you which frame you picked.</p><p>To copy the frame you are looking at, right-click the viewport instead.</p>`,
+                    () => `<p>타임라인에서 원하는 프레임의 점을 오른쪽 클릭하고 ${controlName('Copy frame … to new tab', '을')} 선택하세요. 메뉴에 표시된 숫자가 복사할 프레임 번호입니다.</p><p>지금 보고 있는 구조를 그대로 복사하려면 뷰포트에서 오른쪽 클릭하세요.</p>`),
+                doneText: L('You can add or remove atoms in the copy without changing the trajectory.', '새 탭에서는 원본 궤적을 유지한 채 원자를 추가하거나 지울 수 있습니다.'),
                 done:ctx=>ctx.ws.activeSessionId!==ctx.mem.source && hasMovie(tabApp(ctx,ctx.mem.source))
                     && ctx.app?.loadedFrameCount()===1 && ctx.app.state.atoms.positions.length===60,
                 showMe:async ctx=>{
@@ -1452,9 +1436,9 @@ export const LESSONS = [
     /* -------------------------------------------------- 5. Save & export */
     {
         id: 'export', group: 'basics', title: L('Lighting, rendering & saving', '조명, 렌더링, 저장'), short: L('Export', '내보내기'),
-        lead: L('Frame an image with the render camera and save your work.', '렌더 카메라로 이미지를 구성하고 작업을 저장하는 방법입니다.'),
-        intro: L(['Set the renderer and aim the Sun', 'Look through the render camera', 'Keep it fixed, or lock it to the viewport', 'Viewport framing vs physical scale (px/Å)', 'Export an image, the structure, and the whole session'],
-            ['렌더러와 태양광 방향 설정하기', '렌더 카메라로 보기', '카메라를 장면에 고정하거나 뷰포트에 잠그기', '뷰포트 기준 구도와 물리적 배율(px/Å)의 차이', '이미지, 구조, 세션 전체 내보내기']),
+        lead: L('Set up a figure of the oxide surface. You can inspect the structure from another angle without losing the shot.', '산화물 표면을 그림으로 저장합니다. 원하는 구도를 잡은 뒤 다른 각도에서도 구조를 살펴봅니다.'),
+        intro: L(['Aim the light and frame the slab', 'Compare two ways to set the image scale', 'Choose an image, project or HTML file'],
+            ['빛의 방향과 카메라 구도 맞추기', '이미지 배율을 정하는 두 방식 비교하기', '그림, 프로젝트, HTML 중 저장 형식 고르기']),
         sampleNote: L('the Cu₂O/Cu(111) slab with the substrate already labelled Cu_sub', '기판에 Cu_sub 레이블을 미리 붙인 Cu₂O/Cu(111) 슬래브'),
         steps: [
             {
@@ -1477,7 +1461,7 @@ export const LESSONS = [
                 },
                 done: ctx => lightPhase(ctx) === 'ready',
                 onComplete: ctx => ctx.closePopovers(),
-                doneText: L('The direction handles are visible.', '방향 핸들이 표시됐습니다.'),
+                doneText: L('The line runs from the Sun to the teal target.', '광원에서 청록색 마름모 쪽으로 빛이 비칩니다.'),
                 showMe: async ctx => {
                     if (!lightingCardOpen(ctx)) await ctx.click('#btn-lighting-toggle');
                     if (lightingMode(ctx) !== 'studio-shadow') await ctx.setValue('#lighting-mode', 'studio-shadow');
@@ -1510,7 +1494,7 @@ export const LESSONS = [
                     ctx.mem.start = lightPose(ctx);
                 },
                 done: ctx => ctx.app.transform.mode === 'IDLE' && lightPose(ctx).some((v,i) => Math.abs(v-ctx.mem.start[i]) > 1e-5),
-                doneText: L('Light adjusted. Rotate the view to check the shadows.', '조명을 조정했습니다. 화면을 돌려 그림자를 확인해 보세요.'),
+                doneText: L('Check which side of the atoms falls into shadow.', '각 원자의 어느 쪽에 그림자가 생겼는지 보세요.'),
                 showMe: async ctx => {
                     if (!ctx.app.state.sunSelected) {
                         await ctx.point(sunTarget(ctx));
@@ -1522,8 +1506,8 @@ export const LESSONS = [
             },
             {
                 id: 'camera-view', title: L('Look through the render camera', '렌더 카메라로 보기'),
-                body: L('<p>Click the <b>camera icon</b> above the viewport. The bright frame shows which part of the structure will appear in the exported image.</p>',
-                    '<p>이미지는 화면을 둘러보는 시점과는 별개인 <b>렌더 카메라</b>로 찍힙니다. 이 버튼을 눌러 카메라 시점으로 보세요. 밝은 테두리 안이 이미지에 담길 범위입니다.</p>'),
+                body: L(() => `<p>Click the camera icon above the viewport. Check where the bright rectangle cuts across the slab. Its edges mark the limits of the image.</p>`,
+                    () => `<p>뷰포트 위의 카메라 아이콘을 누르세요. 밝은 사각형이 slab의 어느 부분까지 감싸는지 보세요. 그 안이 이미지에 담깁니다.</p>`),
                 target: '#btn-render-area-from-view',
                 setup: async ctx => {
                     await cu2oStyled(ctx);
@@ -1531,17 +1515,17 @@ export const LESSONS = [
                     if (fresh(ctx) && ctx.app.state.exportPreviewEnabled) ctx.app.setRenderAreaVisible?.(false);
                 },
                 done: ctx => Boolean(ctx.app?.state?.exportPreviewEnabled && ctx.app.cameraViewActive),
-                doneText: L('You are looking through the render camera.', '렌더 카메라 시점으로 보고 있습니다.'),
+                doneText: L('Anything outside the frame will be cropped from the image.', '테두리 밖에 있는 원자는 이미지에서 잘립니다.'),
                 showMe: async ctx => ctx.click('#btn-render-area-from-view'),
             },
             {
-                id: 'frame-shot', title: L('Check the camera in world coordinates', '카메라의 3차원 좌표와 방향 확인하기'), wide: true,
+                id: 'frame-shot', title: L('Find the camera frame from the side', '옆에서 카메라 구도 확인하기'), wide: true,
                 phase: ctx => (ctx.app?.cameraViewActive ? 'in' : 'out'),
                 body: L(ctx => ctx.app?.cameraViewActive === false && ctx.mem.left
-                    ? `<p>You left the camera view. The frame shows the render plane in 3D space. Its position and orientation stayed the same as you navigated.</p><p>Click the camera button again to look through it.</p>`
+                    ? `<p>The outline marks the plane of the saved image. Look at which atoms fall in front of it and which lie behind it.</p><p>Click the camera button again to look through it.</p>`
                     : `<p>Drag with the middle mouse button to orbit. Watch the outline of the render plane as the structure turns. The saved camera stays in place.</p>`,
                 ctx => ctx.app?.cameraViewActive === false && ctx.mem.left
-                    ? `<p>카메라 시점에서 벗어났습니다. 테두리가 보이는 곳이 <b>렌더 영역</b>입니다. 화면을 돌려도 3차원 공간에서 이 평면의 위치와 방향은 그대로입니다.</p><p>카메라 버튼을 다시 눌러 카메라 시점으로 돌아가세요.</p>`
+                    ? `<p>테두리가 그려진 평면이 <b>렌더 영역</b>입니다. 이 평면 앞뒤에 어떤 원자들이 놓여 있는지 살펴보세요.</p><p>카메라 버튼을 다시 눌러 카메라 시점으로 돌아가세요.</p>`
                     : `<p>마우스 휠 버튼을 누른 채 드래그해 시점을 돌려 보세요. 렌더 영역의 테두리가 보입니다. 화면을 돌려도 저장할 이미지의 구도는 그대로입니다.</p>`),
                 target: ctx => (ctx.mem.left ? '#btn-render-area-from-view' : { viewport: true, inset: 8 }), also: ['#export-preview-frame'],
                 allow: { viewport: true }, scrim: 'none', place: 'corner', corner: 'right',
@@ -1574,7 +1558,7 @@ export const LESSONS = [
                     if (ctx.app?.state?.exportPreviewEnabled && !ctx.app.cameraViewActive) ctx.mem.left = true;
                     return ctx.mem.left && ctx.app?.cameraViewActive;
                 },
-                doneText: L('Back in the camera view, with the same composition.', '같은 구도의 카메라 시점으로 돌아왔습니다.'),
+                doneText: L('You can inspect the back of the slab and still return to this shot.', '구조 뒷면을 살펴본 뒤에도 카메라 아이콘을 누르면 이 구도로 돌아옵니다.'),
                 showMe: async ctx => {
                     if (ctx.app.cameraViewActive) await ctx.orbit();
                     await ctx.until(()=>!ctx.app.cameraViewActive,4000);
@@ -1617,7 +1601,7 @@ export const LESSONS = [
                 },
                 advice: ctx => (ctx.app?.state?.exportPreviewFollowViewport && ctx.mem.cam && camSig(ctx.app) === ctx.mem.cam
                     ? L('Locked. Now rotate or zoom: the frame and the camera move together.', '잠갔습니다. 이제 회전하거나 확대/축소해 보세요. 테두리와 카메라가 함께 움직입니다.') : null),
-                doneText: L('The camera now follows your viewpoint. Unlock it to keep its current position and direction in 3D space.', '잠금이 켜져 있는 동안 이미지가 시점을 따라갑니다. 끄면 카메라가 다시 고정됩니다.'),
+                doneText: L('Once the composition looks right, turn off the lock to keep it.', '마음에 드는 구도에서 잠금을 풀면 카메라가 그 자리에 남습니다.'),
                 showMe: async ctx => {
                     if (!ctx.routeIs('export')) await ctx.click('#editor-render');
                     if (!ctx.app.state.exportPreviewFollowViewport) await ctx.click('#btn-camera-lock-viewport');
@@ -1627,18 +1611,8 @@ export const LESSONS = [
             },
             {
                 id: 'framing', title: L('Framing: viewport or physical scale', '구도 기준: 뷰포트 또는 물리적 배율'), wide: true,
-                body: L(() => `<p><b>${tr('Framing')}</b> decides what stays fixed when the image size (width × height) changes:</p>
-                    <div class="vg-compare">
-                        <div><b>${tr('Viewport')}</b><p>The camera keeps the same region of the scene. Increasing the resolution gives each atom more pixels.</p><span>For a single figure or a quick snapshot.</span></div>
-                        <div><b>${tr('Physical scale')}</b><p>The scale in pixels per ångström (${tr('Output scale')}, px/Å) stays fixed. Each atom keeps its pixel size. A larger image covers more of the structure.</p><span>Use this to compare structures at the same scale across panels or frames.</span></div>
-                    </div>
-                    <p>Zoom with the camera locked to the viewport. The frame stays fixed in Viewport mode. Select <b>${tr('Physical scale')}</b> and zoom again. The frame grows or shrinks with the structure.</p>`,
-                () => `<p><b>${tr('Framing')}</b>${pk(tr('Framing'), '은')} 이미지 크기(너비 × 높이)가 바뀔 때 무엇을 고정할지 정합니다.</p>
-                    <div class="vg-compare">
-                        <div><b>${tr('Viewport')}</b><p>카메라가 장면의 같은 영역을 유지합니다. 이미지가 커지면 같은 장면이 더 큰 원자로 담깁니다.</p><span>그림 한 장이나 빠른 스냅샷에 적합합니다.</span></div>
-                        <div><b>${tr('Physical scale')}</b><p>옹스트롬당 픽셀 수(${tr('Output scale')}, px/Å)가 고정됩니다. 모든 이미지에서 원자 크기가 같고, 이미지가 커지면 장면이 더 넓게 담깁니다.</p><span>서로 비교해야 하는 이미지에 적합합니다: 논문 그림의 여러 패널, 여러 구조 비교, 동영상 프레임, 스케일 바.</span></div>
-                    </div>
-                    <p>카메라 잠금을 켜고 확대해 보세요. 뷰포트 모드에서는 테두리가 고정됩니다. <b>${tr('Physical scale')}</b>을 선택하고 다시 확대하면 구조와 테두리가 함께 커집니다.</p>`),
+                body: L(() => `<p>Zoom once with the camera locked to the viewport. Under ${controlName('Framing')}, switch from ${controlName('Viewport')} to ${controlName('Physical scale')} and zoom again.</p><p>${controlName('Viewport')} keeps the crop when you change resolution. ${controlName('Physical scale')} keeps the number of pixels per ångström fixed, which is useful for comparing two structures side by side.</p>`,
+                    () => `<p>카메라를 뷰포트에 고정한 채 한 번 확대해 보세요. ${controlName('Framing')}에서 ${controlName('Viewport')} 대신 ${controlName('Physical scale', '을')} 고르고 다시 확대하세요.</p><p>첫 설정은 해상도를 바꿔도 같은 영역을 담습니다. 두 번째 설정은 1 Å을 그리는 픽셀 수가 일정해서 두 구조를 같은 배율로 비교할 때 좋습니다.</p>`),
                 target: '#renderer-framing-mode', also: ['#renderer-pixels-per-angstrom', '#image-width'], allow: ['#inspector-pane', { viewport: true }], scrim: 'light',
                 needs: [routeNeed('export', { en: 'Render ▸ Renderer', ko: '렌더 ▸ 렌더러' })],
                 setup: async ctx => {
@@ -1652,7 +1626,7 @@ export const LESSONS = [
                 },
                 done: ctx => ctx.$('#renderer-framing-mode')?.value === 'physical',
                 observe: true,
-                doneText: L(() => `Physical scale is on. Change ${tr('Width')} or ${tr('Output scale')} and watch the frame.`, () => `물리적 배율이 켜졌습니다. ${tr('Width')}나 ${tr('Output scale')}${pk(tr('Output scale'), '을')} 바꾸며 테두리를 보세요.`),
+                doneText: L('At a fixed scale, a wider image fits more of the structure.', '배율을 고정하고 이미지 폭을 늘리면 양옆에 원자가 더 들어갑니다.'),
                 showMe: async ctx => {
                     await ctx.setValue('#renderer-framing-mode', 'physical'); await ctx.sleep(500);
                     const w = ctx.$('#image-width'); if (w) { await ctx.setValue(w, String(Math.round(Number(w.value || 1920) * 1.3))); }
@@ -1675,7 +1649,7 @@ export const LESSONS = [
                     await ctx.until(() => ctx.visible('#inspector-tool-trigger'));
                     if (ctx.visible('#inspector-tool-menu')) ctx.click('#inspector-tool-trigger');
                 },
-                doneText: L('The image dialog is closed. The project stays open.', '이미지 내보내기 창이 닫히고 프로젝트는 그대로 열려 있습니다.'),
+                doneText: L('Reopen Image to make another render from the same camera.', '같은 구도로 다시 렌더링하려면 이미지 메뉴를 여세요.'),
                 done: ctx => {
                     if (ctx.modalOpen() && ctx.$('#modal-export-image')) ctx.mem.saw = true;
                     return ctx.mem.saw && !ctx.modalOpen();
@@ -1699,8 +1673,8 @@ export const LESSONS = [
             {
                 id: 'vase-html', title: L('Save a project or a structure', '프로젝트 저장과 계산용 구조 구분하기'), wide: true,
                 phase: ctx => String(ctx.visible('#html-export-confirm')),
-                body: L(`<p>Click ${ui('Save')} at the top right. Choose <b>.vase</b> to reopen your project or include the interactive viewer for a shareable <b>.html</b>. Review the options, then save or cancel.</p><p class="vg-muted">For a calculation, export a structure such as POSCAR. Custom display labels like Cu_sub are written as the element Cu in POSCAR.</p>`,
-                    `<p>오른쪽 위 ${ui('Save')} 버튼을 누르세요. 작업을 이어가려면 <b>.vase</b>, 브라우저로 공유하려면 뷰어가 포함된 <b>.html</b>을 선택하세요. 확인 후 저장하거나 취소하세요.</p><p class="vg-muted">계산용 좌표는 POSCAR 등 구조 파일로 내보냅니다. POSCAR에는 Cu_sub 같은 표시용 레이블이 실제 원소 Cu로 기록됩니다.</p>`),
+                body: L(() => `<p>Click ${controlName('Save')} above the viewport. Check the filename as you toggle the interactive viewer. Save or cancel to close the dialog.</p><p>For a calculation, export the coordinates separately. In POSCAR the Cu_sub sites appear as Cu.</p>`,
+                    () => `<p>위쪽 ${controlName('Save', '를')} 누르고 인터랙티브 뷰어 옵션을 켰다 끄면서 확장자가 어떻게 바뀌는지 보세요. 저장하거나 취소해 창을 닫으세요.</p><p>계산에 쓸 좌표는 따로 내보냅니다. POSCAR에서 Cu_sub는 Cu로 기록됩니다.</p>`),
                 target: ctx => (ctx.visible('#html-export-confirm') ? '#project-include-interactive-viewer' : '#editor-save'),
                 also: ctx => (ctx.visible('#html-export-confirm') ? ['#html-export-confirm'] : []),
                 allow: ['#modal-content'],
@@ -1710,7 +1684,7 @@ export const LESSONS = [
                     return ctx.mem.saw && !ctx.modalOpen();
                 },
                 waiting: L('Open Save, look at the .vase / .html switch, then Save or Cancel.', '저장을 열고 .vase / .html 스위치를 확인한 뒤 저장하거나 취소하세요.'),
-                doneText: L('That completes the basics.', '기본 과정을 모두 마쳤습니다.'),
+                doneText: L('Use a .vase file to resume editing, or share an interactive .html file.', '나중에 편집할 프로젝트는 .vase로, 브라우저에서 돌려 볼 자료는 .html로 저장하세요.'),
                 showMe: async ctx => {
                     await ctx.click('#editor-save');
                     await ctx.until(() => ctx.visible('#html-export-confirm'), 5000);
@@ -1727,9 +1701,9 @@ export const LESSONS = [
     /* ============================================== Advanced tools ====== */
     {
         id: 'bonds', group: 'advanced', title: L('Bonds', '결합'), short: L('Bonds', '결합'),
-        lead: L('Show bonds and control them per element pair.', '결합을 표시하고 원소 쌍마다 조절하는 방법입니다.'),
-        intro: L(['Open a tool from the tool list', 'Show bonds', 'Turn one element pair off', 'Bond style, thickness and cutoff'],
-            ['도구 목록에서 도구 열기', '결합 표시하기', '원소 쌍 하나 끄기', '결합 스타일, 두께, 컷오프']),
+        lead: L('Isolate the Cu–O network in the oxide layer.', '산화물에서 Cu와 O가 어떻게 연결되는지 살펴봅니다.'),
+        intro: L(['Draw contacts within a cutoff', 'Hide Cu–Cu connections and compare bond styles'],
+            ['cutoff 안에 있는 원자 잇기', 'Cu–Cu를 숨기고 결합선 모양 바꾸기']),
         sampleNote: L('the Cu₂O/Cu(111) slab', 'Cu₂O/Cu(111) 슬래브'),
         steps: [
             {
@@ -1746,7 +1720,7 @@ export const LESSONS = [
                     await ctx.apply({display:{showBonds:false}});
                     ctx.route('appearance');
                 },
-                doneText: L('Bonds now connect nearby atoms.', '가까운 원자 사이에 결합이 표시됩니다.'),
+                doneText: L('The cutoff sets the longest contact drawn for each pair.', '각 원소 쌍의 cutoff보다 먼 원자 사이에는 선이 생기지 않습니다.'),
                 done: ctx => ctx.routeIs('bonding') && ctx.$('#chk-bonds')?.checked === true,
                 showMe: async ctx => {
                     await demonstrateRoute(ctx,'bonding');
@@ -1755,10 +1729,8 @@ export const LESSONS = [
             },
             {
                 id: 'pairs', title: L('Set a bond cutoff for each label pair', '원소 쌍별 결합'), wide: true,
-                body: L(`<p>In <b>pairwise</b> mode every label pair has its own row with a maximum length <i>r</i><sub>cut</sub>. Untick <b>Cu–Cu</b>: the Cu–Cu contacts disappear while Cu–O bonds remain visible.</p>
-                    <p class="vg-muted">Labels count as separate pairs, so a label like Cu_sub gets its own rows.</p>`,
-                `<p><b>pairwise</b> 모드에서는 레이블 쌍마다 최대 길이 <i>r</i><sub>cut</sub>을 가진 줄이 있습니다. <b>Cu–Cu</b>의 체크를 해제하면 Cu–Cu 연결선이 사라지고 Cu–O 결합은 계속 보입니다.</p>
-                    <p class="vg-muted">레이블은 별도의 쌍으로 취급되므로 Cu_sub 같은 레이블은 자기만의 줄을 가집니다.</p>`),
+                body: L(() => `<p>In the pair table, clear the checkbox for <b>Cu–Cu</b>. Leave <b>Cu–O</b> on.</p><p>Each row has its own cutoff. You can also set a separate cutoff for a label such as Cu_sub.</p>`,
+                    () => `<p>원자 쌍 목록에서 <b>Cu–Cu</b>의 체크만 풀고 <b>Cu–O</b>는 켜 두세요.</p><p>각 행에서 선을 그릴 최대 거리(cutoff)를 정합니다. Cu_sub처럼 따로 붙인 레이블에도 다른 기준을 줄 수 있습니다.</p>`),
                 target: ctx => ctx.$('.pairwise-bond-row[data-pair-key="Cu-Cu"]') || '#pairwise-bond-list', also: ['#pairwise-bond-list'], allow: '#inspector-pane',
                 needs: [{
                     ok: ctx => ctx.$('#chk-bonds')?.checked === true,
@@ -1773,16 +1745,16 @@ export const LESSONS = [
                     if (box && !box.checked) box.click();
                 },
                 done: ctx => ctx.$('.pairwise-bond-row[data-pair-key="Cu-Cu"] .pairwise-bond-enabled')?.checked === false,
-                doneText: L('Cu–Cu bonds are hidden.', 'Cu–Cu 결합을 숨겼습니다.'),
+                doneText: L('Follow the Cu–O links across the oxide layer.', '산화물 층을 따라 Cu와 O가 어떻게 이어지는지 보세요.'),
                 showMe: async ctx => ctx.click('.pairwise-bond-row[data-pair-key="Cu-Cu"] .pairwise-bond-enabled'),
             },
             {
                 id: 'style', title:L('Compare bond shapes','결합 모양 비교하기'),
-                body:L(() => `<p>Change <b>${tr('Style')}</b> from ${tr('Cylinder')} to ${tr('Flat ribbon')} or back. Inspect the remaining Cu–O bonds. You can adjust their thickness independently.</p>`,
-                    () => `<p><b>${tr('Style')}</b>에서 ${tr('Cylinder')}와 ${tr('Flat ribbon')} 중 다른 모양을 고르세요. 남은 Cu–O 결합의 모양을 비교하고 두께도 조절해 보세요.</p>`),
+                body: L(() => `<p>Under ${controlName('Style')}, switch between ${controlName('Cylinder')} and ${controlName('Flat ribbon')}. Look along a Cu–O bond that crosses the surface.</p>`,
+                    () => `<p>${controlName('Style')}에서 ${controlName('Cylinder', '와')} ${controlName('Flat ribbon', '을')} 번갈아 고르세요. 표면을 가로지르는 Cu–O 결합선을 비교해 보세요.</p>`),
                 target: '#bond-style', also: ['#bond-thickness', '#bond-cutoff'], allow: '#inspector-pane', scrim: 'light',
                 setup: async ctx => { await cu2oBase(ctx); if (fresh(ctx)) await ctx.apply({ display: { showBonds: true } }).catch(() => {}); if (!ctx.routeIs('bonding')) ctx.route('bonding'); ctx.mem.shape=ctx.$('#bond-style').value; },
-                doneText: L('The bond shape changed. The atoms stayed in place.', '원자 위치는 그대로이고 결합 모양만 바뀌었습니다.'),
+                doneText: L('Orbit the structure to see the difference in the bond profiles.', '구조를 돌려 옆에서 보면 두 표현의 차이가 잘 드러납니다.'),
                 done:ctx => ctx.mem.shape && ctx.$('#bond-style')?.value !== ctx.mem.shape,
                 showMe:ctx => ctx.setValue('#bond-style',ctx.mem.shape==='flat'?'cylinder':'flat'),
             },
@@ -1790,14 +1762,15 @@ export const LESSONS = [
     },
     {
         id: 'supercell', group: 'advanced', title: L('Supercell & replica selection', '슈퍼셀과 복제본 선택'), short: L('Supercell', '슈퍼셀'),
-        lead: L('Repeat the cell for display, and see how selection differs in View and Edit.', '표시용으로 셀을 반복하고, 보기와 편집 모드에서 선택이 어떻게 다른지 알아봅니다.'),
-        intro: L(['Preview a 2 × 2 × 1 supercell', 'Select one periodic image', 'Edit: every image moves together', 'Make the supercell real'],
-            ['2 × 2 × 1 슈퍼셀 미리 보기', '보기 전용: 복제본은 각각의 원자', '편집: 모든 이미지가 함께 움직임', 'Supercell을 실제 셀로 만들기']),
+        lead: L('Four copies of the surface can represent one cell or four independently editable regions.', '화면에 같은 표면이 네 번 보일 때 원자 하나를 옮기면 몇 군데가 바뀔까요?'),
+        intro: L(['Repeat the cell along a and b', 'Compare selection in View and Edit', 'Make the supercell editable'],
+            ['a와 b 방향으로 셀 반복하기', '보기와 편집 모드에서 같은 원자 선택하기', '반복한 구조를 새 셀로 만들기']),
         sampleNote: L('the Cu₂O/Cu(111) slab, seen from the top', '위에서 본 Cu₂O/Cu(111) 슬래브'),
         steps: [
             {
                 id: 'repeat', title: L('Preview a 2 × 2 × 1 supercell', '2 × 2 × 1 슈퍼셀 미리 보기'),
-                body: L('<p>Enter <b>2, 2, 1</b> from left to right in the three repeat fields. The preview repeats the first two cell vectors. The original cell stays intact.</p>', '<p>세 칸에 왼쪽부터 <b>2, 2, 1</b>을 입력하세요. 셀의 첫 두 벡터 방향으로 복제된 모습을 미리 봅니다. 원본 셀은 그대로 유지됩니다.</p>'),
+                body: L(() => `<p>Set the repeat counts to <b>2, 2, 1</b>. This doubles the surface along a and b while keeping one slab along c.</p>`,
+                    () => `<p>반복 횟수를 왼쪽부터 <b>2, 2, 1</b>로 정하세요. 표면은 a와 b 방향으로 두 배씩 넓어지고 c 방향에는 slab이 하나만 남습니다.</p>`),
                 shortcut: L(ctx => `Shortcut: ${sc(ctx, 'B', true)}`, ctx => `단축키: ${sc(ctx, 'B', true)}`),
                 target: '.supercell-row .num-group', allow: '#inspector-pane',
                 setup: async ctx => {
@@ -1810,7 +1783,7 @@ export const LESSONS = [
                     ctx.route('cell-replication');
                 },
                 done: ctx => { const s = ctx.app?.state?.display?.supercell || []; return s[0] === 2 && s[1] === 2 && s[2] === 1; },
-                doneText: L('The preview shows four copies of the original cell.', '원래 셀 네 개가 반복되어 보입니다.'),
+                doneText: L('The preview contains four tiles. The file still describes one cell.', '지금은 원래 셀 하나를 화면에 네 번 표시한 상태입니다.'),
                 showMe: async ctx => {
                     await ctx.setValue('#super-x', '2');
                     await ctx.setValue('#super-y', '2');
@@ -1818,8 +1791,8 @@ export const LESSONS = [
             },
             {
                 id: 'view-pick', title: L('Select one periodic image', '보기 전용: 복제본은 각각의 원자'), wide: true,
-                body: L(() => `<p>You are in <b>${tr('View only')}</b>. Click an atom in one of the <b>copies</b>: only that copy is selected. In View only, you can measure, hide or label individual images.</p>`,
-                    () => `<p>지금은 <b>${tr('View only')}</b> 모드입니다. <b>복제본</b> 중 하나의 원자를 클릭하면 그 복제본만 선택됩니다. 보기 전용에서는 이미지 하나하나를 측정하거나 숨기거나 레이블을 붙일 수 있습니다.</p>`),
+                body: L(() => `<p>In ${controlName('View only')}, pick a corner atom in any one of the four cells. Look for its outline in the other three cells.</p>`,
+                    () => `<p>${controlName('View only')} 모드에서 셀 하나를 골라 모서리 근처의 원자를 클릭하세요. 다른 세 곳에도 선택 표시가 생기는지 보세요.</p>`),
                 target: { viewport: true, inset: 8 }, scrim: 'none', place: 'corner', corner: 'right', arrow: false,
                 needs: [{
                     ok: ctx => ctx.app?.state?.vizOnly === true,
@@ -1839,7 +1812,7 @@ export const LESSONS = [
                     ctx.select([]); ctx.focusViewport();
                 },
                 done: ctx => (ctx.app?.state?.replicaSelected?.size || 0) > 0,
-                doneText: L('Only that copy is highlighted.', '그 복제본만 강조되었습니다.'),
+                doneText: L('Use this mode to measure a distance across a cell boundary.', '셀 경계를 가로지르는 거리는 이 모드에서 양쪽 원자를 직접 짚어 재면 됩니다.'),
                 showMe: async ctx => {
                     const ref = {index:200, cellOffset:[1,1,0]};
                     await ctx.point({atoms:[{...ref,kind:'replica'}]});
@@ -1863,7 +1836,7 @@ export const LESSONS = [
                     ctx.focusViewport();
                 },
                 done:ctx => editing(ctx) && ctx.app.state.selected?.size > 0,
-                doneText:L('The copies share one editable atom.', '한 원자의 모든 복제본이 함께 선택됐습니다.'),
+                doneText: L('Moving this atom would move all four images together.', '한 곳을 옮기면 나머지 세 곳도 따라 움직입니다.'),
                 showMe:async ctx => {
                     await enableEditing(ctx);
                     const index = ctx.app.state.atoms.positions.findIndex((_,i) => ctx.engine.projectAtoms([i],10).length);
@@ -1872,8 +1845,8 @@ export const LESSONS = [
             },
             {
                 id: 'make-real', title:L('Make the repeated cell editable','반복 미리보기를 실제 셀로 만들기'),
-                body:L(() => `<p>Click <b>${tr('Set Supercell as Cell')}</b> in this practice document. The 2 × 2 × 1 cell now has four times as many atoms. Each copy is editable on its own.</p>`,
-                    () => `<p>연습용 문서에서 <b>${tr('Set Supercell as Cell')}</b> 버튼을 누르세요. 2 × 2 × 1 셀의 실제 원자 수가 네 배가 되고, 각 원자를 따로 편집할 수 있습니다.</p>`),
+                body: L(() => `<p>Click ${controlName('Set Supercell as Cell')}. Check the atom count before you try selecting the same site again.</p>`,
+                    () => `<p>${controlName('Set Supercell as Cell', '을')} 누르세요. 원자 수가 몇 개로 바뀌었는지 보고 아까 고른 자리를 다시 클릭해 보세요.</p>`),
                 target:'#btn-set-supercell',allow:'#inspector-pane',scrim:'light',observe:true,
                 setup:async ctx=>{
                     const app=await ctx.sample(SAMPLES.cu2o,{mode:'edit',fresh:fresh(ctx)});
@@ -1884,7 +1857,7 @@ export const LESSONS = [
                 done:ctx=>ctx.app.state.atoms.positions.length===4*ctx.mem.baseCount && ctx.app.state.display.supercell.every(n=>n===1),
                 // Do not reuse the enlarged sample if the learner goes back.
                 onComplete:ctx=>ctx.engine.samples.delete(ctx.app.sessionId),
-                doneText:L(ctx=>`The cell now contains ${ctx.mem.baseCount*4} atoms.`,ctx=>`실제 셀에 원자 ${ctx.mem.baseCount*4}개가 있습니다.`),
+                doneText: L(ctx => `Each of the ${ctx.mem.baseCount*4} sites now has its own index.`, ctx => `이제 원자 ${ctx.mem.baseCount*4}개에 각각 인덱스가 부여됩니다.`),
                 showMe:async ctx=>{
                     await ctx.click('#btn-set-supercell');
                     await ctx.until(()=>ctx.app.state.atoms.positions.length===ctx.mem.baseCount*4);
@@ -1894,9 +1867,9 @@ export const LESSONS = [
     },
     {
         id: 'overlay', group: 'advanced', title: L('Several structures in one viewport', '한 뷰포트에 여러 구조'), short: L('Overlay', '오버레이'),
-        lead: L('Add a second structure to the scene as an overlay.', '두 번째 구조를 오버레이로 장면에 더하는 방법입니다.'),
-        intro: L(['Drop a .vase project onto an open structure', 'Choose Overlay', 'Manage overlays in the Scene list'],
-            ['열린 구조 위에 .vase 프로젝트 놓기', '오버레이 선택하기', '장면 목록에서 오버레이 관리하기']),
+        lead: L('Place the saved CO structure over Cu(111) to check its adsorption site.', 'Cu(111) 위에 CO 구조를 겹쳐 흡착 자리를 확인합니다.'),
+        intro: L(['Load a .vase file as an overlay', 'Hide and restore the adsorbate'],
+            ['.vase 파일을 overlay로 불러오기', '흡착 분자만 숨겼다가 다시 표시하기']),
         sampleNote: L('a clean Cu(111) slab and a CO molecule saved as .vase', '깨끗한 Cu(111) 슬래브와 .vase로 저장한 CO 분자'),
         steps: [
             {
@@ -1918,7 +1891,7 @@ export const LESSONS = [
                     ctx.explorer({ files: [{ name: 'CO_adsorbate.vase', type: 'v_ase project', size: 1330 }, { name: 'Cu111_slab.traj', type: 'ASE trajectory', size: 7650 }] });
                 },
                 done: ctx => overlayCount(ctx) > 0 && !ctx.modalOpen(),
-                doneText: L('CO and the slab now share a view. The two structures remain separate.', 'CO와 슬래브가 한 화면에 보이며 두 구조는 따로 유지됩니다.'),
+                doneText: L('Find CO in the Overlays list. Its atoms belong to the second file.', '왼쪽 목록에서 CO를 따로 숨길 수 있습니다. Cu와 CO는 각각의 파일에 속합니다.'),
                 showMe: async ctx => {
                     if (!ctx.modalOpen()) await ctx.dragFiles(['CO_adsorbate.vase']);
                     await ctx.until(() => ctx.modalOpen(),6000);
@@ -1944,7 +1917,7 @@ export const LESSONS = [
                     : L(() => `<p>Under ${controlName('Overlays → CO_adsorbate.vase')}, click the eye beside ${controlName('Atoms')}. Watch which atoms disappear.</p>`,
                         () => `<p>왼쪽 ${controlName('Overlays → CO_adsorbate.vase')} 아래 ${controlName('Atoms')} 행의 눈 아이콘을 누르세요. 어떤 원자가 사라지는지 확인하세요.</p>`),
                 target:{top:overlayAtomEye},allow:{top:'#workspace-scene-navigator'},scrim:'light',observe:true,
-                doneText: L('CO is visible again above the same Cu slab.', '같은 Cu 표면 위에 CO가 다시 보입니다.'),
+                doneText: L('Toggle the eye to compare the adsorption site with and without CO.', '눈 아이콘을 눌러 CO가 있을 때와 없을 때의 흡착 자리를 비교해 보세요.'),
                 done:ctx=>{
                     const row=ctx.app?.structureOverlays?.()[0];
                     if (!row) return false;
@@ -1986,9 +1959,9 @@ export const LESSONS = [
     },
     {
         id: 'rdf', group: 'advanced', title: L('RDF graph', 'RDF 그래프'), short: 'RDF',
-        lead: L('Calculate a radial distribution function and place the graph in the scene.', 'RDF를 계산하고 그래프를 장면에 배치하는 방법입니다.'),
-        intro: L(['Open the Analyze workbench', 'Calculate the RDF', 'Move the graph into the viewport', 'Graphs are rendered with the image'],
-            ['분석 작업대 열기', 'RDF 계산하기', '그래프를 뷰포트로 옮기기', '그래프도 이미지와 함께 렌더링됨']),
+        lead: L('How far apart are neighboring atoms in Cu–Zr glass?', 'Cu–Zr 금속 유리에서 가장 가까운 이웃은 어느 정도 떨어져 있을까요?'),
+        intro: L(['Plot the radial distribution function (RDF)', 'Place the graph beside the structure'],
+            ['방사 분포 함수(RDF) 그리기', '그래프를 구조 옆으로 옮기기']),
         sampleNote: L('a 900-atom CuZr metallic glass', '원자 900개짜리 CuZr 금속 유리'),
         steps: [
             {
@@ -2004,7 +1977,7 @@ export const LESSONS = [
                 allow:['#inspector-pane','#inspector-tool-menu'],
                 setup: async ctx => { await ctx.sample(SAMPLES.glass, { mode:'view' }); ctx.route('appearance'); },
                 done: ctx => ctx.routeIs('rdf') && Boolean(ctx.app?.state?.rdfResult),
-                doneText: L('The graph opens below the viewport.', '뷰포트 아래에 그래프가 열립니다.'),
+                doneText: L('Read the position of the first peak to estimate the nearest-neighbor distance.', '첫 번째 피크의 가로축 값을 읽으면 가장 가까운 이웃까지의 거리를 가늠할 수 있습니다.'),
                 showMe: async ctx => {
                     if (ctx.doc.body.dataset.workbench !== 'analyze') await ctx.click('#workbench-tabs [data-workbench="analyze"]');
                     await demonstrateRoute(ctx,'rdf');
@@ -2013,8 +1986,8 @@ export const LESSONS = [
             },
             {
                 id: 'float', title: L('Move the graph into the viewport', '그래프를 뷰포트로 옮기기'),
-                body: L(() => `<p>Click <b>${tr('Move graph to viewport')}</b>. Drag the title bar to move the plot and a corner to resize it. The floating plot is included in image and interactive HTML exports.</p>`,
-                    () => `<p><b>${tr('Move graph to viewport')}</b>${pk(tr('Move graph to viewport'), '를')} 누르세요. 머리글을 끌면 이동하고 모서리를 끌면 크기가 바뀝니다. 뷰포트에 띄운 그래프는 이미지와 인터랙티브 HTML에도 함께 들어갑니다.</p>`),
+                body: L(() => `<p>Click ${controlName('Move graph to viewport')}. Drag the title bar to place the RDF next to the glass. Drag a corner to resize it before exporting the figure.</p>`,
+                    () => `<p>${controlName('Move graph to viewport', '를')} 누르세요. 그래프 제목을 끌어 Cu–Zr 구조 옆에 놓고 모서리를 잡아 크기를 맞추세요.</p>`),
                 target: '#btn-analysis-float', allow: ['#analysis-drawer', '#analysis-floating'],
                 setup: async ctx => {
                     await ctx.sample(SAMPLES.glass, { mode: 'view' });
@@ -2023,7 +1996,7 @@ export const LESSONS = [
                     await ctx.until(() => ctx.visible('#btn-analysis-float') || ctx.visible('#analysis-floating'), 6000).catch(() => {});
                 },
                 done: ctx => ctx.app?.state?.display?.analysisPlots?.rdf?.placement === 'viewport' && ctx.visible('#analysis-floating'),
-                doneText: L('The graph is part of the scene.', '그래프가 장면의 일부가 되었습니다.'),
+                doneText: L('Move the plot clear of the atoms you want to show in the exported image.', '이미지를 내보낼 때 필요한 원자가 가려지지 않도록 그래프를 옮기세요.'),
                 observe:true,
                 showMe: async ctx => ctx.click('#btn-analysis-float'),
             },
@@ -2031,9 +2004,9 @@ export const LESSONS = [
     },
     {
         id: 'planar', group: 'advanced', title: L('Planar average of a grid', '격자 데이터의 평면 평균'), short: L('Planar avg', '평면 평균'),
-        lead: L('Average volumetric data over planes, for example to read a vacuum level.', '볼륨 데이터를 평면마다 평균 내는 방법입니다. 예: 진공 준위 읽기.'),
-        intro: L(['Open the planar-average graph', 'Average over the (001) planes', 'Place the graph in the viewport'],
-            ['평면 평균 그래프 열기', '(001) 평면의 평균값 읽기', '그래프를 뷰포트에 놓기']),
+        lead: L('Find the vacuum region in the potential profile of Cu(111).', 'Cu(111)의 전위 곡선에서 진공 영역을 찾습니다.'),
+        intro: L(['Average LOCPOT parallel to the surface', 'Match a point on the graph to a height in the cell'],
+            ['표면과 평행한 면마다 LOCPOT 평균 내기', '그래프의 한 점이 셀에서 어느 높이인지 찾기']),
         sampleNote: L('a Cu(111) slab with its electrostatic potential (LOCPOT)', '정전기 퍼텐셜(LOCPOT)이 있는 Cu(111) 슬래브'),
         steps: [
             {
@@ -2061,7 +2034,7 @@ export const LESSONS = [
                 },
                 leave:ctx=>{ profileGraph(ctx)?.clearProbe(); ctx.mem.restoreNav?.(); },
                 done:ctx=>profilePhase(ctx)==='probe' && Boolean(profileGraph(ctx).probe || profileGraph(ctx).visibleReferences().length),
-                doneText:L('The horizontal axis is distance along the surface normal.', '가로축은 표면에 수직인 방향의 거리입니다.'),
+                doneText: L('The broad, flat part of the curve lies in the vacuum gap.', '곡선이 길게 평평해지는 곳이 진공 영역입니다.'),
                 observe:true,
                 showMe:async ctx=>{
                     if (!profileOpen(ctx)) await ctx.click('#volume-open-average');
@@ -2082,8 +2055,8 @@ export const LESSONS = [
             },
             {
                 id: 'place', title: L('Move the potential plot into the viewport', '뷰포트에 놓기'),
-                body: L(() => `<p>Click <b>${tr('Move graph into viewport')}</b> in the graph header. Hover over the curve to see the corresponding plane. Click to pin the height. To remove a pin, hover over the line and click −.</p>`,
-                    () => `<p>RDF처럼 이 그래프도 패널 옆에 두거나 뷰포트에 띄울 수 있고, 뷰포트에 두면 이미지와 함께 렌더링됩니다. 그래프 안에서 마우스를 움직여 단면을 확인하세요. 한 번 클릭하면 고정되고 선에 가까이 가면 − 버튼으로 지울 수 있습니다. 그래프 머리글의 <b>${tr('Move graph into viewport')}</b>${pk(tr('Move graph into viewport'), '를')} 누르세요.</p>`),
+                body: L(() => `<p>Choose ${controlName('Move graph into viewport')}. Move the pointer across the curve and click to pin a height. To remove the marker, point at the line and click −.</p>`,
+                    () => `<p>${controlName('Move graph into viewport', '를')} 누른 뒤 곡선을 따라 커서를 움직이세요. 원하는 높이에서 클릭하면 선이 고정됩니다. 표시한 선에 마우스를 올려 −를 누르면 지울 수 있습니다.</p>`),
                 target: '#density-placement', allow: ['#density-dock', '.density-floating', '#inspector-pane'],
                 narrow:true, place:'corner', corner:'top-right', protect:['#density-graph-plot',{atoms:[2,3],pad:30}],
                 leave:ctx=>ctx.mem.restoreNav?.(),
@@ -2096,16 +2069,16 @@ export const LESSONS = [
                     }
                 },
                 done: ctx => ctx.app?.state?.display?.volumetricProfile?.plot?.placement === 'viewport',
-                doneText: L('The potential plot is now inside the viewport.', '전위 그래프가 뷰포트 안에 표시됩니다.'),
+                doneText: L('Point at the curve to locate the corresponding plane in the slab.', '곡선 위로 커서를 움직이면 그 높이에 해당하는 면이 구조 위에 표시됩니다.'),
                 showMe: async ctx => ctx.click('#density-placement'),
             },
         ],
     },
     {
         id: 'cdd', group: 'advanced', title: L('Charge density difference', '전하 밀도 차이'), short: 'Δn',
-        lead: L('Subtract fragment densities and show where electrons move.', '조각들의 밀도를 빼서 전자가 어디로 이동하는지 보는 방법입니다.'),
-        intro: L(['Import and label three CHGCAR files','Assign +, − and − in Combine','Plot the difference','Inspect a 2D slice'],
-            ['CHGCAR 세 파일을 불러와 이름 붙이기','Combine에서 +, −, − 지정하기','전하 밀도 차이 표시하기','2D 단면으로 비교하기']),
+        lead: L('Where does electron density build up when CO binds to Cu?', 'Cu에 CO가 흡착하면 전자 밀도가 어디에서 늘어날까요?'),
+        intro: L(['Identify the three CHGCAR files', 'Subtract the slab and molecule densities', 'Cut a section through C and O'],
+            ['CHGCAR 파일 세 개 구분하기', 'Cu slab과 CO의 전자 밀도 빼기', 'C와 O를 지나는 단면 그리기']),
         sampleNote: L('CO adsorbed on Cu', 'Cu에 흡착한 CO'),
         steps: [
             densityChecklist(),
@@ -2130,7 +2103,7 @@ export const LESSONS = [
                     await openCombine(ctx);
                     if (!signReady(ctx)) await setSigns(ctx,false);
                 },
-                doneText: L('The difference appears alongside the three input grids.', '입력 격자 세 개 옆에 차분 격자가 생겼습니다.'),
+                doneText: L('Positive Δn marks electron accumulation. Negative Δn marks depletion.', 'Δn이 양수인 곳에서는 전자 밀도가 늘었고, 음수인 곳에서는 줄었습니다.'),
                 done:differenceReady,
                 showMe:async ctx => {
                     if (!ctx.visible('#volume-difference-terms')) await ctx.click('#volume-tool-tab-difference');
@@ -2141,8 +2114,8 @@ export const LESSONS = [
             },
             {
                 id: 'isosurface', title:L('Compare the two signs of Δn','Δn의 양·음 등밀도면 비교하기'),
-                body:L('<p>Move the <b>Isovalue</b> slider and release it. Compare the positive and negative surfaces. Raising the threshold reveals where electron density changed most.</p>',
-                    '<p><b>Isovalue</b> 슬라이더를 움직인 뒤 놓으세요. 전자가 늘어난 곳과 줄어든 곳이 서로 다른 색으로 표시됩니다. 절댓값을 키우면 변화가 큰 곳만 남습니다.</p>'),
+                body: L(() => `<p>Move the <b>Isovalue</b> slider and release it. Which lobes near C and O remain visible when you raise the threshold?</p>`,
+                    () => `<p><b>Isovalue</b> 슬라이더를 조금씩 올리면서 C와 O 주변을 보세요. 어느 쪽에 등가면이 더 오래 남나요?</p>`),
                 target:'#volume-level-slider', also:['#volume-level'], allow:'#inspector-pane',scrim:'light',
                 setup: async ctx => {
                     await densitySetup(ctx,3);
@@ -2154,7 +2127,7 @@ export const LESSONS = [
                     await ctx.until(()=>ctx.visible('#volume-level-slider'));
                     ctx.mem.initialLevel = ctx.$('#volume-level-slider').value;
                 },
-                doneText: L('The threshold changed. The underlying grid is unchanged.', '등밀도면 기준값만 바뀌고 격자 데이터는 그대로입니다.'),
+                doneText: L('A higher threshold isolates the largest changes near the adsorption site.', '문턱값을 높이면 흡착 자리 근처에서 변화가 큰 영역만 남습니다.'),
                 done:ctx=>ctx.visible('#volume-level-slider') && ctx.$('#volume-level-slider').value!==ctx.mem.initialLevel,
                 observe:true,
                 showMe:async ctx=>{
@@ -2174,14 +2147,14 @@ export const LESSONS = [
                     ctx.route('volumetric');
                     ctx.$('#slice-category').open=true;
                 },
-                body:L(()=>`<p>Click ${controlName('Add Plane')} and choose <b>(100)</b>. Set ${controlName('Offset / Å')} to <b>3.19524</b> and press Enter to pass through C and O. If the plot is closed, click ${controlName('Open 2D slice plot')}.</p><p>The map shows accumulation (positive) and depletion (negative) at each point in the slice. A planar average would give just one value for the whole plane.</p>`,
-                    ()=>`<p>${controlName('Add Plane','을')} 누르고 <b>(100)</b>을 고르세요. ${controlName('Offset / Å')}에 <b>3.19524</b>를 입력하고 Enter를 누르면 단면이 C와 O를 지납니다. 그래프가 닫혀 있으면 ${controlName('Open 2D slice plot','을')} 누르세요.</p><p>단면에서 전자가 늘어난 곳(양수)과 줄어든 곳(음수)을 비교하세요. 평면 평균을 구하면 이 면 전체가 하나의 값으로 표시됩니다.</p>`),
+                body: L(() => `<p>Click ${controlName('Add Plane')} and select <b>(100)</b>. Enter <b>3.19524</b> in ${controlName('Offset / Å')} and press Enter. If necessary, click ${controlName('Open 2D slice plot')}.</p><p>This offset puts both C and O in the section. Positive and negative contours show where adsorption increased or reduced the electron density.</p>`,
+                    () => `<p>${controlName('Add Plane', '을')} 누르고 <b>(100)</b>을 고르세요. ${controlName('Offset / Å')}에 <b>3.19524</b>를 입력한 뒤 Enter를 누릅니다. 그래프가 닫혀 있으면 ${controlName('Open 2D slice plot', '을')} 누르세요.</p><p>이 예제에서는 그 위치에 C와 O가 모두 있습니다. 등고선의 부호를 보고 흡착한 뒤 전자 밀도가 늘어난 곳과 줄어든 곳을 구분하세요.</p>`),
                 target:ctx=>!ctx.visible('#volume-plane-editor')?'#btn-volume-plane-add':
                     !is100(ctx.app.densityGraph.selectedPlane())?'[data-density-plane-axis="0"]':
                     !atCarbon(ctx,ctx.app.densityGraph.selectedPlane().offsetAngstrom)?'#volume-plane-offset':
                     ctx.$('#volume-open-section').getAttribute('aria-pressed')!=='true'?'#volume-open-section':null,
                 allow:['#inspector-pane',{viewport:true}],scrim:'light',
-                doneText: L('The (100) slice passes through C and O.', '(100) 단면이 C와 O를 모두 지납니다.'),
+                doneText: L('Compare the region between Cu and C with the region along the C–O bond.', 'Cu와 C 사이에서 보이는 색을 C–O 결합을 따라 나타나는 색과 비교해 보세요.'),
                 done:throughCO,
                 showMe:async ctx=>{
                     if(!ctx.visible('#volume-plane-editor'))await ctx.click('#btn-volume-plane-add');
@@ -2195,18 +2168,18 @@ export const LESSONS = [
     },
     {
         id: 'create', group: 'advanced', title:L('Place atoms and molecules in a cell','셀 안에 원자와 분자 배치하기'), short:L('Placement','원자·분자 배치'),
-        lead:L('Start with a single atom. Try the whole cell, then limit placement to a layer above Cu(111).','원자 하나를 넣고 셀 전체에 물 분자를 배치한 뒤, Cu(111) 표면 위로 범위를 좁혀 산소를 넣습니다.'),
-        intro:L(['Add He by coordinates and try H₂O in the whole cell','Place O above four Cu layers with Allow and Reject','Relax close contacts and review the trial','Build a crystal and switch timelines'],
-            ['좌표로 He 넣기와 셀 전체에 물 분자 배치하기','Cu 4층 위에 Allow와 Reject로 산소 배치하기','반발력으로 겹침을 줄이고 결과 비교하기','결정 생성과 타임라인 전환하기']),
+        lead: L('Try placing water in a cell. Then confine O atoms to a strip above Cu(111).', '셀 안에 물을 넣은 뒤, 이번에는 Cu(111) 표면 위에만 O를 놓아 봅니다.'),
+        intro: L(['Place He by coordinates and water by count', 'Combine Allow and Reject regions', 'Inspect a trial and keep the final arrangement'],
+            ['좌표로 He를 넣고 개수로 물 분자 넣기', 'Allow와 Reject로 배치 영역 정하기', '계산 과정을 되짚고 최종 배치 남기기']),
         steps:[
             {
                 id: 'single', ...insertPractice,title:L('Place a single He atom','좌표로 He 원자 넣기'),
                 setup:async ctx=>{await ctx.sample(SAMPLES.ferrocene,{mode:'edit',fresh:true});ctx.inspector(true);},
                 target:ctx=>!ctx.visible('#add-atoms-tab-single')?'#tool-add':!ctx.visible('#add-atoms-pane-single')?'#add-atoms-tab-single'
                     : ctx.$('#create-atom-type').value!=='He'?'#create-atom-type':Number(ctx.$('#create-atom-z').value)!==4?'#create-atom-z':'#btn-create-atom-add',
-                body:L(() => `<p>Choose the atom with a plus sign on the left, then ${controlName('Single')}. Select <b>He</b>, leave X and Y unchanged and set Z to <b>4 Å</b>. Click ${controlName('Add atom')}.</p><p>Coordinates are Cartesian. Single changes the structure immediately. Use Undo to reverse it.</p>`,
-                    () => `<p>왼쪽 원자 + 아이콘에서 ${controlName('Single', '을')} 선택하세요. 원소는 <b>He</b>, X와 Y는 그대로 두고 Z에 <b>4 Å</b>를 입력한 뒤 ${controlName('Add atom', '을')} 누르세요.</p><p>직교 좌표로 바로 추가합니다. 잘못 넣었다면 실행 취소로 되돌릴 수 있습니다.</p>`),
-                doneText: L('He is now part of the structure.', '구조에 He 원자가 추가됐습니다.'),
+                body: L(() => `<p>Click the atom with a plus sign on the left and choose ${controlName('Single')}. Pick <b>He</b>, keep X and Y and set Z to <b>4 Å</b>. Click ${controlName('Add atom')}.</p><p>These are Cartesian coordinates in ångströms.</p>`,
+                    () => `<p>왼쪽에서 +가 붙은 원자 아이콘을 눌러 ${controlName('Single', '을')} 여세요. <b>He</b>를 고르고 Z만 <b>4 Å</b>으로 바꾼 뒤 ${controlName('Add atom', '을')} 누르세요.</p><p>여기서는 Å 단위의 직교 좌표를 씁니다.</p>`),
+                doneText: L('Undo removes the He atom. Batch placement has a separate preview.', 'He를 빼려면 실행을 취소하세요. 여러 원자를 한꺼번에 넣을 때는 배치를 먼저 미리 볼 수 있습니다.'),
                 done:ctx=>ctx.app.state.atoms.chemical_symbols.includes('He'),
                 showMe:async ctx=>{
                     if(!ctx.visible('#add-atoms-tab-single')) await ctx.click('#tool-add');
@@ -2221,9 +2194,9 @@ export const LESSONS = [
                 target:ctx=>!ctx.visible('#add-atoms-tab-batch')?'#tool-add':!batch(ctx)?'#add-atoms-tab-batch'
                     :!ctx.visible('.add-molecule-entry-count')?'#add-atoms-content-molecules'
                     :Number(ctx.$('.add-molecule-entry-count').value)!==20?'.add-molecule-entry-count':'#btn-add-atoms-scatter',
-                body:L(() => `<p>Choose ${controlName('Batch → Molecules → Count')}. Set H₂O to <b>20</b>. Scroll down the right panel and click ${controlName('Place molecules')}.</p><p>With no Allow region, water can land anywhere in the cell, even inside the slab. Look between the Cu layers. Without a cell, batch placement requires an explicit, bounded Cartesian Allow region.</p>`,
-                    () => `<p>원자 +에서 ${controlName('Batch → Molecules → Count', '를')} 선택하고 H₂O 개수에 <b>20</b>을 입력하세요. 오른쪽 패널을 아래로 스크롤해 ${controlName('Place molecules', '를')} 누르세요.</p><p>Allow를 지정하지 않으면 Cu 층 사이를 포함한 셀 전체에 물이 들어갈 수 있습니다. 단위 셀이 없으면 유한한 직교 좌표 영역을 직접 지정해야 일괄 배치가 가능합니다.</p>`),
-                doneText: L('Check for water between the Cu layers.', 'Cu 층 사이에 물 분자가 들어갔는지 확인하세요.'),
+                body: L(() => `<p>Choose ${controlName('Batch → Molecules → Count')}. Enter <b>20</b> for H₂O. Scroll down and click ${controlName('Place molecules')}.</p><p>Leave the placement region empty for this trial so water can reach the whole cell.</p>`,
+                    () => `<p>${controlName('Batch → Molecules → Count')}에서 H₂O를 <b>20</b>개로 지정하세요. 이번에는 영역을 정하지 말고 아래로 스크롤해서 ${controlName('Place molecules', '를')} 누르세요. 셀 안 어디까지 물이 들어가는지 볼 수 있습니다.</p>`),
+                doneText: L('Look between the Cu layers. The whole cell was available to water.', 'Cu 층 사이에도 물이 들어갔는지 보세요. 아직은 셀 전체가 배치 대상입니다.'),
                 done:ctx=>inserted(ctx)&&addition(ctx).last_content_kind==='molecules',
                 showMe:async ctx=>{
                     await chooseBatch(ctx);if(!ctx.visible('.add-molecule-entry-count'))await ctx.click('#add-atoms-content-molecules');
@@ -2244,9 +2217,9 @@ export const LESSONS = [
                     await ctx.until(()=>inserted(ctx));
                 },
                 target:'#btn-add-atoms-cancel',also:['#active-add-session-controls'],
-                body:L(() => `<p>Check whether water landed inside the Cu slab. We can limit placement to the space above it with Allow, then cut out unwanted space with Reject. Click ${controlName('Cancel')} to return to the original slab.</p>`,
-                    () => `<p>Cu 층 사이에도 물이 들어갔는지 살펴보세요. 표면 위에만 놓으려면 Allow로 범위를 정하고, 그 안에서 비워 둘 곳은 Reject로 빼면 됩니다. 이번에는 ${controlName('Cancel', '을')} 눌러 물 분자를 모두 빼고 원래 표면으로 돌아가세요.</p>`),
-                doneText: L('Only the original Cu slab remains.', '원래 Cu 슬래브만 남았습니다.'),
+                body: L(() => `<p>Look for water between the copper layers. Click ${controlName('Cancel')} to try again with the space above the surface marked out.</p>`,
+                    () => `<p>Cu 층 사이까지 물이 들어갔는지 살펴본 뒤 ${controlName('Cancel', '을')} 누르세요. 이번에는 표면 위에만 원자를 놓을 수 있도록 영역을 정합니다.</p>`),
+                doneText: L('Use the space above the top Cu layer for the next batch.', '이번에는 맨 위 Cu 층보다 높은 곳에만 원자를 넣습니다.'),
                 done:ctx=>!addition(ctx)&&ctx.app.state.atoms.chemical_symbols.every(s=>s==='Cu'),showMe:ctx=>ctx.click('#btn-add-atoms-cancel'),
             },
             {
@@ -2254,8 +2227,8 @@ export const LESSONS = [
                 setup:insertionSetup(0), phase:allowTarget, target:allowTarget,
                 body:ctx=>{
                     const control = placementTarget(ctx);
-                    if (!batch(ctx)) return L(() => `<p>This clean Cu(111) slab has four layers. Click the atom + tool on the left, then ${controlName('Batch')}. We will add 100 O atoms above it. You can change the count.</p>`,
-                        () => `<p>지금은 Cu만 있는 4층 Cu(111) 표면입니다. 왼쪽 <b>원자 +</b> 도구에서 ${controlName('Batch', '를')} 선택하세요. 표면 위에 산소 원자 100개를 넣어 봅니다. 개수는 바꿔도 됩니다.</p>`);
+                    if (!batch(ctx)) return L(() => `<p>Click the atom + tool on the left and choose ${controlName('Batch')}. Try placing 100 O atoms above the four layers of Cu. You can vary the count.</p>`,
+                        () => `<p>Cu(111) slab이 네 층 보입니다. 왼쪽 <b>원자 +</b> 도구에서 ${controlName('Batch', '를')} 선택하세요. 표면 위에 산소 원자 100개를 넣어 봅니다. 개수는 바꿔도 됩니다.</p>`);
                     if (control) return L(() => `<p>Under ${controlName('Atoms')}, choose <b>O</b> in the first row and try <b>100</b> for Count. Use ${controlName('Random')} and ${controlName('Cell fractions')} with wrapping on. Set the region before pressing Place.</p>`,
                         () => `<p>${controlName('Atoms')} 첫 줄에서 원소를 <b>O</b>, 개수를 <b>100</b>으로 정해 보세요. ${controlName('Random', '과')} ${controlName('Cell fractions', '를')} 쓰고 주기 경계 연결을 켜세요. 배치하기 전에 영역부터 정합니다.</p>`);
                     if (!regionOf(ctx,'allow')) return L(() => `<p>Choose ${controlName('+ Allow')}. The edges follow the three lattice vectors, even when the cell is tilted. Without an Allow region the entire cell is available.</p>`,
@@ -2263,25 +2236,25 @@ export const LESSONS = [
                     return L('<p>Leave <b>a</b> and <b>b</b> empty (None) to use the full cell width. Set <b>c min</b> to <b>0.65</b> and <b>c max</b> to <b>0.95</b>. The top Cu layer is at c ≈ 0.64. This keeps oxygen above the slab.</p>',
                         '<p><b>a, b</b>는 비워 두면(None) 셀 전체 폭을 씁니다. <b>c min</b>에 <b>0.65</b>, <b>c max</b>에 <b>0.95</b>를 입력하세요. 맨 위 Cu 층이 c ≈ 0.64이므로 이번에는 표면 위에만 산소가 들어갑니다.</p>');
                 },
-                doneText: L('Oxygen placement is limited to the layer above Cu.', '산소를 배치할 범위가 Cu 표면 위로 제한됐습니다.'),
+                doneText: L('The shaded band spans the full surface but stops above the Cu atoms.', '색칠한 띠가 표면을 가로지르고 아래쪽 경계는 Cu 원자보다 조금 위에 있습니다.'),
                 done:ctx=>optionsReady(ctx)&&allowedReady(ctx),observe:true,
                 showMe:async ctx=>{await oxygen(ctx);await allowSlab(ctx);},
             },
             {
                 id: 'reject', ...insertPractice, progressGroup:'insertion', title:L('Exclude the center of the allowed region','가운데를 비워 두기'),
                 setup:insertionSetup(2),target:ctx=>regionOf(ctx,'reject')?'#add-atoms-zmax':'#btn-add-atoms-reject-region',also:['#add-atoms-domain-volume'],
-                body:L(() => `<p>Click ${controlName('+ Reject')}. Set its <b>c max</b> to <b>0.95</b> so the cut reaches through the oxygen layer. Compare the available volume before and after. All Allow regions are combined, then every Reject region is removed.</p><p>Select a region and press Esc in a number field to return to the viewport. G moves it and S resizes it. Leave the center excluded for this exercise.</p>`,
-                    () => `<p>${controlName('+ Reject', '를')} 누르고 이 영역의 <b>c max</b>에 <b>0.95</b>를 입력하세요. 산소를 넣을 층의 가운데가 빠지면서 배치 가능한 부피가 줄어듭니다. 모든 허용 영역을 합친 다음 제외 영역을 뺍니다.</p><p>영역을 선택하고 입력칸에서 Esc를 누르면 뷰포트로 돌아갑니다. G로 이동하고 S로 크기를 조절합니다. 이번에는 중앙을 비워 두세요.</p>`),
-                doneText: L('The center is excluded from placement.', '가운데 영역은 배치 범위에서 빠졌습니다.'),
+                body: L(() => `<p>Choose ${controlName('+ Reject')}. Set <b>c max</b> to <b>0.95</b> so the gap extends through the entire height available to O.</p><p>The software joins the Allow regions first, then cuts out the Reject regions.</p>`,
+                    () => `<p>${controlName('+ Reject', '를')} 누르고 <b>c max</b>에 <b>0.95</b>를 입력하세요. 가운데 빈자리가 O를 넣을 영역의 맨 위까지 이어집니다.</p><p>Allow로 지정한 영역을 모두 합친 뒤 Reject 영역을 뺍니다.</p>`),
+                doneText: L('Oxygen can occupy the two strips on either side of the gap.', '가운데를 비워 두고 양쪽 띠에만 O를 넣습니다.'),
                 done:rejectedReady,showMe:excludeCenter,
             },
             {
                 id: 'place', ...insertPractice, progressGroup:'insertion',title:L('Try a reproducible placement','같은 배치 다시 만들기'),
                 setup:insertionSetup(3),target:ctx=>inserted(ctx)?'#add-atoms-status':ctx.$('#add-atoms-seed').value!=='2021'?'#add-atoms-seed'
                     :!ctx.$('#add-atoms-freeze-existing').checked?'#add-atoms-freeze-existing':!ctx.$('#add-atoms-constrain-domain').checked?'#add-atoms-constrain-domain':'#btn-add-atoms-scatter',
-                body:L(() => `<p>Enter seed <b>2021</b>. Keep existing atoms fixed, enable ${controlName('Enforce Allow and Reject regions during relaxation')}, then click ${controlName('Place atoms')} once.</p><p>Look for the new O atoms over the four Cu layers. The trial may contain overlaps. Placing again adds another batch. Both actions at the bottom apply to the entire trial.</p>`,
-                    () => `<p>시드에 <b>2021</b>을 입력하세요. 기존 원자 고정은 켜 두고, ${controlName('Enforce Allow and Reject regions during relaxation', '을')} 켠 다음 ${controlName('Place atoms', '를')} 한 번 누르세요.</p><p>Cu 4층 위에 추가된 O 원자를 확인하세요. 아직 원자가 겹칠 수 있습니다. 다시 누르면 새 원자가 더 추가됩니다. 완료와 취소는 이번에 배치한 원자 전체에 적용됩니다.</p>`),
-                doneText: L('The trial contains oxygen above the Cu slab.', '시험 배치한 산소가 Cu 표면 위에 보입니다.'),
+                body: L(() => `<p>Set the seed to <b>2021</b> to repeat this placement. Keep the original Cu atoms fixed and turn on ${controlName('Enforce Allow and Reject regions during relaxation')}. Click ${controlName('Place atoms')} once.</p>`,
+                    () => `<p>같은 배치를 재현하려면 seed에 <b>2021</b>을 입력하세요. Cu는 고정한 채 ${controlName('Enforce Allow and Reject regions during relaxation', '을')} 켜고 ${controlName('Place atoms', '를')} 한 번 누르세요.</p>`),
+                doneText: L('Look for close contacts in the red clusters. Relaxation will separate them.', '빨간 원자가 빽빽하게 모인 곳을 기억해 두세요. 다음 단계에서 간격이 어떻게 달라지는지 볼 수 있습니다.'),
                 done:oxygenReady,showMe:stageOxygen,
             },
             {
@@ -2291,15 +2264,15 @@ export const LESSONS = [
                 also:ctx=>relaxTarget(ctx)==='#btn-repulsion-set-all'?['#calc-cutoff-distance']:[],
                 body:ctx=>{
                     if (runDone(ctx)) return L('<p>Compare the contacts before and after relaxation. Reaching the step limit alone does not establish convergence.</p>',
-                        '<p>완화 전후에 원자가 겹친 곳을 비교해 보세요. 최대 단계 수에 도달해도 수렴한 것은 아닙니다.</p>');
+                        '<p>완화 전후에 원자가 겹친 곳을 비교해 보세요. 단계 수 제한으로 멈췄다면 최대 힘이 수렴 기준보다 작은지도 확인하세요.</p>');
                     if (addition(ctx)?.is_relaxing) return L(() => `<p>Watch the atoms separate. ${controlName('Stop')} interrupts the calculation and keeps the trial.</p>`,
                         () => `<p>가까운 원자들이 서로 밀려나는 모습을 확인하세요. ${controlName('Stop', '은')} 배치를 유지한 채 계산만 멈춥니다.</p>`);
-                    if (!contactsApplied(ctx)) return L(() => `<p>Expand ${controlName('Calculator & contact distances')}. Select CPU and choose any available thread count. Choose ${controlName('Pair distances / Å')}. Choose a positive distance and click ${controlName('Apply')} to use it for all pairs.</p><p class="vg-muted"><b>Tip</b> · Try <b>3 Å</b> to see the atoms move apart clearly. Shorter distances give fewer pairs a repulsive force.</p>`,
-                        () => `<p>${controlName('Calculator & contact distances')} 항목을 펼치고 CPU, 원하는 스레드 수, ${controlName('Pair distances / Å')} 항목을 고르세요. 원하는 양의 거리를 입력하고 ${controlName('Apply', '로')} 모든 쌍에 적용하세요.</p><p class="vg-muted"><b>팁</b> · 원자들이 밀려나는 모습을 뚜렷하게 보려면 <b>3 Å</b>를 추천합니다. 설정한 거리보다 가까운 쌍에 반발력이 작용합니다.</p>`);
+                    if (!contactsApplied(ctx)) return L(() => `<p>Expand ${controlName('Calculator & contact distances')}. Select CPU and a thread count. Under ${controlName('Pair distances / Å')}, enter a positive distance and click ${controlName('Apply')} to set it for every pair.</p><p class="vg-muted"><b>Tip</b> · Try <b>3 Å</b> to see the atoms move apart clearly. Shorter distances give fewer pairs a repulsive force.</p>`,
+                        () => `<p>${controlName('Calculator & contact distances')} 항목을 펼쳐 CPU와 스레드 수를 정하세요. ${controlName('Pair distances / Å')}에서 0보다 큰 거리를 입력한 다음 ${controlName('Apply', '로')} 모든 쌍에 적용하세요.</p><p class="vg-muted"><b>팁</b> · 원자들이 밀려나는 모습을 뚜렷하게 보려면 <b>3 Å</b>를 추천합니다. 설정한 거리보다 가까운 쌍에 반발력이 작용합니다.</p>`);
                     return L(() => `<p>Choose a step limit (try 150) and click ${controlName('Relax placed atoms')}. It can finish sooner if the largest force drops below fmax.</p>`,
                         () => `<p>${controlName('steps')}에 원하는 최대 단계 수(예시 150)를 입력하고 ${controlName('Relax placed atoms', '를')} 누르세요. 최대 힘이 fmax보다 작아지면 일찍 끝납니다.</p>`);
                 },
-                doneText: L('The relaxation history is ready to inspect.', '완화 과정을 프레임별로 살펴볼 수 있습니다.'),
+                doneText: L('Repulsion helps remove overlaps. Use a suitable interatomic potential to study adsorption energies.', '반발력으로 원자 간 겹침을 줄였습니다. 흡착 에너지를 구할 때는 계에 맞는 포텐셜을 쓰세요.'),
                 done:runDone,observe:true,
                 showMe:async ctx=>{
                     if (!addition(ctx)?.is_relaxing && !contactsApplied(ctx)) await setContact(ctx);
@@ -2309,18 +2282,18 @@ export const LESSONS = [
             {
                 id: 'review', ...insertPractice, progressGroup:'insertion', title:L('Inspect the placement frames','완화 전후 비교하기'),
                 setup:insertionSetup(6),target:'#frame-slider',also:['#timeline-source-select'],
-                body:L(() => `<p>Move the orange slider to the start and press ▶ to replay relaxation. The first frame shows the placement before relaxation.</p><p>${controlName('Source frames')} belong to the input. Relaxation and placement frames are a separate history. Check the timeline name before moving a slider.</p>`,
-                    () => `<p>주황색 슬라이더를 맨 왼쪽으로 옮기고 ▶를 눌러 완화 과정을 재생하세요. 첫 프레임이 완화 전의 모습입니다.</p><p>${controlName('Source frames', '는')} 원본 파일의 프레임이고, 완화와 배치 과정은 별도 기록입니다. 타임라인이 두 개 보이면 먼저 이름을 확인하세요.</p>`),
-                doneText: L('Playback follows the placement history.', '시험 배치의 완화 기록을 보고 있습니다.'),
+                body: L(() => `<p>Drag the orange slider to the first step, then press ▶. Watch a pair of O atoms that started close together.</p><p>Switch to the source track to see the input frames.</p>`,
+                    () => `<p>주황색 슬라이더를 맨 앞으로 옮기고 ▶를 누르세요. 처음에 맞붙어 있던 O 원자 한 쌍을 따라가 보세요.</p><p>불러온 구조를 다시 보려면 원본 타임라인으로 전환합니다.</p>`),
+                doneText: L('Follow a close pair through the first few steps of the run.', '처음에 가까이 붙어 있던 원자 두 개가 언제 떨어지는지 살펴보세요.'),
                 done:ctx=>runDone(ctx)&&ctx.app.timelineFrameIndex('relax')!==ctx.mem.last,
                 showMe:async ctx=>{await ctx.setValue('#frame-slider',0); await ctx.click('#btn-play');},
             },
             {
                 id: 'finish', ...insertPractice, progressGroup:'insertion', title:L('Keep or discard the trial','결과를 반영하거나 되돌리기'),
                 setup:insertionSetup(6),target:'#btn-add-atoms-finish',also:['#btn-add-atoms-cancel'],
-                body:L(() => `<p>Click ${controlName('Finish')} to keep the latest placement, even when previewing an earlier frame. ${controlName('Cancel')} restores the structure from before the first batch.</p><p>Use Finish for this exercise. Closing the side panel leaves the trial active.</p>`,
-                    () => `<p>${controlName('Finish', '는')} 과거 프레임을 보고 있어도 가장 최근 배치를 반영합니다. ${controlName('Cancel', '은')} 첫 배치 전 구조로 되돌립니다.</p><p>이번 실습은 완료를 눌러 마치세요. 패널을 접으면 배치 작업은 열린 채로 남습니다.</p>`),
-                doneText: L('The latest placement is now part of the structure.', '마지막 배치 결과가 구조에 반영됐습니다.'),
+                body: L(() => `<p>Click ${controlName('Finish')} to keep the last step. ${controlName('Cancel')} would restore the slab as it was before the first batch.</p>`,
+                    () => `<p>마지막 배치를 남기려면 ${controlName('Finish', '를')} 누르세요. ${controlName('Cancel', '을')} 누르면 처음 원자를 넣기 전의 slab으로 돌아갑니다.</p>`),
+                doneText: L('Finish keeps the last step, even if you were looking at an earlier frame.', '중간 프레임을 보고 있어도 최종 배치가 저장됩니다.'),
                 done:ctx=>!addition(ctx)&&ctx.app.state.atoms.positions.length>=144,
                 showMe:async ctx=>{await ctx.setValue('#frame-slider',ctx.app.relaxFrameCount()-1); await ctx.click('#btn-add-atoms-finish');},
             },
@@ -2329,9 +2302,9 @@ export const LESSONS = [
                 setup:async ctx=>{await ctx.engine.ensureBlank();await ctx.mode('edit');ctx.inspector(true);},
                 target:ctx=>!ctx.visible('#add-atoms-tab-build')?'#tool-add':!ctx.visible('#ase-bulk-formula')?'#add-atoms-tab-build':'#btn-ase-bulk-build',
                 also:['#ase-bulk-cell-mode'],
-                body:L(() => `<p>Open the atom + tool and choose ${controlName('Build with ASE')}. Keep <b>Cu</b>, automatic structure and ${controlName('Cubic')}. Click ${controlName('Build Structure')} to create the four-atom FCC cell.</p><p>Build replaces the current structure and trajectory. This exercise starts with an empty tab.</p>`,
-                    () => `<p>원자 +에서 ${controlName('Build with ASE', '를')} 여세요. <b>Cu</b>, 구조 자동 선택, ${controlName('Cubic', '을')} 유지하고 ${controlName('Build Structure', '를')} 누르면 원자 네 개가 든 면심입방 셀이 만들어집니다.</p><p>이 기능은 기존 구조와 트래젝토리를 교체하므로 실습용 빈 탭에서 시작합니다.</p>`),
-                doneText: L('The cubic cell contains four Cu atoms.', '정육면체 셀 안에 Cu 원자 네 개가 있습니다.'),
+                body: L(() => `<p>In the empty tab, open the atom + tool and choose ${controlName('Build with ASE')}. Keep <b>Cu</b>, automatic structure selection and ${controlName('Cubic')}. Click ${controlName('Build Structure')}.</p><p>Use a separate tab for this operation because it replaces the open structure and its trajectory.</p>`,
+                    () => `<p>빈 탭에서 +가 붙은 원자 아이콘을 누르고 ${controlName('Build with ASE', '를')} 고르세요. 원소는 <b>Cu</b>, 결정 구조는 자동으로 두고 ${controlName('Cubic', '을')} 선택한 뒤 ${controlName('Build Structure', '를')} 누릅니다.</p><p>이 작업은 열려 있는 구조와 궤적을 교체하므로 새 탭을 쓰는 편이 좋습니다.</p>`),
+                doneText: L('The conventional fcc cell has four Cu atoms. A primitive cell would have one.', 'fcc Cu의 관용 단위 셀에는 원자가 4개, primitive cell에는 1개 들어갑니다.'),
                 done:ctx=>ctx.app.state.atoms?.chemical_symbols?.join('')==='CuCuCuCu',
                 showMe:async ctx=>{
                     if(!ctx.visible('#add-atoms-tab-build'))await ctx.click('#tool-add');
@@ -2346,9 +2319,9 @@ export const LESSONS = [
                 id: 'timelines', ...insertPractice,title:L('Choose which timeline to play','두 타임라인 중 재생할 기록 고르기'),
                 setup:prepareTimelines,target:'#timeline-source-select',also:['#secondary-trajectory-row'],
                 place:'corner',corner:'top-left',
-                body:L(() => `<p>This example has two ferrocene frames. A short Repulsion run starts from the first frame. ${controlName('Relaxation')} shows the optimizer steps. Select ${controlName('Source frames')} in the menu beside Play.</p><p>Follow the orange line to the source frame where relaxation started. Play controls the top track. On the source track, only the starting frame previews the final result. Switch back to Relaxation to see every optimizer step.</p>`,
-                    () => `<p>같은 페로센을 두 프레임으로 열고 짧게 반발력 완화를 실행했습니다. ${controlName('Relaxation')} 기록은 계산 과정을 보여줍니다. 재생 버튼 옆 목록에서 ${controlName('Source frames', '를')} 선택하세요.</p><p>주황색 선을 따라가면 완화를 시작한 원본 프레임이 보입니다. ▶는 위쪽 기록을 재생합니다. 원본 재생에서는 해당 프레임에 최신 완화 결과를 임시로 보여 줍니다. 계산 과정을 다시 보려면 ${controlName('Relaxation','을')} 고르세요.</p>`),
-                doneText: L('Playback now follows the two source frames.', '이제 원본 프레임 두 개가 재생 대상입니다.'),
+                body: L(() => `<p>This ferrocene file has two frames. A short Repulsion run starts at frame 1. Choose ${controlName('Source frames')} next to ▶.</p><p>Play follows the upper track. Switch back to ${controlName('Relaxation')} to replay the optimizer steps.</p>`,
+                    () => `<p>ferrocene의 원본 프레임은 두 개입니다. 1번에서 반발력 계산을 시작했습니다. ▶ 옆 메뉴에서 ${controlName('Source frames', '를')} 고르세요.</p><p>▶는 위쪽 타임라인을 재생합니다. 계산 과정을 다시 보려면 ${controlName('Relaxation', '으로')} 돌아가세요.</p>`),
+                doneText: L('The orange connector marks the input frame where the run began.', '주황색 연결선을 따라가면 어느 프레임에서 계산을 시작했는지 알 수 있습니다.'),
                 done:ctx=>ctx.app.primaryTimelineSource()==='loaded'&&ctx.app.secondaryTimelineSource()==='relax',
                 showMe:ctx=>ctx.setValue('#timeline-source-select','loaded'),
             },
@@ -2360,9 +2333,9 @@ export const LESSONS = [
                 },
                 allow:['#inspector-pane','#modal-content','#trajectory-panel'],
                 target:ctx=>ctx.visible('#relax-exit-restore')?'#relax-exit-restore':'#btn-exit-relax-mode',
-                body:L(() => `<p>Choose ${controlName('Exit Relaxation Mode → Restore Before Relaxation')} to discard this run. Switching tracks keeps the trial open.</p><p>To add atoms to one input frame, right-click its timeline marker and copy it to a new tab.</p>`,
-                    () => `<p>${controlName('Exit Relaxation Mode → Restore Before Relaxation', '을')} 선택해 이번 계산을 되돌리세요. 슬라이더를 바꾸기만 하면 완화 작업은 계속 열려 있습니다.</p><p>특정 프레임에 원자를 추가하려면 타임라인의 해당 점을 오른쪽 클릭하고 새 탭으로 복사하세요.</p>`),
-                doneText: L('The two original frames are restored.', '원래 프레임 두 개를 복원했습니다.'),
+                body: L(() => `<p>Choose ${controlName('Exit Relaxation Mode → Restore Before Relaxation')}. This discards the trial. Switching tracks alone keeps the trial available.</p>`,
+                    () => `<p>${controlName('Exit Relaxation Mode → Restore Before Relaxation', '을')} 선택해 계산 전으로 돌아가세요. 타임라인만 바꾸면 계산 결과는 남아 있습니다.</p>`),
+                doneText: L('To edit one frame independently, copy its marker to a new tab.', '프레임 하나만 편집하려면 해당 점을 오른쪽 클릭해서 새 탭에 복사하세요.'),
                 done:ctx=>!ctx.app.state.relaxTrajectory.active&&ctx.app.loadedFrameCount()===2,
                 showMe:async ctx=>{
                     if(!ctx.visible('#relax-exit-restore'))await ctx.click('#btn-exit-relax-mode');
@@ -2373,18 +2346,18 @@ export const LESSONS = [
     },
     {
         id: 'displacement', group: 'advanced', title:L('Displacements between frames','프레임 간 변위 분석'),short:L('Displacements','변위'),
-        lead:L('Follow an illustrative contraction of C₆₀ from the outside in. Compare the same atoms against two references.', 'C₆₀가 바깥에서 안쪽으로 수축하는 연습용 궤적입니다. 같은 원자의 위치를 두 기준 프레임과 비교합니다.'),
-        intro:L(['Show displacement vectors','Compare reference frames and magnify arrows'],
-            ['변위 벡터 표시하기','기준 프레임 바꾸고 화살표 확대하기']),
+        lead: L('How far did each carbon move as the C₆₀ cage contracted?', 'C₆₀가 수축하는 동안 각 탄소 원자는 얼마나 움직였을까요?'),
+        intro: L(['Inspect the last step from frame 7 to 8', 'Compare frame 8 with the initial structure'],
+            ['7번과 8번 사이의 변위 보기', '첫 구조와 마지막 구조 비교하기']),
         steps:[
             {
                 id: 'show',...insertPractice,title:L('Compare frames 7 and 8','7번에서 8번까지의 이동 보기'),
                 setup:vectorSetup(0),
                 target:ctx=>ctx.doc.body.dataset.workbench!=='analyze'?'#workbench-tabs [data-workbench="analyze"]'
                     :ctx.routeIs('displacement')?'#chk-displacement':routeButton(ctx,'displacement'),
-                body:L(() => `<p>The C₆₀ cage contracts over eight frames. On frame 8 open ${controlName('Analyze → Displacements')} and turn on ${controlName('Show vectors')}.</p><p>${controlName('Previous frame')} compares 7 → 8. Check that all 60 atoms match. The last step shows just part of the contraction.</p>`,
-                    () => `<p>여덟 프레임에 걸쳐 C₆₀가 중심 쪽으로 수축합니다. 마지막 프레임에서 ${controlName('Analyze → Displacements')}의 ${controlName('Show vectors', '를')} 켜세요.</p><p>${controlName('Previous frame', '은')} 7 → 8의 짧은 이동만 보여 줍니다. 원자 60개가 모두 대응되는지 확인하세요.</p>`),
-                doneText: L('All 60 atoms are matched between frames.', '두 프레임에서 원자 60개가 모두 대응됩니다.'),
+                body: L(() => `<p>On frame 8, open ${controlName('Analyze → Displacements')} and turn on ${controlName('Show vectors')}.</p><p>With ${controlName('Previous frame')} selected, each vector runs from the position in frame 7 to the position in frame 8. Check the number of matched carbon atoms.</p>`,
+                    () => `<p>8번 프레임에서 ${controlName('Analyze → Displacements', '를')} 열고 ${controlName('Show vectors', '를')} 켜세요.</p><p>${controlName('Previous frame')}을 기준으로 삼으면 7번에서 8번 사이에 탄소가 움직인 거리를 볼 수 있습니다. 두 프레임에서 몇 개의 원자를 짝지었는지 확인하세요.</p>`),
+                doneText: L('All 60 sites match. Compare this last step with the motion since frame 1.', '탄소 원자 60개의 변위를 구했습니다. 다음에는 1번 프레임부터 얼마나 움직였는지 비교합니다.'),
                 done:vectorReady,showMe:vectorOn,
             },
             {
@@ -2392,48 +2365,37 @@ export const LESSONS = [
                 setup:vectorSetup(1),target:ctx=>ctx.$('#displacement-reference-mode').value!=='frame'?'#displacement-reference-mode'
                     :ctx.$('#displacement-reference-frame').value!=='1'?'#displacement-reference-frame':'#displacement-anchor',
                 also:['#displacement-stats'],
-                body:L(() => `<p>Choose ${controlName('Specific frame')} under ${controlName('Reference')} and set ${controlName('Frame')} to <b>1</b>. Set ${controlName('Arrow origin')} to ${controlName('Reference position')}.</p><p>At 1× each arrow starts at the frame 1 position and ends at the frame 8 atom. The displacement is <b>r₈ − r₁</b>, toward the center.</p>`,
-                    () => `<p>${controlName('Reference')}에서 ${controlName('Specific frame', '을')} 고르고 ${controlName('Frame')}을 <b>1</b>로 두세요. ${controlName('Arrow origin')}은 ${controlName('Reference position')}을 사용합니다.</p><p>1배에서 화살표는 1번 프레임의 위치에서 시작해 8번 프레임의 같은 원자까지 이어집니다. 변위 <b>r₈ − r₁</b>은 중심을 향합니다.</p>`),
-                doneText: L('The arrows now start at the frame 1 positions.', '화살표가 1번 프레임의 원자 위치에서 시작합니다.'),
+                body: L(() => `<p>Keep frame 8 on screen. Under ${controlName('Reference')}, choose ${controlName('Specific frame')} and enter <b>1</b> in ${controlName('Frame')}. Set ${controlName('Arrow origin')} to ${controlName('Reference position')}.</p><p>Now compare the direction of <b>r₈ − r₁</b> on opposite sides of the cage.</p>`,
+                    () => `<p>8번 프레임을 띄워 둔 채 ${controlName('Reference')}에서 ${controlName('Specific frame', '을')} 고르세요. ${controlName('Frame')}에 <b>1</b>을 입력하고 ${controlName('Arrow origin', '은')} ${controlName('Reference position', '으로')} 맞추세요.</p><p>C₆₀ 양쪽 끝에서 변위 벡터 <b>r₈ − r₁</b>이 각각 어느 쪽을 향하는지 보세요.</p>`),
+                doneText: L('Atoms on opposite sides move toward the center of the cage.', '서로 마주 보는 탄소 원자들이 모두 C₆₀ 중심을 향해 움직였습니다.'),
                 done:ctx=>vectorReady(ctx)&&vectors(ctx).reference_frame===0 && ctx.app.state.display.displacementAnchor==='reference',showMe:fixedReference,
-            },
-            {
-                id: 'scale',...insertPractice,title:L('Magnify only the arrows','화살표만 확대하기'),
-                setup:vectorSetup(2),target:ctx=>ctx.routeIs('scene-vectors')?'#displacement-scale':vectorStyleButton,
-                body:L(() => `<p>Click ${controlName('Style vector layers →')} and drag the displacement scale above <b>2×</b>. The arrows grow while the coordinates and reported distances stay the same. Move the timeline to compare other frames with frame 1.</p>`,
-                    () => `<p>${controlName('Style vector layers →')} 버튼을 누르고 변위 벡터 배율을 <b>2배</b>보다 크게 올려 보세요. 화살표만 길어지고 좌표와 변위 통계는 그대로입니다. 아래 슬라이더를 움직여 다른 프레임도 1번과 비교할 수 있습니다.</p>`),
-                doneText: L('The arrows are longer. The measured distances are unchanged.', '화살표만 길어지고 측정한 변위는 그대로입니다.'),
-                done:ctx=>ctx.app.state.display.displacementScale>2 && vectors(ctx)?.matched===60,showMe:async ctx=>{
-                    if (!ctx.routeIs('scene-vectors')) await ctx.click(vectorStyleButton);
-                    await ctx.setValue('#displacement-scale',2.5);
-                },
             },
         ],
     },
     {
         id: 'measure', group: 'advanced', title:L('Distances, angles & dihedrals','거리와 각도, 이면각 측정'),short:L('Measure','측정'),
-        lead:L('Follow an ordered path of atoms around a ferrocene ring.', '페로센의 고리를 따라 원자를 순서대로 짚어 봅니다.'),
-        intro:L(['Read distances and angles','Compare a four-point path with a longer one'],
-            ['거리와 내각 읽기','네 점의 이면각과 더 긴 경로 비교하기']),
+        lead: L('Trace one ring of ferrocene with the ruler.', 'ferrocene의 고리 하나를 따라 탄소 원자를 차례로 짚습니다.'),
+        intro: L(['Measure a C–C–C angle', 'Add a fourth carbon to read the dihedral', 'Close the ring'],
+            ['C–C–C 결합각 재기', '탄소 하나를 더 짚어 이면각 읽기', '첫 탄소로 돌아가 고리 닫기']),
         steps:[
             {
                 id: 'angle', title:L('Measure a three-atom angle','원자 세 개로 내각 재기'),
                 setup:measureSetup(0),allow:[{viewport:true},'#tool-measure'],scrim:'light',
                 target:ctx=>ctx.app.measureToolArmed?{viewport:true}:'#tool-measure',phase:ctx=>pathPoints(ctx).length,
                 body:ctx=>pathPoints(ctx).length>=2
-                    ? L('<p>Two points give a distance. Click a third atom for a second distance and the angle at the middle atom. Click empty space to start again.</p>',
-                        '<p>두 점 사이에 거리가 표시됩니다. 세 번째 원자를 누르면 두 번째 거리와 가운데 원자의 내각이 표시됩니다. 빈 곳을 누르면 처음부터 잴 수 있습니다.</p>')
+                    ? L('<p>You have the first C–C distance. Click the next carbon along the ring to measure the angle at the second carbon. Click empty space to start over.</p>',
+                        '<p>첫 C–C 결합 길이가 보입니다. 고리를 따라 탄소 하나를 더 클릭하면 두 번째 탄소의 결합각도 나옵니다. 다시 재려면 빈 곳을 클릭하세요.</p>')
                     : L('<p>Click the ruler, then click three neighboring carbon atoms in order. Start on the upper ring. The second atom is the vertex of the angle.</p>',
-                        '<p>왼쪽 자 아이콘을 누르고 위쪽 고리에서 이웃한 탄소 세 개를 순서대로 누르세요. 같은 원자를 다시 눌러도 경로에 한 번 더 들어갑니다.</p>'),
-                doneText: L('The second atom is the vertex of the angle.', '두 번째 원자를 꼭짓점으로 하는 각이 표시됩니다.'),
+                        '<p>왼쪽의 자 아이콘을 누르세요. 위쪽 고리를 따라 이웃한 탄소 세 개를 차례로 클릭하세요. 두 번째 탄소가 각의 꼭짓점입니다.</p>'),
+                doneText: L('Read the angle at the middle carbon, between the two marked distances.', '두 결합 길이 사이에 표시된 값이 가운데 탄소 원자의 결합각입니다.'),
                 done:ctx=>pathPoints(ctx).length>=3,showMe:ctx=>demonstratePath(ctx,3),
             },
             {
                 id: 'dihedral',title:L('Add a fourth point','네 번째 점으로 이면각 보기'),
                 setup:measureSetup(3),target:{viewport:true},allow:['#tool-measure'],scrim:'light',
-                body:L('<p>Click a fourth atom. The dihedral compares the planes of atoms 1–2–3 and 2–3–4. Four coplanar points can give 0° or 180°. Collinear triples have no defined plane.</p>',
-                    '<p>네 번째 원자를 누르세요. 1–2–3과 2–3–4가 만드는 두 평면의 이면각을 읽을 수 있습니다. 한 평면 위라면 0°나 180°가 될 수 있고, 세 점이 일직선이면 평면이 정해지지 않습니다.</p>'),
-                doneText: L('The middle bond is the axis of the dihedral.', '가운데 결합을 축으로 이면각을 측정합니다.'),
+                body: L(() => `<p>Click the next carbon in the ring. Read the angle between the planes through atoms 1–2–3 and 2–3–4.</p><p>If three consecutive points lie on a straight line, they cannot define a plane.</p>`,
+                    () => `<p>고리를 따라 네 번째 탄소를 클릭하세요. 1–2–3번과 2–3–4번 원자가 각각 만드는 두 평면 사이의 각도가 이면각입니다.</p><p>연속한 세 점이 일직선에 놓이면 평면을 정할 수 없습니다.</p>`),
+                doneText: L('In this nearly flat ring, the two planes almost coincide.', '이 고리에서는 탄소 네 개가 거의 한 평면에 놓입니다.'),
                 done:ctx=>pathPoints(ctx).length===4,showMe:ctx=>demonstratePath(ctx,4),
                 advice:ctx=>pathPoints(ctx).length>4 ? L('Click empty space to clear the path, then pick four atoms.',
                     '빈 곳을 눌러 경로를 지우고 원자 네 개를 차례로 선택하세요.') : null,
@@ -2441,34 +2403,35 @@ export const LESSONS = [
             {
                 id: 'longer',title:L('Continue the path','다섯 번째 점과 그 이후'),
                 setup:measureSetup(4),target:{viewport:true},allow:['#tool-measure','#tool-select'],scrim:'light',keys:true,
-                body:L('<p>Click a fifth atom. A longer path keeps each consecutive distance and angle. Only four-point paths show a dihedral. Return to the first atom to close the path. Press Esc to return to Select.</p>',
-                    '<p>다섯 번째 원자를 누르세요. 이면각은 네 점일 때만 나타나며 긴 경로에서는 연속된 거리와 내각을 표시합니다. 처음 짚은 원자를 다시 누르면 경로가 닫힙니다. Esc로 선택 도구로 돌아갑니다.</p>'),
-                doneText: L('The path shows consecutive distances and angles.', '경로를 따라 각 구간의 거리와 각도가 보입니다.'),
+                body: L(() => `<p>Click the fifth carbon. With five points, the ruler lists successive bond lengths and angles. Go back to four points to read a dihedral. Press Esc to leave the ruler.</p>`,
+                    () => `<p>다섯 번째 탄소를 클릭하세요. 다섯 점부터는 경로를 따라 각 결합의 길이와 각도가 나옵니다. 이면각은 네 점을 짚었을 때 읽습니다. Esc를 누르면 측정을 마칩니다.</p>`),
+                doneText: L('Click the first carbon again to close the pentagon.', '첫 번째 탄소를 다시 클릭하면 오각형이 닫힙니다.'),
                 done:ctx=>pathPoints(ctx).length>=5,showMe:ctx=>demonstratePath(ctx,5),
             },
         ],
     },
     {
         id: 'path', group: 'advanced',title:L('Prepare an initial path for NEB','NEB 초기 경로 준비하기'),short:L('Interpolation','구조 보간'),
-        lead:L('Interpolate between two optimized Cu adsorption sites.','최적화한 두 흡착 구조 사이에 중간 프레임을 만듭니다.'),
-        intro:L(['Load the two endpoints together','Review the path and edit the frame range'],['시작·종료 구조를 함께 열기','보간 경로 확인과 프레임 구간 편집']),
+        lead: L('Build a starting path for a Cu atom hopping between neighboring sites on Cu(111).', 'Cu(111)에서 흡착 원자가 옆자리로 이동하는 NEB 초기 경로를 만듭니다.'),
+        intro: L(['Open both relaxed structures in a blank tab', 'Interpolate the Cu hop', 'Remove the intermediate images to try another spacing'],
+            ['빈 탭에 최적화한 구조 두 개 열기', 'Cu의 이동 경로 보간하기', '양 끝만 남기고 중간 구조 지우기']),
         steps:[
             {
                 id: 'endpoints',title:L('Load the optimized endpoints','최적화된 시작·종료 구조 열기'),
                 phase:ctx=>ctx.modalOpen(),
-                body:L(()=>`<p>Select <b>Cu_hop_01_start.traj</b> and Shift-click <b>Cu_hop_02_end.traj</b>. Drag both onto the viewport and choose ${controlName('One trajectory → Open trajectory')}.</p><p>Both structures were relaxed with EMT. The Cu adatom moves between neighboring sites on Cu(111). Check that the start file comes first.</p>`,
-                    ()=>`<p><b>Cu_hop_01_start.traj</b>를 선택하고 Shift를 누른 채 <b>Cu_hop_02_end.traj</b>를 클릭하세요. 두 파일을 뷰포트에 끌어 놓고 시작 → 종료 순서를 확인한 뒤 ${controlName('One trajectory → Open trajectory','를')} 선택하세요.</p><p>Cu(111)의 이웃한 두 흡착 자리에 Cu 원자를 놓고 각각 EMT로 최적화한 구조입니다.</p>`),
+                body: L(() => `<p>In the sample window, click <b>Cu_hop_01_start.traj</b> and Shift-click <b>Cu_hop_02_end.traj</b>. Drag both files into the empty tab.</p><p>Check that the start file comes first, then choose ${controlName('One trajectory → Open trajectory')}. The two structures place a Cu adatom at neighboring sites on Cu(111). Both were relaxed with EMT.</p>`,
+                    () => `<p>예제 창에서 <b>Cu_hop_01_start.traj</b>를 클릭하고 Shift를 누른 채 <b>Cu_hop_02_end.traj</b>를 클릭하세요. 두 파일을 빈 탭으로 끌어 놓으세요.</p><p>start가 앞에 오는지 확인한 뒤 ${controlName('One trajectory → Open trajectory', '를')} 선택하세요. Cu(111)의 이웃한 두 흡착 자리에 Cu를 놓고 각각 EMT로 최적화한 구조입니다.</p>`),
                 setup:async ctx=>{
                     ctx.closeModal();
+                    await ctx.engine.ensureBlank();
                     const mem=ctx.mem;
                     ctx.explorer({
                         files:ENDPOINTS.map(name=>({name,type:'ASE trajectory',size:2912})),
                         accept(names){
-                            mem.previous=new Set(ctx.ws.tabs.keys());
                             return names.length===2 && ENDPOINTS.every(n=>names.includes(n));
                         },
                         async onSettled(){
-                            if(mem!==ctx.mem || mem.previous.has(ctx.ws.activeSessionId)) return;
+                            if (mem !== ctx.mem) return;
                             const app=await ctx.ready();
                             if(mem!==ctx.mem || app.loadedFrameCount()!==2) return;
                             ctx.lmem.band=app.sessionId;
@@ -2482,7 +2445,7 @@ export const LESSONS = [
                     return a&&b?{rect:{...a,h:b.y+b.h-a.y}}:null;
                 },
                 allow:['#modal-container',{viewport:true}],scrim:'light',leave:ctx=>ctx.closeModal(),
-                doneText: L('The start and end structures share one timeline.', '시작 구조와 끝 구조가 한 타임라인에 열렸습니다.'),
+                doneText: L('Switch between frames 1 and 2 to locate the Cu adatom that hops.', '1번과 2번 프레임을 번갈아 보며 자리를 옮긴 Cu 흡착 원자를 찾으세요.'),
                 done:bandLoaded,
                 showMe:async ctx=>{
                     if(!ctx.modalOpen())await ctx.dragFiles(ENDPOINTS);
@@ -2497,10 +2460,10 @@ export const LESSONS = [
                 phase:ctx=>ctx.app?.state.atoms?.metadata?.interpolated_frames?.length
                     || (ctx.modalOpen() ? 'dialog' : 'button'),
                 body:ctx=>ctx.app?.state.atoms?.metadata?.interpolated_frames?.length
-                    ? L('<p>Scrub the timeline and follow the Cu adatom highlighted in teal. Look for any overlap along the path.</p>','<p>슬라이더를 움직여 청록색으로 표시한 Cu 흡착 원자의 경로를 확인하세요. 중간에 다른 원자와 겹치는 곳이 있는지 살펴보세요.</p>')
+                    ? L('<p>Move the slider one frame at a time. Does the Cu adatom marked in teal pass too close to another atom?</p>','<p>슬라이더를 움직여 청록색으로 표시한 Cu 흡착 원자의 경로를 확인하세요. 중간에 다른 원자와 겹치는 곳이 있는지 살펴보세요.</p>')
                     : ctx.modalOpen() ? L(
                         ()=>`<p>The count includes the endpoints. Try <b>5</b> for three intermediate images, or choose another count. Leave the minimum image convention (MIC) off and click ${controlName('Interpolate')}.</p>`,
-                        ()=>`<p>구간별 구조 수는 양 끝을 포함합니다. <b>5</b>를 입력하면 중간 구조 3개가 추가됩니다. 원하는 개수로 바꿔도 됩니다. 이번에는 MIC를 끈 채 ${controlName('Interpolate','를')} 누르세요.</p>`)
+                        ()=>`<p>양 끝 구조까지 합쳐 몇 개의 구조를 만들지 정하세요. 예를 들어 <b>5</b>를 입력하면 두 구조 사이에 세 개가 생깁니다. 이번에는 MIC를 끈 채 ${controlName('Interpolate','를')} 누르세요.</p>`)
                     : L(()=>`<p>Click ${controlName('Interpolate frames')}. Use frames 1–2, 5 images per pair and leave MIC off. Select ${controlName('Interpolate')} to add three intermediate structures.</p><p>Atoms are paired by index. For a different order, right-click the source timeline and match indices first. The minimum image convention (MIC) uses the shortest periodic displacement for each pair.</p>`,
                     ()=>`<p>${controlName('Interpolate frames','를')} 누르세요. 1~2번 사이에 양 끝을 포함해 5개로 두고 MIC를 끈 채 ${controlName('Interpolate','를')} 누르면 중간 구조 3개가 생깁니다.</p><p>원자 순서가 다르면 먼저 원본 타임라인을 오른쪽 클릭해 인덱스를 맞추세요. MIC를 켜면 각 구간에서 주기 경계를 고려한 최단 경로를 씁니다.</p>`),
                 target:ctx=>ctx.app?.state.atoms?.metadata?.interpolated_frames?.length ? '#frame-slider' : ctx.modalOpen()?'#modal-confirm-action':'#btn-interpolate-trajectory-frames',
@@ -2508,7 +2471,7 @@ export const LESSONS = [
                 setup:ctx=>ensureBand(ctx,false),
                 leave:ctx=>ctx.closeModal(),
                 done:ctx=>ctx.app.state.atoms.metadata.interpolated_frames?.length>0 && !ctx.modalOpen(),
-                doneText:L('Press ▶. Solid dots mark source frames. Teal rings mark interpolated frames. This is a starting path for an external NEB calculation. v_ase has not run NEB.', '▶로 재생하세요. 속이 찬 점은 원본, 청록색 테두리의 원은 보간한 구조입니다. 이 경로를 외부 NEB 계산의 초기 경로로 쓸 수 있습니다. v_ase에서 NEB 계산은 아직 지원하지 않습니다.'),
+                doneText: L('Scrub through the teal rings to check for close contacts before running NEB in your calculation code.', '청록색 원을 따라가며 원자가 겹치는 구간을 찾으세요. 이렇게 만든 초기 경로로 외부 코드에서 NEB를 계산합니다.'),
                 showMe:async ctx=>{
                     if (!ctx.modalOpen()) await ctx.click('#btn-interpolate-trajectory-frames');
                     await ctx.until(()=>ctx.visible('#frame-images'),6000);
@@ -2531,7 +2494,7 @@ export const LESSONS = [
                     ctx.mem.trimEnd=ctx.app.loadedFrameCount()-1;
                 },leave:ctx=>ctx.closeModal(),
                 done:ctx=>ctx.app.loadedFrameCount()===2 && !ctx.modalOpen() && !ctx.app.state.atoms.metadata.interpolated_frames?.length,
-                doneText:L('The two original frames remain.','원본 프레임 두 개가 남았습니다.'),
+                doneText: L('You can now try a different number of images between the same endpoints.', '같은 두 구조 사이에 이번에는 다른 개수의 중간 구조를 넣어 보세요.'),
                 showMe:async ctx=>{
                     if (!ctx.modalOpen()) await ctx.click('#btn-delete-trajectory-frame');
                     await ctx.until(()=>ctx.visible('#frame-range-start'),6000);

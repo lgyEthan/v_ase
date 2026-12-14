@@ -1,9 +1,8 @@
 # Export structures and 3D scenes
 
-Save physical structures for scientific programs, or export scene geometry
-for Blender, OBJ-compatible tools or Rhino. Open **Render → Geometry**
-and choose the export format. Structure-only POSCAR and
-ASE Pickle are also available from the File commands.
+For another calculation, save the atom positions and cell as POSCAR or ASE Pickle
+from **File**. For a model you can open in Blender or Rhino, go to **Render →
+Geometry** and choose a scene format.
 
 ## Structure and data output
 

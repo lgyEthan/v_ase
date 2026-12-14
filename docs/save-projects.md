@@ -1,6 +1,7 @@
 # Save and share
 
-Use a project to continue editing, or export a viewing copy to share a result.
+Save a `.vase` project to pick up where you left off. To let someone explore the
+structure in a browser, export an HTML viewer.
 
 | You want to… | Choose |
 | --- | --- |

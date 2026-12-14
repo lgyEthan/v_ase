@@ -1,8 +1,8 @@
 # Coordination polyhedra
 
-Show the coordination around chosen atoms as colored faces and edges. Use it
-for perovskites, oxides, mixed ligands or distorted local environments.
-**View mode is sufficient:** the feature changes no coordinates and runs no calculator.
+Draw a polyhedron around a central atom to see how its neighbors are arranged. A
+tilted octahedron in a perovskite, for example, is easier to spot when the faces are
+visible. You can inspect coordination in **View** mode.
 
 **Open:** **Style → Polyhedra** (or global Find tools). On first use, turn on
 **Show polyhedra** to find initial neighbors automatically. The resulting rules

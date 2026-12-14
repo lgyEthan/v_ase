@@ -1,8 +1,8 @@
 # Example inputs
 
-Download an input, open it in v_ase, then follow the linked feature page.
-You do not need a copy of the source repository for these files.
-Atom indices in the guides are **zero-based** and refer to these exact inputs.
+Pick an example below and open the file in v_ase. Each link takes you to the steps
+for that structure. Atom indices start at **0** and follow the order in the
+downloaded file.
 
 | Example | Input | Illustrated guide |
 | --- | --- | --- |

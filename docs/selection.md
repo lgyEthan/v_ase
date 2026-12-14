@@ -1,7 +1,7 @@
 # Select atoms and measure geometry
 
-Select a fragment for styling or editing, or select atoms in order to measure
-distance, angle and torsion. Selection works in **View and Edit**.
+For a distance, pick two atoms. For an angle, pick three with the vertex second. A
+fourth atom gives you a dihedral. You can measure in either **View** or **Edit**.
 
 ## Read lattice parameters
 

@@ -67,11 +67,16 @@ class Lesson(SphinxDirective):
     def run(self):
         folder = Path(self.env.srcdir) / 'assets/tutorial'
         chapter = int(self.arguments[0])
+        caption_file = folder / 'captions.json'
+        self.env.note_dependency(str(caption_file))
+        captions = json.loads(caption_file.read_text(encoding='utf-8'))
         tracks = []
         for lang in ('en', 'ko'):
             source = folder / lang / 'lessons.json'
             self.env.note_dependency(str(source))
             steps = json.loads(source.read_text(encoding='utf-8'))
+            if set(captions) != {step['id'] for step in steps}:
+                raise self.error(f'Caption keys no longer match the {lang} tutorial')
             tracks.append([step for step in steps if step['section'] == chapter])
         if not tracks[0] or len(tracks[0]) != len(tracks[1]):
             raise self.error(f'Unmatched tutorial chapter {chapter}')
@@ -89,7 +94,10 @@ class Lesson(SphinxDirective):
             section = nodes.section(ids=[en['id'].replace('.', '-')], classes=['lesson-step'])
             title = nodes.title()
             section += title
-            for lang, step, labels in [('en', en, ('Before', 'After')), ('ko', ko, ('시작 화면', '완료 화면'))]:
+            for lang, step in [('en', en), ('ko', ko)]:
+                labels = captions[step['id']].get(lang, [])
+                if len(labels) != 2 or not all(labels) or labels[0] == labels[1]:
+                    raise self.error(f'Missing or duplicate captions for {lang}/{step["id"]}')
                 if not step['phases'] or step['overflow'] or not step['result']:
                     raise self.error(f'Recapture {lang}/{step["id"]}')
                 if not html and lang == 'ko':
@@ -105,7 +113,7 @@ class Lesson(SphinxDirective):
                             raise self.error(f'Missing screenshot {path.name}')
                         uri = '/' + path.relative_to(self.env.srcdir).as_posix()
                         fig = nodes.figure()
-                        fig += nodes.image(uri=uri, alt=step['title'] + ' · ' + label)
+                        fig += nodes.image(uri=uri, alt=label)
                         fig += nodes.caption(text=label)
                         pair += fig
                     body += pair
@@ -143,7 +151,7 @@ def page_scripts(app, name, template, context, tree):
             steps = json.loads((folder / lang / 'lessons.json').read_text(encoding='utf-8'))
             labels.append({s['section']: s['lesson'] for s in steps if s['number'] == 1})
         titles = {title: labels[1][key] for key, title in labels[0].items()}
-        titles['Illustrated tutorials'] = '화면으로 따라 하는 튜토리얼'
+        titles['Illustrated tutorials'] = '구조별 실습 안내'
         app.add_js_file('illustrations.js', **{'data-lessons': json.dumps(titles, ensure_ascii=False)})
     elif name.startswith(('charge-density-difference', 'work-function')) or name in ('trajectories', 'vectors'):
         app.add_js_file('illustrations.js')

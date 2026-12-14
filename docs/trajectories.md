@@ -1,7 +1,8 @@
 # Play and inspect trajectories
 
-Step through structures, inspect stored values and export motion. Open an ASE
-trajectory or supported multi-frame file; use the bottom timeline in View.
+Open a trajectory or a multi-frame structure file. Use the timeline at the bottom of
+**View** to follow an atom from one frame to the next, inspect stored values or pick
+a segment for export.
 
 ## Open a trajectory
 
@@ -88,11 +89,13 @@ The preview is temporary. **Finish** keeps the result and **Cancel** discards it
 
 ### Prepare an initial path for NEB
 
-1. Open **Advanced tools → Prepare an initial path for NEB**. Select
-   `Cu_hop_01_start.traj` and Shift-click `Cu_hop_02_end.traj`. These examples
-   place a Cu adatom at two neighboring, EMT-relaxed sites on Cu(111).
-2. Drag both files onto the viewport. Choose **One trajectory**, check
-   start comes before end, and click **Open trajectory**. Inspect both frames.
+1. Choose **Advanced tools → Prepare an initial path for NEB**. The lesson
+   opens a blank tab. In the sample window, click `Cu_hop_01_start.traj`
+   and Shift-click `Cu_hop_02_end.traj`. Both structures were relaxed with
+   EMT. The Cu adatom occupies a different site in each one.
+2. Drag the pair into the blank tab and choose **One trajectory**. Put
+   `start` first, click **Open trajectory** and switch between frames
+   1 and 2 to locate the moving atom.
 3. Check that each atom has the same index at the two endpoints. If the order
    differs, right-click the timeline and use **Match trajectory atom indices…**.
    Inspect the match, especially for atoms of the same species near a boundary.
@@ -175,14 +178,10 @@ and check how many atoms matched. **Previous frame** measures one step.
 **Specific frame** lets you compare the current configuration with a fixed
 reference. For the C₆₀ contraction exercise, compare frame 8 with frame 1.
 
-Set **Arrow origin → Reference position**. At scale 1× the tail lies at the
-reference site and the tip lies at the current atom. With **Minimum image**,
-the tail uses the closest equivalent reference site on periodic axes.
-**Current position** places the tail on the current atom instead. The vector
-is always the current position minus the reference position. Increasing the
-scale under **Style → Vector layers** magnifies the arrow for visibility.
-Only the 1× arrow from the reference traces the actual start and end points.
-Changing the scale leaves the measured distances and coordinates unchanged.
+Choose **Arrow origin → Reference position** to see where each atom started.
+With **Minimum image** on, v_ase uses the nearest periodic copy of the
+reference site. Choose **Current position** to put the tail on the atom you
+see now. [How v_ase matches atoms between frames](vectors.md#displacement-analysis).
 
 ## Frame identity and selection
 

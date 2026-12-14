@@ -1,7 +1,8 @@
 # Camera, projection and lighting
 
-Compose a figure without moving the atoms. Camera controls work in View and
-Edit. Use [Rotate atoms](rotate.md) only when coordinates must change.
+Use the camera to line up a view of the surface for a figure. You can do this in
+either **View** or **Edit**. To change the orientation of a molecule in the saved
+coordinates, [rotate the atoms](rotate.md).
 
 ## Find a useful view
 

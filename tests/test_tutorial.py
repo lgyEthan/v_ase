@@ -842,7 +842,10 @@ def test_placement_review_restores_real_prerequisites_and_finishes(tutorial_page
 
 def test_displacements_style_and_synced_playback(tutorial_page):
     page = tutorial_page
-    _open_exercise(page, "displacement.scale")
+    _open_exercise(page, "displacement.reference")
+    assert page.evaluate("guide.lesson.steps.map(s=>s.id)") == ["show", "reference"]
+    page.locator('[data-vg=showme]').click()
+    page.wait_for_function("guide.stepDone && !guide.showing")
     stats = page.evaluate("guide.ctx.app.state.displacementStats")
     assert stats["matched"] == 60 and stats["reference_frame"] == 0 and stats["current_frame"] == 7
     import numpy as np
@@ -857,10 +860,10 @@ def test_displacements_style_and_synced_playback(tutorial_page):
     np.testing.assert_allclose([e["vector"] for e in entries], vectors, atol=1e-6)
     np.testing.assert_allclose(origins - origins.mean(axis=0), start - start.mean(axis=0), atol=1e-6)
     np.testing.assert_allclose(origins + vectors - origins.mean(axis=0), end - end.mean(axis=0), atol=1e-6)
-    page.locator('[data-vg=showme]').click()
-    page.wait_for_function("guide.stepDone && !guide.showing")
+    # Magnification remains available as a display control outside the lesson.
+    page.evaluate("guide.ctx.setValue('#displacement-scale', 2.5)")
+    page.wait_for_function("guide.ctx.app.state.display.displacementScale === 2.5")
     assert page.evaluate("guide.ctx.app.state.displacementStats.stats") == stats["stats"]
-    assert page.evaluate("guide.lesson.steps.length") == 3
     for index in (2, 4, 6, 7):
         assert page.evaluate('''async i => {
             const a = guide.ctx.app;
@@ -1018,9 +1021,17 @@ def test_cdd_2d_slice_through_co(tutorial_page):
     assert scales == pytest.approx([1, 1, 1], rel=1e-5)
 
 
-def test_path_drop_interpolate_and_trim(tutorial_page):
+@pytest.mark.parametrize("from_ring", [False, True])
+def test_path_drop_interpolate_and_trim(tutorial_page, from_ring):
     page = tutorial_page
-    page.evaluate("void guide.start('path.endpoints')")
+    if from_ring:
+        _open_exercise(page, "measure.longer")
+        assert page.evaluate("guide.ctx.app.state.atoms.positions.length") == 21
+        page.locator('[data-vg=next]').click()
+    else:
+        page.evaluate("void guide.start('path.endpoints')")
+    page.wait_for_function("guide.state==='intro' && guide.introReady && guide.stepId()==='path.endpoints'")
+    assert page.evaluate("guide.ws.tabs.size === 1 && !guide.ctx.app.state.atoms?.positions?.length")
     page.locator('[data-vg=start]').click()
     page.wait_for_function("guide.state==='step'")
     for name, count in (("endpoints", 2), ("interpolate", 5), ("trim", 2)):

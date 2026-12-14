@@ -1,7 +1,7 @@
 # Rotate atoms
 
-Rotate a selected fragment around a chosen point. Use this to turn a ligand,
-tilt an adsorbate or construct a layer twist.
+The pivot determines which point stays fixed as you turn a selection. For example, a
+ligand can turn about its own center or swing around the metal it binds to.
 
 To rotate coordinates, switch to **Edit structure**, select the atoms, then
 click **Rotate selection** in the left toolbar or press `R`. Hover the disabled

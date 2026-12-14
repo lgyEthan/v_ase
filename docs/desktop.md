@@ -1,6 +1,6 @@
 # Install the desktop app
 
-[Browse all 65 illustrated steps in English and Korean](tutorial.md).
+[Try the 15 lessons in English or Korean](tutorial.md). The app includes the sample files.
 
 Use v_ase on macOS or Windows without installing Python. The desktop app includes
 the scientific tools and uses your system's file dialogs and keyboard shortcuts.
@@ -12,9 +12,9 @@ folder you own. You can also browse the [desktop releases on GitHub](https://git
 
 | Your computer | Version | Installer | ZIP |
 | --- | --- | --- | --- |
-| Apple silicon Mac (M-series), macOS 15+ | v0.6.4 | [DMG][mac-arm64.dmg] | [ZIP][mac-arm64.zip] |
-| Intel Mac, macOS 15+ | v0.6.4 | [DMG][mac-x64.dmg] | [ZIP][mac-x64.zip] |
-| Windows 10/11, Intel or AMD 64-bit | v0.6.4 | [EXE][win-x64.exe] | [ZIP][win-x64.zip] |
+| Apple silicon Mac (M-series), macOS 15+ | v0.6.5 | [DMG][mac-arm64.dmg] | [ZIP][mac-arm64.zip] |
+| Intel Mac, macOS 15+ | v0.6.5 | [DMG][mac-x64.dmg] | [ZIP][mac-x64.zip] |
+| Windows 10/11, Intel or AMD 64-bit | v0.6.5 | [EXE][win-x64.exe] | [ZIP][win-x64.zip] |
 
 On a Mac, **Apple menu → About This Mac** shows your chip or processor.
 Windows users can check **Settings → System → About → System type**.
@@ -52,37 +52,33 @@ ask your administrator; do not disable Windows protection.
 
 ## Learn with the guided tutorial
 
-The first time v_ase starts, and after an update that adds tutorial steps, a
-card offers a short guided tour. **Start tutorial** opens it in a separate
-window with its own sample structures, so your documents are never changed.
-Follow the highlight as it moves from one control to the next. For example,
-when you drop a file, the guide points to **Open** in the file dialog.
-**Show me** demonstrates the actions. **Next** works even if you skip a
-task. Completed controls lose their highlight so you can inspect the result.
-**×** folds the guide above the lower-left category bar. Click there to
-reopen it, or move to a new step to bring the guide back automatically. If a step needs a different renderer or a panel you have
-hidden, the card offers a button to restore it.
+Choose **Start tutorial** when v_ase first opens, or use **Tutorial**
+later. The lessons use a separate window with sample structures. You can
+leave your own calculations open.
 
-Begin with **View & camera**, then try atom appearance and editing. Use the
-numbered bar at the bottom to jump to any category and step. **Show me** moves
-a pointer through the controls and displays the keys it uses.
+Pick a lesson on the numbered bar. Follow the highlighted controls or
+choose **Show me** to see the mouse movement and keys. **Next** skips a
+step. Click **×** to fold the guide into the lower left corner and click
+the small card to bring it back. If a lesson needs a hidden panel or
+another renderer, use the button on the card to switch.
 
-Under **Advanced tools**, import the three CHGCAR files into the same
-document. Each folder gets a check as its file loads. Combine the densities,
-inspect the isosurface, then open a **2D slice** through the adsorption site.
+### Choose a sample
 
-In **Place atoms and molecules in a cell**, try 20 water molecules in the
-whole cell. Scroll down the right panel to **Place molecules**. Look for
-molecules between the Cu layers. The whole cell includes the slab. In the
-next example use **Allow** to select space above a four-layer Cu(111) slab
-and **Reject** to exclude a patch. Try 100 oxygen atoms and up to 150 steps
-of Repulsion. You can change the count and CPU threads. Compare the
-[orange relaxation track and the source movie](trajectories.md#timeline-controls).
+- [CO on Cu](tutorials/cdd.md). Import the three CHGCAR files into one tab.
+  A check mark beside each folder tells you which files you already have.
+  Cut through the Cu–C bond to compare regions of electron gain and loss.
+- [Oxygen above Cu(111)](tutorials/create.md). First try placing water in
+  the whole cell. Some molecules can land between Cu layers. For oxygen,
+  use **Allow** to mark the space above the surface and **Reject** to
+  leave a patch bare. Follow the trial on the [orange track](trajectories.md#timeline-controls).
+- [C₆₀](tutorials/displacement.md). Compare the last step of the contraction
+  with the motion since the first frame.
+- [Ferrocene](tutorials/measure.md). Follow the ring with the ruler to
+  measure a C–C–C angle and a dihedral.
+- [Cu diffusion](tutorials/path.md). Start in a blank tab, open both relaxed
+  endpoints together and [interpolate the path](trajectories.md#prepare-an-initial-path-for-neb).
 
-**Displacements between frames** follows an eight-frame C₆₀ contraction.
-In **Distances, angles & dihedrals**, trace a path around a ferrocene ring.
-In **Prepare an initial path for NEB**, drag two optimized structures into
-one trajectory and [interpolate the path](trajectories.md#prepare-an-initial-path-for-neb).
+### Open a trajectory beside a molecule
 
 In **Tutorial → Basics → 4. Files, tabs & playback**, drag `ferrocene.traj`
 into the viewport and click **Open**.
@@ -103,6 +99,8 @@ To edit a single structure, right-click its dot on the timeline and select
 in the viewport to copy the current frame. Editing the new tab preserves
 the atom count and order in the original movie.
 
+### Rotate about two different points
+
 In **Edit structure**, select the ten atoms in the upper ring of ferrocene.
 
 1. Press **G**, move the mouse back and forth, then click to place the ring.
@@ -114,8 +112,8 @@ In **Edit structure**, select the ten atoms in the upper ring of ferrocene.
    Press **Esc** to return focus to the viewport. Keep the ring selected and
    **Shift**-click Fe. Press **R** and move the mouse. Watch the ring swing
    around Fe, then click to keep the new angle.
-4. Press **S** and move the pointer toward and away from the pivot. Click
-   when the spacing looks right. The atom radii and cell stay unchanged.
+4. Select just the ring again. Press **S** and move the pointer away from
+   the center and back. Click when the spacing looks right.
 
 :::{tip}
 For an exact angle, use **R → Y → 30 → Enter**. For a 10% expansion, use
@@ -331,9 +329,9 @@ If a log is requested, `backend.log` is in:
 
 Check logs for private paths before sharing them.
 
-[mac-arm64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-mac-arm64.dmg
-[mac-arm64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-mac-arm64.zip
-[win-x64.exe]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-win-x64.exe
-[win-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-win-x64.zip
-[mac-x64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-mac-x64.dmg
-[mac-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-mac-x64.zip
+[mac-arm64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-mac-arm64.dmg
+[mac-arm64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-mac-arm64.zip
+[win-x64.exe]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-win-x64.exe
+[win-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-win-x64.zip
+[mac-x64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-mac-x64.dmg
+[mac-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-mac-x64.zip

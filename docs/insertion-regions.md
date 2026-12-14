@@ -1,8 +1,8 @@
 # Insertion regions
 
-Place atoms only inside chosen volumes. Allow boxes define the permitted
-union; Reject boxes subtract excluded volumes. Use **+ Add atoms > Batch** in Edit.
-This page uses the Cu(111) interior-insertion example.
+To keep new atoms above a slab or out of a pore, open **+ Add atoms → Batch** in
+**Edit** mode. An atom can land in any **Allow** box, unless a **Reject** box covers
+the same point. The example below uses Cu(111).
 
 Download {download}`Cu(111) host <assets/examples/cu111_oxygen_add_atoms.extxyz>` for the example below.
 

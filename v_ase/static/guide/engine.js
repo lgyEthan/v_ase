@@ -12,10 +12,10 @@
  * own state differs from what a step expects, the card says so and offers a
  * one-click fix instead of resetting it.
  */
-import { createExplorer } from './explorer.js?v=0.6.4-10';
-import { tutorialLanguage, tutorialLanguagePreference, storeTutorialLanguagePreference, currentLanguage } from '../i18n.js?v=0.6.4-5';
+import { createExplorer } from './explorer.js?v=0.6.5-10';
+import { tutorialLanguage, tutorialLanguagePreference, storeTutorialLanguagePreference, currentLanguage } from '../i18n.js?v=0.6.5-5';
 
-const VERSION_TAG = 'guide-0.6.4-10';
+const VERSION_TAG = 'guide-0.6.5-10';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

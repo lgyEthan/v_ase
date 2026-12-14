@@ -1,0 +1,642 @@
+{
+  "view.rotate": {
+    "en": [
+      "Cu and O sites seen from above",
+      "The same surface at an angle"
+    ],
+    "ko": [
+      "위에서 본 Cu와 O의 배열",
+      "비스듬히 본 표면과 Cu 층"
+    ]
+  },
+  "view.zoom": {
+    "en": [
+      "Cu–O pattern across the surface",
+      "A closer look at the atoms under the pointer"
+    ],
+    "ko": [
+      "Cu–O 표면 전체",
+      "커서를 둔 원자 주변을 확대한 모습"
+    ]
+  },
+  "view.pan": {
+    "en": [
+      "The region picked out by zooming",
+      "A neighboring region at the same zoom"
+    ],
+    "ko": [
+      "확대한 표면의 한 영역",
+      "같은 배율로 옆자리까지 이동한 모습"
+    ]
+  },
+  "view.view-keys": {
+    "en": [
+      "Surface at an oblique angle",
+      "Surface viewed along the chosen axis"
+    ],
+    "ko": [
+      "기울여 본 표면",
+      "축 방향에서 본 원자 배열"
+    ]
+  },
+  "view.select": {
+    "en": [
+      "Atoms available for selection",
+      "Selection outlines and atom count"
+    ],
+    "ko": [
+      "선택 전의 Cu–O 표면",
+      "선택한 원자의 윤곽선과 개수"
+    ]
+  },
+  "appearance.select-substrate": {
+    "en": [
+      "Cu layers beneath the oxide",
+      "Both substrate layers outlined"
+    ],
+    "ko": [
+      "산화물 아래의 Cu 기판",
+      "아래쪽 Cu 두 층만 선택한 모습"
+    ]
+  },
+  "appearance.label": {
+    "en": [
+      "Substrate and surface Cu share a label",
+      "Cu_sub in the label list"
+    ],
+    "ko": [
+      "표면과 기판에 공통으로 쓰인 Cu 레이블",
+      "기판을 따로 구분한 Cu_sub 레이블"
+    ]
+  },
+  "appearance.material": {
+    "en": [
+      "Material settings for Cu_sub",
+      "Reflections on the metal substrate"
+    ],
+    "ko": [
+      "Cu_sub의 재질 설정",
+      "금속 재질을 적용한 기판의 반사광"
+    ]
+  },
+  "appearance.radius": {
+    "en": [
+      "Original size of the Cu_sub atoms",
+      "Larger Cu atoms in the lower layers"
+    ],
+    "ko": [
+      "크기를 바꾸기 전의 Cu_sub",
+      "기판의 Cu만 크게 표시한 모습"
+    ]
+  },
+  "appearance.label-table": {
+    "en": [
+      "O row in the label table",
+      "Oxygen sites across the oxide layer"
+    ],
+    "ko": [
+      "레이블 표의 O 행",
+      "산화물 층에서 한꺼번에 선택한 O 원자"
+    ]
+  },
+  "edit.edit-mode": {
+    "en": [
+      "Side view of ferrocene",
+      "Five C and five H atoms in the upper ring"
+    ],
+    "ko": [
+      "옆에서 본 ferrocene",
+      "위쪽 고리의 C 5개와 H 5개를 선택한 모습"
+    ]
+  },
+  "edit.grab": {
+    "en": [
+      "Upper ring above the Fe atom",
+      "Ring displaced relative to Fe"
+    ],
+    "ko": [
+      "Fe 위에 놓인 고리",
+      "Fe를 기준으로 고리를 옮긴 위치"
+    ]
+  },
+  "edit.rotate": {
+    "en": [
+      "Ten atoms with the default pivot",
+      "Ring rotated about its own center"
+    ],
+    "ko": [
+      "위쪽 고리의 원자 10개와 기본 회전 중심",
+      "고리 자체의 중심을 기준으로 돌린 모습"
+    ]
+  },
+  "edit.rotate-active": {
+    "en": [
+      "Ring selected before adding Fe",
+      "Ring swung about the last selected atom, Fe"
+    ],
+    "ko": [
+      "Fe를 추가로 선택하기 전의 고리",
+      "마지막에 선택한 Fe를 중심으로 돌린 고리"
+    ]
+  },
+  "edit.scale": {
+    "en": [
+      "Ring selected without Fe",
+      "C–C and C–H spacing after scaling"
+    ],
+    "ko": [
+      "Fe를 제외하고 선택한 고리",
+      "크기를 바꾼 고리의 C–C 및 C–H 간격"
+    ]
+  },
+  "open.drag-one": {
+    "en": [
+      "Sample files beside an empty tab",
+      "Ferrocene loaded from a single .traj file"
+    ],
+    "ko": [
+      "빈 탭 옆에 열린 예제 파일 목록",
+      "ferrocene.traj에서 불러온 분자"
+    ]
+  },
+  "open.drag-many": {
+    "en": [
+      "Eight numbered C₆₀ snapshots",
+      "Ferrocene and the C₆₀ trajectory in separate tabs"
+    ],
+    "ko": [
+      "번호순으로 정렬된 C₆₀ 파일 8개",
+      "각각의 탭에 열린 ferrocene과 C₆₀ 궤적"
+    ]
+  },
+  "open.play": {
+    "en": [
+      "Compressed C₆₀ at the first frame",
+      "C₆₀ during playback"
+    ],
+    "ko": [
+      "첫 프레임의 압축된 C₆₀",
+      "재생 중에 팽창하는 C₆₀"
+    ]
+  },
+  "open.copy": {
+    "en": [
+      "Frame markers in the eight-frame trajectory",
+      "One snapshot in its own tab"
+    ],
+    "ko": [
+      "원본 궤적의 프레임 표시 8개",
+      "새 탭으로 복사한 프레임 하나"
+    ]
+  },
+  "export.sun-shadow": {
+    "en": [
+      "Lighting menu above the surface",
+      "Sun and target joined by a line"
+    ],
+    "ko": [
+      "표면 위쪽의 조명 메뉴",
+      "선으로 연결된 광원과 조준점"
+    ]
+  },
+  "export.sun-move": {
+    "en": [
+      "Light aimed at the original target",
+      "Surface shadows under the new lighting"
+    ],
+    "ko": [
+      "광원과 조준점의 초기 위치",
+      "빛의 방향을 바꾼 뒤 표면에 드리운 그림자"
+    ]
+  },
+  "export.camera-view": {
+    "en": [
+      "Viewport with the camera button",
+      "Image area inside the camera frame"
+    ],
+    "ko": [
+      "뷰포트 위의 카메라 버튼",
+      "출력할 영역을 둘러싼 카메라 프레임"
+    ]
+  },
+  "export.frame-shot": {
+    "en": [
+      "Render frame seen through the camera",
+      "Outline of the render plane seen from outside"
+    ],
+    "ko": [
+      "카메라 안에서 본 출력 영역",
+      "카메라 밖에서 본 출력 평면의 테두리"
+    ]
+  },
+  "export.camera-lock": {
+    "en": [
+      "Camera fixed in the scene",
+      "Camera locked to the viewport"
+    ],
+    "ko": [
+      "장면에 고정된 카메라",
+      "뷰포트와 함께 움직이는 카메라"
+    ]
+  },
+  "export.framing": {
+    "en": [
+      "Viewport framing for the current image size",
+      "Image bounds at a fixed physical scale"
+    ],
+    "ko": [
+      "현재 화면에 맞춘 출력 범위",
+      "물리적 배율을 고정했을 때의 출력 범위"
+    ]
+  },
+  "export.export-image": {
+    "en": [
+      "Render tools in the right panel",
+      "Image size, format and background in the export dialog"
+    ],
+    "ko": [
+      "오른쪽 패널의 렌더링 도구",
+      "이미지 내보내기 창의 크기, 형식, 배경 설정"
+    ]
+  },
+  "export.vase-html": {
+    "en": [
+      "Save options for the open structure",
+      "Choice of editable .vase or interactive .html"
+    ],
+    "ko": [
+      "구조를 저장하는 메뉴",
+      "프로젝트 파일과 HTML 뷰어를 선택하는 저장 창"
+    ]
+  },
+  "bonds.show": {
+    "en": [
+      "Cu and O sites without bond lines",
+      "Neighbors connected by the current cutoffs"
+    ],
+    "ko": [
+      "결합선을 끈 Cu–O 구조",
+      "거리 기준에 따라 연결된 이웃 원자"
+    ]
+  },
+  "bonds.pairs": {
+    "en": [
+      "Cu–Cu and Cu–O contacts together",
+      "Cu–O network with Cu–Cu hidden"
+    ],
+    "ko": [
+      "Cu–Cu와 Cu–O를 함께 표시한 구조",
+      "Cu–Cu를 숨겨 드러난 Cu–O 결합망"
+    ]
+  },
+  "bonds.style": {
+    "en": [
+      "Cu–O bonds drawn as cylinders",
+      "The same contacts drawn as flat ribbons"
+    ],
+    "ko": [
+      "원통으로 그린 Cu–O 결합",
+      "같은 결합을 납작한 띠로 표시한 모습"
+    ]
+  },
+  "supercell.repeat": {
+    "en": [
+      "One surface cell",
+      "Four tiles in the ab plane"
+    ],
+    "ko": [
+      "반복하기 전의 표면 셀",
+      "a와 b 방향으로 두 번씩 반복한 표면"
+    ]
+  },
+  "supercell.view-pick": {
+    "en": [
+      "Repeated surface in View only",
+      "One image highlighted for inspection"
+    ],
+    "ko": [
+      "보기 모드에서 반복한 표면",
+      "선택한 위치의 원자 하나만 강조한 모습"
+    ]
+  },
+  "supercell.edit-pick": {
+    "en": [
+      "A single image selected for viewing",
+      "Equivalent sites selected across the four tiles"
+    ],
+    "ko": [
+      "보기 모드에서 고른 원자 하나",
+      "편집 모드에서 함께 선택된 네 위치"
+    ]
+  },
+  "supercell.make-real": {
+    "en": [
+      "Display repeats linked to the original cell",
+      "An editable 2 × 2 × 1 supercell"
+    ],
+    "ko": [
+      "원래 셀을 반복해서 보여 주는 미리보기",
+      "각 원자를 따로 편집할 수 있는 2 × 2 × 1 supercell"
+    ]
+  },
+  "overlay.drop-vase": {
+    "en": [
+      "Cu slab and the CO project file",
+      "CO at its saved coordinates above Cu"
+    ],
+    "ko": [
+      "Cu slab과 불러올 CO 프로젝트",
+      "저장된 좌표에 겹쳐 놓은 CO"
+    ]
+  },
+  "overlay.scene": {
+    "en": [
+      "Visibility controls for the CO overlay",
+      "Cu slab with the CO atoms hidden"
+    ],
+    "ko": [
+      "CO overlay의 표시 설정",
+      "CO 원자만 숨긴 Cu 표면"
+    ]
+  },
+  "rdf.calculate": {
+    "en": [
+      "Pair and distance settings for Cu–Zr glass",
+      "Radial distribution below the structure"
+    ],
+    "ko": [
+      "Cu–Zr 금속 유리의 원자 쌍과 거리 설정",
+      "구조 아래에 그린 RDF"
+    ]
+  },
+  "rdf.float": {
+    "en": [
+      "RDF docked below the viewport",
+      "RDF beside the atomic structure"
+    ],
+    "ko": [
+      "뷰포트 아래에 고정된 RDF",
+      "구조 옆으로 옮긴 RDF"
+    ]
+  },
+  "planar.axis": {
+    "en": [
+      "Cu(111) slab and the LOCPOT grid",
+      "Potential averaged over (001) planes"
+    ],
+    "ko": [
+      "Cu(111) slab과 LOCPOT 데이터",
+      "각 (001) 면에서 평균한 전위"
+    ]
+  },
+  "planar.place": {
+    "en": [
+      "Potential profile below the slab",
+      "Profile and sampling plane in the same view"
+    ],
+    "ko": [
+      "slab 아래의 전위 그래프",
+      "전위 곡선과 해당 높이의 단면"
+    ]
+  },
+  "cdd.intro": {
+    "en": [
+      "Three calculation folders for CO on Cu",
+      "Densities for CO/Cu, clean Cu and isolated CO"
+    ],
+    "ko": [
+      "CO/Cu 계산에 쓴 폴더 세 개",
+      "불러온 CO/Cu, Cu slab, CO의 전자 밀도"
+    ]
+  },
+  "cdd.calculate": {
+    "en": [
+      "Total and fragment densities in the data list",
+      "Δn around the CO adsorption site"
+    ],
+    "ko": [
+      "전체 계와 두 성분의 전자 밀도",
+      "CO 흡착 자리 주변의 전자 밀도 차이 Δn"
+    ]
+  },
+  "cdd.isosurface": {
+    "en": [
+      "Positive and negative lobes around CO",
+      "Lobes at the new isovalue"
+    ],
+    "ko": [
+      "CO 주변에서 Δn의 부호별로 그린 등가면",
+      "isovalue를 바꾼 뒤 남은 등가면"
+    ]
+  },
+  "cdd.slice": {
+    "en": [
+      "Three-dimensional density difference",
+      "A (100) section through C and O"
+    ],
+    "ko": [
+      "입체로 본 전자 밀도 차이",
+      "C와 O를 지나는 (100) 단면"
+    ]
+  },
+  "create.single": {
+    "en": [
+      "Cartesian coordinates for a new atom",
+      "He added to the ferrocene example"
+    ],
+    "ko": [
+      "He를 놓을 직교 좌표",
+      "ferrocene 구조에 추가한 He 원자"
+    ]
+  },
+  "create.water": {
+    "en": [
+      "Water count for the whole cell",
+      "Water molecules among the Cu layers"
+    ],
+    "ko": [
+      "셀 전체에 넣을 물 분자 수",
+      "Cu 층 사이까지 들어간 물 분자"
+    ]
+  },
+  "create.cancel": {
+    "en": [
+      "Trial placement throughout the slab",
+      "Original four-layer Cu slab"
+    ],
+    "ko": [
+      "셀 전체에 물을 넣은 시험 배치",
+      "물을 넣기 전으로 돌아간 Cu 네 층"
+    ]
+  },
+  "insertion.batch": {
+    "en": [
+      "Clean Cu(111) surface in side view",
+      "Allow region above the top Cu layer"
+    ],
+    "ko": [
+      "옆에서 본 Cu(111) 표면",
+      "맨 위 Cu 층 위에 지정한 Allow 영역"
+    ]
+  },
+  "insertion.reject": {
+    "en": [
+      "Allow region across the slab",
+      "Central strip excluded by Reject"
+    ],
+    "ko": [
+      "표면 위를 덮는 Allow 영역",
+      "가운데 띠를 Reject로 제외한 영역"
+    ]
+  },
+  "insertion.place": {
+    "en": [
+      "Placement regions and random seed",
+      "O atoms on either side of the excluded strip"
+    ],
+    "ko": [
+      "배치할 영역과 난수 시드",
+      "가운데를 비우고 양옆에 배치한 O 원자"
+    ]
+  },
+  "insertion.relax": {
+    "en": [
+      "O atoms just after placement",
+      "O distribution after repulsive relaxation"
+    ],
+    "ko": [
+      "처음 배치한 O 원자",
+      "반발력으로 겹침을 줄인 O 원자"
+    ]
+  },
+  "insertion.review": {
+    "en": [
+      "Last step of the placement run",
+      "Earlier step on the orange timeline"
+    ],
+    "ko": [
+      "배치 완화가 끝난 구조",
+      "주황색 타임라인에서 되짚어 본 초기 구조"
+    ]
+  },
+  "insertion.finish": {
+    "en": [
+      "Placement preview and the Finish button",
+      "O and Cu in the edited structure"
+    ],
+    "ko": [
+      "배치를 확정하기 전의 미리보기",
+      "O 배치를 확정한 Cu 구조"
+    ]
+  },
+  "create.build": {
+    "en": [
+      "Blank tab for an ASE crystal",
+      "Conventional cubic cell of fcc Cu"
+    ],
+    "ko": [
+      "ASE 결정 구조를 만들 빈 탭",
+      "fcc Cu의 입방 단위 셀"
+    ]
+  },
+  "create.timelines": {
+    "en": [
+      "Optimizer steps on the active track",
+      "Two input frames on the active track"
+    ],
+    "ko": [
+      "완화 과정을 재생하는 타임라인",
+      "입력 구조 두 개를 재생하는 타임라인"
+    ]
+  },
+  "create.restore": {
+    "en": [
+      "Source frames linked to a relaxation run",
+      "Two source frames after discarding the run"
+    ],
+    "ko": [
+      "완화 이력이 연결된 원본 프레임",
+      "완화 이력을 지운 뒤의 원본 두 프레임"
+    ]
+  },
+  "displacement.show": {
+    "en": [
+      "C₆₀ in frame 8",
+      "Displacements over the last step, 7 → 8"
+    ],
+    "ko": [
+      "8번 프레임의 C₆₀",
+      "마지막 한 단계의 변위, 7 → 8"
+    ]
+  },
+  "displacement.reference": {
+    "en": [
+      "Frame 7 as the reference",
+      "Net inward motion from frame 1 to frame 8"
+    ],
+    "ko": [
+      "7번 프레임을 기준으로 본 변위",
+      "첫 프레임부터 8번까지 중심 쪽으로 이동한 탄소 원자"
+    ]
+  },
+  "measure.angle": {
+    "en": [
+      "Carbon sites on the upper ring",
+      "C–C–C angle at the second atom"
+    ],
+    "ko": [
+      "위쪽 고리의 탄소 원자",
+      "두 번째 C를 꼭짓점으로 잰 결합각"
+    ]
+  },
+  "measure.dihedral": {
+    "en": [
+      "Three atoms defining the first plane",
+      "Four atoms defining a dihedral about C₂–C₃"
+    ],
+    "ko": [
+      "첫 번째 평면을 정하는 원자 세 개",
+      "가운데 C–C 결합을 축으로 잰 이면각"
+    ]
+  },
+  "measure.longer": {
+    "en": [
+      "Four-point measurement on the ring",
+      "Distances and angles along five carbon sites"
+    ],
+    "ko": [
+      "원자 네 개로 잰 이면각",
+      "탄소 다섯 개를 따라 잰 거리와 결합각"
+    ]
+  },
+  "path.endpoints": {
+    "en": [
+      "Empty tab and the two Cu hop files",
+      "Initial and final structures on one timeline"
+    ],
+    "ko": [
+      "빈 탭과 Cu 확산 경로의 양 끝 구조 파일",
+      "한 타임라인에 열린 초기 구조와 최종 구조"
+    ]
+  },
+  "path.interpolate": {
+    "en": [
+      "Cu adatom at one of the two sites",
+      "Three interpolated images between the endpoints"
+    ],
+    "ko": [
+      "한쪽 흡착 자리에 놓인 Cu 원자",
+      "두 흡착 자리 사이에 보간한 중간 구조 세 개"
+    ]
+  },
+  "path.trim": {
+    "en": [
+      "Five images along the Cu hop",
+      "Only the two optimized endpoints"
+    ],
+    "ko": [
+      "Cu 이동 경로를 이룬 구조 다섯 개",
+      "중간 구조를 지우고 남은 양 끝 구조"
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 # Volumetric planes
 
-Cut a scalar field with a crystallographic plane and color the sampled values.
+To inspect the density along a bond, choose a plane through the bonded atoms and a third site off the bond axis.
 Use **Analyze → Volumetric data → 2D slice plots → Add Plane** for a crystallographic cut.
 Choose **Slice through selected atoms** to fit a plane through three or more
 noncollinear atoms. Choose **Open 2D slice plot** to see the map and contours.

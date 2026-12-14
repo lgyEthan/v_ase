@@ -1,8 +1,10 @@
 # Charge density difference
 
-Where do electrons accumulate when CO binds to copper? Subtract the densities
-of the frozen slab and molecule from the density of the combined system.
-Positive Δn shows accumulation and negative Δn shows depletion.
+Look along the Cu–C bond in the first structure. Which parts of the bond gain
+electron density when CO adsorbs? To see the change, subtract the densities
+of the isolated slab and molecule from the density of CO on Cu. Use the same
+atomic positions in all three calculations. Positive Δn marks a gain in
+electron density and negative Δn marks a loss.
 
 {download}`Download the three POSCAR and CHGCAR pairs (ZIP, 31 MB) <assets/surface-analysis/CO-Cu-inputs.zip>`
 · [Start with the files](#open-combined) · [한국어](charge-density-difference-ko.md)
@@ -37,9 +39,9 @@ Positive Δn shows accumulation and negative Δn shows depletion.
 
 **Δn(r) = n<sub>A</sub>(r) − n<sub>B</sub>(r) − n<sub>C</sub>(r)**
 
-Compare the heights of C and O in A and C. When you remove the slab, the
-molecule stays above the empty adsorption site. Recentering it would subtract
-density at the wrong position.
+Compare A and C. The molecule in C sits at exactly the height it had above
+the Cu surface. If you center it in the empty cell, the subtraction will
+compare different points in the molecule.
 
 ## Calculate from your own CHGCAR files
 
@@ -51,11 +53,10 @@ original calculation files for a VASP restart. With the sample, skip to
 
 ### 1. Freeze the three structures
 
-Relax the molecule and slab together. Use the final coordinates as the
-starting point for three separate static calculations. Preserve the full
-cell, including the vacuum, and the exact positions of all retained atoms.
-Moving CO to the centre of its box would subtract the molecule in the wrong
-place. Relaxing the fragments would also include their structural response.
+Relax CO on the slab, then use the final coordinates to prepare three
+static calculations. For B, delete C and O. For C, delete the Cu atoms.
+Keep the cell, vacuum and remaining coordinates fixed. A second relaxation
+would mix the effect of moving atoms into the density difference.
 
 | Folder | Keep at their final positions | Label in v_ase | Sign |
 | --- | --- | --- | --- |
@@ -71,9 +72,9 @@ a fixed `NELECT` from the complete system to both fragments.
 
 ### 2. Write three comparable densities
 
-Run self-consistent single points. This is the relevant part of an INCAR
-for reproducing the **grid dimensions** of this example. Choose the actual
-cutoff, sampling and convergence settings for your system.
+Run a self-consistent calculation for each structure with the atoms fixed.
+These INCAR settings reproduce the grid in the example. Choose the energy
+cutoff, k-point mesh and convergence criteria for your system.
 
 ```text
 IBRION = -1
@@ -98,9 +99,9 @@ do
 done
 ```
 
-Copy each CHGCAR to your computer, retaining the folder names. Also copy the
-total structure. Leave the filename `CHGCAR` in each folder. The directory
-identifies which atoms were present. Use the total charge block in each file.
+Keep each `CHGCAR` in its original folder when you copy the results. Bring
+along `1_total/POSCAR` so you can plot all three grids on the same structure.
+Use the total charge block from each file.
 
 (open-combined)=
 ### 3. Open the combined system
@@ -145,7 +146,7 @@ Enter **CO on Cu** under **Name**. Choose **VASP · CHGCAR** and **FP64**, then 
 
 ::::
 
-FP64 preserves the available precision when two large values nearly cancel. v_ase converts the density to e/Å³. Dividing by the cell volume again would scale it twice.
+Near a Cu nucleus, two large densities can differ by very little. Use FP64 for all three grids to retain precision in the subtraction. v_ase already divides the CHGCAR values by the cell volume to give e/Å³.
 
 ```{figure} assets/surface-analysis/co-ready-1.png
 :alt: Scene after importing CO on Cu
@@ -227,7 +228,7 @@ Click **Combine datasets** and select the new result in **Scene → Volumetric d
 ```{figure} assets/surface-analysis/co-result.png
 :alt: Charge density difference and its three inputs
 
-The result is a fourth dataset. The three inputs remain available.
+Select the fourth entry to plot Δn. The first three entries are the densities of A, B and C.
 ```
 
 The example densities integrate to approximately **282, 272 and 10 electrons**
@@ -252,7 +253,7 @@ Double the level to **0.012 e/Å³**. Compare the lobes at the same Cu–C bond.
 ```{figure} assets/surface-analysis/co-stronger.png
 :alt: The same scene at ±0.012 e/Å³
 
-The weaker lobes disappear. To quantify electron transfer, integrate Δn over a stated region.
+The smaller lobes near the bond fall below the higher threshold. To estimate how many electrons moved, define a region and integrate Δn over it.
 ```
 
 (slice-co)=

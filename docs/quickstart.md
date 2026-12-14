@@ -1,7 +1,8 @@
 # First steps
 
-Open a structure, explore it, make an edit and save your work.
-For a first measurement, download {download}`ethane_measurement.cif <assets/examples/ethane_measurement.cif>`. You can also use your own structure.
+Download {download}`ethane_measurement.cif <assets/examples/ethane_measurement.cif>`
+to measure the distance between two carbon atoms. If you already have a
+structure open, pick any pair of atoms and start at step 2.
 
 ## 1. Open a structure
 

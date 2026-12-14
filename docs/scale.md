@@ -1,7 +1,7 @@
 # Scale atom spacing
 
-Expand or contract selected coordinates around a pivot. This is useful for
-controlled geometric changes to a fragment. **Edit mode is required.**
+In **Edit** mode, select a fragment and press `S`. Move the pointer away from the
+pivot to spread the atoms apart, or toward it to bring them closer together.
 
 ## Controls
 

@@ -80,14 +80,14 @@
 } catch {} })();
     </script>
     <script type="module">
-        const i18nPath = (location.protocol === 'file:' || location.pathname.endsWith('/static/index.html')) ? './i18n.js?v=0.6.4-5' : '/static/i18n.js?v=0.6.4-5';
+        const i18nPath = (location.protocol === 'file:' || location.pathname.endsWith('/static/index.html')) ? './i18n.js?v=0.6.5-5' : '/static/i18n.js?v=0.6.5-5';
         import(i18nPath).then(module => module.applyLanguage()).catch(() => {}).finally(() => { delete document.documentElement.dataset.i18nPending; });
     </script>
     <link rel="icon" type="image/png" href="/static/v_ase-brand.png">
-    <link rel="stylesheet" href="/static/workspace.css?v=0.6.4">
-    <link rel="stylesheet" href="/static/interface.css?v=0.6.4&ui=20261214.2">
-    <link rel="stylesheet" href="/static/workspace_layout.css?v=0.6.4&ui=20261211.1">
-    <link id="ui-palettes-style" rel="stylesheet" href="/static/ui_palettes.css?v=0.6.4&ui=20261211.1">
+    <link rel="stylesheet" href="/static/workspace.css?v=0.6.5">
+    <link rel="stylesheet" href="/static/interface.css?v=0.6.5&ui=20261214.2">
+    <link rel="stylesheet" href="/static/workspace_layout.css?v=0.6.5&ui=20261211.1">
+    <link id="ui-palettes-style" rel="stylesheet" href="/static/ui_palettes.css?v=0.6.5&ui=20261211.1">
 </head>
 <body class="workspace-shell">
     <header id="document-bar" class="document-strip" aria-label="Documents">
@@ -112,6 +112,6 @@
         <strong>Workspace unavailable</strong>
         <span id="workspace-error-message"></span>
     </section>
-    <script type="module" src="/static/workspace.js?v=0.6.4&ui=20261214.2"></script>
+    <script type="module" src="/static/workspace.js?v=0.6.5&ui=20261214.2"></script>
 </body>
 </html>

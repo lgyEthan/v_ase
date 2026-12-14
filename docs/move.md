@@ -1,7 +1,7 @@
 # Move atoms
 
-Move selected atoms by a distance in Å. Use this to shift an adsorbate, adjust
-an interlayer gap, or translate an ion along a channel.
+To shift a molecule across a surface, select the entire molecule and press `G`. You
+can move it by eye or specify a distance in Å along an axis.
 
 **Where:** switch to **Edit**, select atoms, then return focus to the viewport.
 Press `G` and move the pointer to preview the translation. Click to keep it.

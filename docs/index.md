@@ -1,11 +1,11 @@
 # v_ase user guide
 
-Use v_ase to inspect and edit structures, plot trajectory data and prepare
-figures in the desktop app or from Python and Jupyter. To try a measurement,
-download the ethane CIF from
-[Example inputs](example-inputs.md) and follow [First steps](quickstart.md).
+Open a structure, measure a bond or follow an atom through a trajectory.
+To try v_ase for the first time, [measure the C–C bond in ethane](quickstart.md).
+For a surface calculation, start with [CO on Cu](charge-density-difference.md)
+or the [work function of Cu(111)](work-function.md).
 
-This manual describes **v_ase 0.6.4**.
+This guide covers **v_ase 0.6.5** on the desktop, in Python and in Jupyter.
 
 [Desktop downloads](desktop.md#choose-a-download) · [Install with Python](installation.md#python-installation) ·
 [First steps](quickstart.md) · [Illustrated tutorials](tutorial.md) · [Worked examples](worked-examples.md) ·

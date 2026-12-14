@@ -1,8 +1,8 @@
 # Constraints and their visual guides
 
-Keep atoms fixed, restrict motion to a line or plane, or display an ASE Hookean
-restraint. Open **Build > Constraints**. Constraint markers preserve
-element colors, so a fixed layer can still have its own scientific color group.
+To relax a surface while holding the bottom layers fixed, select those layers and
+open **Build → Constraints**. You can also confine motion to a line or plane and
+display ASE Hookean restraints. Markers leave the atom colors visible.
 
 ## Read the guide before moving
 

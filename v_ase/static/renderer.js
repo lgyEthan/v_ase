@@ -6,7 +6,7 @@ import {
     gpuPathTraceSupportIssue, installRenderQuality, normalizeSegments, visitPathTraceMeshes
 } from './render_quality.js';
 import { bondPairValue, pairKey } from './label_pairs.js';
-import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.6.4';
+import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.6.5';
 
 function isPathTracedMode(mode) {
     return mode === 'gpu-path-tracing' || mode === 'cycles';

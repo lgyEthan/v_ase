@@ -1,8 +1,8 @@
 # Worked examples
 
-Download the structure for your example from [Example inputs](example-inputs.md)
-and open it with **File → Open**. The terminal commands below assume a source
-checkout. If you downloaded a file separately, use its local path.
+Choose an [example file](example-inputs.md) and open it with **File → Open**. The
+commands below use paths from the source tree. If you downloaded just one file,
+substitute the path where you saved it.
 
 :::{note}
 The fixtures demonstrate editing, visualization, and geometric analysis. The

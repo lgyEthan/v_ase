@@ -1,9 +1,9 @@
 # Export trajectory videos
 
-Export a trajectory using the same camera, crop and resolution as image
-rendering. Open **Render → Video** with a multi-frame document. The route shows
-container, first/last source frame, FPS, interpolation, GIF repeat and MIC controls with a live output-frame and
-duration estimate; the Export dialog previews the complete render options.
+Open a trajectory and choose **Render → Video**. Set the first and last frames,
+playback rate and output format. Check the estimated duration as you adjust
+interpolation. The movie uses the same camera, crop and resolution as a still image.
+The export dialog also lets you check periodic motion (MIC) and GIF repeat settings.
 
 ## Example: export the C60 relaxation
 

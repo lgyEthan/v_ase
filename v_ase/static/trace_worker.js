@@ -1,5 +1,5 @@
 // A job owns its GL context. Termination also interrupts synchronous BVH construction.
-import * as THREE from './vendor/three.module.js?v=0.6.4';
+import * as THREE from './vendor/three.module.js?v=0.6.5';
 import {preparePathTrace, traceImage} from './path_traced_export.js?v=2';
 
 // A single pending camera replaces earlier unrendered poses during a drag.

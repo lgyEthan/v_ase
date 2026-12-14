@@ -11,6 +11,15 @@ sys.path.insert(0,str(ROOT))
 from tests.test_tutorial import tutorial_page
 
 
+# For actions that return to the same view, show the useful intermediate state.
+DETAIL_VIEWS = {
+    'export.frame-shot': 'guide.ctx.mem.left && !guide.ctx.app.cameraViewActive',
+    'export.export-image': "guide.ctx.visible('#modal-export-image')",
+    'export.vase-html': "guide.ctx.visible('#html-export-confirm')",
+    'overlay.scene': 'guide.ctx.mem.hidden && guide.ctx.app.structureOverlays()[0].display.showAtoms === false',
+}
+
+
 def capture(page, language, destination):
     destination.mkdir(parents=True, exist_ok=True)
     page.set_viewport_size({'width':1440,'height':940})
@@ -59,15 +68,23 @@ def capture(page, language, destination):
         print(i+1,step,flush=True)
         if record['overflow']:
             failures.append('overflow '+step)
+        if step == 'path.endpoints':
+            assert page.evaluate("guide.ws.tabs.size === 1 && !guide.ctx.app.state.atoms?.positions?.length")
         page.screenshot(path=str(destination/(step+'.png')))
+        result_image = destination / (step + '-result.png')
         if record['demo']:
             page.locator('[data-vg=showme]').click()
+            if step in DETAIL_VIEWS:
+                page.wait_for_function(DETAIL_VIEWS[step])
+                page.wait_for_timeout(150)
+                page.screenshot(path=str(result_image))
             page.wait_for_function('!guide.showing', timeout=210000)
             page.wait_for_timeout(420)
             if not page.evaluate('guide.stepDone'):
                 failures.append('incomplete '+step)
         page.mouse.move(4,4)
-        page.screenshot(path=str(destination/(step+'-result.png')))
+        if step not in DETAIL_VIEWS:
+            page.screenshot(path=str(result_image))
         record.update(page.evaluate("""() => {
             sample();
             return {phases:states[guide.stepId()], result:guide.card.querySelector('.vg-status-text').textContent};

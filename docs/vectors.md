@@ -1,59 +1,43 @@
 # Displacement and force vectors
 
-Show how atoms moved relative to a reference frame, or draw forces already
-stored in the input. **Style → Vector layers** opens visibility and style
-controls for both layers and reports whether forces are available for the
-current frame. **Analyze → Displacements** provides the reference frame,
-minimum-image option, and statistics.
-Reading stored forces does not run a calculator.
+A displacement compares two configurations. A force comes from the
+calculation stored with a single frame. Open **Style → Vector layers**
+to see which data the current frame contains.
 
 ## Displacement analysis
 
-Open **Style → Vector layers** to enable the layer. Use **Analyze → Displacements**
-for the reference and periodic mapping options.
+Open the [C₆₀ lesson](tutorials/displacement.md) or download the
+{download}`eight-frame trajectory <../v_ase/data/tutorial/C60_contraction.traj>`.
+The cage shrinks a little in each frame. To compare the last step with the
+whole contraction, keep frame 8 in view and change the reference.
 
-1. Choose **Previous frame** or **Specific frame** as reference.
-2. For a specific reference, enter its displayed one-based frame number in the
-   GUI.
-3. Keep **Minimum image** enabled for periodic particle motion unless an
-   unwrapped Cartesian path is intentionally required.
-4. For a path from the reference site to the current site, set **Arrow
-   origin → Reference position** and choose a vector scale of **1×**.
-5. In **Style → Vector layers** choose **3D arrow** or **2D flat arrow**.
-   Adjust vector scale, thickness, and color.
+1. Open **Analyze → Displacements** and turn on **Show vectors**.
+   **Previous frame** compares frame 8 with frame 7. Check that all 60
+   carbons match.
+2. Choose **Specific frame**, enter **1**, then set **Arrow origin** to
+   **Reference position**. Look at two carbons on opposite sides of the
+   cage. Each moved toward the center.
 
-Start playback to see each set of arrows with its matching atomic positions.
-In the contracting C₆₀ example, the first frame has zero displacement from
-itself. At 1× each arrow runs inward from its original site to the current
-atom. Larger scales exaggerate the movement and can extend past the atom.
+![Displacements of the 60 carbon atoms from frame 1 to frame 8](assets/surface-analysis/c60-inward.png)
 
-When both frames have a common unique particle-ID array, v_ase compares
-the shared IDs and requires the corresponding elements to match. With no ID
-arrays, equal-size frames are paired by row and must have the same element
-sequence. Verify the ordering when atoms of one element can exchange rows.
-For frames that carry IDs, supply a common unique array. With MIC enabled, the current frame's cell
-sets the distance metric. This is the displacement between two frames.
-Accumulated diffusion across several box lengths requires unwrapped positions
-or image counters from the simulation. The two frames must use the same length
-units. For LAMMPS data the reported units may be file-native or reduced
-Lennard-Jones units.
+### Which atom is which?
 
-The vector is the current position minus the reference position. With the
-default **Current position** origin the tail sits on the visible atom. With
-**Reference position** and MIC, the tail is at the periodic image nearest
-the current site. Both endpoints use the same displayed cell offset.
-Magnification changes the length of the arrow and preserves the measured
-displacement.
+v_ase pairs atoms by a shared array of unique particle IDs and checks that
+the elements agree. If neither frame has IDs, it compares rows in order.
+The two frames must then have the same length and element sequence. Swapping
+two atoms of the same element can go unnoticed, so check the row order
+before you interpret a large displacement.
 
-Open [Displacements between frames](tutorials/displacement.md) in **Tutorial** or download
-the {download}`C₆₀ trajectory <../v_ase/data/tutorial/C60_contraction.traj>`. The C₆₀ cage contracts
-over eight illustrative frames. Compare 1 → 8 at 1×. All 60 arrows point
-inward. At 2.5× their tips extend past the final atom sites, which makes
-the directions easier to see.
+### Motion across a periodic boundary
 
-![C₆₀ contraction with arrows pointing inward at 2.5×](assets/surface-analysis/c60-inward.png)
+The displacement is the current position minus the reference position.
+**Minimum image** uses the current cell to find the closest periodic copy
+of the reference site. This works for a short hop across a cell boundary.
+To follow diffusion over several box lengths, use unwrapped coordinates
+or image counters from the simulation. Check that both frames use the same
+units, especially with LAMMPS files in reduced Lennard-Jones units.
 
-![Trajectory displacement vectors](assets/readme_displacement.png)
+![Displacements in a periodic trajectory](assets/readme_displacement.png)
 
 ## Stored force vectors
 

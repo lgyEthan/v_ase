@@ -107,3 +107,5 @@ include docs/assets/readme_charge_density_difference.gif
 include docs/assets/readme_cu111_locpot.gif
 include docs/assets/readme_cu111_locpot.png
 include examples/cu111_locpot/Cu111-LOCPOT.zip
+
+include docs/assets/tutorial/captions.json

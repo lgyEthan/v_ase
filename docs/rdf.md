@@ -1,8 +1,8 @@
 # Radial and pair distributions
 
-Use pair statistics to inspect local spacing, coordination shells, and chemical
-ordering. Open **Analyze > Distributions** after loading a structure
-or selecting a trajectory frame.
+How far apart are the nearest neighbors? Open **Analyze → Distributions** for a
+structure or trajectory frame. Start with the first peak, then compare element pairs
+to see which contribute to it.
 
 With [structure overlays](data-input.md#compare-structures-in-one-frame),
 choose the host or a guest in **Structure**, then click **Calculate & Plot**.

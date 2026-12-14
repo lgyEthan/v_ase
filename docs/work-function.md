@@ -1,8 +1,9 @@
 # Work function of Cu(111)
 
-How much energy does it take to move an electron at the Fermi level into
-vacuum above a particular surface? For a metal slab, subtract the Fermi
-energy from the vacuum potential energy on that side.
+The work function is the energy it takes to move an electron from the
+Fermi level of a metal into vacuum just outside its surface. For a slab,
+read the vacuum level on the side you want to study and subtract the
+Fermi energy from the same calculation.
 
 **Φ = E<sub>vac</sub> − E<sub>F</sub>** (eV)
 
@@ -20,9 +21,10 @@ method requires a separate bulk-to-slab potential alignment.
 
 ## 1. Prepare a slab and write LOCPOT
 
-Unzip the Cu(111) example. You can follow the plotting steps immediately. The archive
-contains LOCPOT, POSCAR, KPOINTS, INCAR and OSZICAR. It contains no Fermi
-energy output. Keep `vasprun.xml` or `OUTCAR` with your own LOCPOT.
+If you have the example ZIP, [open LOCPOT](#open-locpot) to start plotting.
+The archive includes POSCAR, KPOINTS, INCAR and OSZICAR. It has enough data
+to locate the vacuum level. For a work function, you also need `vasprun.xml`
+or `OUTCAR` from the run that wrote LOCPOT.
 
 For your calculation, start with a converged Cu(111) slab. The example has
 six Cu layers in a 1 × 1 surface cell, with approximately 12 Å of vacuum
@@ -97,10 +99,9 @@ Count the six Cu layers in the deep wells. The flat ends correspond to vacuum. N
 
 ### Pin one height
 
-Move across the plot and click near **30 Å**. Select **Front** to see
-the slab edge-on. The black vertical line and the turquoise rim mark
-one height. The rim has visible thickness so you can see the plane edge-on.
-Hover over a pinned line and click the red minus to remove it.
+Click the curve near **30 Å** and choose **Front**. The black line on the
+graph and the turquoise plane in the cell mark the same height above the
+slab. To release the marker, hover over the line and click the red minus.
 
 ```{figure} assets/surface-analysis/cu-edge.png
 :alt: A pinned plane above the Cu slab and its black reference line
@@ -159,11 +160,10 @@ or choose **CSV** in the right panel to inspect the samples.
 
 ## 5. Subtract and compare
 
-For the example's upper face, **Φ = 4.526339 eV − E<sub>F</sub>**.
-For practice only, suppose a matching slab run had reported **−0.40 eV**.
-The subtraction would give **4.526339 − (−0.40) ≈ 4.93 eV**.
-That Fermi energy is illustrative. The archive alone only establishes the
-vacuum term.
+The upper plateau gives **4.526339 eV**. To practice the subtraction,
+enter **−0.40 eV** for the Fermi energy. You should get
+**4.526339 − (−0.40) ≈ 4.93 eV**. The assumed Fermi energy makes this a
+worked example. Use the Fermi energy from your own slab run to report Φ.
 
 ```{raw} html
 

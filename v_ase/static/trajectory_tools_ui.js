@@ -1,8 +1,8 @@
 import { energyCaptureScale, energyCsv, energyPalette, energyPanelRect, energyPlot, normalizeEnergyOverlay,
-    paintEnergyPanel, TrajectoryEnergyOverlay } from './trajectory_energy.js?v=0.6.4';
-import { graphCapturePlacement } from './graph_export.js?v=0.6.4';
-import { GraphSettingsInspector, installGraphActivation } from './graph_settings_ui.js?v=0.6.4';
-import { editorIcon } from './editor_interactions.js?v=0.6.4&ui=20261211.1';
+    paintEnergyPanel, TrajectoryEnergyOverlay } from './trajectory_energy.js?v=0.6.5';
+import { graphCapturePlacement } from './graph_export.js?v=0.6.5';
+import { GraphSettingsInspector, installGraphActivation } from './graph_settings_ui.js?v=0.6.5';
+import { editorIcon } from './editor_interactions.js?v=0.6.5&ui=20261211.1';
 
 const energyPath = '/api/trajectory/energy/{session_id}';
 const controlStyleFields = {

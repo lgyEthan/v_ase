@@ -112,7 +112,7 @@ def test_managed_cycles_can_be_reinstalled_and_removed_separately(managed):
 
 
 def test_installer_in_process_checks(tmp_path):
-    dist = mac.distribution("0.6.4", "arm64", "15.0", True)
+    dist = mac.distribution("0.6.5", "arm64", "15.0", True)
     js = dist.findtext("script")
     assert "system.run" not in js
     cycles = dist.find("choice[@id='cycles']").get("enabled")
@@ -129,7 +129,7 @@ assert(canInstall());
 const app = "/Applications/v_ase.app";
 disk[app] = true;
 assert(!canInstall());
-const info = disk[app + "/Contents/Info.plist"] = {CFBundleIdentifier:"foreign", CFBundleShortVersionString:"0.6.4"};
+const info = disk[app + "/Contents/Info.plist"] = {CFBundleIdentifier:"foreign", CFBundleShortVersionString:"0.6.5"};
 assert(!canInstall());
 info.CFBundleIdentifier = "org.v-ase.desktop";
 assert(canInstall());
@@ -158,7 +158,7 @@ def test_native_packages_expose_choices_and_keep_cycles_separate(tmp_path):
     executable.parent.mkdir(parents=True)
     info = {"CFBundleExecutable": "v_ase", "CFBundleIdentifier": mac.APP_ID, "CFBundleName": "v_ase",
             "CFBundlePackageType": "APPL", "CFBundleVersion": "1",
-            "CFBundleShortVersionString": "0.6.4", "LSMinimumSystemVersion": "15.0"}
+            "CFBundleShortVersionString": "0.6.5", "LSMinimumSystemVersion": "15.0"}
     (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
     source = tmp_path / "smoke.c"
     source.write_text("int main(void) { return 0; }\n")

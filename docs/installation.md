@@ -1,6 +1,6 @@
 # Install v_ase
 
-Choose the installation that fits how you work:
+For a standalone viewer, download the desktop app. To work with ASE objects in a script or notebook, install the Python package.
 
 | Use v_ase with… | Start here |
 | --- | --- |

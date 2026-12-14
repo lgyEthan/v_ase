@@ -9,9 +9,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<div class=\"vg-mouse\"> <ul><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Click to select · Drag to box-select</li><li class=\"vg-on\"><i style=\"background:#3d7bff\"></i>Middle-drag to rotate</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Scroll · zoom</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Right-drag to pan</li></ul></div><p>Hold down the <b>middle mouse button</b> (the scroll wheel) and drag to see the structure from another angle.</p>\n                <div class=\"vg-shortcut\">Trackpad: two-finger swipe · Keyboard: <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> orbit</div>"
+   "<div class=\"vg-mouse\"> <ul><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Click to select · Drag to box-select</li><li class=\"vg-on\"><i style=\"background:#3d7bff\"></i>Middle-drag to rotate</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Scroll · zoom</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Right-drag to pan</li></ul></div><p>Press the <b>scroll wheel</b> and drag until you can see the copper layers beneath the oxide.</p>\n                <div class=\"vg-shortcut\">Trackpad: two-finger swipe · Keyboard: <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> orbit</div>"
   ],
-  "result": "The view rotated. The atom positions stayed fixed."
+  "result": "From the side you can see which atoms sit above the surface."
  },
  {
   "id": "view.zoom",
@@ -23,9 +23,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<div class=\"vg-mouse\"> <ul><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Click to select · Drag to box-select</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Middle-drag to rotate</li><li class=\"vg-on\"><i style=\"background:#3d7bff\"></i>Scroll · zoom</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Right-drag to pan</li></ul></div><p>Point at an atom and scroll to zoom in. Scroll the other way to zoom out.</p>\n                <div class=\"vg-shortcut\">Trackpad: pinch · <kbd>Ctrl</kbd> + scroll also zooms</div>"
+   "<div class=\"vg-mouse\"> <ul><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Click to select · Drag to box-select</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Middle-drag to rotate</li><li class=\"vg-on\"><i style=\"background:#3d7bff\"></i>Scroll · zoom</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Right-drag to pan</li></ul></div><p>Point at a surface atom and scroll toward it. Reverse the scroll to bring the whole slab back into view.</p>\n                <div class=\"vg-shortcut\">Trackpad: pinch · <kbd>Ctrl</kbd> + scroll also zooms</div>"
   ],
-  "result": "The zoom follows the pointer."
+  "result": "To inspect another site, move the pointer there before you scroll."
  },
  {
   "id": "view.pan",
@@ -37,9 +37,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<div class=\"vg-mouse\"> <ul><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Click to select · Drag to box-select</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Middle-drag to rotate</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Scroll · zoom</li><li class=\"vg-on\"><i style=\"background:#3d7bff\"></i>Right-drag to pan</li></ul></div><p>Drag with the <b>right mouse button</b> to pan. You can also hold <b>Shift</b> and drag with the middle button.</p>"
+   "<div class=\"vg-mouse\"> <ul><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Click to select · Drag to box-select</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Middle-drag to rotate</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Scroll · zoom</li><li class=\"vg-on\"><i style=\"background:#3d7bff\"></i>Right-drag to pan</li></ul></div><p>Drag with the <b>right mouse button</b> to bring the atom to the center. You can also hold <b>Shift</b> and drag with the scroll wheel.</p>"
   ],
-  "result": "The view shifted without rotating."
+  "result": "Use pan to follow a row of atoms beyond the edge of the window."
  },
  {
   "id": "view.view-keys",
@@ -53,7 +53,7 @@
   "phases": [
    "<p>With the mouse over the viewport, press a key to look straight along an axis:</p>\n                    <div class=\"vg-keys\"><div><kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd><span>Cartesian x, y, z axes</span></div><div><kbd>A</kbd> <kbd>B</kbd> <kbd>C</kbd><span>Cell vectors a, b, c, even in a skewed cell</span></div></div>\n                    <p>Press the same key again to look from the opposite side. Try two different keys, for example <kbd>Z</kbd> for the top view and <kbd>X</kbd> for a side view.</p>"
   ],
-  "result": "You can also use these shortcuts while editing, before starting a transform."
+  "result": "In a tilted cell, compare the views along Z and c."
  },
  {
   "id": "view.select",
@@ -65,9 +65,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<div class=\"vg-mouse\"> <ul><li class=\"vg-on\"><i style=\"background:#3d7bff\"></i>Click to select · Drag to box-select</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Middle-drag to rotate</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Scroll · zoom</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Right-drag to pan</li></ul></div><p>Click any atom to select it. <b>Shift</b>+click adds atoms. Drag on empty space to draw a selection box.</p>\n                <div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>A</kbd> selects all · <kbd>⌥</kbd>+<kbd>A</kbd> clears</div>"
+   "<div class=\"vg-mouse\"> <ul><li class=\"vg-on\"><i style=\"background:#3d7bff\"></i>Click to select · Drag to box-select</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Middle-drag to rotate</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Scroll · zoom</li><li class=\"vg-off\"><i style=\"background:#c3c8d0\"></i>Right-drag to pan</li></ul></div><p>Click an atom, then <b>Shift</b>-click a neighbor to add it. To select a group, drag a box around the atoms, starting in empty space.</p>\n                <div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>A</kbd> selects all · <kbd>⌥</kbd>+<kbd>A</kbd> clears</div>"
   ],
-  "result": "Selected. The status bar shows how many atoms are selected."
+  "result": "Check the count at the bottom. Click an empty spot to clear the selection."
  },
  {
   "id": "appearance.select-substrate",
@@ -79,9 +79,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>The bottom two copper layers form the substrate. Start in empty space and drag a <b>selection box</b> around both layers.</p>\n                    <p class=\"vg-muted\">Hold Shift and drag to add any atoms you missed.</p>"
+   "<p>The oxide and the slab both contain Cu. Start the box in empty space and drag around the bottom two layers. Use Shift and drag again to add any sites you missed.</p>"
   ],
-  "result": "Substrate selected. The right sidebar shows Selected atoms."
+  "result": "Check the top edge of the selection for stray oxygen atoms."
  },
  {
   "id": "appearance.label",
@@ -93,9 +93,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Type <b>Cu_sub</b> in <b>Label</b> and press <kbd>Enter</kbd> — or click the suggestion above the field.</p>\n                    <div class=\"vg-note\"><span>A label lets you select, style and define bonds for this group separately. Calculations, analysis and structure exports still treat these atoms as Cu.</span></div>\n                <div class=\"vg-shortcut\">Shortcut: <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> jumps here and edits the selected labels</div>"
+   "<p>Enter <b>Cu_sub</b> in <b>Label</b> and press <kbd>Enter</kbd>. You can also click the suggestion above the field.</p><p>The label gives the substrate its own appearance and bond settings. It still exports as Cu.</p>\n                <div class=\"vg-shortcut\">Shortcut: <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> jumps here and edits the selected labels</div>"
   ],
-  "result": "The label changed. The element is still Cu."
+  "result": "Use Cu_sub to change the substrate independently of Cu in the oxide."
  },
  {
   "id": "appearance.material",
@@ -107,9 +107,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Set <b>Material</b> to <b>Metal</b>. Compare the highlights on the copper atoms. Reflections and shadows depend on the renderer and lighting.</p>"
+   "<p>Choose <b>Metal</b> under <b>Material</b> for Cu_sub. Compare the highlights on the substrate with those on the surface Cu.</p>"
   ],
-  "result": "The substrate now uses the Metal material."
+  "result": "Rotate the slab a little to catch the highlights on the lower layers."
  },
  {
   "id": "appearance.radius",
@@ -121,9 +121,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Drag the <b>Radius scale</b> slider to the right, or type a value such as <b>1.4</b>. It scales only the selected label.</p>\n                    <p class=\"vg-muted\">The atom size control at the top of the panel scales every atom at once.</p>"
+   "<p>Drag <b>Radius scale</b> to the right. Watch the lower two layers. The size slider at the top of the panel would affect every label.</p>"
   ],
-  "result": "New atom size for this label."
+  "result": "Compare a Cu atom in the substrate with one in the oxide."
  },
  {
   "id": "appearance.label-table",
@@ -135,9 +135,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>In <b>Per-label appearance</b>, tick <b>Select</b> in the <b>O</b> row. You can style a group without selecting its atoms one by one.</p>"
+   "<p>Find <b>O</b> in <b>Per-label appearance</b>. Check <b>Select</b> in that row to pick out the oxygen sites across the surface.</p>"
   ],
-  "result": "All oxygen atoms are selected."
+  "result": "The outlines pick out the oxygen sites, including the ones behind Cu."
  },
  {
   "id": "edit.edit-mode",
@@ -149,10 +149,10 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Click <span class=\"vg-ui\">Edit structure</span> above the viewport to allow changes to atom positions.</p>",
+   "<p>Click <span class=\"vg-ui\">Edit structure</span> above the molecule so you can move the ring.</p>",
    "<p>Drag a box around the <b>upper ring</b> of ferrocene. Include all five carbon and five hydrogen atoms.</p>"
   ],
-  "result": "All ten atoms in the upper ring are selected."
+  "result": "The selection should contain ten atoms. Leave Fe out for now."
  },
  {
   "id": "edit.grab",
@@ -164,9 +164,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Press <kbd>G</kbd> and move the pointer back and forth. Click to place the ring. <kbd>Esc</kbd> cancels the move.</p><p class=\"vg-muted\"><b>Tip</b> · Press X, Y or Z after G to stay on one axis. For exactly 0.5 Å along Z, use G → Z → 0.5 → Enter.</p>"
+   "<p>Press <kbd>G</kbd> and move the ring a little to one side. Click to place it, or press <kbd>Esc</kbd> to cancel.</p><p class=\"vg-muted\"><b>Tip</b> · After G, press X, Y or Z to move along one axis. For a 0.5 Å shift along Z, use G → Z → 0.5 → Enter.</p>"
   ],
-  "result": "The ring moved. ⌘+Z undoes it."
+  "result": "Use ⌘+Z to undo the move."
  },
  {
   "id": "edit.rotate",
@@ -178,9 +178,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Press <kbd>R</kbd>. Move the pointer in an arc around the ring and click to finish. <kbd>Esc</kbd> cancels the preview.</p>\n                    <p class=\"vg-muted\"><b>Tip</b> · The default pivot, <b>Selection centroid</b>, is the average position of the ten selected atoms. It is already set.</p>\n                    <p class=\"vg-muted\">Press <kbd>Z</kbd> <b>before</b> R to look down on the ring. Z <b>after</b> R locks the rotation axis. For exactly 36°, use R → Z → 36 → Enter.</p>"
+   "<p>Press <kbd>R</kbd> and move the pointer around the ring. Click to keep the angle or press <kbd>Esc</kbd> to cancel.</p><p class=\"vg-muted\"><b>Tip</b> · The default pivot, <b>Selection centroid</b>, is the average position of the ten selected atoms. Leave it as it is.</p><p class=\"vg-muted\">Press <kbd>Z</kbd> before R for a top view. Pressing Z after R locks rotation to the Z axis.</p>"
   ],
-  "result": "The center of the selected ring stayed in place."
+  "result": "Follow one H atom around the center of the ring. Next, try a pivot outside the ring."
  },
  {
   "id": "edit.rotate-active",
@@ -192,11 +192,11 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Under <b>Pivot</b>, choose <b>Active atom (last selected)</b>. Press <kbd>Esc</kbd> once to return keyboard input to the viewport. The last atom selected becomes the pivot.</p>",
+   "<p>Under <b>Pivot</b>, choose <b>Active atom (last selected)</b>. The last atom you select will be the pivot. Press <kbd>Esc</kbd> once to use shortcuts in the viewport again.</p>",
    "<p>Keep the ring selected. Hold <kbd>Shift</kbd> and click the <b>iron atom</b> between the rings.</p>",
    "<p>Press <kbd>R</kbd> and move the pointer in an arc. Watch the ring swing around Fe. Click when you like the angle.</p><p class=\"vg-muted\"><b>Tip</b> · To turn exactly 30° about Y, use R → Y → 30 → Enter.</p>"
   ],
-  "result": "Fe stayed in place as the ring rotated."
+  "result": "This time the center of the ring traces an arc around Fe."
  },
  {
   "id": "edit.scale",
@@ -208,9 +208,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Only the ring is selected again. Press <kbd>S</kbd> and move the pointer toward or away from its center. Click to confirm. Spacing changes continuously, with no increment. Atom radii and the cell stay fixed.</p><p class=\"vg-muted\"><b>Tip</b> · To increase spacing by 10%, type S → 1.1 → Enter in the viewport.</p>"
+   "<p>With just the ring selected, press <kbd>S</kbd>. Move the pointer away from the center, then back toward it. Click when the spacing looks right.</p><p class=\"vg-muted\"><b>Tip</b> · S → 1.1 → Enter increases the spacing by 10%.</p>"
   ],
-  "result": "Atom spacing changed."
+  "result": "Check a C–C bond against the corresponding bond in the lower ring."
  },
  {
   "id": "open.drag-one",
@@ -224,9 +224,9 @@
   "phases": [
    "<p>Drag <b>ferrocene.traj</b> from the sample window onto the viewport. A document opens in the empty tab.</p>\n                <div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>O</kbd></div>",
    "<p>Click <span class=\"vg-ui\">Open</span> to load <b>ferrocene.traj</b> into the empty tab. The format is detected automatically.</p><div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>O</kbd></div>",
-   "<p>Each tab keeps its own structure and view. Click <b>Next</b> to learn how to open C₆₀ in a second tab.</p><div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>O</kbd></div>"
+   "<p>Leave ferrocene open. Click <b>Next</b> to load the C₆₀ trajectory in a second tab.</p><div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>O</kbd></div>"
   ],
-  "result": "Ferrocene is open in its own tab."
+  "result": "Keep this tab open while you load the eight C₆₀ files."
  },
  {
   "id": "open.drag-many",
@@ -243,7 +243,7 @@
    "<p>Opening the C₆₀ snapshots…</p>",
    "<p>All eight C₆₀ frames are in the new tab. <b>Click another tab</b> to switch documents.</p><p>Use <b>+</b> for an empty tab. Next, we’ll return to C₆₀ for playback.</p><div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>Option</kbd>+<kbd>←</kbd> <kbd>/</kbd> <kbd>→</kbd> · <kbd>⌘</kbd>+<kbd>1–9</kbd></div>"
   ],
-  "result": "Tab switched. Next, play C₆₀."
+  "result": "Use the tab names to switch between the molecule and the trajectory."
  },
  {
   "id": "open.play",
@@ -255,9 +255,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Back in the C₆₀ tab, click <b>▶</b> on the timeline. Watch the compressed structure expand over eight frames as the atoms repel each other.</p>\n                    <p class=\"vg-muted\">Drag the slider to inspect a frame. Turn on Repeat ↻ to loop playback. With repeat off, stepping stops at either end.</p>\n                <div class=\"vg-shortcut\"><kbd>Space</kbd> play or pause · <kbd>Option</kbd>+<kbd>←</kbd> / <kbd>Option</kbd>+<kbd>→</kbd> step one frame</div>"
+   "<p>Press ▶ below the C₆₀ structure. The compressed cage expands over eight frames. Pause and drag the slider back to the frame where the change looks largest.</p><p class=\"vg-muted\">Click Repeat ↻ to watch the motion again without stopping at the last frame.</p>\n                <div class=\"vg-shortcut\"><kbd>Space</kbd> play or pause · <kbd>Option</kbd>+<kbd>←</kbd> / <kbd>Option</kbd>+<kbd>→</kbd> step one frame</div>"
   ],
-  "result": "Playback started."
+  "result": "Pause on a frame you want to edit separately."
  },
  {
   "id": "open.copy",
@@ -269,9 +269,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Right-click a dot on the timeline and choose <b>Copy frame … to new tab</b>. The number is the frame under the pointer. To copy the frame on screen, right-click the viewport and choose the same command.</p><p>Edit the copy independently. The original eight frames stay intact.</p>"
+   "<p>Right-click a timeline marker and choose <b>Copy frame … to new tab</b>. The number in the menu tells you which frame you picked.</p><p>To copy the frame you are looking at, right-click the viewport instead.</p>"
   ],
-  "result": "The new tab holds one frame. The original still has eight."
+  "result": "You can add or remove atoms in the copy without changing the trajectory."
  },
  {
   "id": "export.sun-shadow",
@@ -288,7 +288,7 @@
    "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>Click the shaded sphere above the viewport.</span></li><li data-complete=\"\"><b>✓</b><span>Set <span class=\"vg-ui\">Renderer</span> to <span class=\"vg-ui\">Sun + Soft Shadow</span>.</span></li><li aria-current=\"step\"><b>3</b><span>Turn on <span class=\"vg-ui\">Direction handles</span>.</span></li></ol>",
    "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>Click the shaded sphere above the viewport.</span></li><li data-complete=\"\"><b>✓</b><span>Set <span class=\"vg-ui\">Renderer</span> to <span class=\"vg-ui\">Sun + Soft Shadow</span>.</span></li><li data-complete=\"\"><b>✓</b><span>Turn on <span class=\"vg-ui\">Direction handles</span>.</span></li></ol>"
   ],
-  "result": "The direction handles are visible."
+  "result": "The line runs from the Sun to the teal target."
  },
  {
   "id": "export.sun-move",
@@ -303,7 +303,7 @@
    "<p>The Sun icon marks the light source. Select the <b>teal diamond</b> at the other end of the line to aim the light.</p>\n                <div class=\"vg-shortcut\">G move · R rotate · Esc cancel. You can also drag with the Move or Rotate tool.</div>",
    "<p>Press <kbd>R</kbd> and move the pointer to turn the light around its source. Click to confirm and watch the shadows move.</p><p>Select the teal diamond and press <kbd>G</kbd> to move the target and change the direction. Select the Sun and press <kbd>G</kbd> to move both handles together, keeping the direction.</p><div class=\"vg-shortcut\">G move · R rotate · Esc cancel. You can also drag with the Move or Rotate tool.</div>"
   ],
-  "result": "Light adjusted. Rotate the view to check the shadows."
+  "result": "Check which side of the atoms falls into shadow."
  },
  {
   "id": "export.camera-view",
@@ -315,9 +315,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Click the <b>camera icon</b> above the viewport. The bright frame shows which part of the structure will appear in the exported image.</p>"
+   "<p>Click the camera icon above the viewport. Check where the bright rectangle cuts across the slab. Its edges mark the limits of the image.</p>"
   ],
-  "result": "You are looking through the render camera."
+  "result": "Anything outside the frame will be cropped from the image."
  },
  {
   "id": "export.frame-shot",
@@ -325,14 +325,14 @@
   "number": 4,
   "lesson": "Lighting, rendering & saving",
   "group": "Basics",
-  "title": "Check the camera in world coordinates",
+  "title": "Find the camera frame from the side",
   "overflow": false,
   "demo": true,
   "phases": [
    "<p>Drag with the middle mouse button to orbit. Watch the outline of the render plane as the structure turns. The saved camera stays in place.</p>",
-   "<p>You left the camera view. The frame shows the render plane in 3D space. Its position and orientation stayed the same as you navigated.</p><p>Click the camera button again to look through it.</p>"
+   "<p>The outline marks the plane of the saved image. Look at which atoms fall in front of it and which lie behind it.</p><p>Click the camera button again to look through it.</p>"
   ],
-  "result": "Back in the camera view, with the same composition."
+  "result": "You can inspect the back of the slab and still return to this shot."
  },
  {
   "id": "export.camera-lock",
@@ -347,7 +347,7 @@
    "<p>Click <span class=\"vg-ui\">Export…</span> above the viewport to open the render camera settings.</p>",
    "<p>The camera has kept its world position and orientation so far. Now make it follow your view.</p>\n                    <ul><li><span class=\"vg-ui\">Lock camera to viewport</span>: while it is on, navigating moves the render camera itself. The frame stays on screen and follows you.</li>\n                    <li><span class=\"vg-ui\">Align camera to current view</span>: one click copies your current view into the camera.</li></ul>\n                    <p>Turn on <b>Lock camera to viewport</b>, then rotate or zoom a little.</p>"
   ],
-  "result": "The camera now follows your viewpoint. Unlock it to keep its current position and direction in 3D space."
+  "result": "Once the composition looks right, turn off the lock to keep it."
  },
  {
   "id": "export.framing",
@@ -359,9 +359,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p><b>Framing</b> decides what stays fixed when the image size (width × height) changes:</p>\n                    <div class=\"vg-compare\">\n                        <div><b>Viewport</b><p>The camera keeps the same region of the scene. Increasing the resolution gives each atom more pixels.</p><span>For a single figure or a quick snapshot.</span></div>\n                        <div><b>Physical scale</b><p>The scale in pixels per ångström (Output scale, px/Å) stays fixed. Each atom keeps its pixel size. A larger image covers more of the structure.</p><span>Use this to compare structures at the same scale across panels or frames.</span></div>\n                    </div>\n                    <p>Zoom with the camera locked to the viewport. The frame stays fixed in Viewport mode. Select <b>Physical scale</b> and zoom again. The frame grows or shrinks with the structure.</p>"
+   "<p>Zoom once with the camera locked to the viewport. Under <b>Framing</b>, switch from <b>Viewport</b> to <b>Physical scale</b> and zoom again.</p><p><b>Viewport</b> keeps the crop when you change resolution. <b>Physical scale</b> keeps the number of pixels per ångström fixed, which is useful for comparing two structures side by side.</p>"
   ],
-  "result": "Physical scale is on. Change Width or Output scale and watch the frame."
+  "result": "At a fixed scale, a wider image fits more of the structure."
  },
  {
   "id": "export.export-image",
@@ -377,7 +377,7 @@
    "<p>Click <span class=\"vg-ui\">Export image…</span>.</p>",
    "<p>Review size, format and background. Export the image or cancel to continue.</p>"
   ],
-  "result": "The image dialog is closed. The project stays open."
+  "result": "Reopen Image to make another render from the same camera."
  },
  {
   "id": "export.vase-html",
@@ -389,9 +389,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Click <span class=\"vg-ui\">Save</span> at the top right. Choose <b>.vase</b> to reopen your project or include the interactive viewer for a shareable <b>.html</b>. Review the options, then save or cancel.</p><p class=\"vg-muted\">For a calculation, export a structure such as POSCAR. Custom display labels like Cu_sub are written as the element Cu in POSCAR.</p>"
+   "<p>Click <b>Save</b> above the viewport. Check the filename as you toggle the interactive viewer. Save or cancel to close the dialog.</p><p>For a calculation, export the coordinates separately. In POSCAR the Cu_sub sites appear as Cu.</p>"
   ],
-  "result": "That completes the basics."
+  "result": "Use a .vase file to resume editing, or share an interactive .html file."
  },
  {
   "id": "bonds.show",
@@ -407,7 +407,7 @@
    "<p>Open the tool list under <span class=\"vg-ui\">Style</span> and choose <span class=\"vg-ui\">Bonds</span>.</p><div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>B</kbd></div>",
    "<p>Turn on <span class=\"vg-ui\">Show Bonds</span>.</p><div class=\"vg-shortcut\"><kbd>⌘</kbd>+<kbd>B</kbd></div>"
   ],
-  "result": "Bonds now connect nearby atoms."
+  "result": "The cutoff sets the longest contact drawn for each pair."
  },
  {
   "id": "bonds.pairs",
@@ -419,9 +419,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>In <b>pairwise</b> mode every label pair has its own row with a maximum length <i>r</i><sub>cut</sub>. Untick <b>Cu–Cu</b>: the Cu–Cu contacts disappear while Cu–O bonds remain visible.</p>\n                    <p class=\"vg-muted\">Labels count as separate pairs, so a label like Cu_sub gets its own rows.</p>"
+   "<p>In the pair table, clear the checkbox for <b>Cu–Cu</b>. Leave <b>Cu–O</b> on.</p><p>Each row has its own cutoff. You can also set a separate cutoff for a label such as Cu_sub.</p>"
   ],
-  "result": "Cu–Cu bonds are hidden."
+  "result": "Follow the Cu–O links across the oxide layer."
  },
  {
   "id": "bonds.style",
@@ -433,9 +433,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Change <b>Style</b> from Cylinder to Flat ribbon or back. Inspect the remaining Cu–O bonds. You can adjust their thickness independently.</p>"
+   "<p>Under <b>Style</b>, switch between <b>Cylinder</b> and <b>Flat ribbon</b>. Look along a Cu–O bond that crosses the surface.</p>"
   ],
-  "result": "The bond shape changed. The atoms stayed in place."
+  "result": "Orbit the structure to see the difference in the bond profiles."
  },
  {
   "id": "supercell.repeat",
@@ -447,9 +447,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Enter <b>2, 2, 1</b> from left to right in the three repeat fields. The preview repeats the first two cell vectors. The original cell stays intact.</p>\n                <div class=\"vg-shortcut\">Shortcut: <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd></div>"
+   "<p>Set the repeat counts to <b>2, 2, 1</b>. This doubles the surface along a and b while keeping one slab along c.</p>\n                <div class=\"vg-shortcut\">Shortcut: <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd></div>"
   ],
-  "result": "The preview shows four copies of the original cell."
+  "result": "The preview contains four tiles. The file still describes one cell."
  },
  {
   "id": "supercell.view-pick",
@@ -461,9 +461,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>You are in <b>View only</b>. Click an atom in one of the <b>copies</b>: only that copy is selected. In View only, you can measure, hide or label individual images.</p>"
+   "<p>In <b>View only</b>, pick a corner atom in any one of the four cells. Look for its outline in the other three cells.</p>"
   ],
-  "result": "Only that copy is highlighted."
+  "result": "Use this mode to measure a distance across a cell boundary."
  },
  {
   "id": "supercell.edit-pick",
@@ -478,7 +478,7 @@
    "<p>Click <span class=\"vg-ui\">Edit structure</span> to compare how selection works when you edit the original cell.</p>",
    "<p>Click an atom in any copy. The original and all its images light up together. Moving the original moves all its images.</p>"
   ],
-  "result": "The copies share one editable atom."
+  "result": "Moving this atom would move all four images together."
  },
  {
   "id": "supercell.make-real",
@@ -490,9 +490,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Click <b>Set Supercell as Cell</b> in this practice document. The 2 × 2 × 1 cell now has four times as many atoms. Each copy is editable on its own.</p>"
+   "<p>Click <b>Set Supercell as Cell</b>. Check the atom count before you try selecting the same site again.</p>"
   ],
-  "result": "The cell now contains 1216 atoms."
+  "result": "Each of the 1216 sites now has its own index."
  },
  {
   "id": "overlay.drop-vase",
@@ -508,7 +508,7 @@
    "<p>Select <b>Add as Overlay</b> and confirm to set the offset.</p>",
    "<p>The suggested offset puts CO beside the slab. Replace <b>X, Y and Z with 0</b> to use its saved adsorption site, then click <span class=\"vg-ui\">Add as Overlay</span>.</p>"
   ],
-  "result": "CO and the slab now share a view. The two structures remain separate."
+  "result": "Find CO in the Overlays list. Its atoms belong to the second file."
  },
  {
   "id": "overlay.scene",
@@ -523,7 +523,7 @@
    "<p>Under <b>Overlays → CO_adsorbate.vase</b>, click the eye beside <b>Atoms</b>. Watch which atoms disappear.</p>",
    "<p>Click the same eye again to bring CO back. The Cu slab is unchanged. Bonds and the unit cell also have separate switches.</p>"
   ],
-  "result": "CO is visible again above the same Cu slab."
+  "result": "Toggle the eye to compare the adsorption site with and without CO."
  },
  {
   "id": "rdf.calculate",
@@ -539,7 +539,7 @@
    "<p>Choose Radial / Pair Distribution from the tool list.</p>",
    "<p>Check cutoff, bins and pair, then click <span class=\"vg-ui\">Calculate &amp; Plot</span>.</p>"
   ],
-  "result": "The graph opens below the viewport."
+  "result": "Read the position of the first peak to estimate the nearest-neighbor distance."
  },
  {
   "id": "rdf.float",
@@ -551,9 +551,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Click <b>Move graph to viewport</b>. Drag the title bar to move the plot and a corner to resize it. The floating plot is included in image and interactive HTML exports.</p>"
+   "<p>Click <b>Move graph to viewport</b>. Drag the title bar to place the RDF next to the glass. Drag a corner to resize it before exporting the figure.</p>"
   ],
-  "result": "The graph is part of the scene."
+  "result": "Move the plot clear of the atoms you want to show in the exported image."
  },
  {
   "id": "planar.axis",
@@ -568,7 +568,7 @@
    "<p>Under <b>Planar average</b>, click <b>Open planar average</b> to plot the Cu(111) potential.</p>",
    "<p>Move across the graph. The black line and the turquoise plane show the same height above the slab.</p><p>To average the vacuum potential, choose a side in <b>Vacuum level → Region</b>. The amber band marks the full interval used for the mean.</p>"
   ],
-  "result": "The horizontal axis is distance along the surface normal."
+  "result": "The broad, flat part of the curve lies in the vacuum gap."
  },
  {
   "id": "planar.place",
@@ -580,9 +580,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Click <b>Move graph into viewport</b> in the graph header. Hover over the curve to see the corresponding plane. Click to pin the height. To remove a pin, hover over the line and click −.</p>"
+   "<p>Choose <b>Move graph into viewport</b>. Move the pointer across the curve and click to pin a height. To remove the marker, point at the line and click −.</p>"
   ],
-  "result": "The potential plot is now inside the viewport."
+  "result": "Point at the curve to locate the corresponding plane in the slab."
  },
  {
   "id": "cdd.intro",
@@ -611,7 +611,7 @@
    "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>1_total/CHGCAR → CO on Cu</span></li><li data-complete=\"\"><b>✓</b><span>2_slab/CHGCAR → Cu slab</span></li><li aria-current=\"step\"><b>3</b><span>3_CO/CHGCAR → CO molecule</span></li></ol><p>Enter <b>CO molecule</b> under <span class=\"vg-ui\">Name</span>. Select VASP · CHGCAR and FP64, then click <span class=\"vg-ui\">Import</span>.</p>",
    "<ol class=\"vg-checklist\"><li data-complete=\"\"><b>✓</b><span>1_total/CHGCAR → CO on Cu</span></li><li data-complete=\"\"><b>✓</b><span>2_slab/CHGCAR → Cu slab</span></li><li data-complete=\"\"><b>✓</b><span>3_CO/CHGCAR → CO molecule</span></li></ol>"
   ],
-  "result": "All three grids are ready."
+  "result": "Check the three names before assigning signs. All three files are called CHGCAR."
  },
  {
   "id": "cdd.calculate",
@@ -628,7 +628,7 @@
    "<p>Check <b>CO on Cu − Cu slab − CO molecule</b>, then click <span class=\"vg-ui\">Combine datasets</span>.</p>",
    "<p>Δn is the total electron density minus the isolated slab and molecule densities. Positive values show electron accumulation. Negative values show depletion.</p>"
   ],
-  "result": "The difference appears alongside the three input grids."
+  "result": "Positive Δn marks electron accumulation. Negative Δn marks depletion."
  },
  {
   "id": "cdd.isosurface",
@@ -640,9 +640,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Move the <b>Isovalue</b> slider and release it. Compare the positive and negative surfaces. Raising the threshold reveals where electron density changed most.</p>"
+   "<p>Move the <b>Isovalue</b> slider and release it. Which lobes near C and O remain visible when you raise the threshold?</p>"
   ],
-  "result": "The threshold changed. The underlying grid is unchanged."
+  "result": "A higher threshold isolates the largest changes near the adsorption site."
  },
  {
   "id": "cdd.slice",
@@ -654,9 +654,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Click <b>Add Plane</b> and choose <b>(100)</b>. Set <b>Offset / Å</b> to <b>3.19524</b> and press Enter to pass through C and O. If the plot is closed, click <b>Open 2D slice plot</b>.</p><p>The map shows accumulation (positive) and depletion (negative) at each point in the slice. A planar average would give just one value for the whole plane.</p>"
+   "<p>Click <b>Add Plane</b> and select <b>(100)</b>. Enter <b>3.19524</b> in <b>Offset / Å</b> and press Enter. If necessary, click <b>Open 2D slice plot</b>.</p><p>This offset puts both C and O in the section. Positive and negative contours show where adsorption increased or reduced the electron density.</p>"
   ],
-  "result": "The (100) slice passes through C and O."
+  "result": "Compare the region between Cu and C with the region along the C–O bond."
  },
  {
   "id": "create.single",
@@ -668,9 +668,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Choose the atom with a plus sign on the left, then <b>Single</b>. Select <b>He</b>, leave X and Y unchanged and set Z to <b>4 Å</b>. Click <b>Add atom</b>.</p><p>Coordinates are Cartesian. Single changes the structure immediately. Use Undo to reverse it.</p>"
+   "<p>Click the atom with a plus sign on the left and choose <b>Single</b>. Pick <b>He</b>, keep X and Y and set Z to <b>4 Å</b>. Click <b>Add atom</b>.</p><p>These are Cartesian coordinates in ångströms.</p>"
   ],
-  "result": "He is now part of the structure."
+  "result": "Undo removes the He atom. Batch placement has a separate preview."
  },
  {
   "id": "create.water",
@@ -682,9 +682,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Choose <b>Batch → Molecules → Count</b>. Set H₂O to <b>20</b>. Scroll down the right panel and click <b>Place molecules</b>.</p><p>With no Allow region, water can land anywhere in the cell, even inside the slab. Look between the Cu layers. Without a cell, batch placement requires an explicit, bounded Cartesian Allow region.</p>"
+   "<p>Choose <b>Batch → Molecules → Count</b>. Enter <b>20</b> for H₂O. Scroll down and click <b>Place molecules</b>.</p><p>Leave the placement region empty for this trial so water can reach the whole cell.</p>"
   ],
-  "result": "Check for water between the Cu layers."
+  "result": "Look between the Cu layers. The whole cell was available to water."
  },
  {
   "id": "create.cancel",
@@ -696,9 +696,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Check whether water landed inside the Cu slab. We can limit placement to the space above it with Allow, then cut out unwanted space with Reject. Click <b>Cancel</b> to return to the original slab.</p>"
+   "<p>Look for water between the copper layers. Click <b>Cancel</b> to try again with the space above the surface marked out.</p>"
   ],
-  "result": "Only the original Cu slab remains."
+  "result": "Use the space above the top Cu layer for the next batch."
  },
  {
   "id": "insertion.batch",
@@ -710,12 +710,12 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>This clean Cu(111) slab has four layers. Click the atom + tool on the left, then <b>Batch</b>. We will add 100 O atoms above it. You can change the count.</p>",
+   "<p>Click the atom + tool on the left and choose <b>Batch</b>. Try placing 100 O atoms above the four layers of Cu. You can vary the count.</p>",
    "<p>Under <b>Atoms</b>, choose <b>O</b> in the first row and try <b>100</b> for Count. Use <b>Random</b> and <b>Cell fractions</b> with wrapping on. Set the region before pressing Place.</p>",
    "<p>Choose <b>+ Allow</b>. The edges follow the three lattice vectors, even when the cell is tilted. Without an Allow region the entire cell is available.</p>",
    "<p>Leave <b>a</b> and <b>b</b> empty (None) to use the full cell width. Set <b>c min</b> to <b>0.65</b> and <b>c max</b> to <b>0.95</b>. The top Cu layer is at c ≈ 0.64. This keeps oxygen above the slab.</p>"
   ],
-  "result": "Oxygen placement is limited to the layer above Cu."
+  "result": "The shaded band spans the full surface but stops above the Cu atoms."
  },
  {
   "id": "insertion.reject",
@@ -727,9 +727,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Click <b>+ Reject</b>. Set its <b>c max</b> to <b>0.95</b> so the cut reaches through the oxygen layer. Compare the available volume before and after. All Allow regions are combined, then every Reject region is removed.</p><p>Select a region and press Esc in a number field to return to the viewport. G moves it and S resizes it. Leave the center excluded for this exercise.</p>"
+   "<p>Choose <b>+ Reject</b>. Set <b>c max</b> to <b>0.95</b> so the gap extends through the entire height available to O.</p><p>The software joins the Allow regions first, then cuts out the Reject regions.</p>"
   ],
-  "result": "The center is excluded from placement."
+  "result": "Oxygen can occupy the two strips on either side of the gap."
  },
  {
   "id": "insertion.place",
@@ -741,9 +741,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Enter seed <b>2021</b>. Keep existing atoms fixed, enable <b>Enforce Allow and Reject regions during relaxation</b>, then click <b>Place atoms</b> once.</p><p>Look for the new O atoms over the four Cu layers. The trial may contain overlaps. Placing again adds another batch. Both actions at the bottom apply to the entire trial.</p>"
+   "<p>Set the seed to <b>2021</b> to repeat this placement. Keep the original Cu atoms fixed and turn on <b>Enforce Allow and Reject regions during relaxation</b>. Click <b>Place atoms</b> once.</p>"
   ],
-  "result": "The trial contains oxygen above the Cu slab."
+  "result": "Look for close contacts in the red clusters. Relaxation will separate them."
  },
  {
   "id": "insertion.relax",
@@ -755,12 +755,12 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Expand <b>Calculator &amp; contact distances</b>. Select CPU and choose any available thread count. Choose <b>Pair distances / Å</b>. Choose a positive distance and click <b>Apply</b> to use it for all pairs.</p><p class=\"vg-muted\"><b>Tip</b> · Try <b>3 Å</b> to see the atoms move apart clearly. Shorter distances give fewer pairs a repulsive force.</p>",
+   "<p>Expand <b>Calculator &amp; contact distances</b>. Select CPU and a thread count. Under <b>Pair distances / Å</b>, enter a positive distance and click <b>Apply</b> to set it for every pair.</p><p class=\"vg-muted\"><b>Tip</b> · Try <b>3 Å</b> to see the atoms move apart clearly. Shorter distances give fewer pairs a repulsive force.</p>",
    "<p>Choose a step limit (try 150) and click <b>Relax placed atoms</b>. It can finish sooner if the largest force drops below fmax.</p>",
    "<p>Watch the atoms separate. <b>Stop</b> interrupts the calculation and keeps the trial.</p>",
    "<p>Compare the contacts before and after relaxation. Reaching the step limit alone does not establish convergence.</p>"
   ],
-  "result": "The relaxation history is ready to inspect."
+  "result": "Repulsion helps remove overlaps. Use a suitable interatomic potential to study adsorption energies."
  },
  {
   "id": "insertion.review",
@@ -772,9 +772,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Move the orange slider to the start and press ▶ to replay relaxation. The first frame shows the placement before relaxation.</p><p><b>Source frames</b> belong to the input. Relaxation and placement frames are a separate history. Check the timeline name before moving a slider.</p>"
+   "<p>Drag the orange slider to the first step, then press ▶. Watch a pair of O atoms that started close together.</p><p>Switch to the source track to see the input frames.</p>"
   ],
-  "result": "Playback follows the placement history."
+  "result": "Follow a close pair through the first few steps of the run."
  },
  {
   "id": "insertion.finish",
@@ -786,9 +786,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Click <b>Finish</b> to keep the latest placement, even when previewing an earlier frame. <b>Cancel</b> restores the structure from before the first batch.</p><p>Use Finish for this exercise. Closing the side panel leaves the trial active.</p>"
+   "<p>Click <b>Finish</b> to keep the last step. <b>Cancel</b> would restore the slab as it was before the first batch.</p>"
   ],
-  "result": "The latest placement is now part of the structure."
+  "result": "Finish keeps the last step, even if you were looking at an earlier frame."
  },
  {
   "id": "create.build",
@@ -800,9 +800,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Open the atom + tool and choose <b>Build with ASE</b>. Keep <b>Cu</b>, automatic structure and <b>Cubic</b>. Click <b>Build Structure</b> to create the four-atom FCC cell.</p><p>Build replaces the current structure and trajectory. This exercise starts with an empty tab.</p>"
+   "<p>In the empty tab, open the atom + tool and choose <b>Build with ASE</b>. Keep <b>Cu</b>, automatic structure selection and <b>Cubic</b>. Click <b>Build Structure</b>.</p><p>Use a separate tab for this operation because it replaces the open structure and its trajectory.</p>"
   ],
-  "result": "The cubic cell contains four Cu atoms."
+  "result": "The conventional fcc cell has four Cu atoms. A primitive cell would have one."
  },
  {
   "id": "create.timelines",
@@ -814,9 +814,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>This example has two ferrocene frames. A short Repulsion run starts from the first frame. <b>Relaxation</b> shows the optimizer steps. Select <b>Source frames</b> in the menu beside Play.</p><p>Follow the orange line to the source frame where relaxation started. Play controls the top track. On the source track, only the starting frame previews the final result. Switch back to Relaxation to see every optimizer step.</p>"
+   "<p>This ferrocene file has two frames. A short Repulsion run starts at frame 1. Choose <b>Source frames</b> next to ▶.</p><p>Play follows the upper track. Switch back to <b>Relaxation</b> to replay the optimizer steps.</p>"
   ],
-  "result": "Playback now follows the two source frames."
+  "result": "The orange connector marks the input frame where the run began."
  },
  {
   "id": "create.restore",
@@ -828,9 +828,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Choose <b>Exit Relaxation Mode → Restore Before Relaxation</b> to discard this run. Switching tracks keeps the trial open.</p><p>To add atoms to one input frame, right-click its timeline marker and copy it to a new tab.</p>"
+   "<p>Choose <b>Exit Relaxation Mode → Restore Before Relaxation</b>. This discards the trial. Switching tracks alone keeps the trial available.</p>"
   ],
-  "result": "The two original frames are restored."
+  "result": "To edit one frame independently, copy its marker to a new tab."
  },
  {
   "id": "displacement.show",
@@ -842,9 +842,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>The C₆₀ cage contracts over eight frames. On frame 8 open <b>Analyze → Displacements</b> and turn on <b>Show vectors</b>.</p><p><b>Previous frame</b> compares 7 → 8. Check that all 60 atoms match. The last step shows just part of the contraction.</p>"
+   "<p>On frame 8, open <b>Analyze → Displacements</b> and turn on <b>Show vectors</b>.</p><p>With <b>Previous frame</b> selected, each vector runs from the position in frame 7 to the position in frame 8. Check the number of matched carbon atoms.</p>"
   ],
-  "result": "All 60 atoms are matched between frames."
+  "result": "All 60 sites match. Compare this last step with the motion since frame 1."
  },
  {
   "id": "displacement.reference",
@@ -856,23 +856,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Choose <b>Specific frame</b> under <b>Reference</b> and set <b>Frame</b> to <b>1</b>. Set <b>Arrow origin</b> to <b>Reference position</b>.</p><p>At 1× each arrow starts at the frame 1 position and ends at the frame 8 atom. The displacement is <b>r₈ − r₁</b>, toward the center.</p>"
+   "<p>Keep frame 8 on screen. Under <b>Reference</b>, choose <b>Specific frame</b> and enter <b>1</b> in <b>Frame</b>. Set <b>Arrow origin</b> to <b>Reference position</b>.</p><p>Now compare the direction of <b>r₈ − r₁</b> on opposite sides of the cage.</p>"
   ],
-  "result": "The arrows now start at the frame 1 positions."
- },
- {
-  "id": "displacement.scale",
-  "section": 13,
-  "number": 3,
-  "lesson": "Displacements between frames",
-  "group": "Advanced",
-  "title": "Magnify only the arrows",
-  "overflow": false,
-  "demo": true,
-  "phases": [
-   "<p>Click <b>Style vector layers →</b> and drag the displacement scale above <b>2×</b>. The arrows grow while the coordinates and reported distances stay the same. Move the timeline to compare other frames with frame 1.</p>"
-  ],
-  "result": "The arrows are longer. The measured distances are unchanged."
+  "result": "Atoms on opposite sides move toward the center of the cage."
  },
  {
   "id": "measure.angle",
@@ -885,9 +871,9 @@
   "demo": true,
   "phases": [
    "<p>Click the ruler, then click three neighboring carbon atoms in order. Start on the upper ring. The second atom is the vertex of the angle.</p>",
-   "<p>Two points give a distance. Click a third atom for a second distance and the angle at the middle atom. Click empty space to start again.</p>"
+   "<p>You have the first C–C distance. Click the next carbon along the ring to measure the angle at the second carbon. Click empty space to start over.</p>"
   ],
-  "result": "The second atom is the vertex of the angle."
+  "result": "Read the angle at the middle carbon, between the two marked distances."
  },
  {
   "id": "measure.dihedral",
@@ -899,9 +885,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Click a fourth atom. The dihedral compares the planes of atoms 1–2–3 and 2–3–4. Four coplanar points can give 0° or 180°. Collinear triples have no defined plane.</p>"
+   "<p>Click the next carbon in the ring. Read the angle between the planes through atoms 1–2–3 and 2–3–4.</p><p>If three consecutive points lie on a straight line, they cannot define a plane.</p>"
   ],
-  "result": "The middle bond is the axis of the dihedral."
+  "result": "In this nearly flat ring, the two planes almost coincide."
  },
  {
   "id": "measure.longer",
@@ -913,9 +899,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Click a fifth atom. A longer path keeps each consecutive distance and angle. Only four-point paths show a dihedral. Return to the first atom to close the path. Press Esc to return to Select.</p>"
+   "<p>Click the fifth carbon. With five points, the ruler lists successive bond lengths and angles. Go back to four points to read a dihedral. Press Esc to leave the ruler.</p>"
   ],
-  "result": "The path shows consecutive distances and angles."
+  "result": "Click the first carbon again to close the pentagon."
  },
  {
   "id": "path.endpoints",
@@ -927,9 +913,9 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Select <b>Cu_hop_01_start.traj</b> and Shift-click <b>Cu_hop_02_end.traj</b>. Drag both onto the viewport and choose <b>One trajectory → Open trajectory</b>.</p><p>Both structures were relaxed with EMT. The Cu adatom moves between neighboring sites on Cu(111). Check that the start file comes first.</p>"
+   "<p>In the sample window, click <b>Cu_hop_01_start.traj</b> and Shift-click <b>Cu_hop_02_end.traj</b>. Drag both files into the empty tab.</p><p>Check that the start file comes first, then choose <b>One trajectory → Open trajectory</b>. The two structures place a Cu adatom at neighboring sites on Cu(111). Both were relaxed with EMT.</p>"
   ],
-  "result": "The start and end structures share one timeline."
+  "result": "Switch between frames 1 and 2 to locate the Cu adatom that hops."
  },
  {
   "id": "path.interpolate",
@@ -943,9 +929,9 @@
   "phases": [
    "<p>Click <b>Interpolate frames</b>. Use frames 1–2, 5 images per pair and leave MIC off. Select <b>Interpolate</b> to add three intermediate structures.</p><p>Atoms are paired by index. For a different order, right-click the source timeline and match indices first. The minimum image convention (MIC) uses the shortest periodic displacement for each pair.</p>",
    "<p>The count includes the endpoints. Try <b>5</b> for three intermediate images, or choose another count. Leave the minimum image convention (MIC) off and click <b>Interpolate</b>.</p>",
-   "<p>Scrub the timeline and follow the Cu adatom highlighted in teal. Look for any overlap along the path.</p>"
+   "<p>Move the slider one frame at a time. Does the Cu adatom marked in teal pass too close to another atom?</p>"
   ],
-  "result": "Press ▶. Solid dots mark source frames. Teal rings mark interpolated frames. This is a starting path for an external NEB calculation. v_ase has not run NEB."
+  "result": "Scrub through the teal rings to check for close contacts before running NEB in your calculation code."
  },
  {
   "id": "path.trim",
@@ -959,6 +945,6 @@
   "phases": [
    "<p>Choose <b>Delete frames</b>. Set the first frame to 2 and the last to 4. Confirm to remove the intermediate images. Undo restores them.</p>"
   ],
-  "result": "The two original frames remain."
+  "result": "You can now try a different number of images between the same endpoints."
  }
 ]

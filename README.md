@@ -15,17 +15,25 @@ work as an editable project, a figure, or an interactive HTML file.
 
 ## Learn with the tutorial
 
-Choose **Tutorial → Basics** to start with the mouse controls, or open **Advanced tools** to work with your own calculations. The [illustrated guide](https://v-ase.readthedocs.io/en/latest/tutorial.html) follows all 65 steps in English and Korean. Compare the starting view with the result of each step. Two hands-on examples cover [charge redistribution on Cu](https://v-ase.readthedocs.io/en/latest/charge-density-difference.html) and the [Cu(111) work function](https://v-ase.readthedocs.io/en/latest/work-function.html).
+Open **Tutorial** in the app and pick any of the 15 lessons. Each one comes
+with sample files. Try [rotating a ring in ferrocene](https://v-ase.readthedocs.io/en/latest/tutorials/edit.html)
+or [building an initial NEB path](https://v-ase.readthedocs.io/en/latest/tutorials/path.html)
+for a Cu atom moving between adsorption sites. The illustrated guide covers
+all 64 steps in [English](https://v-ase.readthedocs.io/en/latest/tutorial.html)
+and [한국어](https://v-ase.readthedocs.io/en/latest/tutorial.html?lang=ko).
+
+For a VASP example, [map the charge density difference for CO on Cu](https://v-ase.readthedocs.io/en/latest/charge-density-difference.html)
+or [calculate the work function of Cu(111)](https://v-ase.readthedocs.io/en/latest/work-function.html).
 
 ## Download and install
 
-**[v0.6.4 installation guide](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
+**[v0.6.5 installation guide](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
 
 | Computer | Installer | ZIP |
 | --- | --- | --- |
-| Apple silicon Mac (M-series), macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-mac-arm64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-mac-arm64.zip) |
-| Intel Mac, macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-mac-x64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-mac-x64.zip) |
-| Windows 10/11, Intel or AMD 64-bit | [EXE](https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-win-x64.exe) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.4/v_ase-0.6.4-win-x64.zip) |
+| Apple silicon Mac (M-series), macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-mac-arm64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-mac-arm64.zip) |
+| Intel Mac, macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-mac-x64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-mac-x64.zip) |
+| Windows 10/11, Intel or AMD 64-bit | [EXE](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-win-x64.exe) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-win-x64.zip) |
 
 In the viewport, select part of a phosphorene ribbon and rotate it. Repeat
 along the ribbon to turn a flat sheet into a twist.
@@ -41,33 +49,14 @@ cancel while the installer unpacks files. The
 uninstaller keeps your settings unless you tick
 [the box to delete them](https://v-ase.readthedocs.io/en/latest/desktop.html#update-or-uninstall).
 
-On first launch, v_ase offers a [guided tutorial](https://v-ase.readthedocs.io/en/latest/desktop.html#learn-with-the-guided-tutorial)
-in its own window. Follow the highlighted controls or select **Show me**.
-Select **Next** at any time to skip the rest of a step.
-Start by moving around a structure, styling atoms and
-editing a ring in ferrocene. Choose a step from the numbered progress bar
-or click **Show me** to watch the pointer perform it. Use **×** to fold the guide above
-the lower-left category bar. It reopens at the next step. Use **Exit tutorial** to leave.
-In **Files, tabs & playback**, drop the eight C₆₀ snapshots together and choose
-**One trajectory**. Switch between documents, then press **Play** in the C₆₀
-tab. Right-click a frame marker to copy that structure into a new tab.
-To extend an existing trajectory, choose **Append to current tab**.
-In **Planar average**, the turquoise plane follows the black graph cursor.
-Selecting a vacuum region shades the averaging interval in amber.
-In **Advanced tools**, check off the three CHGCAR files as you import them,
-subtract the two fragments and inspect the difference in a 2D slice.
-Zoom into a bond or resize the plot. One ångström stays the same length on both axes.
-Place 20 water molecules across a cell, then use Allow and Reject regions to
-position oxygen above four clean Cu(111) layers. In **Prepare an initial path
-for NEB**, load two optimized endpoints together and interpolate the path. Follow a contracting
-C₆₀ cage with **Arrow origin → Reference position** at 1× to see each
-displacement from its start to its end. Trace distances and angles with
-the ruler, or copy a frame to its own tab to change its composition.
-After editing a field in the right panel, press **Esc** once to use viewport
-shortcuts while keeping the panel open. Replay any lesson from the **Tutorial** menu
-(in a browser, **⋯ ▸ Tutorial**). The interface is available in English (the
-default) and Korean: choose it in **Settings** (Ctrl+, / ⌘,), along with the
-theme, the tutorial language and the viewport defaults for new documents.
+On first launch, the [tutorial](https://v-ase.readthedocs.io/en/latest/desktop.html#learn-with-the-guided-tutorial)
+opens in a separate window if you accept the invitation. **Show me** plays the
+current step. **Next** skips it. Open **Tutorial** to return later, or use
+**⋯ ▸ Tutorial** in the browser.
+
+Set the interface and tutorial languages independently in **Settings**
+(⌘, on Mac or Ctrl+, on Windows). For example, you can follow the Korean
+instructions while keeping the menus in English.
 
 ### Python and Jupyter
 

@@ -1,8 +1,8 @@
 # Relax structures
 
-Use an attached ASE calculator to relax coordinates, or use the built-in
-repulsion model to remove short contacts. Open **Edit > Build > Relaxation**.
-Read which calculator is active before interpreting any energy or force.
+Open **Edit → Build → Relaxation** and check the calculator name. Use the built-in
+repulsion model to separate atoms that overlap. For energies and forces you intend
+to interpret, attach an ASE calculator suited to the system.
 
 ## Relaxation prerequisites
 

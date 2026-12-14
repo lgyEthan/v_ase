@@ -6,7 +6,7 @@ description: Inspect, edit, analyze and render atomic structures, trajectories a
 # Atomic structures with v_ase
 
 Use the live document's structured state. MCP, the CLI and native adapters share one backend.
-This Skill describes v_ase 0.6.4. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
+This Skill describes v_ase 0.6.5. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
 See `references/agent-setup.md` for the optional `npx skills` installer. Keep personal client
 configuration outside shared projects and release artifacts.
 To attach to a desktop document, use Help → Copy agent connection URL and the normal CLI/HTTP
@@ -247,8 +247,8 @@ ellipsis menu; browser/notebook hosts have one bounded opaque command menu.
 Desktop File → Export POSCAR… / Export ASE Pickle… export real elements, never
 display labels. Tutorial (browser ⋯ ▸ Tutorial) uses a separate `?tutorial=`
 workspace with disposable samples. **×** collapses a step. Exit tutorial is on the progress bar. **Show me** demonstrates
-a step. **Next** advances after the result. Lesson 4 opens eight C₆₀ snapshots
-beside ferrocene, then covers frame duplication, interpolation and trimming. Leave
+a step. **Next** also skips it. Lesson 4 copies a C₆₀ frame to a tab. Lesson 13
+compares two references. Lesson 15 opens a blank tab for the Cu NEB endpoints. Leave
 practice documents under their control. Agents must not attach
 to or edit that window. The interface language
 (Settings ▸ General: English by default, 한국어, or Follow system; the tutorial

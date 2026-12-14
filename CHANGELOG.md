@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.5
+
+- Rewrote the English and Korean tutorials around the structures used in each lesson. Captions now identify the atoms, settings or measurements in each screenshot.
+- The NEB example opens in a blank tab with the two Cu(111) endpoint files. The C₆₀ lesson compares the last relaxation step with the full contraction.
+
 ## 0.6.4
 
 - Follow the interactive tutorial in English or Korean. Try 65 steps across 15 topics with sample structures, mouse demonstrations and illustrated instructions.

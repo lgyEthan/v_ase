@@ -265,10 +265,17 @@ def test_bilingual_lessons_cover_the_native_tutorial_tree():
     for number, name in enumerate(chapters, 1):
         assert f'```{{vase-lesson}} {number}\n' in (DOCS / f'{name}.md').read_text()
     tracks = []
+    captions = json.loads((DOCS / "assets/tutorial/captions.json").read_text(encoding="utf-8"))
     for lang in ('en', 'ko'):
         root = DOCS / 'assets/tutorial' / lang
         steps = json.loads((root / 'lessons.json').read_text(encoding='utf-8'))
-        assert len(steps) == len({s['id'] for s in steps}) == 65
+        assert len(steps) == len({s['id'] for s in steps}) == 64
+        assert [s['id'] for s in steps if s['section']==13] == ['displacement.show', 'displacement.reference']
+        assert not list(root.glob('displacement.scale*.png'))
+        assert set(captions) == {s['id'] for s in steps}
+        for pair in captions.values():
+            assert len(pair[lang]) == len(set(pair[lang])) == 2
+            assert not set(pair[lang]) & {'시작 화면', '완료 화면', 'Before', 'After'}
         assert {s['section'] for s in steps} == set(range(1, len(chapters) + 1))
         tracks.append([(s['id'], s['section'], s['number']) for s in steps])
         for step in steps:

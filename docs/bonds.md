@@ -1,7 +1,8 @@
 # Bond display
 
-Choose which contacts to draw and style each label pair separately. Open
-**Style > Bonds**. Displayed bonds are a visual topology, not a force field.
+Open **Style → Bonds** to draw contacts within a cutoff. For example, show the Cu–O
+network in an oxide and hide Cu–Cu contacts. The lines tell you which pairs meet
+your distance rule. A calculator uses its own interaction model.
 
 
 ## Example: show an oxide network above a Cu support

@@ -119,27 +119,16 @@ and committed `G`/`R`/`S` edits without relying on hover state.
 
 ## Displacement analysis
 
-Open **Analyze → Displacements** and enable **Show vectors**. Use
-**Style vector layers** to change arrow size without changing the statistics.
+On the frame you want to inspect, open **Analyze → Displacements** and turn
+on **Show vectors**. Choose **Previous frame** for a single step or
+**Specific frame** to measure from a fixed point in the trajectory.
+Frame numbers in the app start at 1.
 
-1. Choose **Previous frame** or **Specific frame** as reference.
-2. For a specific reference, enter its displayed one-based frame number in the
-   GUI.
-3. Keep **Minimum image** enabled for periodic particle motion unless an
-   unwrapped Cartesian path is intentionally required.
-4. Choose **3D arrow** or **2D flat arrow**.
-5. Adjust vector scale, thickness, and color.
+Check the matched atom count before interpreting the vectors. If the
+trajectory has no particle IDs, atoms of the same element can exchange rows
+without a warning. See [matching atoms and handling periodic boundaries](vectors.md#displacement-analysis).
 
-The backend prefers a common unique particle-ID array. Equal-size frames
-without matching IDs fall back to row index, even after element reordering.
-[Choosing a displacement reference and checking identities](vectors.md#displacement-analysis)
-
-Displacement vectors retain physical values. The renderer anchors them at
-current visible positions, repeats them with displayed supercells, and applies
-the same visual translation to both endpoints. Scaling changes arrow length,
-not the stored displacement.
-
-![Trajectory displacement vectors](assets/readme_displacement.png)
+![Motion relative to the selected reference frame](assets/readme_displacement.png)
 
 ## Stored force vectors
 

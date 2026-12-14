@@ -1,10 +1,10 @@
 # Render images
 
-Export a figure at exact pixel dimensions, with a deliberate crop and
-background. Open **Render → Image** to set dimensions, framing, output px/Å, format and
-background. **Preview framing** shows the Render Area. Expand **Advanced render
-settings** for shared lighting, camera details and quality, or open **Render → Renderer**.
-The live viewport and saved image can have different aspect ratios.
+Open **Render → Image** and choose the output size, format and background. Click
+**Preview framing** to see where the saved image will end. If the output is wider
+than the viewport, check the edges of the crop. You can also set the scale in px/Å.
+For lighting, camera and quality settings, expand **Advanced render settings** or
+open **Render → Renderer**.
 
 ## Example: export the styled Cu surface
 

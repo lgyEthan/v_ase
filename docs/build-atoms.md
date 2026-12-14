@@ -1,8 +1,8 @@
 # Add, copy and delete atoms
 
-Create atoms, build a bulk crystal, or edit an existing fragment. Use **Edit**
-for topology changes. Use [Distributions](atomic-distributions.md) for batches
-and [Molecule insertion](molecules.md) for complete molecules.
+Switch to **Edit** to add a single atom, build a crystal or change a fragment. To
+fill a region with many particles, see [Distributions](atomic-distributions.md). To
+place a molecule as a unit, see [Molecule insertion](molecules.md).
 
 ## Example: add oxygen to a Cu host
 

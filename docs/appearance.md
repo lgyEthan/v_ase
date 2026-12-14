@@ -1,8 +1,8 @@
 # Atom colors, labels and materials
 
-Give different colors to scientific groups, including groups of the **same
-element**. Change radius, opacity and material without changing coordinates.
-Start in **Style → Atoms**; View mode is sufficient for label styling.
+Cu atoms in a metal substrate and its oxide can be hard to tell apart. In **Style →
+Atoms**, give the substrate its own label and change its color, radius, opacity or
+material. You can do this in **View** mode.
 
 ## Choose what to style
 
