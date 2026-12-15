@@ -302,7 +302,9 @@ def test_readme_agent_media_uses_the_external_cli_bridge():
         assert required in collaboration
     assert '"flow": flow' in collaboration
     assert 'if len(human_events) < 2' in collaboration
-    assert 'child.locator("#app-viewport").screenshot' in collaboration
+    assert 'return page.screenshot(type="png")' in collaboration
+    assert 'child.locator("#app-viewport").screenshot' not in collaboration
+    assert 'figure_page.set_content' not in collaboration
 
 
 def test_add_session_collaboration_messages_cover_atoms_and_molecules():
