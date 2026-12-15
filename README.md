@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/github/v_ase-castle.gif" width="360" alt="v_ase castle with a waving flag">
+  <img src="docs/assets/v_ase-castle.png" width="360" alt="v_ase castle">
 </p>
 
 # v_ase
@@ -35,8 +35,9 @@ or [calculate the work function of Cu(111)](https://v-ase.readthedocs.io/en/late
 | Intel Mac, macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-mac-x64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-mac-x64.zip) |
 | Windows 10/11, Intel or AMD 64-bit | [EXE](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-win-x64.exe) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-win-x64.zip) |
 
-In the viewport, select part of a phosphorene ribbon and rotate it. Repeat
-along the ribbon to turn a flat sheet into a twist.
+Box-select all but the first ridge of the ribbon. Press **R**, then **Z**,
+type `1.538889` and press **Enter**. Leave one more ridge out of the selection
+each time. After nine turns, the last ridge has rotated by 13.85°.
 
 ![Successive atom selections and rotations turn a flat phosphorene ribbon into a twist](docs/assets/github/readme_phosphorene_twist.gif)
 
@@ -197,10 +198,13 @@ surface through a trajectory.
 
 Drop a grid file onto the current frame and choose **Import volumetric data**,
 or start in **Style → Volumetric data**.
-Give each dataset a name and choose its format, units and precision. Expand
-**Volumetric data** in the scene to show individual surfaces or hide the
-whole group. **Combine** adds or subtracts matching grids and groups the
-input surfaces under the result. Use the eye icons to compare them.
+Choose **Positive + negative** under **Isosurface definition**.
+Drag the slider below **Positive isovalue** to the right. The blue and pink
+lobes shrink as you raise the threshold. Drag it back to see where they meet.
+
+To compare two grids, use **Combine** to add or subtract them. Expand the
+result in **Scene → Volumetric data** and use the eye icons to switch
+between the inputs and the result.
 
 ![Positive and negative isosurfaces expand and contract as the isovalue changes](docs/assets/github/readme_volumetric.gif)
 
@@ -435,7 +439,7 @@ prepare a figure. You can inspect the changes and continue by hand. Install the
 Skill matching your v_ase version, then connect the MCP server.
 [Skill and MCP setup](https://v-ase.readthedocs.io/en/latest/agent-setup.html)
 
-![A user and an AI agent exchange requests and refine one shared live v_ase document](docs/assets/github/readme_ai_collaboration.gif)
+![Graphene in the editor during successive agent and manual edits](docs/assets/github/readme_ai_collaboration.gif)
 
 For example, turn a selected graphene site into a pyridinic N₃ vacancy and place
 a Li atom above it. The resulting atoms remain editable in the GUI.

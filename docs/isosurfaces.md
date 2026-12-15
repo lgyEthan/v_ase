@@ -16,16 +16,18 @@ Gaussians. **It is not a DFT wavefunction or charge density.**
 1. Select the imported dataset and enable signed positive/negative levels.
 2. Set opacity to **0.56**, field smearing to **0.45 voxel**, and mesh smoothing
    to **7 passes**. Use blue `#258fbd` and pink `#dc5976` for opposite signs.
-3. Sweep the magnitude of the level from 5% to 46% of the maximum absolute
-   source value. Higher levels leave smaller lobes; the underlying field is unchanged.
+3. Find the histogram below **Positive isovalue** in the right sidebar.
+   Drag the slider to the right until you can see the carbon atoms between
+   the lobes. Move it left again to see the neighbouring lobes join.
+   With **Same as positive** selected, the two signs share one threshold.
 4. Inspect the source range and the surface's post-smearing range separately.
 5. Save a project to retain the field and display settings.
 
 ```{vase-animation} assets/readme_volumetric.gif
-:alt: The threshold changes across a fixed analytic graphene field.
+:alt: The slider under Positive isovalue controls the size of the blue and pink lobes.
 :fallback: assets/readme_volumetric.png
 
-The threshold changes across a fixed analytic graphene field.
+The slider under Positive isovalue controls the size of the blue and pink lobes.
 ```
 
 

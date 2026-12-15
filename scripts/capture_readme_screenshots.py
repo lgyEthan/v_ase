@@ -540,8 +540,6 @@ def save_logo_render(page, path: Path):
 
 def capture_overlay_media(browser):
     """Five independent Wulff constructions with a shared orthographic view."""
-    import base64
-    from io import BytesIO
     from tempfile import TemporaryDirectory
     from ase.cluster import wulff_construction
     from v_ase.project import read_project_archive, write_project_archive
@@ -573,23 +571,19 @@ def capture_overlay_media(browser):
         scene = write_project_archive(Path(directory) / 'comparison.vase', host, settings)
         editor = view(str(scene), notebook=True, open_browser=False, block=False,
                       port=find_free_port(), close_on_disconnect=False)
-        page = browser.new_page(viewport={'width':1440, 'height':900})
+        page = browser.new_page(viewport={"width": MEDIA_SIZE[0], "height": MEDIA_SIZE[1]})
         try:
             page.goto(editor.url)
             page.wait_for_function("window.__ASE_APP__?.renderer.structureLayers?.size === 4")
+            collapse_inspector(page)
+            settle_view(page)
+            set_atomic_scale(page, 9.5)
             frames = []
-            for frame in range(60):
-                data = page.evaluate("""angle => {
-                    const r = window.__ASE_APP__.renderer;
-                    const target = [75,13,13];
-                    const yaw = .19*Math.sin(angle), pitch = .29+.20*Math.cos(angle);
-                    const position = [75+230*Math.sin(yaw),13-230*Math.cos(yaw),13+230*Math.tan(pitch)];
-                    return r.exportPNG(950,294,{includeGrid:false,includeAxes:false,includeCell:true,
-                        camera:{position,target,up:[0,0,1],near:.1,far:1000,projection:'orthographic',ortho_scale:50},
-                        scaleMode:'physical', pixelsPerAngstrom:5.8, backgroundColor:'#ffffff'});
-                }""", 2 * np.pi * frame / 60)
-                image = Image.open(BytesIO(base64.b64decode(data.split(',')[1]))).convert('RGB')
-                frames.append(image.quantize(colors=192, dither=Image.Dither.NONE))
+            for angle in np.linspace(0, 2 * np.pi, 60, endpoint=False):
+                yaw, pitch = .19 * np.sin(angle), .29 + .20 * np.cos(angle)
+                position = [75 + 230*np.sin(yaw), 13 - 230*np.cos(yaw), 13 + 230*np.tan(pitch)]
+                set_camera(page, target=[75, 13, 13], position=position, up=[0, 0, 1], fov=38)
+                frames.append(screenshot_frame(page))
             save_gif(frames, ASSET_DIR / 'readme_overlays.gif', duration=60)
             frames[12].convert('RGB').save(ASSET_DIR / 'readme_overlays.png')
         finally:
@@ -700,20 +694,15 @@ def start_atom_rotation(
     )
 
 
-def set_atom_rotation_angle(page, angle_degrees: float, status: str = ""):
+def set_atom_rotation_angle(page, angle_degrees: float):
     page.evaluate(
-        """({ angleDegrees, status }) => {
+        """({ angleDegrees }) => {
             const app = window.__V_ASE_APP__;
             app.transform.rotationAngle = angleDegrees * Math.PI / 180;
             app.applyTransformPreview();
-            if (status) {
-                app.state.transformReadout =
-                    `${app.formatRotateReadout(app.transform.rotationAngle)} | ${status}`;
-                app.updateCommandReadout();
-            }
             app.renderer.renderNow();
         }""",
-        {"angleDegrees": float(angle_degrees), "status": status},
+        {"angleDegrees": float(angle_degrees)},
     )
 
 
@@ -741,7 +730,7 @@ def set_camera(page, *, target, position, up=(0, 0, 1), fov=38, wait_ms=250):
     page.wait_for_timeout(max(0, int(wait_ms)))
 
 
-def append_camera_x_orbit(
+def append_camera_z_orbit(
     frames: list[Image.Image],
     page,
     *,
@@ -752,20 +741,18 @@ def append_camera_x_orbit(
     count: int,
     fov: float,
 ) -> None:
-    """Record an above-to-below camera orbit around the scene X axis."""
+    """Record an above-to-below camera orbit around the scene Z axis."""
 
     for angle_degrees in np.linspace(start_degrees, end_degrees, max(2, count)):
         angle = math.radians(float(angle_degrees))
         offset = np.array([
-            0.0,
-            -radius * math.cos(angle),
-            radius * math.sin(angle),
+            -radius * math.cos(angle), radius * math.sin(angle), 0.0,
         ])
         set_camera(
             page,
             target=target.tolist(),
             position=(target + offset).tolist(),
-            up=(0, 0, 1),
+            up=(0, 1, 0),
             fov=fov,
             wait_ms=45,
         )
@@ -939,100 +926,23 @@ def drag_select_tail(
     append_hold(output_frames, page, 2)
 
 
-def open_transform_panel_for_capture(page, output_frames: list[Image.Image], *, detailed: bool) -> None:
-    page.keyboard.press("Tab")
-    page.wait_for_function(
-        "() => !document.body.classList.contains('inspector-collapsed')"
-    )
-    if detailed:
-        append_hold(output_frames, page, 1)
-    open_editor_route(page, 'transform')
-    page.evaluate("""() => {
-        const panel = document.querySelector('[data-panel="transform"]');
-        const content = document.getElementById('inspector-content');
-        const select = document.getElementById('structure-section-select');
-        if (!panel || !content || !select) return;
-        panel.open = true;
-        const contentTop = content.getBoundingClientRect().top;
-        const top = Math.max(
-            0,
-            content.scrollTop + panel.getBoundingClientRect().top - contentTop
-        );
-        content.scrollTo({top, behavior: 'instant'});
-        select.value = 'transform';
-    }""")
-    page.wait_for_function(
-        """() => {
-            const panel = document.querySelector('[data-panel="transform"]');
-            const content = document.getElementById('inspector-content');
-            const select = document.getElementById('structure-section-select');
-            if (!panel || !content || !select) return false;
-            const panelRect = panel.getBoundingClientRect();
-            const contentRect = content.getBoundingClientRect();
-            return select.value === 'transform'
-                && panelRect.top >= contentRect.top - 3
-                && panelRect.top <= contentRect.top + 36;
-        }"""
-    )
-    page.wait_for_timeout(120)
-    append_hold(output_frames, page, 2 if detailed else 1)
+def apply_exact_key_rotation(page, angle_degrees, output_frames, *, detailed):
+    def check_inspector():
+        assert page.evaluate("document.body.classList.contains('inspector-collapsed')")
 
-
-def apply_exact_panel_rotation(
-    page,
-    angle_degrees: float,
-    output_frames: list[Image.Image],
-    *,
-    detailed: bool,
-) -> None:
-    before_positions = np.asarray(
-        page.evaluate("window.__V_ASE_APP__.state.atoms.positions"),
-        dtype=float,
-    )
-    page.select_option("#rotate-pivot", "selection")
-    page.select_option("#selection-rotate-axis", "X")
-    angle_input = page.locator("#selection-rotate-angle")
-    angle_input.click()
-    angle_input.press("ControlOrMeta+A")
-    angle_input.type(f"{angle_degrees:.6f}")
+    check_inspector()
+    page.keyboard.press("r")
+    page.keyboard.press("z")
     if detailed:
-        append_hold(output_frames, page, 2)
-
-    button = page.locator("#btn-rotate-selection-exact")
-    box = button.bounding_box()
-    if not box:
-        raise AssertionError("Exact rotation button is not visible in the Transform panel.")
-    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-    if detailed:
-        output_frames.append(screenshot_frame(page))
-    button.click()
-    page.wait_for_function(
-        """(before) => window.__V_ASE_APP__.state.atoms.positions.some(
-            (position, index) => position.some(
-                (value, axis) => Math.abs(value - before[index][axis]) > 1e-8
-            )
-        )""",
-        arg=before_positions.tolist(),
-    )
+        append_hold(output_frames, page, 3)
+    page.keyboard.type(f"{angle_degrees:.6f}")
+    check_inspector()
+    append_hold(output_frames, page, 5 if detailed else 2)
+    page.keyboard.press("Enter")
     page.wait_for_function("() => window.__V_ASE_APP__.transform.mode === 'IDLE'")
     page.evaluate("async () => await window.__V_ASE_APP__.pendingApply")
-    page.wait_for_timeout(90)
-    after_positions = np.asarray(
-        page.evaluate("window.__V_ASE_APP__.state.atoms.positions"),
-        dtype=float,
-    )
-    displacement = float(np.max(np.abs(after_positions - before_positions)))
-    if displacement <= 1e-8:
-        raise AssertionError(
-            "The exact-rotation panel button completed without changing selected coordinates."
-        )
-    append_hold(output_frames, page, 2 if detailed else 1)
-    page.keyboard.press("Escape")
-    page.wait_for_function(
-        "() => document.body.classList.contains('inspector-collapsed')"
-    )
-    if detailed:
-        append_hold(output_frames, page, 1)
+    check_inspector()
+    append_hold(output_frames, page, 3 if detailed else 2)
 
 
 def save_gif(frames: list[Image.Image], path: Path, duration=85):
@@ -1229,6 +1139,11 @@ def hookean_group_frames(base: np.ndarray, indices: list[int], delta: np.ndarray
 
 def capture_phosphorene_media(browser) -> None:
     source, twisted, _, metadata = make_phosphorene_twist_scene()
+    # Orient the ribbon along Z for keyboard editing. This cyclic permutation
+    # preserves handedness and the physical twist of the downloadable X example.
+    for atoms in (source, twisted):
+        atoms.positions = atoms.positions[:, [1, 2, 0]]
+        atoms.set_cell(atoms.cell.array[:, [1, 2, 0]])
     editor, page = open_scene(browser, source, show_bonds=True)
     try:
         set_display(page, {
@@ -1255,7 +1170,8 @@ def capture_phosphorene_media(browser) -> None:
         settle_view(
             page,
             target=center.tolist(),
-            position=(center + np.array([0.0, -28.0, 26.0])).tolist(),
+            position=(center + np.array([-28.0, 26.0, 0.0])).tolist(),
+            up=(0, 1, 0),
             fov=34,
         )
         set_atomic_scale(page, 42.0)
@@ -1263,7 +1179,7 @@ def capture_phosphorene_media(browser) -> None:
             page,
             center.tolist(),
             intensity=3.15,
-            position_offset=(-18.0, -24.0, 30.0),
+            position_offset=(-24.0, 30.0, -18.0),
         )
         rendered_frames: list[Image.Image] = []
         set_selection(page, [])
@@ -1280,12 +1196,7 @@ def capture_phosphorene_media(browser) -> None:
                 rendered_frames,
                 marquee_frames=4 if detailed else 2,
             )
-            open_transform_panel_for_capture(
-                page,
-                rendered_frames,
-                detailed=detailed,
-            )
-            apply_exact_panel_rotation(
+            apply_exact_key_rotation(
                 page,
                 angle_increment,
                 rendered_frames,
@@ -1304,7 +1215,7 @@ def capture_phosphorene_media(browser) -> None:
             )
         set_selection(page, [])
         append_hold(rendered_frames, page, 4)
-        append_camera_x_orbit(
+        append_camera_z_orbit(
             rendered_frames,
             page,
             target=center,
@@ -1372,7 +1283,6 @@ def capture_ferrocene_media(browser) -> None:
             set_atom_rotation_angle(
                 page,
                 angle,
-                "1/2 | active pivot: Fe #0 | R Z",
             )
             page.wait_for_timeout(35)
             rendered_frames.append(screenshot_frame(page))
@@ -1392,7 +1302,6 @@ def capture_ferrocene_media(browser) -> None:
             set_atom_rotation_angle(
                 page,
                 angle,
-                "2/2 | active pivot: Fe #0 | R X ring fold",
             )
             page.wait_for_timeout(35)
             rendered_frames.append(screenshot_frame(page))
@@ -1432,36 +1341,6 @@ def capture_commensurate_media(browser) -> None:
         })
         configure_inspector(page, "structure", ["transform"], width=470)
         open_editor_route(page, 'build-match')
-        page.add_style_tag(content="""
-            #measurement-overlay,
-            #selection-measure-readout,
-            #hover-readout,
-            #coord-readout { display: none !important; }
-            #commensurate-plot .xtitle,
-            #commensurate-plot .ytitle,
-            #commensurate-plot .ztitle { font-weight: 900 !important; }
-            #readme-commensurate-stage {
-                position: fixed; z-index: 5000; top: 76px; left: 22px;
-                max-width: 760px; padding: 12px 16px;
-                border: 2px solid #c6d4d2; border-left: 8px solid #161a1d;
-                border-radius: 6px; background: rgba(255,255,255,.97);
-                color: #223437; box-shadow: 0 6px 20px rgba(20,38,41,.14);
-                pointer-events: none;
-            }
-            #readme-commensurate-stage strong { display: block; font-size: 21px; }
-            #readme-commensurate-stage span { display: block; margin-top: 4px; font-size: 17px; font-weight: 760; }
-        """)
-        page.evaluate("""() => {
-            const overlay = document.createElement('div');
-            overlay.id = 'readme-commensurate-stage';
-            overlay.innerHTML = '<strong>PARENT LATTICES</strong><span>Host fixed · guest rotates · common cell hidden until a bounded strain match</span>';
-            document.body.appendChild(overlay);
-            window.__setReadmeCommensurateStage = (title, detail, color = '#161a1d') => {
-                overlay.querySelector('strong').textContent = title;
-                overlay.querySelector('span').textContent = detail;
-                overlay.style.borderLeftColor = color;
-            };
-        }""")
         center = np.mean(atoms.positions, axis=0)
         set_readme_lighting(page, center.tolist(), intensity=3.0, position_offset=(-10.0, -13.0, 18.0))
         set_selection(page, indices["hbn"])
@@ -1562,10 +1441,6 @@ def capture_commensurate_media(browser) -> None:
             raise AssertionError("Both parent superlattices must be visible immediately.")
         if initial_context["baseSelectionVisible"]:
             raise AssertionError("Cells-only commensurate mode leaked base atom selection outlines.")
-        page.evaluate("""() => window.__setReadmeCommensurateStage(
-            '1 · PARENT LATTICES ONLY',
-            'Black host grid stays fixed · orange guest grid rotates · no common cell yet'
-        )""")
         append_hold(rendered_frames, page, 8)
         page.locator('details.commensurate-advanced').evaluate(
             "element => { element.open = true; }"
@@ -1584,21 +1459,11 @@ def capture_commensurate_media(browser) -> None:
             raise AssertionError("Commensurate atom visibility did not include atoms and bonds.")
         if independent_atoms["common"] != 0:
             raise AssertionError("Showing atoms exposed an unresolved common cell.")
-        page.evaluate("""() => window.__setReadmeCommensurateStage(
-            '2 · OPTIONAL ATOMS + BONDS',
-            'Atom visibility is independent · the unresolved common cell remains hidden',
-            '#087f70'
-        )""")
         append_hold(rendered_frames, page, 10)
         page.locator("#chk-commensurate-show-atoms").set_checked(False)
         page.wait_for_function(
             "Number(window.__V_ASE_APP__.renderer.domElement.dataset.commensuratePreviewAtoms) === 0"
         )
-        page.evaluate("""() => window.__setReadmeCommensurateStage(
-            '3 · ROTATE THE GUEST LATTICE',
-            'The parent grid extent and origin remain fixed while only its orientation changes',
-            '#f58220'
-        )""")
         append_hold(rendered_frames, page, 8)
         count = 24
         initial_angle = 17.0
@@ -1701,11 +1566,6 @@ def capture_commensurate_media(browser) -> None:
             raise AssertionError("Fixed parent-lattice labels clutter the commensurate viewport.")
         if page.locator("#chk-commensurate-show-atoms").is_checked():
             raise AssertionError("Candidate discovery changed the user-controlled atom visibility.")
-        page.evaluate("""() => window.__setReadmeCommensurateStage(
-            '4 · STRAIN-QUALIFIED COMMON CELL',
-            'The teal boundary appears only at the accepted commensurate angle',
-            '#139c68'
-        )""")
         append_hold(rendered_frames, page, 12)
         save_gif(
             rendered_frames,
@@ -1741,33 +1601,6 @@ def capture_commensurate_media(browser) -> None:
         })
         configure_inspector(page, "structure", ["transform"], width=470)
         open_editor_route(page, 'build-match')
-        page.add_style_tag(content="""
-            #measurement-overlay,
-            #selection-measure-readout,
-            #hover-readout,
-            #coord-readout { display: none !important; }
-            #readme-host-guest-stage {
-                position: fixed; z-index: 5000; top: 76px; left: 22px;
-                max-width: 815px; padding: 12px 16px;
-                border: 2px solid #c6d4d2; border-left: 8px solid #161a1d;
-                border-radius: 6px; background: rgba(255,255,255,.97);
-                color: #223437; box-shadow: 0 6px 20px rgba(20,38,41,.14);
-                pointer-events: none;
-            }
-            #readme-host-guest-stage strong { display: block; font-size: 21px; }
-            #readme-host-guest-stage span { display: block; margin-top: 4px; font-size: 17px; font-weight: 760; }
-        """)
-        page.evaluate("""() => {
-            const overlay = document.createElement('div');
-            overlay.id = 'readme-host-guest-stage';
-            overlay.innerHTML = '<strong>HEXAGONAL GRAPHENE HOST + RECTANGULAR MoS₂ GUEST</strong><span>Different cell shapes and lengths · cells only by default</span>';
-            document.body.appendChild(overlay);
-            window.__setReadmeHostGuestStage = (title, detail, color = '#161a1d') => {
-                overlay.querySelector('strong').textContent = title;
-                overlay.querySelector('span').textContent = detail;
-                overlay.style.borderLeftColor = color;
-            };
-        }""")
         center = np.mean(host.positions, axis=0)
         set_camera(
             page,
@@ -1934,11 +1767,6 @@ def capture_commensurate_media(browser) -> None:
         if initial_lattices["hostLabels"] or initial_lattices["guestLabels"]:
             raise AssertionError("Fixed host/guest parent lattices should remain label-free in the viewport.")
         graph_frames: list[Image.Image] = []
-        page.evaluate("""() => window.__setReadmeHostGuestStage(
-            '1 · DISTINCT PARENT LATTICES',
-            'Black hexagonal host: 2.46 Å · orange rectangular guest: 3.18 × 5.51 Å · shared origin',
-            '#161a1d'
-        )""")
         append_hold(graph_frames, page, 14)
         page.locator('details.commensurate-advanced').evaluate(
             "element => { element.open = true; }"
@@ -1957,21 +1785,11 @@ def capture_commensurate_media(browser) -> None:
             raise AssertionError("Host/guest atom visibility did not include both bonded lattices.")
         if independent_atoms["common"] != 0:
             raise AssertionError("Host/guest atom visibility exposed an unresolved common cell.")
-        page.evaluate("""() => window.__setReadmeHostGuestStage(
-            '2 · OPTIONAL ATOMS + BONDS',
-            'Atoms can be shown at any angle; this does not create or hide a common cell',
-            '#087f70'
-        )""")
         append_hold(graph_frames, page, 14)
         page.locator("#chk-commensurate-show-atoms").set_checked(False)
         page.wait_for_function(
             "Number(window.__V_ASE_APP__.renderer.domElement.dataset.commensuratePreviewAtoms) === 0"
         )
-        page.evaluate("""() => window.__setReadmeHostGuestStage(
-            '3 · ROTATE MoS₂, KEEP BOTH GRIDS FIXED',
-            'Only the guest orientation changes; neither parent lattice resizes or drifts',
-            '#f58220'
-        )""")
         append_hold(graph_frames, page, 7)
         host_guest_initial_angle = 8.0
         animation_angles = [
@@ -2096,11 +1914,6 @@ def capture_commensurate_media(browser) -> None:
             raise AssertionError(
                 f"README commensurate animation did not resolve its final common cell: {resolved!r}"
             )
-        page.evaluate("""() => window.__setReadmeHostGuestStage(
-            '4 · BOUNDED COMMON CELL FOUND',
-            'The teal cell appears only when the current angle satisfies the strain limit',
-            '#139c68'
-        )""")
         cells_only_host_guest = graph_frames[0].copy()
         if page.locator("#chk-commensurate-show-atoms").is_checked():
             raise AssertionError("Candidate discovery changed the user-controlled atom visibility.")
@@ -2114,11 +1927,6 @@ def capture_commensurate_media(browser) -> None:
             const drawer = document.getElementById('analysis-drawer');
             drawer.style.height = '520px';
             window.Plotly?.Plots?.resize?.(document.getElementById('commensurate-plot'));
-            window.__setReadmeHostGuestStage(
-                '5 · EXPLORE ALL BOUNDED MATCHES',
-                'Interactive 3D landscape: rotation angle × host area × strain',
-                '#087f70'
-            );
         }""")
         page.wait_for_timeout(240)
         append_hold(graph_frames, page, 28)
@@ -2153,12 +1961,6 @@ def capture_registry_media(browser) -> None:
             "labelColors": {"C": "#3f4b50", "B": "#d69a4b", "N": "#3c70c5"},
         })
         configure_inspector(page, "analysis", ["registry-map"], width=455)
-        page.add_style_tag(content="""
-            #measurement-overlay,
-            #selection-measure-readout,
-            #hover-readout,
-            #coord-readout { display: none !important; }
-        """)
         set_selection(page, indices["hbn"])
         cell = np.asarray(atoms.cell.array, dtype=float)
         result = run_external_ai_apply(command_url, {
@@ -2370,12 +2172,6 @@ def capture_registry_media(browser) -> None:
                     app.state.atoms.positions = positions.map(position => [...position]);
                     app.renderer.updatePositions(app.state.atoms.positions);
                     app.updateRegistryMapMarker(coordinates);
-                    app.setRegistryRelaxStatus(
-                        'ready',
-                        'Rigid translation trials',
-                        `q₁ ${Number(coordinates[0] || 0).toFixed(4)} · `
-                        + `q₂ ${Number(coordinates[1] || 0).toFixed(4)}`
-                    );
                     if (app.state.relaxTrajectory?.active) {
                         const sourceCount = app.state.relaxTrajectory.frames.length;
                         app.state.relaxTrajectory.frame = Math.min(
@@ -2687,30 +2483,6 @@ def capture_cu5o4_view_appearance_media(browser) -> None:
             intensity=3.0,
             position_offset=(-10.0, -18.0, 18.0),
         )
-        page.evaluate("""() => {
-            const stage = document.createElement('div');
-            stage.id = 'readme-style-stage';
-            stage.innerHTML = '<strong>1 · BOX-SELECT SUBSTRATE</strong><span>drag around the lower Cu layers</span>';
-            document.body.appendChild(stage);
-            const style = document.createElement('style');
-            style.textContent = `
-                #readme-style-stage {
-                    position: fixed; z-index: 5000; top: 78px; left: 510px;
-                    min-width: 660px; display: flex; align-items: baseline; gap: 16px;
-                    padding: 10px 15px; border: 2px solid #bfd0ce;
-                    border-left: 7px solid #087f70; border-radius: 6px;
-                    background: rgba(255,255,255,.96); color: #243638;
-                    box-shadow: 0 5px 18px rgba(26,45,48,.13); pointer-events: none;
-                }
-                #readme-style-stage strong { color: #08796d; font-size: 18px; }
-                #readme-style-stage span { font-size: 15px; font-weight: 800; }
-            `;
-            document.head.appendChild(style);
-            window.__setReadmeStyleStage = (title, detail) => {
-                stage.querySelector('strong').textContent = title;
-                stage.querySelector('span').textContent = detail;
-            };
-        }""")
 
         frames: list[Image.Image] = []
         append_hold(frames, page, 8)
@@ -2762,10 +2534,6 @@ def capture_cu5o4_view_appearance_media(browser) -> None:
         if selected_indices != sorted(substrate):
             raise AssertionError("README appearance marquee did not select exactly the substrate layer.")
         append_hold(frames, page, 8)
-        page.evaluate("""() => window.__setReadmeStyleStage(
-            '2 · ASSIGN A VISUAL LABEL',
-            '32 selected Cu atoms · ASE element remains Cu'
-        )""")
         page.fill("#selected-atom-label", "Cu_substrate")
         append_hold(frames, page, 4)
         page.locator("#selected-atom-label").press("Enter")
@@ -2782,10 +2550,6 @@ def capture_cu5o4_view_appearance_media(browser) -> None:
             raise AssertionError("README Cu5O4 label split changed ASE element identity in View mode.")
         append_hold(frames, page, 7)
 
-        page.evaluate("""() => window.__setReadmeStyleStage(
-            '3 · STYLE THE SELECTED LABEL',
-            'Metal material · white · 2.00 Å radius'
-        )""")
         page.select_option("#selected-atom-material", "metal")
         page.wait_for_function(
             "window.__V_ASE_APP__.state.display.atomMaterials && "
@@ -2849,15 +2613,9 @@ def capture_cu5o4_view_appearance_media(browser) -> None:
             const app = window.__V_ASE_APP__;
             document.getElementById('appearance-table').scrollLeft = 0;
             app.clearAtomSelection();
-            app.renderer.selectionOutlines.visible = false;
             app.renderer.renderNow();
-            window.__setReadmeStyleStage(
-                '4 · VISUAL STYLE APPLIED',
-                'coordinates and ASE element identities are unchanged'
-            );
         }""")
         append_hold(frames, page, 10)
-        page.evaluate("document.getElementById('readme-style-stage').remove()")
 
         for angle_degrees in np.linspace(0.0, 90.0, 28):
             angle = math.radians(float(angle_degrees))
@@ -3078,27 +2836,13 @@ def capture_ai_collaboration_figure(browser) -> None:
             if "workspace_child=1" in frame.url
         )
         collapse_inspector(child)
-        child.add_style_tag(content="""
-            #top-bar,
-            #right-inspector,
-            #inspector-handle,
-            #orientation-gizmo,
-            #orientation-widget,
-            .inspector-edge-toggle,
-            #trajectory-panel,
-            #btn-create-atom-toggle,
-            #measurement-overlay,
-            #selection-measure-readout,
-            #hover-readout,
-            #coord-readout { display: none !important; }
-        """)
         set_atomic_scale(child, 56.0)
         page.wait_for_timeout(180)
 
         stage_records: list[dict[str, object]] = []
 
         def viewport_screenshot() -> bytes:
-            return child.locator("#app-viewport").screenshot(type="png")
+            return page.screenshot(type="png")
 
         def record_stage(
             stage: str,
@@ -3326,101 +3070,14 @@ def capture_ai_collaboration_figure(browser) -> None:
             "reply",
         )
 
-        # Reuse one verified render for the final state transitions so the
-        # animation communicates state flow without a lighting flicker.
-        child.evaluate("window.__V_ASE_APP__.renderer.renderNow()")
-        page.wait_for_timeout(300)
-        stable_final = (
-            "data:image/png;base64,"
-            + base64.b64encode(viewport_screenshot()).decode("ascii")
-        )
-        for record in stage_records[-3:]:
-            record["image"] = stable_final
-
-        live_path = ASSET_DIR / "readme_ai_collaboration_live.png"
-        live_image = Image.open(BytesIO(viewport_screenshot())).convert("RGB")
-        live_image.save(live_path, optimize=True, compress_level=9)
-
-        figure_page = browser.new_page(
-            viewport={"width": 1800, "height": 1080},
-            device_scale_factor=1,
-        )
-        try:
-            figure_source = ROOT / "docs/design/ai_collaboration_figure.html"
-            figure_html = figure_source.read_text(encoding="utf-8").replace(
-                "<head>",
-                f'<head><base href="{figure_source.parent.as_uri()}/">',
-                1,
-            )
-            logo_data = (
-                "data:image/png;base64,"
-                + base64.b64encode(
-                    (ASSET_DIR / "v_ase-logo.png").read_bytes()
-                ).decode("ascii")
-            )
-            figure_html = figure_html.replace(
-                "../assets/v_ase-logo.png",
-                logo_data,
-            )
-            write_ai_collaboration_recording_html(
-                figure_html,
-                stage_records,
-                Path(os.environ.get("V_ASE_README_RECORDING_PATH", ROOT / "local_notes/media/ai_collaboration_recording.html")),
-            )
-            # set_content avoids Chromium retaining a previous file:// document
-            # between targeted README capture runs.
-            figure_page.set_content(figure_html, wait_until="load")
-            # The verified viewport is injected as a data URL for every stage.
-            # Do not block on the decorative placeholder's file:// URL: that
-            # URL may be intentionally unavailable in a sandboxed Chromium.
-            figure_page.wait_for_function(
-                "() => typeof window.setCollaborationStage === 'function'"
-            )
-            base_frames: list[Image.Image] = []
-            for record_index, record in enumerate(stage_records):
-                figure_page.evaluate(
-                    "record => window.setCollaborationStage(record)",
-                    record,
-                )
-                figure_page.wait_for_timeout(70)
-                frame = Image.open(BytesIO(
-                    figure_page.locator("body").screenshot(type="png")
-                )).convert("RGB")
-                base_frames.append(frame)
-            complete_record = {
-                **stage_records[-1],
-                "stage": "vase",
-                "flow": "complete",
-                "showReply": True,
-            }
-            figure_page.evaluate(
-                "record => window.setCollaborationStage(record)",
-                complete_record,
-            )
-            figure_page.wait_for_timeout(100)
-            final_frame = Image.open(BytesIO(
-                figure_page.locator("body").screenshot(type="png")
-            )).convert("RGB")
-            collaboration_frames: list[Image.Image] = []
-            for record_index, frame in enumerate(base_frames):
-                # Keep each state optically exact. Cross-fading two structures
-                # reads as a transient duplicate or rollback in README GIFs.
-                hold = 14 if record_index in {0, len(base_frames) - 1} else 11
-                collaboration_frames.extend([frame.copy() for _ in range(hold)])
-            collaboration_frames.extend(final_frame.copy() for _ in range(18))
-            save_gif(
-                collaboration_frames,
-                ASSET_DIR / "readme_ai_collaboration.gif",
-                duration=130,
-            )
-            final_frame.save(
-                ASSET_DIR / "readme_ai_collaboration.png",
-                optimize=True,
-                compress_level=9,
-            )
-        finally:
-            figure_page.close()
-
+        frames = [Image.open(BytesIO(base64.b64decode(record["image"].split(",", 1)[1]))).convert("RGB")
+                  for record in stage_records]
+        save_gif(frames, ASSET_DIR / "readme_ai_collaboration.gif", duration=1400)
+        frames[-1].save(ASSET_DIR / "readme_ai_collaboration.png", optimize=True)
+        frames[-1].save(ASSET_DIR / "readme_ai_collaboration_live.png", optimize=True)
+        if recording := os.environ.get("V_ASE_README_RECORDING_PATH"):
+            template = (ROOT / "docs/design/ai_collaboration_figure.html").read_text(encoding="utf-8")
+            write_ai_collaboration_recording_html(template, stage_records, Path(recording))
         github_dir = ASSET_DIR / "github"
         github_dir.mkdir(parents=True, exist_ok=True)
         for name in (
@@ -3938,21 +3595,12 @@ def _capture_add_atoms_variant(
         )
         for output_index, trace_index in enumerate(sample_indices, start=1):
             update_positions(page, trace[int(trace_index)])
-            page.evaluate(
-                """([step, total]) => window.__V_ASE_APP__.setAddAtomsStatus(
-                    'running', `Repelling atoms · ${step}/${total}`
-                )""",
-                [output_index, len(sample_indices)],
-            )
             frames.append(screenshot_frame(page))
         relaxed_positions = np.asarray(
             trace[-1],
             dtype=float,
         )
         update_positions(page, relaxed_positions)
-        page.evaluate("""() => window.__V_ASE_APP__.setAddAtomsStatus(
-            'active', 'Bulk-like zone · O placement complete'
-        )""")
         page.evaluate("""() => {
             const app = window.__V_ASE_APP__;
             app.setAddAtomsPane('batch');
@@ -4127,20 +3775,11 @@ def _capture_scratch_amorphous_media(browser) -> None:
         )
         for output_index, trace_index in enumerate(sample_indices, start=1):
             update_positions(page, trace[int(trace_index)])
-            page.evaluate(
-                """([step, total]) => window.__V_ASE_APP__.setAddAtomsStatus(
-                    'running', `Building amorphous Ga · ${step}/${total}`
-                )""",
-                [output_index, len(sample_indices)],
-            )
             frames.append(screenshot_frame(page))
         relaxed = np.asarray(trace[-1], dtype=float)
         if float(np.max(np.linalg.norm(relaxed - scattered, axis=1))) <= 0.08:
             raise AssertionError("Scratch README relaxation did not move a Ga atom visibly.")
         update_positions(page, relaxed)
-        page.evaluate("""() => window.__V_ASE_APP__.setAddAtomsStatus(
-            'active', 'Amorphous Ga · placement ready'
-        )""")
         append_hold(frames, page, 9)
         page.click("#btn-add-atoms-finish")
         page.wait_for_function("window.__V_ASE_APP__.state.atoms.metadata.atom_addition === null")
@@ -4236,65 +3875,6 @@ def _capture_add_molecules_media(browser) -> None:
         page.wait_for_function(
             "document.querySelector('#add-molecule-entries select')?.options.length >= 150"
         )
-        page.evaluate("""() => {
-            const overlay = document.createElement('div');
-            overlay.id = 'readme-molecule-stage';
-            overlay.innerHTML = `
-                <div class="readme-stage-line">
-                    <strong id="readme-molecule-step">1 · PROTECT GO LAYERS</strong>
-                    <span>edge + basal OH graphene oxide · 6 Å periodic channels</span>
-                </div>
-                <div class="readme-stage-facts">
-                    <span><i class="reject"></i>GO REJECT REGIONS ×<b id="readme-reject-count">0</b></span>
-                    <span id="readme-domain-volume">cell domain</span>
-                    <span id="readme-molecule-detail">exclude each functionalized layer</span>
-                </div>`;
-            document.body.appendChild(overlay);
-            const sceneLabels = document.createElement('div');
-            sceneLabels.id = 'readme-molecule-scene-labels';
-            sceneLabels.innerHTML = `
-                <span class="region-label upper">REJECT · upper GO plane · 2 Å</span>
-                <span class="spacing-label"><b>6 Å</b><i></i></span>
-                <span class="region-label lower">REJECT · lower GO plane · 2 Å</span>`;
-            document.body.appendChild(sceneLabels);
-            const style = document.createElement('style');
-            style.textContent = `
-                #readme-molecule-stage {
-                    position: fixed; z-index: 5000; top: 78px; left: 500px;
-                    width: 920px; padding: 11px 15px 10px;
-                    border: 2px solid #bed0cd; border-left: 7px solid #087f70;
-                    border-radius: 6px; background: rgba(255,255,255,.96);
-                    color: #243638; box-shadow: 0 5px 18px rgba(26,45,48,.13);
-                    pointer-events: none; letter-spacing: 0;
-                }
-                .readme-stage-line { display: flex; align-items: baseline; gap: 17px; }
-                .readme-stage-line strong { color: #08796d; font-size: 18px; }
-                .readme-stage-line span { font-size: 16px; font-weight: 800; }
-                .readme-stage-facts { display: flex; align-items: center; gap: 17px; margin-top: 6px; font-size: 14px; font-weight: 750; }
-                .readme-stage-facts i { display: inline-block; width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; border: 3px solid; }
-                .readme-stage-facts i.reject { border-color: #ad3b98; background: rgba(173,59,152,.14); }
-                #readme-molecule-detail { color: #754d05; }
-                #trajectory-panel { display: none !important; }
-                #toast-container, .status-group { display: none !important; }
-                #readme-molecule-scene-labels { position: fixed; inset: 0; z-index: 4999; pointer-events: none; }
-                .region-label { display: none; position: absolute; padding: 5px 8px; border: 2px solid; border-radius: 4px; background: rgba(255,255,255,.94); font-size: 14px; font-weight: 900; }
-                .region-label.upper { left: 1370px; top: 315px; color: #8d247a; border-color: #ad3b98; }
-                .region-label.lower { left: 1370px; top: 655px; color: #8d247a; border-color: #ad3b98; }
-                .spacing-label { position: absolute; left: 845px; top: 468px; display: flex; align-items: center; gap: 7px; color: #674f1f; font-size: 16px; font-weight: 950; }
-                .spacing-label i { display: block; width: 2px; height: 86px; background: #8b6c2c; box-shadow: 0 -5px 0 #8b6c2c, 0 5px 0 #8b6c2c; }
-            `;
-            document.head.appendChild(style);
-            window.__setReadmeMoleculeStage = (step, detail) => {
-                document.getElementById('readme-molecule-step').textContent = step;
-                document.getElementById('readme-molecule-detail').textContent = detail;
-            };
-            window.__setReadmeMoleculeDomain = (reject, volume) => {
-                document.getElementById('readme-reject-count').textContent = String(reject);
-                document.getElementById('readme-domain-volume').textContent = volume;
-                document.querySelector('.region-label.lower').style.display = reject >= 1 ? 'block' : 'none';
-                document.querySelector('.region-label.upper').style.display = reject >= 2 ? 'block' : 'none';
-            };
-        }""")
         row = page.locator("#add-molecule-entries .add-molecule-entry-row").first
         molecule_spec = metadata["molecules"][0]
         row.locator(".add-molecule-entry-name").select_option(molecule_spec["name"])
@@ -4303,7 +3883,6 @@ def _capture_add_molecules_media(browser) -> None:
             str(metadata["expected_molecule_count"])
         )
         frames: list[Image.Image] = []
-        page.evaluate("window.__setReadmeMoleculeStage('1 · PROTECT GO LAYERS', 'the finite periodic cell is the Allow domain')")
         append_hold(frames, page, 11)
         for region_index, region in enumerate(metadata["regions"], start=1):
             _add_insertion_region(
@@ -4311,16 +3890,6 @@ def _capture_add_molecules_media(browser) -> None:
                 role=region["role"],
                 name=region["name"],
                 bounds=region["bounds"],
-            )
-            detail = f"{region['name']} subtracted exactly"
-            page.evaluate(
-                "detail => window.__setReadmeMoleculeStage('1 · PROTECT GO LAYERS', detail)",
-                detail,
-            )
-            current_volume = page.locator("#add-atoms-domain-volume").inner_text()
-            page.evaluate(
-                "([reject, volume]) => window.__setReadmeMoleculeDomain(reject, volume)",
-                [region_index, f"exact solvent volume {current_volume}"],
             )
             append_hold(frames, page, 12)
         page.click("#add-molecules-quantity-density")
@@ -4375,10 +3944,6 @@ def _capture_add_molecules_media(browser) -> None:
             "expected => document.querySelector('#add-molecules-actual-density')?.textContent.includes(`${expected} molecules`)",
             arg=metadata["expected_molecule_count"],
         )
-        page.evaluate(
-            "([count, volume]) => { window.__setReadmeMoleculeDomain(2, `exact solvent volume ${volume}`); window.__setReadmeMoleculeStage('2 · READY TO PLACE', `${count} H₂O from target density 1.00 g/cm³`); }",
-            [metadata["expected_molecule_count"], page.locator("#add-atoms-domain-volume").inner_text()],
-        )
         page.wait_for_function(
             "expected => Math.abs(Number(window.__V_ASE_APP__.addAtomsUI?.domainPreview?.domain?.volume_angstrom3) - expected) < 1e-8",
             arg=float(metadata["accessible_volume_angstrom3"]),
@@ -4403,11 +3968,6 @@ def _capture_add_molecules_media(browser) -> None:
         page.locator("#add-molecules-rigid").set_checked(True)
         page.locator("#add-atoms-select-added").set_checked(True)
         page.locator("#add-atoms-constrain-domain").set_checked(True)
-        page.evaluate(
-            "count => window.__setReadmeMoleculeStage('2 · READY TO PLACE', "
-            "`${count} H₂O · rigid · random orientation · shared repulsion settings`)",
-            metadata["expected_molecule_count"],
-        )
 
         append_hold(frames, page, 12)
         page.click("#btn-add-atoms-scatter")
@@ -4440,13 +4000,8 @@ def _capture_add_molecules_media(browser) -> None:
             _atom_mesh_visual_state(page, len(host)),
             expected_fixed=True,
         )
-        page.evaluate("window.__V_ASE_APP__.renderer.selectionOutlines.visible = false")
         scattered = np.asarray(page.evaluate("window.__V_ASE_APP__.state.atoms.positions"))
         np.testing.assert_array_equal(scattered[: len(host)], host.positions)
-        page.evaluate(
-            "count => window.__setReadmeMoleculeStage('2 · RANDOM PLACEMENT', `${count} H₂O · random positions + orientations in Boolean domain`)",
-            metadata["expected_molecule_count"],
-        )
         append_hold(frames, page, 12)
 
         page.evaluate("""() => {
@@ -4486,20 +4041,6 @@ def _capture_add_molecules_media(browser) -> None:
         sample_indices = np.unique(np.linspace(0, len(trace) - 1, min(36, len(trace)), dtype=int))
         for output_index, trace_index in enumerate(sample_indices, start=1):
             update_positions(page, trace[int(trace_index)])
-            page.evaluate("window.__V_ASE_APP__.renderer.selectionOutlines.visible = false")
-            page.evaluate(
-                """([step, total]) => window.__V_ASE_APP__.setAddAtomsStatus(
-                    'running', `Optimizer trajectory · frame ${step}/${total}`
-                )""",
-                [output_index, len(sample_indices)],
-            )
-            page.evaluate(
-                """([step, total]) => window.__setReadmeMoleculeStage(
-                    '3 · RIGID-BODY REPULSION',
-                    `MIC · GO fixed · rigid H₂O · solvent domain enforced · frame ${step}/${total}`
-                )""",
-                [output_index, len(sample_indices)],
-            )
             frame = screenshot_frame(page)
             frames.append(frame)
         relaxed = np.asarray(trace[-1], dtype=float)
@@ -4524,20 +4065,6 @@ def _capture_add_molecules_media(browser) -> None:
             current = relaxed[start:start + 3]
             current_distances = np.linalg.norm(current[:, None] - current[None, :], axis=2)
             np.testing.assert_allclose(current_distances, reference_distances, atol=2e-7)
-        page.evaluate(
-            "([count, status, step, maximum]) => window.__setReadmeMoleculeStage("
-            "'4 · READY', `${count} rigid H₂O · ${status} ${step}/${maximum} · host/cell unchanged`) ",
-            [
-                metadata["expected_molecule_count"],
-                str(page.evaluate("window.__V_ASE_APP__.addAtomsUI.active.status")),
-                int(page.evaluate("window.__V_ASE_APP__.addAtomsUI.active.step || 0")),
-                int(page.evaluate("window.__V_ASE_APP__.addAtomsUI.active.max_steps || 0")),
-            ],
-        )
-        page.evaluate(
-            "total => window.__V_ASE_APP__.setAddAtomsStatus('complete', `Optimizer trajectory complete · ${total} frames`)",
-            len(sample_indices),
-        )
         append_hold(frames, page, 18)
         final_frame = frames[-1].copy()
         final_frame.save(
@@ -4553,12 +4080,6 @@ def _capture_add_molecules_media(browser) -> None:
             host_visual_before,
             _atom_mesh_visual_state(page, len(host)),
             expected_fixed=False,
-        )
-        page.evaluate(
-            "count => { window.__setReadmeMoleculeDomain(0, 'regions removed'); "
-            "window.__setReadmeMoleculeStage("
-            "'5 · COMMITTED', `${count} H₂O retained · temporary host fixation released · regions removed`); } ",
-            metadata["expected_molecule_count"],
         )
         if page.locator(".region-label:visible").count():
             raise AssertionError("Committed Add Molecules media retained a temporary region label.")
@@ -4736,7 +4257,7 @@ def capture_volumetric_media(browser) -> None:
                 "C_pi_B": "standard",
             },
         })
-        configure_inspector(page, "style", ["isosurfaces"])
+        open_editor_route(page, "isosurfaces")
         loaded = run_external_ai_apply(command_url, {
             "operation": {
                 "name": "load-volumetric",
@@ -4819,17 +4340,21 @@ def capture_volumetric_media(browser) -> None:
             *np.linspace(0.05, 0.46, 12),
             *np.linspace(0.46, 0.05, 12)[1:],
         ]
-        level_values = [maximum_level * float(fraction) for fraction in level_fractions]
-        for level in level_values:
-            page.evaluate(
-                """async level => {
-                    const app = window.__V_ASE_APP__;
-                    app.state.display.volumetricLevel = Number(level);
-                    app.syncVolumetricControls();
-                    await app.updateVolumetricSurface({recordHistory: false});
-                }""",
-                level,
-            )
+        slider = page.locator("#volume-level-slider")
+        slider.wait_for(state="visible")
+        slider.evaluate("el => el.scrollIntoView({block:'center'})")
+        page.wait_for_timeout(300)
+        observed = set()
+        for fraction in level_fractions:
+            # Use native range input events, including the release that
+            # replaces the interactive preview with the resolved mesh.
+            box = slider.bounding_box()
+            x = box["x"] + 7 + (box["width"] - 14) * float(fraction)
+            y = box["y"] + box["height"] / 2
+            assert slider.evaluate("(el, p) => document.elementFromPoint(...p) === el", [x, y])
+            page.mouse.click(x, y)
+            level = slider.evaluate("el => el.valueAsNumber")
+            observed.add(level)
             page.wait_for_function(
                 """level => {
                     const app = window.__V_ASE_APP__;
@@ -4843,6 +4368,7 @@ def capture_volumetric_media(browser) -> None:
             )
             page.wait_for_timeout(55)
             level_frames.append(screenshot_frame(page))
+        assert len(observed) >= 10, "Isovalue slider did not sweep its range"
         save_gif(
             level_frames,
             ASSET_DIR / "readme_volumetric.gif",
@@ -5030,17 +4556,6 @@ def capture_atom_colorscale_media(browser) -> None:
                 const panel = document.querySelector('[data-panel="appearance"]');
                 panel?.scrollIntoView({block: 'start'});
                 document.getElementById('inspector-content').scrollTop = 0;
-                window.__V_ASE_APP__.renderer.selectionOutlines.visible = false;
-                const badge = document.createElement('div');
-                badge.id = 'readme-force-contract';
-                badge.textContent = '193 / 193 atoms mapped · neighbour-shell force response';
-                Object.assign(badge.style, {
-                    position: 'fixed', left: '34px', bottom: '38px', zIndex: '4000',
-                    padding: '10px 15px', border: '2px solid #26383b', borderRadius: '5px',
-                    background: 'rgba(255,255,255,.96)', color: '#1d2f32',
-                    fontSize: '17px', fontWeight: '850', letterSpacing: '0'
-                });
-                document.body.appendChild(badge);
             }"""
         )
         center = np.mean(frames[0].positions, axis=0)
@@ -5070,7 +4585,6 @@ def capture_atom_colorscale_media(browser) -> None:
                 arg=frame_index,
             )
             page.wait_for_timeout(55)
-            page.evaluate("window.__V_ASE_APP__.renderer.selectionOutlines.visible = false")
             color_state = page.evaluate("""() => ({
                 count: window.__V_ASE_APP__.renderer.atomColorScaleColors?.filter(Boolean).length,
                 unique: new Set(window.__V_ASE_APP__.renderer.atomColorScaleColors || []).size
@@ -5238,24 +4752,23 @@ def capture_water_media(browser) -> None:
             "waterInterpolation": 1, "waterMeshSmoothing": 20,
             "showGrid": False, "showCell": False, "showAxes": False})
         page.wait_for_function('window.__ASE_APP__?.renderer?.waterLayer?.report?.molecules === 150')
-        data = page.evaluate("""async () => {
-            const app = window.__ASE_APP__;
-            const blob = await app.exportTrajectoryVideo({
-                width:960, height:640, fps:12, format:'gif', startFrame:0, endFrame:23,
-                loop:true, scaleMode:'physical', pixelsPerAngstrom:15, antiAliasing:'off',
-                camera:{projection:'orthographic',position:[30,-40,28],target:[0,0,0],
-                    up:[0,0,1],ortho_scale:640/15}}, null, {returnBlob:true});
-            return await new Promise(resolve => {
-                const reader = new FileReader(); reader.onload = () => resolve(reader.result);
-                reader.readAsDataURL(blob);
-            });
-        }""")
-        raw = base64.b64decode(data.split(',', 1)[1])
-        image = Image.open(BytesIO(raw))
-        assert image.size == (960, 640) and image.n_frames == 24 and image.info['loop'] == 0
-        (ASSET_DIR / 'water-surface-experiment.gif').write_bytes(raw)
-        image.seek(12)
-        image.convert('RGB').save(ASSET_DIR / 'water-surface-experiment.png')
+        open_editor_route(page, "water")
+        settle_view(page, target=[0, 0, 0], position=[30, -40, 28])
+        set_atomic_scale(page, 21.0)
+        frames = []
+        for index in range(24):
+            page.evaluate("async i => await window.__V_ASE_APP__.loadFrame(i)", index)
+            page.wait_for_function("""i => {
+                const app = window.__V_ASE_APP__;
+                return app.state.atoms.metadata.current_frame === i
+                    && app.renderer.waterLayer?.report?.molecules === 150;
+            }""", arg=index)
+            frames.append(screenshot_frame(page))
+        path = ASSET_DIR / 'water-surface-experiment.gif'
+        save_gif(frames, path, duration=100)
+        with Image.open(path) as image:
+            image.seek(12)
+            image.convert('RGB').save(ASSET_DIR / 'water-surface-experiment.png')
     finally:
         page.close()
         editor.close()

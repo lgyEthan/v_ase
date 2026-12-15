@@ -25,8 +25,8 @@ STILLS = {
     "rotate-x": ("ferrocene_pivot", 43, (390, 95, 1915, 970)),
     "plane-start": ("fixedplane", 0, (165, 100, 1915, 1000)),
     "plane-move": ("fixedplane", 19, (165, 100, 1915, 1000)),
-    "twist-select": ("phosphorene_twist", 20, (0, 60, 1915, 1000)),
-    "twist-rotate": ("phosphorene_twist", 41, (0, 60, 1915, 1000)),
+    "twist-select": ("phosphorene_twist", 4, (0, 0, 1920, 1080)),
+    "twist-rotate": ("phosphorene_twist", 7, (0, 0, 1920, 1080)),
     "twist-result": ("phosphorene_twist", -1, (0, 60, 1915, 1000)),
 }
 

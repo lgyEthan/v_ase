@@ -314,8 +314,8 @@ def test_atom_colorscale_readme_trajectory_colors_every_atom_with_matching_force
     )[0]
     assert "scope: 'all'" in colorscale
     assert "map: 'turbo'" in colorscale
-    assert "193 / 193 atoms mapped" in colorscale
-    assert "neighbour-shell force response" in colorscale
+    assert 'color_state["count"] != len(frames[frame_index])' in colorscale
+    assert "createElement" not in colorscale
     assert "arg=len(frames[0])" in colorscale
     assert "duration=230" in colorscale
 
@@ -670,9 +670,12 @@ def test_full_readme_capture_does_not_repeat_the_analysis_group():
     assert 'for name, capture in captures.items()' in default_capture
     assert 'if name == "analysis":' in default_capture
     assert "continue" in default_capture
-    assert 'page.select_option("#selection-rotate-axis", "X")' in source
-    assert 'page.locator("#selection-rotate-angle")' in source
-    assert 'page.locator("#btn-rotate-selection-exact")' in source
+    rotation = source.split('def apply_exact_key_rotation(', 1)[1].split('def save_gif', 1)[0]
+    assert 'page.keyboard.press("r")' in rotation and 'page.keyboard.press("z")' in rotation
+    assert 'page.keyboard.type(' in rotation and 'page.keyboard.press("Enter")' in rotation
+    assert "inspector-collapsed" in rotation
+    assert "__setReadme" not in source and "add_style_tag(" not in source
+    assert "document.elementFromPoint(...p) === el" in source
     assert "detailed = operation_index < 2" in source
     assert "np.allclose(actual_positions, twisted.positions" in source
 
@@ -774,14 +777,13 @@ def test_add_atoms_capture_uses_the_real_batch_workspace_and_optimizer():
     assert 'metadata["accessible_volume_angstrom3"]' in molecule_capture
     assert 'metadata["expected_molecule_count"]' in molecule_capture
     assert '["reject", "reject"]' in molecule_capture
-    assert "target density 1.00 g/cm³" in molecule_capture
+    assert "metadata['target_density_g_cm3']" in molecule_capture
     assert 'page.click("#add-atoms-placement-random")' in molecule_capture
     assert 'page.locator("#add-molecules-random-orientation").set_checked(True)' in molecule_capture
     assert 'page.locator("#add-molecules-rigid").set_checked(True)' in molecule_capture
     assert "reference_distances" in molecule_capture
     assert 'ASSET_DIR / "readme_add_molecules.gif"' in molecule_capture
-    assert "6 Å periodic channels" in molecule_capture
-    assert "GO plane · 2 Å" in molecule_capture
+    assert "setAddAtomsStatus" not in molecule_capture
     assert 'metadata["expected_molecule_count"]' in molecule_capture
 
 
@@ -792,8 +794,6 @@ def test_readme_ferrocene_and_copper_bond_media_use_documented_visual_controls()
     assert ferrocene_groups["iron"] == [0]
     assert 'pivot_mode="active"' in source
     assert 'pivot_index=indices["iron"][0]' in source
-    assert '"1/2 | active pivot: Fe #0 | R Z"' in source
-    assert '"2/2 | active pivot: Fe #0 | R X ring fold"' in source
     assert '"bondThickness": 0.30' in source
     assert '"bondColorMode": "split"' in source
     assert '"Cu_substrate": "#744637"' in source
@@ -802,7 +802,7 @@ def test_readme_ferrocene_and_copper_bond_media_use_documented_visual_controls()
     assert '"Cu_substrate": "metal"' in source
     assert '"Cu_oxide": "standard"' in source
     assert '"O_oxide": "rubber"' in source
-    assert "1 · BOX-SELECT SUBSTRATE" in source
+    assert "__setReadmeStyleStage" not in source
     assert 'page.mouse.down(button="left")' in source
     assert 'page.mouse.up(button="left")' in source
     assert 'page.fill("#selected-atom-label", "Cu_substrate")' in source

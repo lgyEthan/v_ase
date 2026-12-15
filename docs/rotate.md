@@ -138,7 +138,10 @@ Download {download}`phosphorene_nanosheet.extxyz <assets/examples/phosphorene_na
 using **Selection centroid**, with **Commensurate atoms off**. To reproduce the
 figure colors, set `P_upper` to `#6faf68` and `P_lower` to `#8064a2`.
 
-1. Select ridges 2–10 and rotate by **13.85 / 9 = 1.538888889°**.
+The recording uses the same ribbon oriented along Z. Use `Z` to follow
+the recording or `X` if you opened the file above.
+
+1. Select ridges 2–10. Press `R`, then the axis key, type `1.538889` and press `Enter`.
 2. On the edited structure, select ridges 3–10 and apply the same angle.
 3. Continue through ridge 10: nine committed rotations in total. The last ridge
    accumulates 13.85°. Each step has a new selection centroid.
@@ -149,9 +152,9 @@ figure colors, set `P_upper` to `#6faf68` and `P_lower` to `#8064a2`.
 Select a tail of the phosphorene sheet; the other atoms keep their positions.
 ```
 ```{figure} assets/steps/twist-rotate.png
-:alt: Use Exact selection rotation about X, then advance the selection by one ridge.
+:alt: The status bar shows the Z axis and angle just before you press Enter.
 
-Use Exact selection rotation about X, then advance the selection by one ridge.
+The status bar shows the Z axis and angle just before you press Enter.
 ```
 ```{figure} assets/steps/twist-result.png
 :alt: The cumulative twist after repeated tail selections and rotations.

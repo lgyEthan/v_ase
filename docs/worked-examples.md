@@ -58,8 +58,9 @@ The model has 10 puckered ridges with 12 atoms per ridge. In **Style → Atoms**
 The 13.85° nanoribbon is created as a sequence of committed edits:
 
 1. Box-select from the **second ridge through the end**.
-2. Choose the global X axis, run **Rotate Selection**, and enter the exact
-   per-step angle used by the trajectory fixture.
+2. Press `R`, then `X`. Type `1.538889` and press `Enter`. The README
+   recording uses `Z` because the ribbon runs along Z in that view.
+   The downloaded sheet runs along X.
 3. Advance the box boundary so the **third ridge through the end** is selected.
 4. Apply the same exact rotation to the already edited coordinates.
 5. Continue one ridge at a time for nine rotations.

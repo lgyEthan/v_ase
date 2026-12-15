@@ -11,7 +11,7 @@ from threading import Thread
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-from capture_readme_screenshots import ROOT, save_gif
+from capture_readme_screenshots import ROOT
 
 
 def record(browser, directory, assets):
@@ -53,8 +53,6 @@ def record(browser, directory, assets):
                 print('frame', index, flush=True)
         if frames[0].tobytes() == frames[len(frames)//3].tobytes():
             raise ValueError('Flag animation did not advance')
-        times = [10 * (round((n+1)*100/motion['fps']) - round(n*100/motion['fps'])) for n in range(len(frames))]
-        save_gif(frames, assets / 'github/v_ase-castle.gif', duration=times)
     finally:
         server.shutdown()
         server.server_close()
