@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.6 (Apple Silicon preview)
+
+- Repeat a guest independently or make its supercell the new guest unit cell.
+- Match the host and a chosen overlay using both structures’ displayed repeats.
+
 ## 0.6.5
 
 - Rewrote the English and Korean tutorials around the structures used in each lesson. Captions now identify the atoms, settings or measurements in each screenshot.

@@ -1,6 +1,6 @@
-import { editorIcon } from './editor_interactions.js?v=0.6.5&ui=20261211.1';
-import { floatingPanelRect, installFloatingPanelHandle } from './trajectory_energy.js?v=0.6.5';
-import { rdfPlotlyTrace } from './distribution_plot.js?v=0.6.5';
+import { editorIcon } from './editor_interactions.js?v=0.6.6&ui=20261211.1';
+import { floatingPanelRect, installFloatingPanelHandle } from './trajectory_energy.js?v=0.6.6';
+import { rdfPlotlyTrace } from './distribution_plot.js?v=0.6.6';
 
 const empty = [];
 const byId = id => document.getElementById(id);
@@ -31,7 +31,6 @@ function confirmImport(app, file, staged) {
             (count ? ` · ${count} nested structure${count === 1 ? '' : 's'}` : '');
         const inputs = offsetInputs(app.renderer.overlayOffset(staged.rows));
         const notes = [...staged.warnings];
-        if (count + app.structureOverlays().length) notes.push('Match periodic cells is unavailable with multiple guests, including hidden ones.');
         for (const note of notes) {
             const line = document.createElement('p');
             line.textContent = note;
@@ -45,6 +44,56 @@ function confirmImport(app, file, staged) {
             resolve(inputs.map(input => input.valueAsNumber));
         };
     });
+}
+
+const unit = [1, 1, 1];
+
+function guestSupercell(app, row) {
+    const atomCount = row.atoms.positions.length;
+    const editable = app.canEditAtoms();
+    const reps = row.display.supercell || unit;
+    app.showModal(`<h2>Guest supercell</h2><strong class="overlay-source"></strong>
+        <p class="modal-intro">Repeat this guest along its lattice vectors. The host and other overlays stay as they are.</p>
+        <div class="overlay-offsets" id="overlay-repeats">${['a','b','c'].map((axis, i) =>
+            `<label>${axis}<input type="number" required step="1" min="1" value="${reps[i]}"
+                ${row.atoms.pbc[i] && row.atoms.cell[i].some(Boolean) ? '' : 'disabled'}></label>`).join('')}</div>
+        <p class="modal-intro" id="overlay-count" aria-live="polite"></p>
+        <p class="modal-intro">${editable
+            ? 'Set Supercell as Cell replaces this guest’s unit cell with the repeated structure and resets its counts to 1 × 1 × 1.'
+            : 'Switch to Edit structure to set the repeated structure as the guest’s unit cell.'}</p>`,
+        `<button id="modal-close" class="btn">Cancel</button>
+        ${editable ? '<button id="overlay-set-cell" class="btn">Set Supercell as Cell</button>' : ''}
+        <button id="overlay-preview" class="btn primary">Apply repeats</button>`);
+    document.querySelector('#modal-content .overlay-source').textContent = row.name;
+    const fields = [...byId('overlay-repeats').querySelectorAll('input')];
+    const values = () => fields.map(el => el.valueAsNumber);
+    const update = () => {
+        const count = values().reduce((n, value) => n * value, atomCount);
+        const valid = fields.every(el => el.validity.valid) && (count <= 200000 || count === atomCount);
+        byId('overlay-count').textContent = valid
+            ? `${atomCount.toLocaleString()} atoms per cell · ${count.toLocaleString()} atoms displayed`
+            : 'Enter whole numbers starting at 1, up to 200,000 atoms in total.';
+        byId('overlay-preview').disabled = !valid;
+        if (editable) byId('overlay-set-cell').disabled = !valid || count === atomCount;
+    };
+    const apply = async materialize => {
+        const supercell = values();
+        if (!fields.every(el => el.reportValidity())) return;
+        if (!app.structureOverlays().includes(row)) return app.closeModal();
+        app.closeModal();
+        if (await app.changeOverlay({ id: row.id, supercell, materialize })) {
+            app.toast(materialize ? 'Guest unit cell updated.' : 'Guest repeats updated.', 'success');
+        }
+    };
+    fields.forEach(el => { el.oninput = update; });
+    byId('overlay-preview').onclick = () => apply(false);
+    if (editable) byId('overlay-set-cell').onclick = () => apply(true);
+    update();
+    fields.find(el => !el.disabled)?.select();
+}
+
+export function supportsOverlay(name) {
+    return /\.(vase|html?|traj|xyz|extxyz|cif|vasp|poscar|contcar)$/i.test(name) || /^(POSCAR|CONTCAR)$/i.test(name);
 }
 
 function inspect(app, row) {
@@ -139,7 +188,7 @@ export function installStructureOverlays(App) {
         chooseStructureOverlay() {
             const picker = document.createElement('input');
             picker.type = 'file';
-            picker.accept = '.vase,.html,.htm';
+            // POSCAR and CONTCAR usually have no file extension.
             picker.multiple = true;
             picker.onchange = async () => {
                 for (const file of picker.files) if (!await this.addStructureOverlay(file)) break;
@@ -178,7 +227,8 @@ export function installStructureOverlays(App) {
                 (meta.structure_overlays ||= {})[frame] = result.rows;
                 this.adoptScientificContentIdentity(result);
                 this.renderSceneNavigatorObjects();
-                if (patch.token) {
+                if (patch.materialize) this.overlayPlots?.get(patch.id)?.close();
+                if (patch.token || patch.supercell) {
                     this.renderer.fitCameraToStructure();
                     if (this.state.exportPreviewFollowViewport) this.captureRenderAreaCamera();
                 }
@@ -211,7 +261,11 @@ export function installStructureOverlays(App) {
                     parent: row.parent ? 'structure:' + row.parent : null,
                     checked: () => row.visible !== false, setVisibility: visibility('visible') });
                 for (const [part, label, icon] of components) {
-                    entries.push({ ...entry, id: id + ':' + part, parent: id, label, icon,
+                    const cell = part === 'showCell';
+                    const reps = row.display.supercell || unit;
+                    entries.push({ ...entry, id: id + ':' + part, parent: id, icon,
+                        label: cell && reps.some(n => n > 1) ? `Unit cell · ${reps.join('×')}` : label,
+                        activate: cell ? () => guestSupercell(this, row) : entry.activate,
                         checked: () => row.display[part] !== false, setVisibility: visibility(part) });
                 }
             }
@@ -220,6 +274,17 @@ export function installStructureOverlays(App) {
                     icon: 'rdf', route: 'rdf', checked: () => true, setVisibility: () => graph.close(),
                     activate: () => { byId('rdf-structure').value = id; byId('rdf-structure').onchange(); } });
             }
+        },
+
+        matchOverlay() {
+            const rows = this.structureOverlays();
+            const id = byId('overlay-match-guest')?.value;
+            return rows.find(row => row.id === id) || rows[0];
+        },
+
+        overlayMatchOptions() {
+            const guest = this.matchOverlay();
+            return guest ? { overlay_id: guest.id, host_repeats: [...(this.state.display.supercell || unit)] } : {};
         },
 
         syncStructureChoices(rows) {
@@ -248,24 +313,37 @@ export function installStructureOverlays(App) {
             for (const [id, graph] of this.overlayPlots || []) {
                 if (!rows.some(row => row.id === id)) graph.close();
             }
-            const blocked = rows.length > 1;
             const guide = byId('chk-commensurate-guide');
             const mode = byId('commensurate-mode');
-            const guestKey = rows.map(row => row.id).join('/');
+            const choice = byId('overlay-match-guest');
+            const preferred = choice.value;
+            choice.replaceChildren(...[...select.options].slice(1).map(o => new Option(o.text, o.value)));
+            const shown = new Set();
+            for (const row of rows) {
+                if (row.visible && (!row.parent || shown.has(row.parent))) shown.add(row.id);
+            }
+            choice.value = rows.find(row => row.id === preferred)?.id || [...shown][0] || rows[0]?.id || '';
+            byId('overlay-match-choice').hidden = rows.length < 2;
+            choice.onchange = () => this.syncStructureChoices(this.structureOverlays());
+            const guest = this.matchOverlay();
+            const guestKey = guest ? JSON.stringify([guest.id, guest.display.supercell, guest.atoms.cell,
+                guest.atoms.positions.length]) : '';
             const changed = this.overlayGuestKey !== undefined && guestKey !== this.overlayGuestKey;
             this.overlayGuestKey = guestKey;
-            if ((blocked || changed) && (guide.checked || this.state.display.commensurateGuide)) {
-                this.state.display.commensurateGuide = guide.checked = false;
+            byId('overlay-match-note').hidden = !guest;
+            byId('overlay-match-note').textContent = guest
+                ? `${guest.name} · ${(guest.display.supercell || unit).join(' × ')}. Matching uses both displayed cells and ignores scene offsets.` : '';
+            if (changed) {
                 this.clearCommensurateRotation({ clearSearch: true });
                 this.clearCommensurateSupercellProposal();
+                if (!guest) this.state.display.commensurateGuide = guide.checked = false;
+                else if (guide.checked) queueMicrotask(() => this.refreshCommensurateWorkspace({preferSmallest:true}));
             }
-            guide.disabled = blocked;
-            byId('overlay-match-note').hidden = !rows.length;
-            byId('overlay-match-note').textContent = blocked
-                ? 'Match periodic cells requires one guest. Remove extra overlays, including hidden ones.'
-                : rows.length ? 'Guest · ' + rows[0].name : '';
             mode.disabled = Boolean(rows.length);
             if (rows.length) mode.value = 'host-guest';
+            else if (!this.state.atoms?.metadata?.commensurate_guest) {
+                this.state.display.commensurateMode = mode.value = 'same-lattice';
+            }
             else mode.value = this.state.display.commensurateMode;
             for (const id of ['btn-load-commensurate-guest','btn-remove-commensurate-guest']) {
                 byId(id).hidden = Boolean(rows.length);

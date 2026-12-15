@@ -18,6 +18,118 @@ from .serialization import atoms_to_json
 MAX_BYTES = 256 * 1024 * 1024
 
 
+UNIT = [1, 1, 1]
+
+
+def repetitions(values, pbc, count, cell):
+    if not isinstance(values, list) or len(values) != 3 or any(type(n) is not int or n < 1 for n in values):
+        raise ValueError("Enter three positive integer repeat counts.")
+    if values == UNIT:
+        return values
+    for axis, n in enumerate(values):
+        if n > 1 and (not pbc[axis] or not np.any(cell[axis])):
+            raise ValueError(f"Axis {'abc'[axis]} needs a nonzero periodic cell vector.")
+    if values[0] * values[1] * values[2] * count > 200_000:
+        raise ValueError("Reduce the repeat counts to display at most 200,000 atoms.")
+    return values
+
+
+def row_repeats(row):
+    data = row["atoms"]
+    return repetitions(row["display"].get("supercell", UNIT), data["pbc"], len(data["positions"]), data["cell"])
+
+
+def repeated(atoms, reps, *, centered=False):
+    """Use the host's constraint-aware repetition and the renderer's image order."""
+    from .server import repeat_atoms_as_supercell
+    repetitions(reps, atoms.pbc, len(atoms), atoms.cell.array)
+    if reps == UNIT:
+        return atoms
+    result = repeat_atoms_as_supercell(atoms, reps)
+    if centered:
+        shift = -((np.array(reps) - 1) // 2) @ atoms.cell.array
+        result.translate(shift)
+        result.set_celldisp(atoms.get_celldisp() + shift.reshape(atoms.get_celldisp().shape))
+        # A fixed point or plane must follow the translated copy of its basis.
+        for c in result.constraints:
+            if getattr(c, "_type", None) == "point":
+                c.origin += shift
+            elif getattr(c, "_type", None) == "plane":
+                a, b, c0, d = c.plane
+                c.plane = (a, b, c0, d - np.dot([a, b, c0], shift))
+    return result
+
+
+def materialize(row):
+    from .project import _json_copy
+    reps = row_repeats(row)
+    if reps == UNIT:
+        raise ValueError("Choose at least one repeat count greater than one.")
+    atoms = repeated(structure(row), reps, centered=True)
+    n = len(row["atoms"]["positions"])
+    copies = len(atoms) // n
+    data = atoms_to_json(atoms)
+    if row["atoms"].get("label_appearance"):
+        data["label_appearance"] = row["atoms"]["label_appearance"] * copies
+    old = row["atoms"]["metadata"]
+    if "atom_radius_factors" in old:
+        if len(old["atom_radius_factors"]) != n:
+            raise ValueError("Invalid radius data for guest atoms.")
+        data["metadata"]["atom_radius_factors"] = old["atom_radius_factors"] * copies
+    if old.get("atom_color_scale"):
+        scale = dict(old["atom_color_scale"])
+        for key in ("colors", "values"):
+            if isinstance(scale.get(key), list):
+                scale[key] = scale[key] * copies
+        data["metadata"]["atom_color_scale"] = scale
+    display = dict(row["display"], supercell=UNIT.copy())
+    for key in ("atomRadiusScales", "atomColors", "atomOpacities", "atomMaterials", "atomBondStyles"):
+        mapping = display.get(key)
+        if isinstance(mapping, dict):
+            display[key] = {str(int(k) + j*n): value for k, value in mapping.items()
+                            if k.isdigit() and int(k) < n for j in range(copies)}
+    if "manualBondPairs" in display:
+        display["manualBondPairs"] = [[a+j*n, b+j*n] for j in range(copies)
+                                      for a, b in display["manualBondPairs"]]
+    if isinstance(display.get("atomColorScaleIndices"), list):
+        display["atomColorScaleIndices"] = [i+j*n for j in range(copies) for i in display["atomColorScaleIndices"]]
+    if display.get("hiddenAtomReferences"):
+        first = (np.array(reps) - 1) // 2
+        hidden = []
+        for ref in display["hiddenAtomReferences"]:
+            match = re.fullmatch(r"atom:(\d+)|replica:(\d+):(-?\d+),(-?\d+),(-?\d+)", ref)
+            if match:
+                offset = [int(x or 0) for x in match.groups()[2:]] + first
+                if np.all(offset >= 0) and np.all(offset < reps):
+                    idx = int(match[1] or match[2]) + n * np.ravel_multi_index(offset, reps)
+                    hidden.append(f"atom:{idx}")
+        display["hiddenAtomReferences"] = hidden
+    return dict(row, display=display, atoms=data,
+                arrays={k: atoms.arrays[k].tolist() for k in row.get("arrays", {}) if k in atoms.arrays},
+                ase_constraints=_json_copy([c.todict() for c in atoms.constraints]))
+
+
+def read_source(path, name):
+    from .project import VaseProject, normalize_visual_settings, read_project_document
+    from .io import read_structure_frames
+    filename = Path(name)
+    if filename.suffix.lower() in (".vase", ".htm", ".html"):
+        return read_project_document(path)
+    fmt = {".traj": "traj", ".xyz": "extxyz", ".extxyz": "extxyz",
+           ".cif": "cif", ".vasp": "vasp", ".poscar": "vasp", ".contcar": "vasp"}.get(filename.suffix.lower())
+    if filename.name.upper() in ("POSCAR", "CONTCAR"):
+        fmt = "vasp"
+    if not fmt:
+        raise ValueError("Choose a project, editable HTML, XYZ, TRAJ, CIF, POSCAR or CONTCAR.")
+    try:
+        frames = read_structure_frames(path, "0", fmt)
+    except Exception as exc:
+        raise ValueError(f"Cannot read {filename.name} as {fmt}.") from exc
+    if not frames:
+        raise ValueError("No structure found.")
+    return VaseProject([frames[0]], normalize_visual_settings({"display": {"showCell": True}}), 0, {})
+
+
 def _validate_display(display):
     pairs = display.get("manualBondPairs", [])
     if not isinstance(pairs, list) or any(
@@ -25,7 +137,8 @@ def _validate_display(display):
         or any(type(i) is not int or i < 0 for i in pair) for pair in pairs
     ):
         raise ValueError("Invalid overlay bond pairs.")
-    if not isinstance(display.get("hiddenAtomReferences", []), list):
+    if not isinstance(display.get("hiddenAtomReferences", []), list) or not all(
+            isinstance(key, str) for key in display.get("hiddenAtomReferences", [])):
         raise ValueError("Invalid overlay atom visibility.")
 
 
@@ -97,6 +210,7 @@ def decode(raw, count):
                 row["display"] = normalize_visual_settings({"display": row["display"]})["display"]
                 _validate_display(row["display"])
                 structure(row)
+                row_repeats(row)
         encode(frames)
     except (IndexError, KeyError, TypeError, OverflowError, AssertionError, AttributeError) as error:
         raise ValueError("Invalid structure overlay data.") from error
@@ -133,10 +247,10 @@ def import_rows(project, name):
     for child in settings.get("structureOverlays", {}).get(str(index), []):
         key = keys[child["id"]] = uuid.uuid4().hex
         rows.append(dict(child, id=key, parent=keys[child.get("parent")]))
+    for row in rows:
+        row_repeats(row)
     warnings = ["The host camera, Sun, lighting and background apply to every structure.",
-                "Repeat uses the host cell. Placement offsets do not affect analysis."]
-    if any(item["display"].get("supercell", [1, 1, 1]) != [1, 1, 1] for item in rows):
-        warnings.append("Each guest shows one unit cell. Its saved display repeats are omitted.")
+                "Right-click Unit cell to change guest repeats. Placement offsets are for display only."]
     if len(project.frames) > 1:
         warnings.append(f"Only saved frame {index + 1} of {len(project.frames)} is imported.")
     if project.volumetric_datasets:
@@ -158,7 +272,12 @@ def change(rows, payload):
             if item.get("parent") in removed:
                 removed.add(item["id"])
         return [item for item in rows if item["id"] not in removed]
-    if "offset" in payload:
+    if "supercell" in payload:
+        updated = dict(row, display={**row["display"], "supercell": payload["supercell"]})
+        row_repeats(updated)
+        if payload.get("materialize") is True:
+            updated = materialize(updated)
+    elif "offset" in payload:
         updated = dict(row, offset=xyz(payload["offset"]))
     else:
         part, value = payload.get("part"), payload.get("visible")
@@ -173,11 +292,38 @@ def current(session):
     return session.structure_overlays.get(str(session.current_frame), [])
 
 
-def match_guest(session):
+def match_row(session, payload):
     rows = current(session)
-    if len(rows) > 1:
-        raise ValueError("Match periodic cells requires exactly one guest. Remove extra overlays first.")
-    return structure(rows[0]) if rows else session.commensurate_guest_atoms
+    key = payload.get("overlay_id")
+    if key is None and len(rows) <= 1:
+        return rows[0] if rows else None
+    for row in rows:
+        if row["id"] == key:
+            return row
+    raise ValueError("Select one overlay on the current frame for cell matching.")
+
+
+def match_guest(session, payload):
+    row = match_row(session, payload)
+    if row is None:
+        return session.commensurate_guest_atoms
+    return repeated(structure(row), row_repeats(row), centered=True)
+
+
+def match_host(session, payload, atoms=None):
+    if atoms is None:
+        atoms = session.working_atoms
+    if not current(session):
+        return atoms
+    return repeated(atoms, payload.get("host_repeats", UNIT), centered=True)
+
+
+def consume(rows, key):
+    """Keep unrelated guests and promote children without moving them."""
+    removed = next(row for row in rows if row["id"] == key)
+    return [dict(row, parent=removed.get("parent"),
+                 offset=xyz(np.add(row["offset"], removed["offset"])))
+            if row.get("parent") == key else row for row in rows if row["id"] != key]
 
 
 def reindex(session, index, *, insert=False):

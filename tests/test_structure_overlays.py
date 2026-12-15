@@ -34,7 +34,7 @@ def test_nested_snapshot_and_isolated_calculations(tmp_path):
     session = EditorSession('host-overlay-test', atoms.copy(), atoms, structure_overlays={'0': rows})
     sessions[session.session_id] = session
     try:
-        options = {'mode': 'host-guest', 'max_area_ratio': 2}
+        options = {'mode': 'host-guest', 'max_area_ratio': 4}
         assert server._run_commensurate_search(session, options)['candidates']
         guest = structure(rows[0])
         assert np.allclose(guest.positions, project.frames[0].positions)
@@ -104,7 +104,7 @@ def test_browser_overlay_controls_and_independent_graphs(tmp_path):
                 return l.atomVisualColor(0) === '#123456' && l.atomMaterialPreset(0) === 'rubber'
                   && l.displayOptions.cellColor === '#ff77aa' && l.baseBondCount === 1
                   && l.scene.position.length() > 6 && r.atomMeshByIndex.size === 2
-                  && l.displayOptions.supercell.join() === '1,1,1'
+                  && l.displayOptions.supercell.join() === '4,1,1'
                   && a.commensurateMode() === 'host-guest';
             }""")
             for key, group in [('showAtoms','atomMeshes'), ('showCell','cellGroup'), ('showBonds','bondGroup')]:
@@ -147,7 +147,9 @@ def test_browser_overlay_controls_and_independent_graphs(tmp_path):
             saved.write_bytes(export_html_response(sessions[editor.session_id], {'embed_project':True}).body)
             add(saved)
             p.wait_for_function('r.structureLayers.size === 3')
-            assert p.locator('#chk-commensurate-guide').is_disabled()
+            assert p.locator('#chk-commensurate-guide').is_enabled()
+            assert p.locator('#overlay-match-guest option').count() == 3
+            assert p.evaluate("a.commensurateMode()") == 'host-guest'
             assert p.locator('[data-depth="2"][data-scene-id^="structure:"]').count() == 3
             assert not errors
             browser.close()
@@ -212,3 +214,126 @@ def test_reject_invalid_overlay_without_mutation(tmp_path):
     rows[0]['atoms']['chemical_symbols'] = 'Cu99999999'
     with pytest.raises(ValueError):
         decode(encode({'0':rows}), 1)
+
+
+def test_materialize_guest_and_match_only_the_chosen_cell(tmp_path):
+    from ase.constraints import FixAtoms
+    from v_ase.structure_overlays import read_source
+    host = Atoms('H', positions=[[0,0,0]], cell=[6]*3, pbc=True)
+    guest = Atoms('CO', positions=[[1,1,0], [2,1,0]], cell=[6]*3, pbc=True)
+    guest.set_constraint(FixAtoms([1]))
+    guest.set_tags([11, 22])
+    guest.set_celldisp([.25, .25, .5])
+    guest.write(tmp_path/'CO.traj')
+    other, _ = import_rows(read_project_archive(make_project(tmp_path)), 'other.vase')
+    source = read_source(tmp_path/'CO.traj', 'CO.traj')
+    source.frames[0].set_celldisp([.25, .25, .5])  # ASE trajectories omit the origin.
+    rows, _ = import_rows(source, 'CO.traj')
+    rows[0]['display'].update(manualBondPairs=[[0, 1]], atomColors={'0':'#11aabb'})
+    rows[0]['offset'] = [50., 12., -8.]
+    sid = 'guest-preview-test'
+    session = EditorSession(sid, host.copy(), host, structure_overlays={'0': other + rows})
+    sessions[sid] = session
+    key = rows[0]['id']
+    def patch(**changes):
+        return asyncio.run(server.change_structure_overlay(sid, dict(id=key, **changes)))['rows'][1]
+    try:
+        for invalid in ([0,1,1], [1.5,1,1], [True,1,1], [2], [999999,1,1]):
+            with pytest.raises(HTTPException):
+                patch(supercell=invalid)
+        session.config = {'viz_only': True}
+        preview = patch(supercell=[3,1,1])
+        assert len(structure(preview)) == 2
+        with pytest.raises(HTTPException):
+            patch(supercell=[3,1,1], materialize=True)
+        session.config['viz_only'] = False
+        made = patch(supercell=[3,1,1], materialize=True)
+        assert len(session.working_atoms) == 1
+        assert made['offset'] == rows[0]['offset']
+        assert made['display']['supercell'] == [1,1,1]
+        assert made['display']['manualBondPairs'] == [[0,1],[2,3],[4,5]]
+        assert made['display']['atomColors']['4'] == '#11aabb'
+        atoms = structure(made)
+        np.testing.assert_allclose(atoms.cell.array, np.diag([18,6,6]))
+        np.testing.assert_allclose(atoms.get_celldisp().ravel(), [-5.75,.25,.5])
+        assert atoms.get_tags().tolist() == [11,22]*3
+        assert made['atoms']['constraints']['fixed_indices'] == [1,3,5]
+        archive = write_project_archive(tmp_path/'made.vase', session, {})
+        assert read_project_archive(archive).settings['structureOverlays']['0'][1] == made
+        session.undo()
+        assert session.structure_overlays['0'][1] == preview
+        options = dict(mode='host-guest', host_repeats=[3,1,1], overlay_id=key, max_area_ratio=1)
+        result = asyncio.run(server.commensurate_rotation_candidates(sid, options))
+        assert result['guest']['name'] == 'CO.traj' and result['guest']['natoms'] == 6
+        request = dict(options, candidate=result['candidates'][0], guest_offset=[0,0,3], show_atoms=True)
+        proposal = asyncio.run(server.preview_commensurate_supercell(sid, request))
+        assert proposal['materialization_supported']
+        asyncio.run(server.apply_commensurate_supercell(sid, request))
+        assert session.structure_overlays['0'] == other
+        assert len(session.working_atoms) == 9
+        np.testing.assert_allclose(session.working_atoms.positions[3:,2], 3.)
+        session.undo()
+        assert session.structure_overlays['0'] == other + [preview]
+    finally:
+        sessions.pop(sid)
+
+
+def test_guest_supercell_dialog_and_match_cells(tmp_path):
+    host = Atoms('H2', positions=[[0,0,0],[.7,0,0]], cell=[6]*3, pbc=True)
+    editor = view(host, notebook=True, open_browser=False, block=False, viz_only=False,
+                  port=find_free_port(), close_on_disconnect=False)
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            page = browser.new_page(viewport={'width':1500,'height':920})
+            page.set_default_timeout(12000)
+            errors = []
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.goto(editor.url)
+            page.wait_for_function('window.__ASE_APP__?.collaborationReady')
+            page.evaluate('window.a = window.__ASE_APP__; window.r = a.renderer')
+            def add(file):
+                with page.expect_file_chooser() as chooser:
+                    page.locator('[data-object-id="add-overlay"]').click()
+                chooser.value.set_files(str(file))
+                page.locator('#overlay-confirm').click()
+                page.evaluate('async () => await a.overlayMutation')
+            add(make_project(tmp_path))
+            page.evaluate('window.layer = () => [...r.structureLayers.values()][0]')
+            page.evaluate("window.original = layer()")
+            page.evaluate("a.changeOverlay({id:a.structureOverlays()[0].id,offset:[13,4,-1]})")
+            assert page.evaluate('layer() === original && layer().scene.position.toArray().join() === "13,4,-1"')
+            assert page.evaluate("layer().supercellGroup.children.some(c => c.userData.supercellCellPreview)")
+            assert page.evaluate("layer().supercellGroup.children.some(c => c.userData.supercellInstanced)")
+            cell = page.locator('[data-scene-id$=":showCell"]').first
+            cell.click(button='right')
+            page.locator('#overlay-repeats input').first.fill('2')
+            page.locator('#overlay-preview').click()
+            page.wait_for_function('layer().displayOptions.supercell[0]===2')
+            assert page.evaluate('r.displayOptions.supercell.join()') == '1,1,1'
+            cell.click(button='right')
+            page.locator('#overlay-set-cell').click()
+            page.wait_for_function("layer().atomsData.positions.length===4")
+            assert page.evaluate("a.commensurateGuestMetadata().cell[0][0]") == 12
+            assert page.evaluate("layer().supercellGroup.children.length") == 0
+            host.write(tmp_path/'second.extxyz')
+            add(tmp_path/'second.extxyz')
+            page.evaluate("a.openEditorRoute('build-match')")
+            page.locator('#overlay-match-guest').select_option(index=1)
+            assert page.evaluate('a.commensurateGuestMetadata().name') == 'second.extxyz'
+            page.locator('#chk-commensurate-guide').check()
+            page.wait_for_function("a.state.commensurateSearch?.guest?.name === 'second.extxyz'")
+            page.locator('#overlay-match-guest').select_option(index=0)
+            page.wait_for_function("a.state.commensurateSearch?.guest?.name === 'guest.vase'")
+            page.wait_for_function("a.state.commensurateProposal?.data?.materialization_supported")
+            page.locator('#btn-apply-commensurate-cell').click()
+            page.wait_for_function("a.structureOverlays().length===1 && a.state.atoms.positions.length > 2")
+            assert page.evaluate('a.structureOverlays()[0].name') == 'second.extxyz'
+            assert page.evaluate("r.structureOverlayGroup.visible")
+            page.keyboard.press('Meta+Shift+b')
+            page.locator('#super-x').wait_for(state='visible')
+            assert not page.locator('#overlay-repeats').is_visible()
+            assert not errors
+            browser.close()
+    finally:
+        editor.close()

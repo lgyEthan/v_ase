@@ -1032,9 +1032,11 @@ def _commensurate_angular_distance(first: float, second: float) -> float:
 
 
 def _commensurate_search_signature(session: EditorSession, payload: Dict[str, Any]) -> str:
-    guest = overlays.match_guest(session)
+    guest = overlays.match_guest(session, payload)
     mode = "host-guest" if payload.get("mode") == "host-guest" and guest is not None else "same-lattice"
+    host = overlays.match_host(session, payload)
     signature = {
+        "overlay_id": payload.get("overlay_id"),
         "mode": mode,
         "axis": str(payload.get("axis", "Z")).upper(),
         "max_index": int(payload.get("max_index", 32)),
@@ -1046,7 +1048,7 @@ def _commensurate_search_signature(session: EditorSession, payload: Dict[str, An
             for index in payload.get("selected_indices", payload.get("indices", []))
             if isinstance(index, (int, np.integer))
         ),
-        "host_cell": np.round(np.asarray(session.working_atoms.cell.array, dtype=float), 10).tolist(),
+        "host_cell": np.round(np.asarray(host.cell.array, dtype=float), 10).tolist(),
         "host_pbc": np.asarray(session.working_atoms.pbc, dtype=bool).tolist(),
         "guest_cell": (
             np.round(np.asarray(guest.cell.array, dtype=float), 10).tolist()
@@ -1067,8 +1069,8 @@ def _run_commensurate_search(
     payload: Dict[str, Any],
     progress_callback=None,
 ) -> Dict[str, Any]:
-    if overlays.current(session) and (len(overlays.current(session)) != 1 or payload.get("mode") != "host-guest"):
-        raise ValueError("Match periodic cells requires exactly one overlay in host/guest mode.")
+    if overlays.current(session) and payload.get("mode") != "host-guest":
+        raise ValueError("Match periodic cells requires host/guest mode with overlays.")
     axis = str(payload.get("axis", "Z")).upper()
     if axis != "Z":
         raise ValueError(
@@ -1083,9 +1085,9 @@ def _run_commensurate_search(
             f"{MAX_LATTICE_MATCH_AREA_RATIO}."
         )
     mode = "host-guest" if payload.get("mode") == "host-guest" else "same-lattice"
-    atoms = session.working_atoms
+    atoms = overlays.match_host(session, payload)
     if mode == "host-guest":
-        guest = overlays.match_guest(session)
+        guest = overlays.match_guest(session, payload)
         if guest is None:
             raise ValueError("Load a guest structure before host/guest lattice matching.")
         result = find_lattice_matches(
@@ -1161,9 +1163,12 @@ def resolve_commensurate_candidate(session: EditorSession, payload: Dict[str, An
     if requested_guest.shape != (2, 2) or requested_host.shape != (2, 2):
         raise HTTPException(status_code=400, detail="Commensurate candidate needs two 2 x 2 integer matrices.")
 
-    if overlays.current(session) and (len(overlays.current(session)) != 1 or payload.get("mode") != "host-guest"):
-        raise HTTPException(400, "Match periodic cells requires exactly one overlay in host/guest mode.")
-    signature = _commensurate_search_signature(session, payload)
+    if overlays.current(session) and payload.get("mode") != "host-guest":
+        raise HTTPException(400, "Match periodic cells requires host/guest mode with overlays.")
+    try:
+        signature = _commensurate_search_signature(session, payload)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
     cached = session.commensurate_search_cache or {}
     if cached.get("signature") == signature and isinstance(cached.get("result"), dict):
         result = cached["result"]
@@ -4245,17 +4250,17 @@ async def commensurate_rotation_candidates(session_id: str, payload: Dict[str, A
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     result["job_id"] = job_id
-    guest = overlays.match_guest(session)
-    rows = overlays.current(session)
+    guest = overlays.match_guest(session, payload)
+    row = overlays.match_row(session, payload)
     result["guest"] = (
         {
-            "name": rows[0]["name"] if rows else session.commensurate_guest_name or "Guest structure",
+            "name": row["name"] if row else session.commensurate_guest_name or "Guest structure",
             "natoms": len(guest),
             "min_z": float(np.min(guest.positions[:, 2])),
             "max_z": float(np.max(guest.positions[:, 2])),
             "default_gap": 3.0,
             "suggested_offset": _suggested_guest_offset(
-                session.working_atoms,
+                overlays.match_host(session, payload),
                 guest,
             ),
         }
@@ -4287,9 +4292,10 @@ async def preview_commensurate_supercell(session_id: str, payload: Dict[str, Any
     pivot = payload.get("pivot", [0.0, 0.0, 0.0])
     try:
         if mode == "host-guest":
-            guest = overlays.match_guest(session)
+            guest = overlays.match_guest(session, payload)
             if guest is None:
                 raise ValueError("The guest structure is no longer loaded.")
+            atoms = overlays.match_host(session, payload, atoms)
             geometry = await asyncio.to_thread(
                 host_guest_supercell_geometry,
                 host_cell=atoms.cell.array,
@@ -4385,9 +4391,9 @@ async def apply_commensurate_supercell(session_id: str, payload: Dict[str, Any])
     selected = [int(value) for value in payload.get("selected_indices", [])]
     pivot = payload.get("pivot", [0.0, 0.0, 0.0])
     mode = str(search.get("mode") or "same-lattice")
-    session.push_history(include_trajectory=True)
     if mode == "host-guest":
-        guest = overlays.match_guest(session)
+        atoms = overlays.match_host(session, payload, atoms)
+        guest = overlays.match_guest(session, payload)
         if guest is None:
             raise HTTPException(status_code=400, detail="The guest structure is no longer loaded.")
         transformed = materialize_host_guest_atoms(
@@ -4396,8 +4402,10 @@ async def apply_commensurate_supercell(session_id: str, payload: Dict[str, Any])
             candidate,
             payload.get("guest_offset", _suggested_guest_offset(atoms, guest)),
         )
+        session.push_history(include_trajectory=True)
         if overlays.current(session):
-            session.structure_overlays = {}
+            remaining = overlays.consume(overlays.current(session), overlays.match_row(session, payload)["id"])
+            session.structure_overlays = {str(session.current_frame): remaining} if remaining else {}
         else:
             session.commensurate_guest_atoms = None
             session.commensurate_guest_name = None
@@ -4420,6 +4428,7 @@ async def apply_commensurate_supercell(session_id: str, payload: Dict[str, Any])
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         transformed = materialize_commensurate_atoms(atoms, geometry, candidate, selected, pivot)
+        session.push_history(include_trajectory=True)
     session.working_atoms = transformed
     session.commensurate_search_cache = None
     session.sync_current_frame()
@@ -4740,8 +4749,6 @@ async def read_structure_overlay(session_id: str, request: Request, filename: st
     """Stage a detached snapshot. No host change until the warning is confirmed."""
     session = get_session(session_id)
     suffix = Path(filename).suffix.lower()
-    if suffix not in {".vase", ".html", ".htm"}:
-        raise HTTPException(400, "Choose a .vase or an editable project HTML file.")
     initial = session.structure_overlays
     try:
         _validated_frame_index(session, frame_index)
@@ -4749,12 +4756,14 @@ async def read_structure_overlay(session_id: str, request: Request, filename: st
             path = Path(folder) / ("source" + suffix)
             with path.open("wb") as output:
                 async for chunk in request.stream():
+                    if output.tell() + len(chunk) > overlays.MAX_BYTES:
+                        raise ValueError("Overlay file exceeds 256 MiB.")
                     output.write(chunk)
-            project = await asyncio.to_thread(read_project_document, path)
+            project = await asyncio.to_thread(overlays.read_source, path, filename)
         rows, warnings = await asyncio.to_thread(overlays.import_rows, project, filename)
         overlays.encode(rows)
     except (IndexError, KeyError, TypeError, ValueError, OSError) as exc:
-        raise HTTPException(400, f"Cannot add overlay. Use a .vase or HTML with an embedded project. {exc}") from exc
+        raise HTTPException(400, f"Cannot add overlay. {exc}") from exc
     if initial is not session.structure_overlays:
         raise HTTPException(409, "The document changed. Choose the overlay again.")
     token = uuid.uuid4().hex
@@ -4792,6 +4801,8 @@ async def change_structure_overlay(session_id: str, payload: Dict[str, Any]):
                 raise ValueError("The host and overlay must use the same coordinate units.")
             rows = [*rows, dict(incoming[0], offset=overlays.xyz(payload["offset"])), *incoming[1:]]
         else:
+            if payload.get("materialize") is True:
+                require_editable(session, "Set guest supercell as cell")
             rows = overlays.change(rows, payload)
         frames = {**session.structure_overlays, str(index): rows}
         if not rows:

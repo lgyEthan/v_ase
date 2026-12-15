@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import {editorIcon} from './editor_interactions.js?v=0.6.5&ui=20261211.1';
-import {floatingPanelRect, installFloatingPanelHandle} from './trajectory_energy.js?v=0.6.5';
-import {displayFieldUnit, populateUnits} from './field_units.js?v=0.6.5';
+import {editorIcon} from './editor_interactions.js?v=0.6.6&ui=20261211.1';
+import {floatingPanelRect, installFloatingPanelHandle} from './trajectory_energy.js?v=0.6.6';
+import {displayFieldUnit, populateUnits} from './field_units.js?v=0.6.6';
 
 const node = id => document.getElementById(id);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

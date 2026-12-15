@@ -43,7 +43,23 @@ A project opened in its own tab restores the saved mode, frame and appearance.
 Each guest keeps its saved frame,
 colors, materials, bond rules and cell. Nested guest positions are relative
 to their parent. The host supplies the camera, lighting, Sun and background.
-Display repeats use the host cell and leave each guest at one copy.
+Changing X, Y or Z moves the guest cell origin, atoms and bonds together.
+For a single structure you can also choose a CIF, XYZ, extended XYZ, TRAJ,
+POSCAR or CONTCAR file. A trajectory contributes its first frame.
+
+### Repeat one guest
+
+Right-click **Unit cell** under the guest filename. Set **a**, **b** and **c**
+and choose **Apply repeats**. For example, 2 × 1 × 1 shows two copies along
+the first lattice vector. Only periodic directions are available.
+`Cmd+Shift+B` on Mac and `Ctrl+Shift+B` on Windows still open the host controls.
+
+To keep those copies as one larger unit cell, switch to **Edit structure**,
+open the same dialog and choose **Set Supercell as Cell**. The guest now has
+twice as many atoms in this example and its repeat counts return to 1 × 1 × 1.
+Undo restores the previous cell. Save a project to keep the result.
+
+
 Graphs, measurements, vector layers, volumetric data, water surfaces and
 polyhedra stay in the source file.
 

@@ -1,4 +1,4 @@
-import { editorIcon } from './editor_interactions.js?v=0.6.5&ui=20261211.1';
+import { editorIcon } from './editor_interactions.js?v=0.6.6&ui=20261211.1';
 
 // A presentation of the editor's actual scene entries. Both the standalone
 // navigator and workspace parent use the same rows; actions stay in the editor.
@@ -30,6 +30,13 @@ export function renderSceneNavigator(root, entries, onAction) {
             }
             const button = event.target.closest('button[data-object-id]');
             if (button && root.contains(button)) root.sceneAction?.(button.dataset.objectId, 'inspect');
+        });
+        root.addEventListener('contextmenu', event => {
+            const id = event.target.closest('[data-scene-id]')?.dataset.sceneId;
+            if (!id?.startsWith('structure:') || !id.endsWith(':showCell')) return;
+            event.preventDefault();
+            event.stopPropagation();
+            root.sceneAction?.(id, 'inspect');
         });
         root.addEventListener('change', event => {
             const input = event.target.closest('input[data-scene-visibility]');

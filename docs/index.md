@@ -5,7 +5,7 @@ To try v_ase for the first time, [measure the C–C bond in ethane](quickstart.m
 For a surface calculation, start with [CO on Cu](charge-density-difference.md)
 or the [work function of Cu(111)](work-function.md).
 
-This manual describes **v_ase 0.6.5**.
+This manual describes **v_ase 0.6.6**.
 
 [Desktop downloads](desktop.md#choose-a-download) · [Install with Python](installation.md#python-installation) ·
 [First steps](quickstart.md) · [Illustrated tutorials](tutorial.md) · [Worked examples](worked-examples.md) ·

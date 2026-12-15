@@ -5,8 +5,9 @@ description: Inspect, edit, analyze and render atomic structures, trajectories a
 
 # Atomic structures with v_ase
 
+For guest repeats and cell matching, see `references/structures.md`. Scene offsets only affect display.
 Use the live document's structured state. MCP, the CLI and native adapters share one backend.
-This Skill describes v_ase 0.6.5. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
+This Skill describes v_ase 0.6.6. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
 See `references/agent-setup.md` for the optional `npx skills` installer. Keep personal client
 configuration outside shared projects and release artifacts.
 To attach to a desktop document, use Help → Copy agent connection URL and the normal CLI/HTTP

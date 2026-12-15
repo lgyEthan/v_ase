@@ -6,7 +6,7 @@ import {
     gpuPathTraceSupportIssue, installRenderQuality, normalizeSegments, visitPathTraceMeshes
 } from './render_quality.js';
 import { bondPairValue, pairKey } from './label_pairs.js';
-import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.6.5';
+import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.6.6';
 
 function isPathTracedMode(mode) {
     return mode === 'gpu-path-tracing' || mode === 'cycles';
@@ -1047,8 +1047,9 @@ export class ASERenderer {
         layer.requestRender = () => {};
         layer.ensureMetalEnvironmentMap = () => this.ensureMetalEnvironmentMap();
         layer.displayOptions = { ...layer.displayOptions, ...row.display,
-            vizOnly: true, supercell: [1, 1, 1], showAtoms: true };
+            vizOnly: true, showAtoms: true };
         layer.hiddenAtomReferenceSet = new Set(row.display.hiddenAtomReferences || []);
+        layer.overlayCell = true;
         layer.atomsData = row.atoms;
         layer.atomRadiusFactors = row.atoms.metadata.atom_radius_factors || null;
         layer.atomColorScaleColors = row.atoms.metadata.atom_color_scale?.colors || null;
@@ -1064,7 +1065,8 @@ export class ASERenderer {
             if (row.parent) delta.add(offsets.get(row.parent));
             offsets.set(row.id, delta);
             const layer = Object.create(ASERenderer.prototype);
-            layer.displayOptions = { ...row.display, supercell: [1, 1, 1] };
+            layer.displayOptions = { ...row.display };
+            layer.overlayCell = true;
             layer.atomsData = row.atoms;
             layer.atomRadiusFactors = row.atoms.metadata.atom_radius_factors;
             const box = layer.structureBounds(true);
@@ -1093,7 +1095,12 @@ export class ASERenderer {
         root.name = 'v_ase_structure_overlays';
         for (const row of rows || []) {
             let layer = previous.get(row.id);
-            if (!layer) {
+            const reps = row.display.supercell || [1, 1, 1];
+            // A change of offset only moves the group. A repeated basis also
+            // changes the instantiated geometry, including during undo/redo.
+            if (!layer || layer.atomsData.positions.length !== row.atoms.positions.length
+                || reps.some((n, i) => layer.displayOptions.supercell[i] !== n)
+                || row.atoms.cell.some((v, i) => v.some((n, j) => n !== layer.atomsData.cell[i][j]))) {
                 layer = this.overlayBuilder(row);
                 layer.useInstancedAtoms = true;
                 const fixed = layer.fixedAtomDisplayEnabled() ? row.atoms.constraints?.fixed_indices : [];
@@ -1102,6 +1109,7 @@ export class ASERenderer {
                 layer.rebuildCell(row.atoms.cell);
                 layer.applyVisualTranslation();
             }
+            layer.displayOptions.showCell = row.display.showCell !== false;
             layer.camera = this.camera;
             layer.scene.name = row.name;
             layer.scene.position.fromArray(row.offset);
@@ -1113,13 +1121,26 @@ export class ASERenderer {
                 layer.displayOptions.showBonds = true;
                 layer.rebuildBonds();
                 layer.builtBonds = true;
+                if (layer === previous.get(row.id)) layer.rebuildSupercellBonds();
+            }
+            if (layer !== previous.get(row.id)) layer.rebuildSupercell();
+            for (const child of layer.supercellGroup.children) {
+                child.visible = child.userData.supercellCellPreview ? layer.cellGroup.visible
+                    : child.userData.supercellBonds ? layer.bondGroup.visible : layer.atomMeshes.visible;
             }
             (layers.get(row.parent)?.scene || root).add(layer.scene);
             layers.set(row.id, layer);
         }
-        if (this.structureOverlayGroup) this.scene.remove(this.structureOverlayGroup);
+        if (this.structureOverlayGroup) {
+            this.scene.remove(this.structureOverlayGroup);
+            // Matching temporarily hides the comparison layers. Keep the new
+            // root in the restore map if a guest changes during the preview.
+            if (this.commensurateBaseVisibility?.delete(this.structureOverlayGroup)) {
+                this.commensurateBaseVisibility.set(root, true);
+            }
+        }
         for (const [id, old] of previous) {
-            if (layers.has(id)) continue;
+            if (layers.get(id) === old) continue;
             old.scene.removeFromParent();
             old.scene.traverse(mesh => { if (mesh.isInstancedMesh) mesh.dispose(); });
             this.disposeObject(old.scene);
@@ -2748,7 +2769,7 @@ export class ASERenderer {
         const visualTranslation = this.visualTranslationVector();
         if (!atomBox.isEmpty()) {
             const atomCorners = this.boxCorners(atomBox);
-            const cell = this.hasValidCell()
+            const cell = this.hasDisplayCell()
                 ? this.atomsData.cell.map(vector => new THREE.Vector3(...vector))
                 : null;
             const offsets = cell
@@ -2771,7 +2792,7 @@ export class ASERenderer {
             hasPoint = true;
         }
 
-        if (this.hasValidCell() && (this.displayOptions.showCell !== false || (!visibleCellOnly && !this.structureOverlayRows?.length))) {
+        if (this.hasDisplayCell() && (this.displayOptions.showCell !== false || (!visibleCellOnly && !this.structureOverlayRows?.length))) {
             const [a, b, c] = this.atomsData.cell.map(v => new THREE.Vector3(...v));
             for (const ix of this.supercellAxisOffsets(repetitions[0])) {
                 for (const iy of this.supercellAxisOffsets(repetitions[1])) {
@@ -7874,11 +7895,18 @@ export class ASERenderer {
         return Boolean(this.ensureCellCache()?.valid);
     }
 
+    hasDisplayCell() {
+        // A slab can have two real lattice vectors and no vacuum vector.
+        // Replicating its periodic directions needs no inverse cell matrix.
+        return this.hasValidCell() || (this.overlayCell &&
+            this.atomsData?.cell?.some(v => v.some(Boolean)));
+    }
+
     rebuildSupercell() {
         this.clearGroup(this.supercellGroup);
         this.supercellBridgeBondRecords = [];
         this.domElement.dataset.supercellBridgeBondCount = '0';
-        if (!this.atomsData || !this.hasValidCell()) {
+        if (!this.atomsData || !this.hasDisplayCell()) {
             this.requestRender();
             return;
         }
@@ -8204,7 +8232,7 @@ export class ASERenderer {
         this.clearSupercellBonds();
         this.supercellBridgeBondRecords = [];
         this.domElement.dataset.supercellBridgeBondCount = '0';
-        if (!this.displayOptions.showBonds || !this.atomsData || !this.hasValidCell()) return;
+        if (!this.displayOptions.showBonds || !this.atomsData || !this.hasDisplayCell()) return;
         const repeats = reps || this.displayOptions.supercell || [1, 1, 1];
         if (repeats.every(value => value <= 1)) return;
         const basis = cell || this.atomsData.cell.map(values => new THREE.Vector3(...values));

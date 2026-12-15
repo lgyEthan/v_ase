@@ -1,52 +1,52 @@
 import * as THREE from 'three';
-import { volumeImportOptions, FieldUnits, displayFieldUnit, fieldUnitLabel, populateUnits } from './field_units.js?v=0.6.5';
-import { DensityGraph, normalizeSectionPlot } from './density_graph.js?v=0.6.5';
-import { ASEApi } from './api.js?v=0.6.5';
-import { ASERenderer, atomAppearanceOverride } from './renderer.js?v=0.6.5&ui=20261214.2';
-import { ASESelection } from './selection.js?v=0.6.5';
-import { ASETransform } from './transform.js?v=0.6.5';
-import { SelectedAppearanceEditor } from './selected_appearance.js?v=0.6.5';
-import { installActivityIndicators } from './ui_activity.js?v=0.6.5';
+import { volumeImportOptions, FieldUnits, displayFieldUnit, fieldUnitLabel, populateUnits } from './field_units.js?v=0.6.6';
+import { DensityGraph, normalizeSectionPlot } from './density_graph.js?v=0.6.6';
+import { ASEApi } from './api.js?v=0.6.6';
+import { ASERenderer, atomAppearanceOverride } from './renderer.js?v=0.6.6&ui=20261214.2';
+import { ASESelection } from './selection.js?v=0.6.6';
+import { ASETransform } from './transform.js?v=0.6.6';
+import { SelectedAppearanceEditor } from './selected_appearance.js?v=0.6.6';
+import { installActivityIndicators } from './ui_activity.js?v=0.6.6';
 
-import { installPolyhedra } from './polyhedra.js?v=0.6.5&ui=20261211.1';
+import { installPolyhedra } from './polyhedra.js?v=0.6.6&ui=20261211.1';
 import { installWaterUI } from './water_ui.js';
-import { normalizeEnergyOverlay } from './trajectory_energy.js?v=0.6.5';
-import { plotlyAxisBounds } from './graph_axes_ui.js?v=0.6.5';
-import { captureFloatingRdf, captureVolumePlot, composeFloatingRdf, floatingRdfGraphPresent, savedRdfGraph } from './graph_export.js?v=0.6.5';
+import { normalizeEnergyOverlay } from './trajectory_energy.js?v=0.6.6';
+import { plotlyAxisBounds } from './graph_axes_ui.js?v=0.6.6';
+import { captureFloatingRdf, captureVolumePlot, composeFloatingRdf, floatingRdfGraphPresent, savedRdfGraph } from './graph_export.js?v=0.6.6';
 import { bondPairValue, legacyPairCandidates, pairKey, pairKeyLabels } from './label_pairs.js';
-import { installStructureOverlays } from './structure_overlays.js?v=0.6.5';
-import { rdfPlotlyTrace } from './distribution_plot.js?v=0.6.5';
-import { installTrajectoryTools } from './trajectory_tools_ui.js?v=0.6.5&ui=20261214.2';
-import { installAnalysisPlots, normalizeAnalysisPlots } from './analysis_plots.js?v=0.6.5';
-import { installViewportContextMenu } from './viewport_context.js?v=0.6.5&ui=20261214.2';
-import { installAIScene } from './ai_scene.js?v=0.6.5';
-import { AtomScalarStore } from './atom_properties.js?v=0.6.5';
-import { DirectWorkspace } from './direct_workspace.js?v=0.6.5&ui=20261211.1';
-import { documentTitle } from './workspace_ai.js?v=0.6.5';
-import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.6.5';
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.5';
-import { installShortcutCapture } from './shortcut_capture.js?v=0.6.5';
-import { openFileInWindow } from './workspace_windows.js?v=0.6.5';
-import { installEditorInteractions } from './editor_interactions.js?v=0.6.5&ui=20261211.1';
-import { WORKBENCH_ROUTES, WORKBENCH_LABELS, mountWorkbenchTools, syncWorkbenchRoute } from './editor_ui.js?v=0.6.5&ui=20261211.1';
-import { renderSceneNavigator } from './scene_navigator.js?v=0.6.5&ui=20261211.1';
-import { installResizeHandle, refreshRangeFills, updateRangeFill, syncModalIsolation, syncBusyIsolation, hideInterfaceTooltip, syncPanelToggle } from './interface.js?v=0.6.5&ui=20261211.1';
+import { installStructureOverlays, supportsOverlay } from './structure_overlays.js?v=0.6.6';
+import { rdfPlotlyTrace } from './distribution_plot.js?v=0.6.6';
+import { installTrajectoryTools } from './trajectory_tools_ui.js?v=0.6.6&ui=20261214.2';
+import { installAnalysisPlots, normalizeAnalysisPlots } from './analysis_plots.js?v=0.6.6';
+import { installViewportContextMenu } from './viewport_context.js?v=0.6.6&ui=20261214.2';
+import { installAIScene } from './ai_scene.js?v=0.6.6';
+import { AtomScalarStore } from './atom_properties.js?v=0.6.6';
+import { DirectWorkspace } from './direct_workspace.js?v=0.6.6&ui=20261211.1';
+import { documentTitle } from './workspace_ai.js?v=0.6.6';
+import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.6.6';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.6';
+import { installShortcutCapture } from './shortcut_capture.js?v=0.6.6';
+import { openFileInWindow } from './workspace_windows.js?v=0.6.6';
+import { installEditorInteractions } from './editor_interactions.js?v=0.6.6&ui=20261211.1';
+import { WORKBENCH_ROUTES, WORKBENCH_LABELS, mountWorkbenchTools, syncWorkbenchRoute } from './editor_ui.js?v=0.6.6&ui=20261211.1';
+import { renderSceneNavigator } from './scene_navigator.js?v=0.6.6&ui=20261211.1';
+import { installResizeHandle, refreshRangeFills, updateRangeFill, syncModalIsolation, syncBusyIsolation, hideInterfaceTooltip, syncPanelToggle } from './interface.js?v=0.6.6&ui=20261211.1';
 import {
     EDITOR_COMMANDS, commandIdForEvent, resolveShortcutPlatform,
     editorShortcutLabel, editorAriaShortcut, editorShortcutSearchTerms,
     viewportNavigationForEvent, DOCUMENT_COMMANDS, documentCommandIdForEvent, documentShortcutLabel
-} from './editor_commands.js?v=0.6.5&ui=20261211.1';
+} from './editor_commands.js?v=0.6.6&ui=20261211.1';
 import {
     DEFAULT_ATOM_RADIUS_MAPPING,
     atomRadiusFactors,
     normalizeAtomRadiusMapping,
     radiusMappingPreset
-} from './radius_mapping.js?v=0.6.5';
+} from './radius_mapping.js?v=0.6.6';
 import {
     interpolateTrajectoryFrames,
     interpolatedFrameCount,
     normalizeInterpolationMultiplier
-} from './trajectory.js?v=0.6.5';
+} from './trajectory.js?v=0.6.6';
 
 const EDITOR_ROUTES = Object.freeze({
     'structure-info': { group: 'inspect', category: 'scene', title: 'Scene overview' },
@@ -12150,6 +12150,7 @@ class VAseApp {
                 max_index: this.state.display.commensurateMaxIndex,
                 strain_tolerance: this.state.display.commensurateStrainTolerance,
                 max_area_ratio: this.state.display.commensurateMaxAreaRatio,
+                ...this.overlayMatchOptions(),
                 mode: this.commensurateMode(),
                 strain_target: this.state.display.commensurateStrainTarget
             };
@@ -12234,7 +12235,7 @@ class VAseApp {
         document.querySelectorAll('#editor-menu-bar details[open]').forEach(menu => menu.removeAttribute('open'));
         const owner = this.workspaceChild ? window.parent.__V_ASE_WORKSPACE__ : this.directWorkspace;
         if (owner?.openAppSettings) return owner.openAppSettings(section);
-        const module = await import('./app_settings.js?v=0.6.5-2');
+        const module = await import('./app_settings.js?v=0.6.6-2');
         return module.openAppSettings(document, {
             app: () => this,
             setLanguage: value => this.applyLanguagePreference(value),
@@ -20775,7 +20776,7 @@ class VAseApp {
         this.state.display.rotateMic = Boolean(document.getElementById('chk-rotate-mic')?.checked);
         this.state.display.commensurateGuide = Boolean(document.getElementById('chk-commensurate-guide')?.checked);
         this.state.display.commensurateSnap = document.getElementById('chk-commensurate-snap')?.checked !== false;
-        this.state.display.commensurateMode = document.getElementById('commensurate-mode')?.value === 'host-guest'
+        this.state.display.commensurateMode = this.structureOverlays().length || document.getElementById('commensurate-mode')?.value === 'host-guest'
             ? 'host-guest'
             : 'same-lattice';
         this.state.display.commensurateStrainTarget = document.getElementById('commensurate-strain-target')?.value === 'host'
@@ -20815,7 +20816,14 @@ class VAseApp {
         this.state.display.labelColors = this.parseLabelColors();
         this.state.display.labelOpacities = this.parseLabelOpacities();
         this.state.display.labelVisible = this.parseLabelVisibility();
+        const previousRepeats = this.state.display.supercell;
         this.state.display.supercell = this.normalizeSupercellInputs();
+        if (this.structureOverlays().length && this.state.display.commensurateGuide
+            && previousRepeats?.join() !== this.state.display.supercell.join()) {
+            this.clearCommensurateRotation({ clearSearch: true });
+            this.clearCommensurateSupercellProposal();
+            queueMicrotask(() => this.refreshCommensurateWorkspace({preferSmallest:true}));
+        }
         this.state.display.antiAliasing = this.state.antiAliasing;
         this.state.display.sphereQuality = this.state.sphereQuality;
         this.state.display.vizOnly = this.state.vizOnly;
@@ -27316,25 +27324,39 @@ class VAseApp {
     }
 
     commensurateMode() {
-        if (this.structureOverlays().length === 1) return 'host-guest';
+        if (this.structureOverlays().length) return 'host-guest';
         return this.state.display.commensurateMode === 'host-guest'
             ? 'host-guest'
             : 'same-lattice';
     }
 
     commensurateGuestMetadata() {
-        const rows = this.structureOverlays();
-        if (rows.length > 1) return null;
-        if (rows.length === 1) {
-            const { name, atoms } = rows[0];
+        const guest = this.matchOverlay();
+        if (guest) {
+            const { name, atoms } = guest;
             if (this.overlayGuestMetadata?.positions !== atoms.positions) {
-                let lo = Infinity, hi = -Infinity;
-                for (const p of atoms.positions) { lo = Math.min(lo, p[2]); hi = Math.max(hi, p[2]); }
-                this.overlayGuestMetadata = { ...atoms, name, natoms: atoms.positions.length, min_z: lo, max_z: hi };
+                const reps = guest.display.supercell || [1, 1, 1];
+                const { cell, lo, hi } = this.matchCellGeometry(atoms, reps);
+                this.overlayGuestMetadata = { ...atoms, name, cell, min_z: lo, max_z: hi,
+                    natoms: reps.reduce((count, n) => count * n, atoms.positions.length) };
             }
             return this.overlayGuestMetadata;
         }
         return this.state.atoms?.metadata?.commensurate_guest || null;
+    }
+
+    matchCellGeometry(atoms, reps) {
+        let lo = Infinity, hi = -Infinity;
+        for (const p of atoms.positions) { lo = Math.min(lo, p[2]); hi = Math.max(hi, p[2]); }
+        const cell = atoms.cell.map((v, axis) => {
+            const n = reps[axis];
+            const first = -Math.floor((n - 1) / 2);
+            const last = first + n - 1;
+            lo += Math.min(first * v[2], last * v[2]);
+            hi += Math.max(first * v[2], last * v[2]);
+            return v.map(x => x * n);
+        });
+        return { cell, lo, hi };
     }
 
     commensurateGuestGap() {
@@ -27345,9 +27367,9 @@ class VAseApp {
     commensurateGuestOffsetForGap(metadata = this.commensurateGuestMetadata()) {
         if (!metadata) return [0, 0, 0];
         const positions = this.backendPositionsPayload() || this.state.atoms?.positions || [];
+        const reps = this.overlayMatchOptions().host_repeats || [1, 1, 1];
         const hostMaxZ = positions.length
-            ? Math.max(...positions.map(position => Number(position?.[2]) || 0))
-            : 0;
+            ? this.matchCellGeometry({positions, cell: this.state.atoms.cell}, reps).hi : 0;
         const guestMinZ = Number(metadata.min_z);
         const safeGuestMinZ = Number.isFinite(guestMinZ) ? guestMinZ : 0;
         return [0, 0, hostMaxZ - safeGuestMinZ + this.commensurateGuestGap()];
@@ -27403,6 +27425,7 @@ class VAseApp {
 
     commensurateSearchOptions(jobId = null) {
         return {
+            ...this.overlayMatchOptions(),
             mode: this.commensurateMode(),
             strainTarget: this.state.display.commensurateStrainTarget,
             selectedIndices: this.commensurateSelectedGuestIndices(),
@@ -27412,6 +27435,7 @@ class VAseApp {
 
     commensurateRequestPayload(context, positions = this.backendPositionsPayload()) {
         return {
+            ...this.overlayMatchOptions(),
             positions,
             selected_indices: [...(context?.selectedIndices || [])],
             pivot: [...(context?.pivot || [0, 0, 0])],
@@ -27599,7 +27623,8 @@ class VAseApp {
     }
 
     renderPrimitiveCommensurateCells() {
-        const cell = this.state.atoms?.cell;
+        const hostReps = this.overlayMatchOptions().host_repeats;
+        const cell = hostReps ? this.matchCellGeometry(this.state.atoms, hostReps).cell : this.state.atoms?.cell;
         if (!this.state.display.commensurateGuide || !Array.isArray(cell) || cell.length !== 3) return;
         const guest = this.commensurateGuestMetadata();
         const selectedGuestIndices = this.commensurateSelectedGuestIndices();
@@ -27680,10 +27705,6 @@ class VAseApp {
     }
 
     async refreshCommensurateWorkspace({ showBusy = true, preferSmallest = false } = {}) {
-        if (this.structureOverlays().length > 1) {
-            this.syncStructureChoices(this.structureOverlays());
-            return;
-        }
         this.applyDisplayOptions();
         this.syncCommensurateWorkspaceControls();
         if (!this.state.display.commensurateGuide) {
@@ -28915,7 +28936,7 @@ class VAseApp {
             frame: this.rdfFrameContext().index,
             structureGeneration: this.structureGeneration,
             overlays: this.structureOverlays().map(({ id, visible, offset, display }) =>
-                [id, visible, offset, display.showAtoms, display.showBonds, display.showCell]),
+                [id, visible, offset, display.showAtoms, display.showBonds, display.showCell, display.supercell]),
             geometry: this.currentPositionsFromScene(),
         }) : null;
         const reuse = previewCache && previewCache.key === key;
@@ -29499,7 +29520,7 @@ class VAseApp {
     }
 
     async showOpenFilesModal(entries, options = {}) {
-        const { queueFileOpen } = await import('./file_open_batch.js?v=0.6.5&ui=20261111.2');
+        const { queueFileOpen } = await import('./file_open_batch.js?v=0.6.6&ui=20261111.2');
         return queueFileOpen(this, entries, options);
     }
 
@@ -29567,7 +29588,7 @@ class VAseApp {
                             : 'Available when v_ase is running in its multi-tab workspace.'}</small>
                     </span>
                 </label>
-                ${/\.(vase|html?)$/i.test(file.name) ? `<label class="open-file-mode">
+                ${supportsOverlay(file.name) ? `<label class="open-file-mode">
                     <input type="radio" name="open-file-mode" value="overlay">
                     <span><strong>Add as Overlay</strong><small>Place the saved structure beside the current frame.</small></span>
                 </label>` : ''}

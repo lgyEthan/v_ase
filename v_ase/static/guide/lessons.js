@@ -13,7 +13,7 @@
  * - Text is bilingual: L(English, 한국어). UI names go through ui()/tr(), so
  *   they match the interface language exactly.
  */
-import { mouseSvg, L } from './engine.js?v=0.6.5-10';
+import { mouseSvg, L } from './engine.js?v=0.6.6-10';
 
 const SAMPLES = {
     ferrocene: 'ferrocene.traj',
@@ -126,7 +126,7 @@ async function useMovie(ctx) {
     if (hasMovie(tabApp(ctx, ctx.lmem.movieTab))) {
         ctx.ws.activateDocument(ctx.lmem.movieTab);
     } else {
-        const { importFileBatch } = await import('../file_open_batch.js?v=0.6.5&ui=20261111.2');
+        const { importFileBatch } = await import('../file_open_batch.js?v=0.6.6&ui=20261111.2');
         const entries = await Promise.all(MOVIE.map(async name => ({ file: await ctx.fetchSample(name) })));
         const app = await ctx.ready();
         const [id] = await importFileBatch(ctx.ws, app, entries, 'trajectory');

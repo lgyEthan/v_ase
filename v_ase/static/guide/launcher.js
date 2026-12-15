@@ -1,7 +1,7 @@
 /* Tutorial entry points for normal workspace windows: the first-run / update
  * card, the in-app document menu, and opening the separate tutorial window. */
-import { LESSON_MENU, TUTORIAL_STEP_IDS } from './lessons.js?v=0.6.5-10';
-import { nextTutorialStep } from './engine.js?v=0.6.5-10';
+import { LESSON_MENU, TUTORIAL_STEP_IDS } from './lessons.js?v=0.6.6-10';
+import { nextTutorialStep } from './engine.js?v=0.6.6-10';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lang = () => (window.v_aseI18n?.current?.() === 'ko' ? 'ko' : 'en');
@@ -43,7 +43,7 @@ const menuPayload = () => LESSON_MENU.map(({ id, group, title }) => ({ id, group
 export function ensureGuideStyles(doc = document) {
     if (doc.getElementById('vg-style')) return;
     const link = doc.createElement('link');
-    link.id = 'vg-style'; link.rel = 'stylesheet'; link.href = '/static/guide/guide.css?v=0.6.5-10';
+    link.id = 'vg-style'; link.rel = 'stylesheet'; link.href = '/static/guide/guide.css?v=0.6.6-10';
     doc.head.appendChild(link);
 }
 

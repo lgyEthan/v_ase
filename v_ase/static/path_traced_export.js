@@ -1,4 +1,4 @@
-import * as THREE from './vendor/three.module.js?v=0.6.5';
+import * as THREE from './vendor/three.module.js?v=0.6.6';
 import { FullScreenQuad, PathTracingRenderer, PathTracingSceneGenerator, PhysicalPathTracingMaterial } from './vendor/path_tracer.mjs';
 import { gpuPathTraceSupportIssue, pathTraceTriangleLimitMessage, visitPathTraceMeshes } from './render_quality.js';
 

@@ -5,12 +5,17 @@ structure. Open **Build > Match periodic cells**.
 This is a bounded geometric search. Supply layer indices or select the intended
 layer; v_ase does not decide which atoms belong to a physical interface.
 
-With one [structure overlay](data-input.md#compare-structures-in-one-frame),
-the main structure is the host and the overlay is the guest. Set the layer gap
-in the matching controls. The side-by-side display offset is ignored. Applying
-the common cell replaces the two drawings with one editable structure.
-With multiple guests, remove all but one before matching. Nested and hidden
-structures also count.
+When you add a [structure overlay](data-input.md#compare-structures-in-one-frame),
+**Build → Match cells** uses the current structure as the host. With several
+overlays, choose a **Guest** by name before enabling **Commensurate atoms**.
+
+The search uses the repeat counts of both cells. You can try a larger cell
+without making it permanent. The matching preview aligns the two lattices
+at a shared in-plane origin. Set the layer gap here. The offset you used to
+place the structures side by side stays in the comparison view.
+
+Applying the common cell combines only the chosen guest and the host. Other
+overlays stay in the scene. Undo restores the two separate structures.
 
 ## Choose the matching problem
 

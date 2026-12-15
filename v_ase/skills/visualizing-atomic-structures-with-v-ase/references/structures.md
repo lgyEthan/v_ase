@@ -13,9 +13,13 @@
 In the GUI, Overlays → Add as Overlay places a saved .vase or embedded HTML
 project on the host's current frame, including nested structure overlays.
 Host atom indices, edits, repeats and structure exports stay separate. The host
-controls lighting and camera. Exactly one guest automatically selects host/guest
-cell matching. Extra guests disable matching even when hidden. Applying a
-common cell changes atom identities. Reinspect the document afterwards.
+controls lighting and camera. The GUI also accepts single CIF, XYZ, TRAJ
+and VASP structures. Right-click the guest Unit cell row to preview repeats.
+In Edit structure, Set Supercell as Cell materializes just that guest.
+Build → Match cells defaults to the overlay and uses both displayed repeat
+counts. Choose one guest when several are present. Placement offsets do not
+enter matching. Applying a common cell consumes that guest and changes atom
+identities. Reinspect the document afterwards.
 
 ## Load and identify
 

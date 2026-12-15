@@ -1,13 +1,13 @@
-import { restoreWindowDocument } from './workspace_windows.js?v=0.6.5';
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.5';
-import { captureDocumentRecovery, restoreDocumentRecovery } from './workspace_recovery.js?v=0.6.5';
-import { createWorkspaceAIBridge, handleWorkspaceAICommand } from './workspace_ai.js?v=0.6.5';
-import { installShortcutCapture } from './shortcut_capture.js?v=0.6.5';
-import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.6.5';
-import { installInterfaceControls } from './interface.js?v=0.6.5&ui=20261211.1';
-import { renderSceneNavigator } from './scene_navigator.js?v=0.6.5&ui=20261211.1';
+import { restoreWindowDocument } from './workspace_windows.js?v=0.6.6';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.6';
+import { captureDocumentRecovery, restoreDocumentRecovery } from './workspace_recovery.js?v=0.6.6';
+import { createWorkspaceAIBridge, handleWorkspaceAICommand } from './workspace_ai.js?v=0.6.6';
+import { installShortcutCapture } from './shortcut_capture.js?v=0.6.6';
+import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.6.6';
+import { installInterfaceControls } from './interface.js?v=0.6.6&ui=20261211.1';
+import { renderSceneNavigator } from './scene_navigator.js?v=0.6.6&ui=20261211.1';
 import { commandIdForEvent, editorAriaShortcut, editorShortcutLabel, resolveShortcutPlatform,
-    viewportNavigationForEvent, documentCommandIdForEvent } from './editor_commands.js?v=0.6.5&ui=20261211.1';
+    viewportNavigationForEvent, documentCommandIdForEvent } from './editor_commands.js?v=0.6.6&ui=20261211.1';
 
 class VAseWorkspace {
     constructor() {
@@ -126,12 +126,12 @@ class VAseWorkspace {
         if (target) {
             this.tutorialMode = true;
             document.documentElement.dataset.tutorialWindow = 'true';
-            import('./guide/tutorial_window.js?v=0.6.5-10')
+            import('./guide/tutorial_window.js?v=0.6.6-10')
                 .then(module => module.runTutorialWindow(this, target))
                 .catch(error => this.showError(`The tutorial could not start: ${error.message}`));
             return;
         }
-        import('./guide/launcher.js?v=0.6.5-10').then(async module => {
+        import('./guide/launcher.js?v=0.6.6-10').then(async module => {
             const tutorial = module.installTutorialLauncher(this);
             for (const entry of this.tabs.values()) {
                 try { tutorial.decorateEditorMenu(entry.pane?.contentDocument); } catch {}
@@ -648,7 +648,7 @@ class VAseWorkspace {
     /** App-wide Settings over the whole window: language, tutorial language,
      * theme and viewport defaults for new documents. */
     async openAppSettings(section = 'general') {
-        const module = await import('./app_settings.js?v=0.6.5-2');
+        const module = await import('./app_settings.js?v=0.6.6-2');
         return module.openAppSettings(document, {
             app: () => this.activeApp(),
             setLanguage: value => this.applyWorkspaceLanguage(value),

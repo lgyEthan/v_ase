@@ -27,13 +27,13 @@ or [calculate the work function of Cu(111)](https://v-ase.readthedocs.io/en/late
 
 ## Download and install
 
-**[v0.6.5 installation guide](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
+**[v0.6.6 installation guide](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
 
 | Computer | Installer | ZIP |
 | --- | --- | --- |
-| Apple silicon Mac (M-series), macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-mac-arm64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-mac-arm64.zip) |
-| Intel Mac, macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-mac-x64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-mac-x64.zip) |
-| Windows 10/11, Intel or AMD 64-bit | [EXE](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-win-x64.exe) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.5/v_ase-0.6.5-win-x64.zip) |
+| Apple silicon Mac (M-series), macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-mac-arm64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-mac-arm64.zip) |
+| Intel Mac, macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-mac-x64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-mac-x64.zip) |
+| Windows 10/11, Intel or AMD 64-bit | [EXE](https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-win-x64.exe) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-win-x64.zip) |
 
 Box-select all but the first ridge of the ribbon. Press **R**, then **Z**,
 type `1.538889` and press **Enter**. Leave one more ridge out of the selection
@@ -110,11 +110,16 @@ view. Click one carbon and Shift-click the other. Their separation is **1.52 Å*
 ### Compare structures side by side
 
 Open the first structure, then choose **Overlays → Add as Overlay** and select
-a `.vase` project or an editable v_ase HTML file. Expand the filename to show
+a project, editable HTML or structure file. Expand the filename to show
 or hide its atoms, bonds and unit cell. Accept the side-by-side placement or
 enter X, Y and Z offsets in Å. Add more projects to compare several independent
 unit cells in the same view. Click a filename to move the group or
-plot its pair distribution. [Working with structure overlays](docs/data-input.md#compare-structures-in-one-frame)
+plot its pair distribution.
+
+Right-click **Unit cell** under a guest to repeat it independently. In **Edit
+structure**, **Set Supercell as Cell** makes those copies the guest’s new
+unit cell. **Build → Match cells** uses the host and the guest you choose,
+including their repeats. [Working with structure overlays](docs/data-input.md#compare-structures-in-one-frame)
 
 ![Five copper Wulff shapes in independent unit cells viewed from a rotating camera](docs/assets/github/readme_overlays.gif)
 

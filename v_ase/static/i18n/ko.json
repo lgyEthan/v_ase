@@ -1,6 +1,14 @@
 {
     "language": "ko",
     "text": {
+        "Guest repeats updated.": "Guest의 반복 수를 변경했습니다.",
+        "Guest unit cell updated.": "Guest의 unit cell을 변경했습니다.",
+        "Right-click Unit cell to change guest repeats. Placement offsets are for display only.": "Unit cell을 우클릭하면 guest의 반복 수를 바꿀 수 있습니다. Offset은 화면에만 적용됩니다.",
+        "Switch to Edit structure to set the repeated structure as the guest’s unit cell.": "반복된 구조를 guest의 unit cell로 쓰려면 Edit structure로 전환하세요.",
+        "Set Supercell as Cell replaces this guest’s unit cell with the repeated structure and resets its counts to 1 × 1 × 1.": "Set Supercell as Cell을 누르면 반복된 구조가 이 guest의 새 unit cell이 되고, 반복 수는 1 × 1 × 1로 돌아갑니다.",
+        "Repeat this guest along its lattice vectors. The host and other overlays stay as they are.": "이 guest만 격자 벡터 방향으로 반복합니다. Host와 다른 overlay는 그대로 둡니다.",
+        "Apply repeats": "반복 적용",
+        "Guest supercell": "Guest supercell",
         "Delete frames": "프레임 삭제",
         "Interpolate frames": "프레임 보간",
         "Interpolate": "보간",

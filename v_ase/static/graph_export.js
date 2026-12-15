@@ -1,6 +1,6 @@
-import { energyCaptureScale, floatingPanelRect } from './trajectory_energy.js?v=0.6.5';
+import { energyCaptureScale, floatingPanelRect } from './trajectory_energy.js?v=0.6.6';
 import { pairKeyLabels } from './label_pairs.js';
-import { rdfTraceKey } from './distribution_plot.js?v=0.6.5';
+import { rdfTraceKey } from './distribution_plot.js?v=0.6.6';
 
 const rdfMetadataKeys = [
     'requested_cutoff', 'cutoff', 'unique_mic_cutoff', 'safe_cutoff', 'pair_mode', 'warnings',
