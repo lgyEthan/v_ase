@@ -9,8 +9,8 @@ button to see what is needed. To turn the view, choose **Orbit camera** in the
 same toolbar and drag. Orbit works in both document modes without a selection.
 
 Move the pointer in an arc, then click to keep the angle. **Selection centroid**
-is the default pivot. Press `Z` before `R` to look down on the selection.
-Press `Z` after `R` to restrict the turn to the Z axis.
+is the default pivot. If you are following the ferrocene tutorial, press `Z`
+to look down on the ring. Press `R` to see it turn in that view.
 
 `R` switches the right panel to **Build → Transform**. A hidden panel stays
 hidden. `Esc` cancels the preview and reveals the controls. Choose **Pivot**

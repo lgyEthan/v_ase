@@ -31,6 +31,15 @@ def test_focused_commensurate_contract_explains_that_host_atoms_must_remain():
     assert 'unselected host atom' in guide
 
 
+@pytest.mark.parametrize("action", ["rotate_selection", "scale_selection"])
+def test_native_transform_pivots_accept_selection_centroid(action):
+    pivot = tool_catalog()["vase_" + action].input_schema["properties"]["pivot"]
+    validate = Draft202012Validator(pivot)
+    for value in ("centroid", "com", [1, 2, 3]):
+        validate.validate(value)
+    assert not validate.is_valid("selection")
+
+
 def test_catalog_covers_every_operation_control_and_export_with_typed_parameters():
     catalog = tool_catalog()
     for name, contract in AI_OPERATION_PARAMETERS.items():

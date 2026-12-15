@@ -27,11 +27,12 @@ Python environment on another system, use [Python installation](installation.md#
 2. Quit v_ase and let any renders finish. If the disk image contains
    **Install v_ase.pkg**, open it. The installer updates **v_ase.app** in
    **Applications**. Select **Cycles renderer** if you want offline rendering.
-   Review your choices before clicking **Install** and authorize the installation
-   when macOS asks.
+   Leave **Launch v_ase after installation** checked to open the app
+   automatically, or clear it to open the app later. Click **Install** and
+   authorize the installation when macOS asks.
 3. If the disk image instead contains **v_ase.app**, drag it to **Applications**.
-4. Eject the image. For a package install, open **v_ase.app** in **Applications** and choose
-   **File → Open** (`Command+O`).
+4. Eject the image. If you kept the app closed, open **v_ase.app** in
+   **Applications**. Choose **File → Open** (`Command+O`).
 
 To add Cycles later, quit v_ase, run **Install v_ase.pkg** again and check
 **Cycles renderer**. Leaving the box unchecked keeps an installed renderer. Reopen the app and choose **Render → Renderer → Cycles**. A separate
@@ -42,7 +43,8 @@ Blender installation is unnecessary.
 1. Download and run the Windows installer from the table above.
 2. Choose a dedicated application folder. You can cancel while the installer
    unpacks its files. The final replacement step runs to completion.
-3. Open **v_ase** from the Start menu.
+3. Leave **Launch v_ase** checked and click **Finish**. To open the app
+   later from the Start menu, clear the checkbox first.
 4. Choose **File → Open** (`Ctrl+O`) to open your structure or project.
 
 The Windows installer is currently unsigned, so SmartScreen may show
@@ -106,8 +108,8 @@ In **Edit structure**, select the ten atoms in the upper ring of ferrocene.
 1. Press **G**, move the mouse back and forth, then click to place the ring.
 2. Press **R**, move the mouse in an arc and click. The default pivot,
    **Selection centroid**, is the average position of those ten atoms.
-   To see the ring from above, press **Z** before **R**. Pressing **Z** after
-   **R** locks the rotation to the Z axis.
+   To watch the rotation from above, press **Z** for a top view, then
+   press **R** and move the pointer around the ring.
 3. Under **Build → Transform → Pivot**, choose **Active atom (last selected)**.
    Press **Esc** to return focus to the viewport. Keep the ring selected and
    **Shift**-click Fe. Press **R** and move the mouse. Watch the ring swing

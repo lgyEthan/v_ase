@@ -12,15 +12,25 @@
  * own state differs from what a step expects, the card says so and offers a
  * one-click fix instead of resetting it.
  */
-import { createExplorer } from './explorer.js?v=0.6.6-10';
+import { createExplorer } from './explorer.js?v=0.6.6-11';
 import { tutorialLanguage, tutorialLanguagePreference, storeTutorialLanguagePreference, currentLanguage } from '../i18n.js?v=0.6.6-5';
 
-const VERSION_TAG = 'guide-0.6.6-10';
+const VERSION_TAG = 'guide-0.6.6-11';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** Bilingual text: L('English', '한국어'). Either side may be a function of ctx. */
 export const L = (en, ko) => ({ __l: true, en, ko: ko ?? en });
+
+export async function fetchTutorialSample(name) {
+    const response = await fetch(`/api/tutorial/assets/${encodeURIComponent(name)}`);
+    if (!response.ok) throw new Error(`Sample ${name} is missing from this installation.`);
+    // Chromium can fail while spooling a large fetch response to
+    // its disk-backed Blob store, even after a successful HTTP 200.
+    // These are bounded, bundled examples. Read one grid at a time.
+    const bytes = await response.arrayBuffer();
+    return new File([bytes], name, { type: 'application/octet-stream' });
+}
 
 const STRINGS = {
     en: {
@@ -391,12 +401,7 @@ export class TutorialEngine {
             },
             /** True when the camera looks roughly horizontally (a slab seen from the side). */
             sideView() { const d = ctx.viewDir(); return Boolean(d) && Math.abs(d[2]) < 0.3; },
-            async fetchSample(name) {
-                const response = await fetch(`/api/tutorial/assets/${encodeURIComponent(name)}`);
-                if (!response.ok) throw new Error(`Sample ${name} is missing from this installation.`);
-                const blob = await response.blob();
-                return new File([blob], name, { type: 'application/octet-stream', lastModified: Date.now() });
-            },
+            fetchSample: fetchTutorialSample,
             explorer(options) { return engine.openExplorer(options); },
             closeExplorer() { engine.explorer?.close(); engine.explorer = null; },
             /* Show-me helpers: real DOM events through the editor's own handlers. */

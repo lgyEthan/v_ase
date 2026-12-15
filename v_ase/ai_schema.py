@@ -831,7 +831,7 @@ AI_CONTROL_SCHEMA = {
                                     "mic": {"type": "boolean"},
                                     "pivot": {
                                         "oneOf": [
-                                            {"enum": ["com", "active", "origin", "cell"]},
+                                            {"enum": ["com", "centroid", "active", "origin", "cell"]},
                                             {
                                                 "type": "array",
                                                 "items": {"type": "number"},
@@ -1749,7 +1749,7 @@ AI_OPERATION_PARAMETERS = {
         "required": ["angleDeg", "selection-or-indices"],
         "optional": ["indices", "axis", "pivot", "mic", "applyConstraints"],
         "notes": (
-            "axis defaults to [0,0,1]. pivot is com, active, origin, cell, "
+            "axis defaults to [0,0,1]. pivot is com, centroid, active, origin, cell, "
             "or an explicit three-number position. mic (default false) uses each "
             "selected atom's minimum-image offset from the pivot in a periodic cell, "
             "so a group split by the cell boundary turns as one piece."
@@ -1762,7 +1762,7 @@ AI_OPERATION_PARAMETERS = {
         "notes": (
             "Scales physical Cartesian atom coordinates about the pivot without changing "
             "atom or bond radii. axis is X, Y, Z, or ALL and defaults to ALL. pivot is "
-            "com, active, origin, cell, or an explicit three-number position. mic "
+            "com, centroid, active, origin, cell, or an explicit three-number position. mic "
             "(default false) scales minimum-image offsets from the pivot."
         ),
     },

@@ -4,6 +4,10 @@ Cu atoms in a metal substrate and its oxide can be hard to tell apart. In **Styl
 Atoms**, give the substrate its own label and change its color, radius, opacity or
 material. You can do this in **View** mode.
 
+Tick **Select** in **Per-label appearance** to select all visible atoms with
+that label. Check several rows to include more labels, or clear a box to
+remove that group. The footer shows the total while the rows stay in place.
+
 ## Choose what to style
 
 | Scope | Use it for |

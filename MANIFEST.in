@@ -81,7 +81,7 @@ include docs/assets/readme_polyhedra_srtio3.png
 include docs/assets/readme_polyhedra_*_2d.png
 include docs/assets/readme_polyhedra_*_3d.png
 
-include docs/assets/water-surface-experiment.gif
+# The sdist uses vase-animation PNG fallbacks. The online manual keeps the full GIFs.
 
 include docs/assets/water-surface-experiment.png
 
@@ -102,9 +102,6 @@ include v_ase/render_gpu.cu
 include v_ase/render.slurm v_ase/render.pbs
 include desktop/assets/castle.vase
 include docs/assets/readme_overlays.png
-include docs/assets/readme_overlays.gif
-include docs/assets/readme_charge_density_difference.gif
-include docs/assets/readme_cu111_locpot.gif
 include docs/assets/readme_cu111_locpot.png
 include examples/cu111_locpot/Cu111-LOCPOT.zip
 

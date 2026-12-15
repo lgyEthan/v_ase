@@ -1,9 +1,12 @@
 # Changelog
 
-## 0.6.6 (Apple Silicon preview)
+## 0.6.6
 
 - Repeat a guest independently or make its supercell the new guest unit cell.
 - Match the host and a chosen overlay using both structures’ displayed repeats.
+- Orbit to inspect the render frame from the side. Select consecutive labels without shifting the appearance table.
+- Fixed loading of the bundled LOCPOT and CHGCAR examples in the desktop tutorial. The oxygen placement exercise uses seed 2027.
+- Choose whether to open v_ase when installation finishes on macOS and Windows.
 
 ## 0.6.5
 

@@ -261,6 +261,10 @@ def test_3dm_export_round_trips_as_editable_angstrom_scene():
         assert model.Views[0].Viewport.TargetPoint == rhino3dm.Point3d(1.0, 0.5, 0.25)
         assert model.Views[0].Viewport.IsParallelProjection
         frustum = model.Views[0].Viewport.GetFrustum()
+        if isinstance(frustum, tuple):  # rhino3dm 9 returns (ok, left, right, bottom, top, near, far)
+            ok, *planes = frustum
+            assert ok
+            frustum = dict(zip(("left", "right", "bottom", "top", "near", "far"), planes, strict=True))
         assert frustum["left"] == pytest.approx(-6.0)
         assert frustum["right"] == pytest.approx(6.0)
         assert frustum["bottom"] == pytest.approx(-4.0)
@@ -282,9 +286,8 @@ def test_3dm_export_round_trips_as_editable_angstrom_scene():
         assert len(atom_objects) == 6
         assert len(bond_objects) == 4
         assert len(cell_objects) == 20
-        assert all(type(item.Geometry).__name__ == "InstanceReference" for item in atom_objects)
-        assert all(type(item.Geometry).__name__ == "InstanceReference" for item in bond_objects)
-        assert all(type(item.Geometry).__name__ == "InstanceReference" for item in cell_objects)
+        instance_type = getattr(rhino3dm, "InstanceReference", None) or rhino3dm.InstanceReferenceGeometry
+        assert all(isinstance(item.Geometry, instance_type) for item in atom_objects + bond_objects + cell_objects)
         assert atom_objects[0].Attributes.GetUserString("v_ase.units") == "angstrom"
         assert atom_objects[0].Attributes.Name.startswith("atom_")
         assert {

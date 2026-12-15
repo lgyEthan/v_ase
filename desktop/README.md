@@ -376,8 +376,12 @@ archives outside the disk image. The disk image builder stages only the
 stapled installer. PackageKit upgrades `/Applications/v_ase.app` in place and installs
 `/Applications/v_ase/Uninstall v_ase.app`. Each component carries its own
 removal inventories under `/Library/Application Support/org.v-ase.desktop/Installer`.
-Cycles remains optional. Check that both components have no Scripts archive
-and verify the mounted installer on a Mac with an existing copy. Record the
+Cycles remains optional. Both payload components are script-free. The last
+choice, **Launch v_ase after installation**, defaults to checked. Its separate
+no-payload component runs only for that choice. It asks Launch Services to
+open the installed app as the console user, skipping command-line and
+alternate-volume installs. Check both choices in the mounted installer.
+The interactive Windows finish page defaults to **Launch v_ase**. Record the
 old and new CDHashes, elapsed installation time, component receipts and the
 result of comparing the user's preference file before first launch.
 Keep the **DMG** submission ID and log after acceptance, then run

@@ -99,6 +99,19 @@ async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) 
         localStorage.getItem('v_ase.tutorial.card.' + location.port)`);
     await js(`document.querySelector('.vg-launch [data-l="later"]')?.click()`);
     await wait(`!document.querySelector('.vg-launch')`);
+    // Exercise the same large responses in the installed Electron session.
+    // A successful HTTP status alone does not guarantee a readable body.
+    const tutorialGrids = {};
+    for (const sample of ['LOCPOT', 'CHGCAR.total', 'CHGCAR.slab', 'CHGCAR.CO']) {
+        const size = await js(`(async()=>{
+            const {fetchTutorialSample}=await import('/static/guide/engine.js');
+            const file=await fetchTutorialSample(${JSON.stringify(sample)});
+            const header=await file.slice(0,1024).text();
+            return header.trim() && file.size;
+        })()`);
+        assert.ok(size > 1024 * 1024, sample);
+        tutorialGrids[sample] = size;
+    }
     const originalMessageBox = require('electron').dialog.showMessageBox;
     let about;
     require('electron').dialog.showMessageBox = async (_window, options) => {
@@ -450,7 +463,7 @@ async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) 
     openedWindow.close(); await openedClosed;
     assert.equal(win.isDestroyed(),false);
     const result = { version: app.getVersion(), platform: process.platform, architecture: process.arch,
-        commands: 10, nativeControlA: true, verticalCutoffTab: true, droppedFileGrant: true, detachedWindow: true, detachedSave: true, transferRollback: true, openNewWindow: true, independentWindowClose: true, nativeKeyInput: true, nativeSave: true, scientificProject: true,
+        tutorialGrids, commands: 10, nativeControlA: true, verticalCutoffTab: true, droppedFileGrant: true, detachedWindow: true, detachedSave: true, transferRollback: true, openNewWindow: true, independentWindowClose: true, nativeKeyInput: true, nativeSave: true, scientificProject: true,
         detachedReadyMs,
         htmlProfile: [720,480], openNewTab: true, quitCancellation: true, render: [800, 600],
         oxygenPixels, geometryRoutes, visualParity, ...multiOpen, nodeIsolation: true };

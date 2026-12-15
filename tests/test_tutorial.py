@@ -804,7 +804,7 @@ def test_insertion_fractional_preview_and_staged_positions(tutorial_page):
         bounds.append(np.stack((fractions.min(axis=0), fractions.max(axis=0))))
     np.testing.assert_allclose(sorted(bounds, key=lambda b: b[0, 1]),
                                [[[0, 0, .3], [1, .2, 1]], [[0, .8, .3], [1, 1, 1]]], atol=2e-6)
-    page.evaluate("guide.ctx.setValue('#add-atoms-seed',2021)")
+    page.evaluate("guide.ctx.setValue('#add-atoms-seed',2027)")
     editor.locator('#btn-add-atoms-scatter').click()
     page.wait_for_function("guide.ctx.app.addAtomsUI.active?.new_count===6")
     pos = page.evaluate("guide.ctx.app.state.atoms.positions.slice(-6)")
@@ -1138,3 +1138,46 @@ def test_ring_drag_after_lost_release_and_sticky_transform_escape(tutorial_page)
         page.keyboard.press('Escape')
         assert editor.locator('#tool-'+tool).get_attribute('aria-pressed') == 'true'
         editor.locator('#tool-select').click()
+
+
+def test_large_grids_survive_blob_storage_failure(tutorial_page):
+    page = tutorial_page
+    page.evaluate("""() => {
+        const read = Response.prototype.blob;
+        Response.prototype.blob = function() {
+            if (this.url.includes('/api/tutorial/assets/')) throw new TypeError('Failed to fetch');
+            return read.call(this);
+        };
+    }""")
+    page.evaluate("void guide.start('planar.axis')")
+    page.locator('[data-vg=start]').click()
+    page.wait_for_function("guide.state==='step' && guide.stepId()==='planar.axis'")
+    assert page.evaluate("guide.ctx.app.volumetricDatasets().length") == 1
+    _open_exercise(page, 'cdd.calculate')
+    assert page.evaluate("guide.ctx.app.volumetricDatasets().map(f=>f.name)") == [
+        "CO on Cu", "Cu slab", "CO molecule"]
+    assert not page.locator('[data-vg-retry]').count()
+
+
+def test_camera_button_then_middle_drag_alone_shows_outline(tutorial_page):
+    page = tutorial_page
+    _open_exercise(page, 'export.camera-view')
+    frame = page.frame_locator('.document-pane:not([hidden])')
+    camera = frame.locator('#btn-render-area-from-view')
+    camera.click()
+    page.wait_for_function("guide.ctx.app.cameraViewActive")
+    pose = page.evaluate("[guide.ctx.app.state.exportPreviewCamera,guide.ctx.app.renderer.camera.zoom]")
+    x, y = page.evaluate("""() => {
+        const pane = guide.ctx.frame.getBoundingClientRect();
+        const view = guide.ctx.app.renderer.domElement.getBoundingClientRect();
+        return [pane.x + view.x + view.width * .38, pane.y + view.y + view.height * .38];
+    }""")
+    page.mouse.move(x,y)
+    page.mouse.down(button='middle')
+    page.mouse.move(x+56,y+25,steps=6)
+    # Inspect during the gesture, before a mouseup or any subsequent UI refresh.
+    assert page.evaluate("guide.ctx.app.renderer.renderAreaGizmoGroup.visible")
+    page.mouse.up(button='middle')
+    assert page.evaluate("[guide.ctx.app.state.exportPreviewCamera,guide.ctx.app.renderer.camera.zoom]") == pose
+    camera.click()
+    page.wait_for_function("guide.ctx.app.cameraViewActive && !guide.ctx.app.renderer.renderAreaGizmoGroup.visible")

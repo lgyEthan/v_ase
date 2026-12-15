@@ -54,8 +54,11 @@ def test_drag_and_panel_selection_and_constraints_draw_pixels(page,mode,backgrou
     box=page.locator('[data-appearance-field="select"][data-atom-label="C"]')
     box.uncheck();page.wait_for_function('window.__ASE_APP__.state.selected.size===0')
     unselected=canvas_pixels(page)
+    row_y = box.bounding_box()["y"]
     box.check();page.wait_for_function('window.__ASE_APP__.state.selected.size===3')
     assert yellow(canvas_pixels(page)).sum()>yellow(unselected).sum()+150
+    assert not page.locator('#workbench-selection').is_visible()
+    assert box.bounding_box()["y"] == row_y
     box.uncheck()
     # Each constraint type must change real pixels; physical constraints stay intact.
     visible=canvas_pixels(page)

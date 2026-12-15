@@ -209,6 +209,9 @@ body.editor-shell #btn-clear-directional-constraint:disabled { display: none; }
 body.editor-shell #inspector #constraint-selection-inspect { border: 0; padding: 0; min-height: 20px; background: transparent; color: var(--ui-accent); font-size: 11px; }
 body.editor-shell #inspector #constraint-selection-inspect[hidden] { display: none; }
 body.editor-shell #constraint-selection-state { display: block; background: transparent; border: 0; padding: 0; font-size: 11px; color: var(--ui-secondary); margin: 0; }
+/* Keep label checkboxes under the pointer as the selection changes.
+   The footer already reports the selected count. */
+body.editor-shell[data-current-editor-route="appearance"] #workbench-selection,
 body.editor-shell[data-current-editor-route="constraints"] #workbench-selection { display: none; }
 body.editor-shell #inspector-content .prop-row.constraint-vector-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; margin-top: 10px; }
 body.editor-shell #inspector-content .constraint-vector-row:has(input:disabled) { display: none; }

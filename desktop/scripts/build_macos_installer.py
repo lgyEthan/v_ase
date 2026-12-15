@@ -13,6 +13,7 @@ from xml.etree import ElementTree as ET
 
 APP_ID = "org.v-ase.desktop"
 APP_PACKAGE_ID = f"{APP_ID}.installer.app"
+LAUNCH_ID = f"{APP_ID}.installer.launch"
 CYCLES_ID = f"{APP_ID}.installer.cycles"
 CYCLES_LOCATION = "/Library/Application Support/org.v-ase.desktop/Cycles"
 APP_LOCATION = "/Applications"
@@ -78,7 +79,7 @@ function canInstall() {
         ET.SubElement(outline, "line", choice=choice.id)
         flags = ({"start_selected": "true", "start_enabled": "false",
                   "selected": "true", "enabled": "false"} if choice.required
-                 else {"start_selected": "false", "start_enabled": "true"})
+                 else {"start_selected": "true" if choice.id == "launch" else "false", "start_enabled": "true"})
         if choice.id == "cycles":
             # An unrelated renderer at the destination must never be overwritten.
             flags["enabled"] = (f'!system.files.fileExistsAtPath("{CYCLES_LOCATION}") || '
@@ -101,6 +102,9 @@ def app_choices(version, cycles_version=None):
     if cycles_version is not None:
         choices.append(Choice("cycles", "Cycles renderer", "Optional offline CPU and GPU renderer. You can add it later with this installer. Leaving this unchecked keeps any installed renderer.",
                               CYCLES_ID, "cycles.pkg", cycles_version))
+    choices.append(Choice("launch", "Launch v_ase after installation",
+                          "Open the installed app in your desktop session. Clear this box to open it later.",
+                          LAUNCH_ID, "launch.pkg", version))
     return choices
 
 
@@ -234,6 +238,15 @@ def build(app, destination, cycles_dir=None, installer_identity=None, *,
             addon = work / "renderer"
             stage_component(addon, cycles_dir, CYCLES_LOCATION, "cycles")
             build_component(work, "cycles.pkg", CYCLES_ID, cycles_version, addon)
+
+        # A deselected launch choice installs no script or persistent helper.
+        scripts = work / "launch-scripts"
+        scripts.mkdir()
+        postinstall = scripts / "postinstall"
+        shutil.copyfile(Path(__file__).with_name("macos_launch_after_install.sh"), postinstall)
+        postinstall.chmod(0o755)
+        subprocess.run(["/usr/bin/pkgbuild", "--nopayload", "--scripts", scripts,
+                        "--identifier", LAUNCH_ID, "--version", version, work / "launch.pkg"], check=True)
 
         products = work / "products"
         products.mkdir()

@@ -15,8 +15,8 @@ work as an editable project, a figure, or an interactive HTML file.
 
 ## Learn with the tutorial
 
-Open **Tutorial** in the app and pick any of the 15 lessons. Each one comes
-with sample files. Try [rotating a ring in ferrocene](https://v-ase.readthedocs.io/en/latest/tutorials/edit.html)
+Open **Tutorial** in the app and pick any of the 15 lessons. The LOCPOT and CHGCAR
+examples are included, so you can work through them offline. Try [rotating a ring in ferrocene](https://v-ase.readthedocs.io/en/latest/tutorials/edit.html)
 or [building an initial NEB path](https://v-ase.readthedocs.io/en/latest/tutorials/path.html)
 for a Cu atom moving between adsorption sites. The illustrated guide covers
 all 64 steps in [English](https://v-ase.readthedocs.io/en/latest/tutorial.html)
@@ -45,6 +45,11 @@ The desktop app includes Python and ASE. Choose the build for your Mac
 processor or the x64 installer for Windows 10/11. Use the Python package on
 Linux or a remote workstation. To try the editor with a small structure,
 download the ethane CIF from [Example inputs](https://v-ase.readthedocs.io/en/latest/example-inputs.html).
+Both installers offer to open v_ase when installation finishes. On macOS,
+choose **Launch v_ase after installation** alongside the optional Cycles
+renderer. On Windows, use **Launch v_ase** on the last page. Both boxes
+start checked.
+
 On Windows, choose a dedicated app folder and save projects elsewhere. You can
 cancel while the installer unpacks files. The
 uninstaller keeps your settings unless you tick
@@ -124,6 +129,10 @@ including their repeats. [Working with structure overlays](docs/data-input.md#co
 ![Five copper Wulff shapes in independent unit cells viewed from a rotating camera](docs/assets/github/readme_overlays.gif)
 
 ## Build and edit
+
+To select a whole label, tick **Select** in **Style → Atoms → Per-label
+appearance**. The selection count appears in the footer, so you can work
+down the table without losing your place.
 
 Select atoms and press `G`, `R` or `S` to move, rotate or change their spacing.
 Move the pointer to preview the change and click to keep it. The default
@@ -467,7 +476,8 @@ figure was styled. [Model-output workflow](https://v-ase.readthedocs.io/en/lates
 
 Choose flat 2D or shaded 3D, adjust materials and lighting, and set a camera,
 output scale and resolution in **Render**. Click the camera icon in the viewport
-to preview the saved composition. The icon button fills while the view is active.
+to preview the saved composition. Drag with the middle mouse button to see
+the frame from the side. Click the icon again to return to the saved shot.
 In flat 2D, **Outline width**
 controls the strokes on both atoms and bond ribbons. Select a frame range to
 export an animation.
@@ -504,7 +514,8 @@ trajectory with `python -m v_ase.render_job model.vase job.zip --frames all`.
 Continue working in **Blender** with atom and bond geometry, water-surface
 meshes, camera and Sun settings. The generated script configures materials
 and smooth shading for atom spheres.
-Use **OBJ/MTL** or **Rhino 3DM** for additional geometry formats. Export
+Use **OBJ/MTL** or **Rhino 3DM** for additional geometry formats. The Python
+exporter supports rhino3dm 8 and 9. Export
 ASE structure formats to reuse the coordinates and scientific data.
 
 [Camera and image output](https://v-ase.readthedocs.io/en/latest/render-images.html) ·

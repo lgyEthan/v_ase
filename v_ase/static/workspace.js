@@ -126,12 +126,12 @@ class VAseWorkspace {
         if (target) {
             this.tutorialMode = true;
             document.documentElement.dataset.tutorialWindow = 'true';
-            import('./guide/tutorial_window.js?v=0.6.6-10')
+            import('./guide/tutorial_window.js?v=0.6.6-11')
                 .then(module => module.runTutorialWindow(this, target))
                 .catch(error => this.showError(`The tutorial could not start: ${error.message}`));
             return;
         }
-        import('./guide/launcher.js?v=0.6.6-10').then(async module => {
+        import('./guide/launcher.js?v=0.6.6-11').then(async module => {
             const tutorial = module.installTutorialLauncher(this);
             for (const entry of this.tabs.values()) {
                 try { tutorial.decorateEditorMenu(entry.pane?.contentDocument); } catch {}

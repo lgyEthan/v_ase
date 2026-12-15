@@ -12,7 +12,7 @@ See `references/agent-setup.md` for the optional `npx skills` installer. Keep pe
 configuration outside shared projects and release artifacts.
 To attach to a desktop document, use Help → Copy agent connection URL and the normal CLI/HTTP
 contract. Keep the app open and preserve the user's Python environment.
-Install v_ase.pkg offers offline Cycles. See `references/cli-and-environments.md` for
+Install v_ase.pkg offers offline Cycles and a checked launch option. See `references/cli-and-environments.md` for
 /Applications/v_ase.app, removal, file associations and signing status.
 Users choose the default app for `.vase` and `.vasp`. Check Windows signing separately from Apple notarization.
 Teach pointer previews first. The selection centroid is the default pivot. Exact inputs are optional.
@@ -40,8 +40,8 @@ deliberately replaces the output pose. Selected-camera G/R/S moves, rotates or
 scales the composition; in Viewport lock its screen rectangle stays stationary.
 Escape restores pose/scale. Camera Undo/Redo preserves physical magnification
 across viewport sizes; transferring a document retains the render camera and
-complete history. A wire camera wedge and render-plane outline identify
-its orientation without masking atoms. Both Viewport and Renderer expose 2D/3D;
+complete history. In world lock, orbiting immediately reveals the saved
+render-plane outline without changing the composition. Both Viewport and Renderer expose 2D/3D;
 materials and lighting controls are disabled in flat mode. Flat bonds are unlit,
 with crisp side outlines and no false seam between color halves.
 GUI A/B/C views use the actual unit-cell vectors with repeated-key reversal;
@@ -106,7 +106,8 @@ Right-click a timeline dot to copy a frame. In Edit mode use **Delete frames** o
 The **Selected atoms** inspector scopes label and appearance changes to
 compatible indices across all frames or to the current frame, with a
 confirmation for the current-frame change. Use **Per-label appearance** for
-renaming a label across the whole trajectory by name.
+renaming a label across the whole trajectory by name. When selecting labels,
+read the selection count in the footer.
 To align a physical cell and its atoms with the Cartesian axes, use
 `to-new-cell` in Edit or **Build → Cell matrix**. The operation affects every
 editable frame and can reflect a left-handed cell. Use the structure guide

@@ -13,7 +13,7 @@
  * - Text is bilingual: L(English, 한국어). UI names go through ui()/tr(), so
  *   they match the interface language exactly.
  */
-import { mouseSvg, L } from './engine.js?v=0.6.6-10';
+import { mouseSvg, L } from './engine.js?v=0.6.6-11';
 
 const SAMPLES = {
     ferrocene: 'ferrocene.traj',
@@ -760,7 +760,7 @@ async function excludeCenter(ctx) {
 }
 async function stageOxygen(ctx) {
     if (oxygenReady(ctx)) return;
-    await useValue(ctx,'#add-atoms-seed',2021);
+    await useValue(ctx,'#add-atoms-seed',2027);
     await checkOption(ctx,'#add-atoms-freeze-existing');
     await checkOption(ctx,'#add-atoms-constrain-domain');
     await ctx.click('#btn-add-atoms-scatter');
@@ -1212,8 +1212,8 @@ export const LESSONS = [
             },
             {
                 id: 'rotate', title: L('Rotate the ring about its center', '고리 중심을 기준으로 회전하기'), wide: true,
-                body: L(() => `<p>Press <kbd>R</kbd> and move the pointer around the ring. Click to keep the angle or press <kbd>Esc</kbd> to cancel.</p><p class="vg-muted"><b>Tip</b> · The default pivot, ${controlName('Selection centroid')}, is the average position of the ten selected atoms. Leave it as it is.</p><p class="vg-muted">Press <kbd>Z</kbd> before R for a top view. Pressing Z after R locks rotation to the Z axis.</p>`,
-                    () => `<p><kbd>R</kbd>을 누르고 고리 주위로 마우스를 둥글게 움직이세요. 원하는 각도에서 클릭하면 회전이 확정됩니다. <kbd>Esc</kbd>로 취소할 수 있습니다.</p><p class="vg-muted"><b>팁</b> · 기본 회전 중심은 ${controlName('Selection centroid')}입니다. 지금은 선택한 원자 10개의 평균 위치, 즉 고리 한가운데입니다.</p><p class="vg-muted">위에서 보면 회전이 잘 보입니다. <kbd>R</kbd>보다 먼저 <kbd>Z</kbd>를 누르세요. R 다음에 Z를 누르면 회전축이 Z축으로 고정됩니다.</p>`),
+                body: L(() => `<p>Press <kbd>R</kbd> and move the pointer around the ring. Click to keep the angle or press <kbd>Esc</kbd> to cancel.</p><p class="vg-muted"><b>Tip</b> · The default pivot, ${controlName('Selection centroid')}, is the average position of the ten selected atoms, right at the center of the ring.</p><p class="vg-muted">For a clearer view of the rotation, press <kbd>Z</kbd> to look down on the ring, then press <kbd>R</kbd> and move the pointer.</p>`,
+                    () => `<p><kbd>R</kbd>을 누르고 고리 주위로 마우스를 둥글게 움직이세요. 원하는 각도에서 클릭하면 회전이 확정됩니다. <kbd>Esc</kbd>로 취소할 수 있습니다.</p><p class="vg-muted"><b>팁</b> · 기본 회전 중심은 ${controlName('Selection centroid')}입니다. 지금은 선택한 원자 10개의 평균 위치, 즉 고리 한가운데입니다.</p><p class="vg-muted"><kbd>Z</kbd>를 눌러 고리를 위에서 내려다보세요. 이 시점에서 <kbd>R</kbd>을 누르고 마우스를 움직이면 고리가 도는 모습이 더 잘 보입니다.</p>`),
                 target:ringTarget, also:['#tool-rotate'],
                 allow:[{ viewport:true }, '#inspector-pane'], scrim:'none', arrow:false, focusViewport: true, keys: true,
                 needs: [EDIT_NEED, RING_CENTROID_NEED],
@@ -2250,10 +2250,10 @@ export const LESSONS = [
             },
             {
                 id: 'place', ...insertPractice, progressGroup:'insertion',title:L('Try a reproducible placement','같은 배치 다시 만들기'),
-                setup:insertionSetup(3),target:ctx=>inserted(ctx)?'#add-atoms-status':ctx.$('#add-atoms-seed').value!=='2021'?'#add-atoms-seed'
+                setup:insertionSetup(3),target:ctx=>inserted(ctx)?'#add-atoms-status':ctx.$('#add-atoms-seed').value!=='2027'?'#add-atoms-seed'
                     :!ctx.$('#add-atoms-freeze-existing').checked?'#add-atoms-freeze-existing':!ctx.$('#add-atoms-constrain-domain').checked?'#add-atoms-constrain-domain':'#btn-add-atoms-scatter',
-                body: L(() => `<p>Set the seed to <b>2021</b> to repeat this placement. Keep the original Cu atoms fixed and turn on ${controlName('Enforce Allow and Reject regions during relaxation')}. Click ${controlName('Place atoms')} once.</p>`,
-                    () => `<p>같은 배치를 재현하려면 seed에 <b>2021</b>을 입력하세요. Cu는 고정한 채 ${controlName('Enforce Allow and Reject regions during relaxation', '을')} 켜고 ${controlName('Place atoms', '를')} 한 번 누르세요.</p>`),
+                body: L(() => `<p>Set the seed to <b>2027</b> to repeat this placement. Keep the original Cu atoms fixed and turn on ${controlName('Enforce Allow and Reject regions during relaxation')}. Click ${controlName('Place atoms')} once.</p>`,
+                    () => `<p>같은 배치를 재현하려면 seed에 <b>2027</b>을 입력하세요. Cu는 고정한 채 ${controlName('Enforce Allow and Reject regions during relaxation', '을')} 켜고 ${controlName('Place atoms', '를')} 한 번 누르세요.</p>`),
                 doneText: L('Look for close contacts in the red clusters. Relaxation will separate them.', '빨간 원자가 빽빽하게 모인 곳을 기억해 두세요. 다음 단계에서 간격이 어떻게 달라지는지 볼 수 있습니다.'),
                 done:oxygenReady,showMe:stageOxygen,
             },

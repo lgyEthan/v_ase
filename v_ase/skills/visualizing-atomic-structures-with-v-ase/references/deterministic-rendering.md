@@ -51,6 +51,9 @@ Regression checks must inspect canvas pixels in oblique cell-axis views, not
 just camera state or the separate XYZ gizmo. Exact PNG/HTML rendering uses the
 same renderer and respects axis visibility and `includeAxes`.
 
+In world lock, a middle-button orbit shows the saved render plane immediately.
+Click the camera icon to look through it again. This leaves the export pose intact.
+
 Use the snapshot's `render.source`, camera and output dimensions. The viewport,
 stored Render Area and image-export profile can have different cameras. Preserve
 the actual export source for an accepted figure. `camera_source="explicit"` on

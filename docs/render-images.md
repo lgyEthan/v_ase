@@ -106,9 +106,10 @@ size in both views. In perspective, px/Å is measured at the camera target.
 | **Physical scale** | Keep the specified output px/Å when the output dimensions change. |
 | **Copy viewport scale** in the export dialog | Use the current viewing scale as a starting point for a physical-scale export. |
 
-The camera is fixed in the scene by default. Hiding it also turns off viewport
-lock, while retaining the saved composition. To return from another viewpoint,
-toggle the camera icon off and on.
+With **Lock camera to viewport** off, hold the middle mouse button and
+drag. As soon as the view turns, the outline of the saved frame appears
+among the atoms. Click the camera icon again to return to the same shot.
+Hiding the render area also releases the lock and keeps the saved composition.
 
 ### Move or resize the render area
 

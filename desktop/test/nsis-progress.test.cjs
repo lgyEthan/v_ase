@@ -194,3 +194,15 @@ test('the bundled electron-builder templates accept the patch', { skip: !fs.exis
     assert.ok(patchInstallSection(fs.readFileSync(path.join(templates, 'installSection.nsh'), 'utf8')).source.includes(STAGE_MARK));
     assert.ok(patchUninstaller(fs.readFileSync(path.join(templates, 'uninstaller.nsh'), 'utf8')).source.includes(DATA_MARK));
 });
+
+test('interactive finish page offers a checked, user-session launch', () => {
+    const config = require('../package.json').build.nsis;
+    assert.equal(config.oneClick, false);
+    assert.equal(config.runAfterFinish, true);
+    const script = fs.readFileSync(path.join(root, 'assets/installer.nsh'), 'utf8');
+    const finish = script.split('!macro customFinishPage')[1].split('!macroend')[0];
+    assert.match(finish, /MUI_FINISHPAGE_RUN_TEXT "Launch v_ase"/);
+    assert.match(finish, /MUI_FINISHPAGE_RUN_FUNCTION "StartApp"/);
+    assert.match(finish, /StdUtils.ExecShellAsUser/);
+    assert.doesNotMatch(finish, /MUI_FINISHPAGE_RUN_NOTCHECKED/);
+});

@@ -1973,6 +1973,16 @@ def _perpendicular_basis(direction):
     return axis, side, normal, length
 
 
+def _rhino_table_index(table, entry):
+    """Return the index added to a fresh export table by rhino3dm 8 or 9."""
+    before = len(table)
+    index = table.Add(entry)
+    if len(table) != before + 1:
+        raise RuntimeError(f"rhino3dm could not add {entry.Name!r}.")
+    # In 9.x Add returns None. Use the stored object's actual index.
+    return table[before].Index if index is None else index
+
+
 def _rhino_parent_attributes(rhino3dm, layer_index):
     attributes = rhino3dm.ObjectAttributes()
     attributes.LayerIndex = layer_index
@@ -1987,7 +1997,8 @@ def _rhino_instance_transform(rhino3dm, x_axis, y_axis, z_axis, origin):
     y_axis = np.asarray(y_axis, dtype=float)
     z_axis = np.asarray(z_axis, dtype=float)
     origin = np.asarray(origin, dtype=float)
-    transform = rhino3dm.Transform.Identity()
+    identity = rhino3dm.Transform.Identity
+    transform = identity() if callable(identity) else identity
     transform.M00, transform.M10, transform.M20 = x_axis.tolist()
     transform.M01, transform.M11, transform.M21 = y_axis.tolist()
     transform.M02, transform.M12, transform.M22 = z_axis.tolist()
@@ -2103,6 +2114,7 @@ def export_3dm_response(session, payload: Dict[str, Any]):
 
     scene = _cad_scene_data(session, payload)
     model = rhino3dm.File3dm()
+    instance_reference = getattr(rhino3dm, "InstanceReference", None) or rhino3dm.InstanceReferenceGeometry
     model.Settings.ModelUnitSystem = rhino3dm.UnitSystem.Angstroms
     model.ApplicationName = "v_ase"
     model.ApplicationDetails = "Editable atomistic scene exported by v_ase"
@@ -2116,7 +2128,7 @@ def export_3dm_response(session, payload: Dict[str, Any]):
         layer = rhino3dm.Layer()
         layer.Name = name
         layer.Color = (*_hex_rgb(color), 255)
-        layer_indices[name] = model.Layers.Add(layer)
+        layer_indices[name] = _rhino_table_index(model.Layers, layer)
 
     material_indices = {}
 
@@ -2149,7 +2161,7 @@ def export_3dm_response(session, payload: Dict[str, Any]):
             material.Shine = 176.0
             material.Reflectivity = 0.03
             material.ReflectionGlossiness = 0.74
-        material_indices[key] = model.Materials.Add(material)
+        material_indices[key] = _rhino_table_index(model.Materials, material)
         return material_indices[key]
 
     definition_ids = {}
@@ -2242,7 +2254,7 @@ def export_3dm_response(session, payload: Dict[str, Any]):
             [0.0, 0.0, radius],
             atom["position"],
         )
-        reference = rhino3dm.InstanceReference(definition_ids["atom"], transform)
+        reference = instance_reference(definition_ids["atom"], transform)
         model.Objects.AddInstanceObject(reference, attributes)
 
     grouped_bonds = {}
@@ -2288,7 +2300,7 @@ def export_3dm_response(session, payload: Dict[str, Any]):
             axis * length,
             start,
         )
-        reference = rhino3dm.InstanceReference(
+        reference = instance_reference(
             bond_definition(bond["style"], segment_materials), transform
         )
         model.Objects.AddInstanceObject(reference, attributes)
@@ -2352,13 +2364,13 @@ def export_3dm_response(session, payload: Dict[str, Any]):
             start,
         )
         model.Objects.AddInstanceObject(
-            rhino3dm.InstanceReference(cell_definition_id, transform),
+            instance_reference(cell_definition_id, transform),
             attributes,
         )
 
     if scene["polyhedra"]:
         layer = rhino3dm.Layer(); layer.Name = "Coordination Polyhedra"
-        layer_index = model.Layers.Add(layer)
+        layer_index = _rhino_table_index(model.Layers, layer)
         for poly in scene["polyhedra"]:
             attributes = _cad_object_attributes(rhino3dm, poly["name"], layer_index,
                 material_index(poly["color"], "standard", poly["opacity"]), poly["color"],

@@ -676,6 +676,7 @@ Var /GLOBAL vaseArtReady
     FunctionEnd
 
     !define MUI_FINISHPAGE_RUN
+    !define MUI_FINISHPAGE_RUN_TEXT "Launch v_ase"
     !define MUI_FINISHPAGE_RUN_FUNCTION "StartApp"
   !endif
   !define MUI_PAGE_CUSTOMFUNCTION_SHOW vaseSidebarArt

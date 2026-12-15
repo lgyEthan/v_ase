@@ -110,8 +110,9 @@ starting coordinates even if a rebuild occurred. Enter confirms the preview asyn
 committed backend state before verifying coordinates or starting another edit.
 
 The GUI's **Selection centroid** (`selection` display setting) is the arithmetic
-coordinate centroid, and **Center of mass** weights by ASE masses. Semantic
-rotation/scaling use `centroid` and `com` respectively. `active` uses the last
+coordinate centroid, and **Center of mass** weights by ASE masses. For either
+`rotate-selection` or `scale-selection`, pass `pivot: "centroid"` for equal weights
+or `pivot: "com"` for mass weighting. `active` uses the last
 selected atom, `origin` uses [0,0,0], and `cell` uses the cell center.
 The ferrocene fixture uses top-ring indices 1–10 and Fe #0 selected last. Rotation
 about Fe leaves Fe unchanged but does not create an ASE fixed-atom constraint.

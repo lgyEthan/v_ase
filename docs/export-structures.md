@@ -85,8 +85,9 @@ information. It has no optional Python dependency.
 
 ### Rhino 3DM
 
-3DM export uses block-instanced atoms and bonds, metadata, materials, and saved
-views. Install the optional dependency first:
+The 3DM file contains atom and bond instances, metadata, materials and saved
+views. The desktop app includes the exporter. For Python, install the Rhino
+extra to use rhino3dm 8 or 9:
 
 ```bash
 python -m pip install "v_ase-gui[rhino]"

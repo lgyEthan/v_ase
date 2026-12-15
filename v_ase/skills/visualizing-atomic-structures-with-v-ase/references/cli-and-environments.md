@@ -16,7 +16,9 @@ Quit v_ase before an in-place update of /Applications/v_ase.app.
 Use /Applications/v_ase/Uninstall v_ase.app to remove individual components
 and optionally clear current-user settings.
 On drag-install disk images copy the app to Applications. Windows users
-complete the installer and launch from Start. ZIPs require full
+can launch from the finish page. Both interactive installers default to
+launching v_ase. On macOS clear the launch choice on the component screen to
+keep the app closed. On Windows clear **Launch v_ase** before clicking Finish. ZIPs require full
 extraction; the Windows ZIP does not install file associations. Check the
 guide and release notes for the current platform-specific signing status and
 checksums. Check the signing status for the specific installer before explaining a first-launch prompt.
@@ -451,7 +453,7 @@ to an untrusted network.
   dependencies.
 - Video export requires browser canvas capture. The desktop app includes a
   video encoder. A standalone Python installation can use a system encoder.
-- 3DM export requires the optional `rhino3dm` dependency.
+- 3DM export uses the optional `rhino3dm` dependency (8.x or 9.x).
 - Volumetric input is bounded by `V_ASE_MAX_VOLUMETRIC_POINTS`. Keep the
   default safety limit unless the machine has enough memory for the complete
   grid and extracted surface. The backend keeps the scalar grid and sends only

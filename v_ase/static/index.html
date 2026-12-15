@@ -88,7 +88,7 @@
     <link id="editor-style" rel="stylesheet" href="static/editor.css?v=0.6.6">
     <link id="direct-workspace-style" rel="stylesheet" href="static/direct_workspace.css?v=0.6.6">
     <link id="interface-style" rel="stylesheet" href="static/interface.css?v=0.6.6&ui=20261214.2">
-    <link id="workspace-layout-style" rel="stylesheet" href="static/workspace_layout.css?v=0.6.6&ui=20261211.1">
+    <link id="workspace-layout-style" rel="stylesheet" href="static/workspace_layout.css?v=0.6.6&ui=20261215.1">
     <script>
         window.__V_ASE_MOCK__ = new URLSearchParams(window.location.search).has('v_ase_mock');
         const threeModulePath = window.location.protocol === 'file:'
@@ -2999,7 +2999,7 @@
         }
         const modulePath = (window.location.protocol === 'file:' || window.location.pathname.endsWith('/static/index.html'))
             ? './main.js'
-            : './static/main.js?v=0.6.6&ui=20261214.2';
+            : './static/main.js?v=0.6.6&ui=20261215.1';
         import(modulePath).catch(error => {
             console.error('v_ase failed to initialize:', error?.stack || error);
         });

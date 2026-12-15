@@ -15677,6 +15677,12 @@ class VAseApp {
     syncCameraViewIndicator() {
         const visible = Boolean(this.state.exportPreviewEnabled);
         const aligned = this.isLookingThroughCamera();
+        // Orbit changes alignment without changing scale. Hand off between
+        // the screen frame and the world outline on that very camera event.
+        const showOutline = visible && !this.state.exportPreviewFollowViewport && !aligned;
+        if (this.renderer.renderAreaGizmoGroup?.visible !== showOutline) {
+            this.syncRenderAreaOutline(showOutline);
+        }
         const inCameraView = visible && Boolean(this.cameraViewActive || this.state.exportPreviewFollowViewport);
         document.querySelectorAll('[data-render-camera-toggle]').forEach(button => {
             const viewToggle = button.id === 'btn-render-area-from-view';
@@ -15762,6 +15768,14 @@ class VAseApp {
         this.scheduleVisualHistoryCommit('camera-view');
     }
 
+    syncRenderAreaOutline(visible) {
+        this.renderer.setRenderAreaGizmo?.(this.state.exportPreviewCamera, {
+            profile: this.currentImageExportProfile(),
+            visible,
+            selected: this.state.renderAreaSelected
+        });
+    }
+
     setRenderAreaSelected(selected, { update = true } = {}) {
         const next = Boolean(selected && this.state.exportPreviewEnabled);
         this.state.renderAreaSelected = next;
@@ -15769,15 +15783,8 @@ class VAseApp {
         const eye = document.getElementById('render-area-eye');
         frame?.classList.toggle('selected', next);
         eye?.setAttribute('aria-pressed', next ? 'true' : 'false');
-        this.renderer.setRenderAreaGizmo?.(this.state.exportPreviewCamera, {
-            profile: this.currentImageExportProfile(),
-            visible: Boolean(
-                this.state.exportPreviewEnabled
-                && !this.state.exportPreviewFollowViewport
-                && !this.isLookingThroughCamera()
-            ),
-            selected: next
-        });
+        this.syncRenderAreaOutline(Boolean(this.state.exportPreviewEnabled
+            && !this.state.exportPreviewFollowViewport && !this.isLookingThroughCamera()));
         if (next) {
             this.setSunSelected(false, { update: false });
             this.setAddAtomsRegionSelected(false);

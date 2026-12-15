@@ -178,7 +178,7 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Press <kbd>R</kbd> and move the pointer around the ring. Click to keep the angle or press <kbd>Esc</kbd> to cancel.</p><p class=\"vg-muted\"><b>Tip</b> · The default pivot, <b>Selection centroid</b>, is the average position of the ten selected atoms. Leave it as it is.</p><p class=\"vg-muted\">Press <kbd>Z</kbd> before R for a top view. Pressing Z after R locks rotation to the Z axis.</p>"
+   "<p>Press <kbd>R</kbd> and move the pointer around the ring. Click to keep the angle or press <kbd>Esc</kbd> to cancel.</p><p class=\"vg-muted\"><b>Tip</b> · The default pivot, <b>Selection centroid</b>, is the average position of the ten selected atoms, right at the center of the ring.</p><p class=\"vg-muted\">For a clearer view of the rotation, press <kbd>Z</kbd> to look down on the ring, then press <kbd>R</kbd> and move the pointer.</p>"
   ],
   "result": "Follow one H atom around the center of the ring. Next, try a pivot outside the ring."
  },
@@ -741,7 +741,7 @@
   "overflow": false,
   "demo": true,
   "phases": [
-   "<p>Set the seed to <b>2021</b> to repeat this placement. Keep the original Cu atoms fixed and turn on <b>Enforce Allow and Reject regions during relaxation</b>. Click <b>Place atoms</b> once.</p>"
+   "<p>Set the seed to <b>2027</b> to repeat this placement. Keep the original Cu atoms fixed and turn on <b>Enforce Allow and Reject regions during relaxation</b>. Click <b>Place atoms</b> once.</p>"
   ],
   "result": "Look for close contacts in the red clusters. Relaxation will separate them."
  },
