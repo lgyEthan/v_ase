@@ -281,11 +281,14 @@ def test_energy_overlay_seeks_moves_resizes_and_exports_offline(trajectory_workb
     frame.locator("#btn-play").click()
     graph.locator("canvas").press("End")
     frame.wait_for_function("document.querySelector('.trajectory-energy-overlay').dataset.frame === '2'")
-    assert frame.locator("#frame-label").inner_text() == "3 / 3"
-    assert frame.locator("#val-energy").inner_text() == "-6.9400"
+    # The chart marker tracks the seek before the frame status has settled.
+    expect(frame.locator("#frame-label")).to_have_text("3 / 3")
+    expect(frame.locator("#val-energy")).to_have_text("-6.9400")
     chart = graph.locator("canvas")
     chart.click(position={"x": 60, "y": 36})
     frame.wait_for_function("document.querySelector('.trajectory-energy-overlay').dataset.frame === '0'")
+    expect(frame.locator("#frame-label")).to_have_text("1 / 3")
+    expect(frame.locator("#val-energy")).to_have_text("-7.0000")
     expect(frame.locator('#graph-settings')).to_be_visible()
     expect(frame.locator('#graph-series')).to_have_value('samples')
 

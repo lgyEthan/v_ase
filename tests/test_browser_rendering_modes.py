@@ -5213,7 +5213,25 @@ def test_host_guest_commensurate_and_registry_map_complete_in_one_live_document(
                     csv: atob(csv.dataUrl.split(',')[1])
                 };
             }""")
-            assert atom_preview["previewAtoms"] > 4
+            # A matched preview contains exactly the atoms that Apply will keep.
+            assert atom_preview["previewAtoms"] == 4
+            open_editor_route(page, "build-match")
+            preview_mode = page.locator("#commensurate-preview-mode")
+            assert preview_mode.input_value() == "matched"
+            preview_mode.select_option("original")
+            page.wait_for_function("""() => {
+                const data = window.__ASE_APP__.state.commensurateProposal?.data;
+                return data?.preview?.preview_mode === 'original'
+                    && data.materialization_supported === false
+                    && Number(window.__ASE_APP__.renderer.domElement.dataset.commensuratePreviewAtoms) > 4;
+            }""")
+            preview_mode.select_option("matched")
+            page.wait_for_function("""() => {
+                const data = window.__ASE_APP__.state.commensurateProposal?.data;
+                return data?.preview?.preview_mode === 'matched'
+                    && data.materialization_supported === true
+                    && Number(window.__ASE_APP__.renderer.domElement.dataset.commensuratePreviewAtoms) === 4;
+            }""")
             assert atom_preview["previewBonds"] > 0
             assert atom_preview["gap"] == pytest.approx(4.25)
             assert atom_preview["guestOffset"][2] == pytest.approx(4.25)
@@ -5618,7 +5636,7 @@ def test_repository_host_guest_fixture_matches_in_the_live_browser(monkeypatch):
                 "window.v_aseAI && window.__ASE_APP__?.renderer?.atomMeshByIndex?.size === 2"
             )
 
-            result = page.evaluate("""async () => {
+            lowest_strain = page.evaluate("""async () => {
                 await window.v_aseAI.apply({
                     operation: {
                         name: 'load-commensurate-guest',
@@ -5628,6 +5646,18 @@ def test_repository_host_guest_fixture_matches_in_the_live_browser(monkeypatch):
                         showAtoms: false
                     }
                 });
+                const app = window.__ASE_APP__;
+                return app.state.commensurateProposal.data.candidate;
+            }""")
+            # With up to 64 primitive cells, a larger match costs less strain.
+            open_editor_route(page, 'build-match')
+            assert page.locator('#commensurate-ranking').input_value() == 'strain'
+            assert lowest_strain['max_principal_strain'] < reference['maximum_principal_strain']
+            assert lowest_strain['total_atom_count'] > reference['total_atom_count']
+            page.select_option('#commensurate-ranking', 'atoms')
+            page.wait_for_function("""count => window.__ASE_APP__.state.commensurateProposal
+                ?.data?.candidate?.total_atom_count === count""", arg=reference["total_atom_count"])
+            result = page.evaluate("""async () => {
                 const app = window.__ASE_APP__;
                 const proposal = app.state.commensurateProposal?.data;
                 document.getElementById('commensurate-plot-view').value = 'stradi-2d';
