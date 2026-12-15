@@ -18,6 +18,112 @@ function selectorText(value={}) {
     const entries=Object.entries(value);
     return entries.length ? [entries[0][0],entries[0][1].join(', ')] : ['elements','*'];
 }
+const methodNotes = {
+    distance:'Include ligand images within the chosen distance range.',
+    covalent:'Multiply the sum of the two covalent radii by this factor for each pair. Check the shell against the listed distances.',
+    crystalnn:'Neutral-site CrystalNN chooses the most likely coordination before ligand filtering. Open surface cells may be unresolved.',
+    voronoi:'Keep neighbors whose shared face subtends at least this fraction of the largest solid angle. Zero keeps all faces.',
+    exact:'Identify the center by index and enter each vertex with its periodic image below.'
+};
+const issues = {
+    'center-outside-hull':'The center lies outside the hull.',
+    'nonvertex-neighbors':'Some neighbors are not hull vertices.',
+    'coincident-ligands':'Coincident ligands were counted once.',
+    'open-voronoi-cell':'The Voronoi cell is open. Try a distance cutoff.',
+    'unresolved-voronoi-cell':'A closed Voronoi cell could not be verified. Try a distance cutoff.',
+    'coordination-outside-range':'The ligand count is outside this rule’s coordination range.',
+    'bonded-neighbors-outside-range':'Too few or too many ligands remain after bond filtering.',
+    'planar-disabled':'Allow planar coordination to show this site.',
+    'collinear-or-coincident':'These sites do not enclose an area.',
+    'numerically-degenerate':'The hull is numerically degenerate.'
+};
+const methodFields = () => {
+    const method=input('method').value;
+    for (const [id,show] of Object.entries({min:['distance','covalent'].includes(method),
+        max:method==='distance',scale:method==='covalent',tolerance:method==='voronoi'})) {
+        input(id).closest('.prop-row').hidden=!show;
+    }
+    input('vertices').hidden=method!=='exact';
+    input('vertices').open=method==='exact';
+    input('method-note').textContent=methodNotes[method];
+};
+const siteRows = data => [...data.polyhedra,...data.diagnostics];
+const warningText = row => (row.warnings || [row.status]).map(w=>issues[w]||w).join(' ');
+function displaySite(data) {
+    const row=siteRows(data)[input('site').selectedIndex];
+    if (!row) return;
+    const measure=input('measurements');
+    measure.replaceChildren();
+    const add=(name,value)=>{
+        const key=document.createElement('dt'), val=document.createElement('dd');
+        key.textContent=name;val.textContent=value??'—';measure.append(key,val);
+    };
+    input('warning').textContent=warningText(row);
+    input('warning').hidden=!input('warning').textContent;
+    if (row.cnWeights) {
+        add('CrystalNN before filters',row.crystalCN);
+        add('CN weights',Object.entries(row.cnWeights).map(([k,v])=>k+' · '+(100*v).toFixed(1)+'%').join(', '));
+    }
+    if (row.voronoiCN!=null) add('Voronoi faces',row.voronoiCN);
+    add('Neighbors (CN)',row.neighborCount);
+    add('Hull vertices',row.hullVertexCount);
+    const list=input('neighbors');
+    list.textContent='';
+    list.parentElement.hidden=!row.vertices;
+    if (!row.vertices) return;
+    const fmt=(x,suffix='')=>x==null?'—':Number(x.toPrecision(7))+suffix;
+    add('Center in hull',row.centerInside?'Yes':'No');
+    add('Volume',fmt(row.volume,' Å³'));
+    add(row.rank===2?'Polygon area':'Surface area',fmt(row.area,' Å²'));
+    add('Mean distance',fmt(row.meanBondLength,' Å'));
+    add('Distortion index',fmt(row.distortionIndex));
+    add('Reference',row.referenceShape);
+    add('Quadratic elongation',fmt(row.quadraticElongation));
+    add('Bond-angle variance',fmt(row.bondAngleVariance,' °²'));
+    const counts=row.sharingCounts;
+    add('Corner / edge / face',['corner','edge','face'].map(k=>counts[k]||0).join(' / '));
+    if(counts.other)add('Other overlaps',counts.other);
+    const sites=new Set(row.faces.flat());
+    list.textContent=[
+        ...row.vertices.map((v,i)=>v.element+' #'+v.index+' ['+v.cellOffset.join(' ')+'] · '+fmt(v.distance,' Å')+(sites.has(i)?'':' · nonvertex')),
+        ...row.sharing.map(x=>x.kind+' · #'+x.center+' ['+x.cellOffset.join(' ')+'] · '+x.ruleId)
+    ].join('\n');
+}
+function siteCSV(data) {
+    const fields=['center','centerLabel','ruleId','method','status','neighborCount','hullVertexCount','centerInside',
+        'duplicateVertexCount','volume','area','meanBondLength','minBondLength','maxBondLength','distortionIndex',
+        'referenceShape','quadraticElongation','bondAngleVariance','crystalCN','voronoiCN'];
+    const units={volume:'_A3',area:'_A2',meanBondLength:'_A',minBondLength:'_A',maxBondLength:'_A',bondAngleVariance:'_deg2'};
+    const kinds=['corner','edge','face','other'];
+    const header=['frame',...fields.map(k=>k+(units[k]||'')),...kinds,'warnings','cnWeights','ligands','sharing','rule','bondedOnly'];
+    const csv=x=>{
+        let value=String(x??'');
+        if (typeof x==='string' && /^\s*[=+@-]/.test(value)) value="'"+value;
+        return '"'+value.replaceAll('"','""')+'"';
+    };
+    const rules=new Map(data.rules.map(rule=>[rule.id,JSON.stringify(rule)]));
+    const lines=siteRows(data).map(r=>[data.frame,...fields.map(k=>r[k]),...kinds.map(k=>r.sharingCounts?.[k]??(r.vertices?0:null)),
+        r.warnings?.join('|'),JSON.stringify(r.cnWeights),JSON.stringify(r.vertices),JSON.stringify(r.sharing),
+        rules.get(r.ruleId),data.bondedOnly].map(csv).join(','));
+    return [header.join(','),...lines,''].join('\r\n');
+}
+function updateSites(data) {
+    const select=input('site'), previous=select.value, rows=siteRows(data);
+    input('results').hidden=!rows.length;
+    const flagged=data.polyhedra.filter(r=>r.warnings.length).length;
+    const unresolved=data.diagnostics.filter(r=>r.neighborCount==null).length;
+    input('alert').dataset.issues=flagged||unresolved?'1':'';
+    input('alert').hidden=!flagged&&!unresolved;
+    input('alert').textContent=[flagged?flagged+' hulls with warnings':'', unresolved?unresolved+' unresolved cells':'',
+        'Check Site analysis.'].filter(Boolean).join(' · ');
+    const names=new Map(data.rules.map(r=>[r.id,r.name||r.id]));
+    select.replaceChildren(...rows.map(r=>new Option((r.warnings?.length||!r.vertices?'⚠ ':'')+
+        r.centerLabel+' #'+r.center+' · '+names.get(r.ruleId), JSON.stringify([r.ruleId,r.center]))));
+    if (previous) select.value=previous;
+    if (select.selectedIndex<0) select.selectedIndex=0;
+    displaySite(data);
+}
+
 export function installPolyhedra(App) {
     const proto=App.prototype;
     proto.ensurePolyhedra = function () {
@@ -54,6 +160,17 @@ export function installPolyhedra(App) {
                 catch(error){this.toast(error.message,'error');this.syncPolyhedraControls(true);}
             });
         }
+        input('method')?.addEventListener('change',methodFields);
+        input('site')?.addEventListener('change',()=>{if(this.polyhedraRuntime.data)displaySite(this.polyhedraRuntime.data);});
+        input('csv')?.addEventListener('click',async()=>{
+            try {
+                await this.renderer.preparePolyhedraCapture();
+                const runtime=this.polyhedraRuntime;
+                if(!this.state.display.showPolyhedra||runtime.key!==signature(this)||runtime.error||runtime.preview)
+                    throw new Error('Show polyhedra and finish any active edit before exporting.');
+                this.downloadBlob(new Blob([siteCSV(runtime.data)],{type:'text/csv'}),'polyhedra-sites.csv','text/csv');
+            } catch(error){this.toast(error.message,'error');}
+        });
         input('fit')?.addEventListener('click',async()=>{
             try {await this.renderer.preparePolyhedraCapture();this.renderer.fitCameraToStructure();}
             catch(error){this.toast(error.message,'error');}
@@ -82,15 +199,20 @@ export function installPolyhedra(App) {
                 const rule={id:draft.id,name:input('name').value.trim(),enabled:input('rule-enabled').checked,
                     centers:selector(input('center-kind').value,input('centers').value),
                     ligands:selector(input('ligand-kind').value,input('ligands').value),
-                    minDistance:Number(input('min').value),maxDistance:Number(input('max').value),
+                    method:input('method').value,
                     minCoordination:Number(input('cn-min').value),maxCoordination:Number(input('cn-max').value),
                     periodic:input('periodic').checked,planar:input('planar').checked,
                     showFaces:input('faces').checked,showEdges:input('edges').checked,
                     color:input('inherit').checked ? null : input('color').value,
                     opacity:Number(input('opacity').value),edgeColor:input('edge-color').value,
                     edgeRadius:Number(input('edge-radius').value)};
-                const exact=input('exact').value.trim();
-                if (exact) {
+                if (['distance','covalent'].includes(rule.method))rule.minDistance=Number(input('min').value);
+                if (rule.method==='distance')rule.maxDistance=Number(input('max').value);
+                if (rule.method==='covalent')rule.radiusScale=Number(input('scale').value);
+                if (rule.method==='voronoi')rule.voronoiTolerance=Number(input('tolerance').value);
+                if (rule.method==='exact') {
+                    const exact=input('exact').value.trim();
+                    if (!exact)throw new Error('Enter the vertex indices and periodic shifts.');
                     if (rule.centers.indices?.length!==1) throw new Error('Exact vertices require one center chosen by atom index.');
                     const vertices=exact.split('\n').filter(x=>x.trim()).map(line=>{
                         const values=line.trim().split(/[\s,]+/);
@@ -136,6 +258,8 @@ export function installPolyhedra(App) {
         if (!input('rule')) return;
         const d=this.state.display;
         input('enabled').checked=Boolean(d.showPolyhedra);
+        if (input('results')) input('results').hidden=!d.showPolyhedra||!this.renderer.polyhedraDataValid||!this.polyhedraRuntime?.data?.centerCount;
+        if (input('alert')) input('alert').hidden=!d.showPolyhedra||!input('alert').dataset.issues;
         input('atom-mode').value=d.polyhedraAtomMode||'all';
         input('respect').checked=d.polyhedraRespectVisibility!==false;
         input('complete').checked=d.polyhedraCompleteLigands!==false;
@@ -152,6 +276,10 @@ export function installPolyhedra(App) {
         input('editor').hidden=!draft;
         if(!draft)return;
         input('name').value=draft.name||draft.id;
+        input('method').value=draft.method||(draft.explicit?'exact':'distance');
+        input('scale').value=draft.radiusScale??1.25;
+        input('tolerance').value=draft.voronoiTolerance??0;
+        methodFields();
         const center=selectorText(draft.centers), ligand=selectorText(draft.ligands);
         input('center-kind').value=center[0];input('centers').value=center[1];
         input('ligand-kind').value=ligand[0];input('ligands').value=ligand[1];
@@ -167,6 +295,7 @@ export function installPolyhedra(App) {
     };
     proto.showPolyhedraSummary = function(data) {
         const omitted = data.diagnostics || [];
+        updateSites(data);
         const list=input('breakdown');
         if(list)list.replaceChildren(...(data.ruleSummaries||[]).map(rule=>{
             const item=document.createElement('li');
@@ -177,13 +306,19 @@ export function installPolyhedra(App) {
             if (!cn && failures.length) {
                 const counts = failures.map(entry => entry.neighborCount);
                 const most = Math.max(...counts);
-                if (most < limits?.minCoordination) {
+                if (failures.some(row=>row.neighborCount==null)) {
+                    reason='open or unresolved Voronoi cells';
+                } else if (most < limits?.minCoordination) {
                     reason = `up to ${most} ligand${most === 1 ? '' : 's'} per center · requires at least ${limits.minCoordination}`;
                 } else if (failures.some(entry => entry.status === 'planar-disabled')) {
                     reason = 'ligand sites are coplanar · use Allow planar faces for this rule';
                 }
             }
-            item.textContent=`${rule.name} · ≤ ${Number(rule.maxDistance).toFixed(2)} Å · ${cn||'0 hulls'}${reason ? ` · ${reason}` : ''}`;
+            const pairs=Object.entries(rule.pairCutoffs||{});
+            const radii=pairs.length&&pairs.length<=8 ? pairs.map(([pair,d])=>pair+' '+Number(d.toFixed(5))+' Å').join(', ') : limits?.radiusScale+' × radii';
+            const cutoff=({covalent:radii,crystalnn:'CrystalNN',voronoi:'Voronoi',exact:'Exact vertices'})[rule.method]
+                || '≤ '+Number(rule.maxDistance)+' Å';
+            item.textContent=`${rule.name} · ${cutoff} · ${cn||'0 hulls'}${reason ? ` · ${reason}` : ''}`;
             return item;
         }));
         if(input('status'))input('status').textContent=!data.rules?.length
@@ -206,6 +341,7 @@ export function installPolyhedra(App) {
             return;
         }
         if(this.renderer.polyhedraGroup)this.renderer.polyhedraGroup.visible=false;
+        if(input('results'))input('results').hidden=true;
         if(runtime.timer || runtime.pending)return;
         runtime.timer=setTimeout(()=>{
             runtime.timer=null;

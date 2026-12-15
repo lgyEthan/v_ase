@@ -284,7 +284,14 @@ export function installStructureOverlays(App) {
 
         overlayMatchOptions() {
             const guest = this.matchOverlay();
-            return guest ? { overlay_id: guest.id, host_repeats: [...(this.state.display.supercell || unit)] } : {};
+            const basis = byId('commensurate-basis')?.value || 'displayed';
+            return {
+                overlay_id: guest?.id,
+                cell_basis: basis,
+                ranking: byId('commensurate-ranking')?.value || 'strain',
+                strain_metric: byId('commensurate-metric')?.value || 'principal',
+                host_repeats: basis === 'original' ? [...unit] : [...(this.state.display.supercell || unit)]
+            };
         },
 
         syncStructureChoices(rows) {
@@ -332,7 +339,7 @@ export function installStructureOverlays(App) {
             this.overlayGuestKey = guestKey;
             byId('overlay-match-note').hidden = !guest;
             byId('overlay-match-note').textContent = guest
-                ? `${guest.name} · ${(guest.display.supercell || unit).join(' × ')}. Matching uses both displayed cells and ignores scene offsets.` : '';
+                ? `${guest.name} · ${(guest.display.supercell || unit).join(' × ')}. Choose the search cells below. Scene offsets are ignored.` : '';
             if (changed) {
                 this.clearCommensurateRotation({ clearSearch: true });
                 this.clearCommensurateSupercellProposal();

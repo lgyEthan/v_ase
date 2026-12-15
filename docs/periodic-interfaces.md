@@ -91,19 +91,45 @@ Before applying:
 
 ### Run a bounded match
 
-Open the host in Edit, then **Build > Match periodic cells**. Enable the
+The search starts from **Displayed supercells**. Choose **Original unit cells**
+to ignore display repeats without changing either structure. The matching
+workspace places the in-plane origins together. Your scene offsets stay in
+the comparison view.
+
+**Rank by** puts minimum strain, atom count or physical area first. Pick an
+entry in **Matches** to compare two cells at the same angle. A star marks a
+Pareto optimum for atom count and the strain measure you chose. A lower
+strain can cost more atoms. **Maximum strain / %** always limits the largest
+absolute principal strain on either side.
+
+**Original lattices** shows the mismatch before strain. **Matched structure**
+shows what you will apply. Open **Strains and transformations** to see the
+signed strains, deformation matrices and integer matrices relative to the
+original cells. For **Both · midpoint**, the two aligned boundaries meet
+halfway. Use **Guest** to keep the host lattice fixed.
+
+**Interlayer gap** is the difference between the lowest guest z and the
+highest host z after the in-plane transformations. **Final cell** lets you
+keep the host height, set a height or add a total vacuum thickness to the
+stack. The z coordinates stay in place. The host PBC flags carry over.
+The nearest host–guest pair includes periodic images. A contact below 1 Å
+raises a warning. Coincident atoms within 0.00001 Å block Apply, as does a
+stack thicker than its periodic height. Check vacuum convergence separately
+for your calculation.
+
+Open the host in Edit, then **Build → Match cells**. Enable the
 commensurate workspace and load the guest. Start with area ratio 16 and maximum
-strain 1%; choose which side receives strain and inspect the cells-only preview.
+strain 1%. Choose which side receives strain and inspect the preview.
 If no candidate passes, increase the area ceiling or reconsider the physically
 acceptable strain. The maximum interactive area ratio is 128.
 
-Choose a candidate angle, inspect atom count and integer matrices, then enable
-atom preview to check the interface. Interlayer gap is `guest min(z) − host
+Choose a candidate angle, inspect atom count and integer matrices, then check the atoms
+in **Matched structure**. Interlayer gap is `guest min(z) − host
 max(z)` in Å; it is a placement parameter, not a relaxed separation. Applying
 the common cell creates actual ASE atoms and can be undone.
 
 The camera stays where you put it when a preview appears. Use **Fit Preview in
-View** to frame the complete parent-lattice window and optional atoms; the
+View** to frame the displayed grid and atoms. The
 semantic equivalent is `camera: {fit: "commensurate"}`. The surrounding halo
 adapts to the preview window and is not always one primitive cell. For a
 same-lattice twist, select only the guest layer and leave host atoms unselected.
@@ -113,19 +139,15 @@ current area ceiling. The `within_area_limit` column is 1 for candidates inside
 that ceiling and 0 for larger reference cells. A plotted reference is not
 automatically an admissible materialization candidate.
 
-### Read the two strain measures
+### Compare strain measures
 
-**Maximum strain / %** applies to `max(abs(singular_values(D) − 1))`, where
-`D` maps the strained side onto the fixed side after rotation. It is independent
-of a rigid coordinate rotation. The optional **Paper strain projection** shows
-the mean absolute components of `sym(D) − I`; this small-strain descriptor is
-basis-dependent and does not replace the acceptance criterion or estimate energy.
-
-The search implements an HNF/reduced-basis adaptation of published integer-cell
-matching methods, with Procrustes rotation and a finite orientation set. It is
-not a line-by-line reproduction of the Stradi algorithm. It keeps the preferred
-representative in each 0.01° angle bucket, so the plot is not an inventory of
-every possible registry, strain sharing, or unbounded supercell.
+**Max principal** limits the largest absolute change in principal stretch.
+**Mean absolute** describes the in-plane xx, yy and xy strain components.
+**CellMatch** reproduces the strain scale of the published sample cells.
+See [the definitions and the Ir(332) benchmark](commensurate_validation.md)
+to compare all three at a fixed angle. The editor keeps several cells at
+one angle when size and strain compete. The CSV includes both original-cell
+matrices, physical area, signed strains and Pareto status.
 
 The detailed mathematics, notation, and reference series are in
 [Cell-aware rotation and commensurate angle guide](unit_cell_aware_rotate.md).

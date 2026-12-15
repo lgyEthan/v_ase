@@ -1037,6 +1037,11 @@ def _commensurate_search_signature(session: EditorSession, payload: Dict[str, An
     host = overlays.match_host(session, payload)
     signature = {
         "overlay_id": payload.get("overlay_id"),
+        "cell_basis": payload.get("cell_basis", "displayed"),
+        "repeats": overlays.match_repeats(session, payload) if mode == "host-guest" else None,
+        "counts": [len(host), len(guest) if guest is not None else 0],
+        "ranking": payload.get("ranking", "strain"),
+        "strain_metric": payload.get("strain_metric", "principal"),
         "mode": mode,
         "axis": str(payload.get("axis", "Z")).upper(),
         "max_index": int(payload.get("max_index", 32)),
@@ -1098,18 +1103,18 @@ def _run_commensurate_search(
             max_area_ratio=max_area_ratio,
             strain_tolerance=strain_tolerance,
             strain_target=payload.get("strain_target", "guest"),
+            ranking=payload.get("ranking", "strain"),
+            strain_metric=payload.get("strain_metric", "principal"),
+            host_atom_count=len(atoms),
+            guest_atom_count=len(guest),
             progress_callback=progress_callback,
         )
+        repeats = overlays.match_repeats(session, payload)
+        result["cell_basis"] = payload.get("cell_basis", "displayed")
         for candidate in result["candidates"]:
-            candidate["host_atom_count"] = (
-                len(atoms) * int(candidate.get("host_area_ratio", 0))
-            )
-            candidate["guest_atom_count"] = (
-                len(guest) * int(candidate.get("guest_area_ratio", 0))
-            )
-            candidate["total_atom_count"] = (
-                candidate["host_atom_count"] + candidate["guest_atom_count"]
-            )
+            for side, reps in zip(("host", "guest"), repeats):
+                matrix = np.asarray(candidate[f"{side}_matrix_3d"])
+                candidate[f"{side}_original_matrix"] = (matrix @ np.diag(reps)).tolist()
     else:
         if progress_callback:
             progress_callback(0.08, "Projecting the periodic host cell")
@@ -1496,29 +1501,67 @@ def _offset_constraints(constraints: List[Any], offset: int) -> list[Any]:
     return shifted
 
 
-def materialize_host_guest_atoms(
-    host: Atoms,
-    guest: Atoms,
-    candidate: Dict[str, Any],
-    guest_offset,
-) -> Atoms:
-    """Materialize a validated host/guest candidate as one ASE structure."""
+def _build_interface(host, guest, candidate, guest_offset, *, guest_gap=None,
+                     cell_height=None, vacuum=None):
+    """One construction for preview and Apply. Never fold a slab through its back face."""
+    from .neighbors import minimum_cross_distance
 
-    host_matrix = np.asarray(candidate["host_matrix_3d"], dtype=int)
-    guest_matrix = np.asarray(candidate["guest_matrix_3d"], dtype=int)
-    host_super = make_supercell_atoms(host, host_matrix)
-    guest_super = make_supercell_atoms(guest, guest_matrix)
+    def layer(source, side):
+        if not len(source):
+            raise ValueError("Both layers must contain atoms.")
+        # Only translate along integer combinations of the two matched vectors.
+        source = source.copy()
+        source.pbc = np.isin(np.arange(3), candidate[f"{side}_periodic_axes"])
+        return make_supercell_atoms(source, candidate[f"{side}_matrix_3d"])
+
+    host_super = layer(host, "host")
+    guest_super = layer(guest, "guest")
     rotation = row_rotation_matrix([0.0, 0.0, 1.0], float(candidate["angle_deg"]))
     host_affine = np.asarray(candidate["host_deformation_matrix"], dtype=float)
     guest_affine = rotation @ np.asarray(candidate["guest_deformation_matrix"], dtype=float)
-    offset = np.asarray(guest_offset, dtype=float)
-    common_cell = np.asarray(candidate["suggested_cell"], dtype=float)
+    offset = np.array(guest_offset, dtype=float, copy=True)
+    common_cell = np.array(candidate["suggested_cell"], dtype=float, copy=True)
+    if offset.shape != (3,) or not np.isfinite(offset).all():
+        raise ValueError("Guest offset must be a finite xyz vector.")
+    if cell_height is not None and vacuum is not None:
+        raise ValueError("Specify either the final cell height or the total vacuum.")
+    for value in (cell_height, vacuum, guest_gap):
+        if value is not None and (not np.isfinite(float(value)) or float(value) < 0):
+            raise ValueError("Height, vacuum and gap must be finite, nonnegative distances.")
 
     host_super.set_positions(host_super.get_positions() @ host_affine, apply_constraint=False)
-    guest_super.set_positions(
-        guest_super.get_positions() @ guest_affine + offset,
-        apply_constraint=False,
-    )
+    guest_xyz = guest_super.positions @ guest_affine
+    if guest_gap is not None:
+        offset[2] = host_super.positions[:, 2].max() - guest_xyz[:, 2].min() + float(guest_gap)
+    guest_super.set_positions(guest_xyz + offset, apply_constraint=False)
+    gap = float(guest_super.positions[:, 2].min() - host_super.positions[:, 2].max())
+    depth = float(np.ptp(np.r_[host_super.positions[:, 2], guest_super.positions[:, 2]]))
+    normal_axis, = set(range(3)).difference(candidate["host_periodic_axes"])
+    if vacuum is not None:
+        cell_height = depth + float(vacuum)
+    if cell_height is not None:
+        if float(cell_height) <= 0:
+            raise ValueError("Cell height must be positive.")
+        common_cell[normal_axis, 2] = np.copysign(float(cell_height), common_cell[normal_axis, 2])
+    height = abs(float(common_cell[normal_axis, 2]))
+    free = height - depth
+    periodic = bool(host.pbc[normal_axis])
+    closest = minimum_cross_distance(host_super.positions, guest_super.positions, common_cell, host.pbc)
+    blocked = None
+    warnings = []
+    if closest < 1e-5:
+        blocked = "Host and guest atoms overlap under final PBC. Adjust the gap or cell height."
+    elif periodic and free < -1e-7:
+        blocked = "The interface exceeds the periodic cell height. Increase the height or add vacuum."
+    if closest < 1.0:
+        warnings.append("A host–guest contact is shorter than 1 Å. Check the atomic positions.")
+    if periodic and free < max(gap, 1.) - 1e-7:
+        warnings.append("Little clearance across the periodic boundary. Check the vacuum.")
+    elif not periodic and free < 0:
+        warnings.append("The slab extends beyond the nonperiodic cell height.")
+    diagnostics = dict(guest_offset=offset.tolist(), guest_gap=gap, cell_height=height,
+                       vacuum=free, minimum_distance=closest, periodic_normal=periodic,
+                       warnings=warnings, blocked=blocked)
     host_constraints = _transform_commensurate_constraints(
         host_super,
         host_affine,
@@ -1546,7 +1589,52 @@ def materialize_host_guest_atoms(
         combined.calc = copy_calculator(host.calc)
     else:
         ensure_default_calculator(combined)
-    return combined
+    return combined, diagnostics
+
+
+def materialize_host_guest_atoms(host, guest, candidate, guest_offset, **options) -> Atoms:
+    """Reject an invalid interface before saving history or consuming its overlay."""
+    atoms, checks = _build_interface(host, guest, candidate, guest_offset, **options)
+    if checks["blocked"]:
+        raise ValueError(checks["blocked"])
+    return atoms
+
+
+def _interface_options(payload):
+    return {key: payload.get(key) for key in ("guest_gap", "cell_height", "vacuum")}
+
+
+def _interface_preview(host, guest, candidate, payload):
+    mode = payload.get("preview_mode", "matched")
+    if mode not in ("matched", "original"):
+        raise ValueError("Unknown interface preview mode.")
+    original = mode == "original"
+    combined, checks = _build_interface(
+        host, guest, candidate, payload.get("guest_offset", _suggested_guest_offset(host, guest)),
+        **_interface_options(payload),
+    )
+    show = bool(payload.get("show_atoms", True))
+    geometry = host_guest_supercell_geometry(
+        host_cell=host.cell.array, host_positions=host.positions,
+        guest_cell=guest.cell.array, guest_positions=guest.positions,
+        candidate=candidate, guest_offset=checks["guest_offset"],
+        padding_cells=1 if original else 0, include_atoms=show,
+        display_angle_deg=payload.get("display_angle_deg") if original else None,
+        parent_lattice_preview=original,
+        parent_grid_radius=max(2, min(64, int(payload.get("parent_grid_radius", 4)))),
+    )
+    geometry.update(interface=checks, preview_mode=mode, cell=combined.cell.tolist(),
+                    common_cell=combined.cell.tolist())
+    if show and not original:
+        # ASE's cell-major order also carries the labels and replicated constraints.
+        geometry["positions"] = combined.positions.tolist()
+        geometry["atom_indices"] = (list(range(len(host))) * candidate["host_area_ratio"]
+                                    + list(range(len(guest))) * candidate["guest_area_ratio"])
+        geometry["components"] = (["host"] * (len(host) * candidate["host_area_ratio"])
+                                  + ["guest"] * (len(guest) * candidate["guest_area_ratio"]))
+        geometry["core_mask"] = [True] * len(combined)
+        geometry["preview_atom_count"] = geometry["core_atom_count"] = len(combined)
+    return geometry
 
 
 def edit_frame_scope(payload, default="current"):
@@ -4296,23 +4384,7 @@ async def preview_commensurate_supercell(session_id: str, payload: Dict[str, Any
             if guest is None:
                 raise ValueError("The guest structure is no longer loaded.")
             atoms = overlays.match_host(session, payload, atoms)
-            geometry = await asyncio.to_thread(
-                host_guest_supercell_geometry,
-                host_cell=atoms.cell.array,
-                host_positions=atoms.get_positions(),
-                guest_cell=guest.cell.array,
-                guest_positions=guest.get_positions(),
-                candidate=candidate,
-                guest_offset=payload.get(
-                    "guest_offset",
-                    _suggested_guest_offset(atoms, guest),
-                ),
-                padding_cells=1,
-                include_atoms=bool(payload.get("show_atoms", False)),
-                display_angle_deg=payload.get("display_angle_deg"),
-                parent_lattice_preview=True,
-                parent_grid_radius=max(2, min(64, int(payload.get("parent_grid_radius", 4)))),
-            )
+            geometry = await asyncio.to_thread(_interface_preview, atoms, guest, candidate, payload)
             geometry = _enrich_commensurate_preview_visuals(
                 geometry, atoms, guest, payload.get("radius_mapping")
             )
@@ -4339,7 +4411,9 @@ async def preview_commensurate_supercell(session_id: str, payload: Dict[str, Any
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    materialization_reason = None
+    materialization_reason = geometry.get("interface", {}).get("blocked")
+    if not materialization_reason and geometry.get("preview_mode") == "original":
+        materialization_reason = "Choose Matched structure to inspect the strained cell before applying."
     if session.frame_count > 1 or session.trajectory_source is not None:
         materialization_reason = (
             "Preview is available, but materialization is disabled for trajectories because "
@@ -4396,12 +4470,16 @@ async def apply_commensurate_supercell(session_id: str, payload: Dict[str, Any])
         guest = overlays.match_guest(session, payload)
         if guest is None:
             raise HTTPException(status_code=400, detail="The guest structure is no longer loaded.")
-        transformed = materialize_host_guest_atoms(
-            atoms,
-            guest,
-            candidate,
-            payload.get("guest_offset", _suggested_guest_offset(atoms, guest)),
-        )
+        if payload.get("preview_mode", "matched") != "matched":
+            raise HTTPException(400, "Choose Matched structure before applying.")
+        try:
+            transformed = await asyncio.to_thread(
+                materialize_host_guest_atoms, atoms, guest, candidate,
+                payload.get("guest_offset", _suggested_guest_offset(atoms, guest)),
+                **_interface_options(payload),
+            )
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
         session.push_history(include_trajectory=True)
         if overlays.current(session):
             remaining = overlays.consume(overlays.current(session), overlays.match_row(session, payload)["id"])

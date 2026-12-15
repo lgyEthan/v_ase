@@ -14,7 +14,7 @@ coordinate is the rotation pivot.
 
 The opt-in commensurate workspace connects these operations. It searches
 integer combinations of two in-plane periodic boundaries immediately, shows
-low-strain angular matches, and can magnetically snap a selected layer or an
+low-strain angular matches, and can magnetically snap a selected layer or a
 separately loaded guest structure to a candidate. It does not infer strain from
 bonds. To keep the periodic construction unambiguous, commensurate rotation is
 restricted to global Z and the matched lattice vectors must lie in XY.
@@ -90,7 +90,7 @@ epsilon_host = max_i |sigma_i(D_h) - 1|
 ```
 
 The active residual is independent of the current bond list, bond cutoff, and
-atom count. The `Boundary strain / %` control filters candidates by the
+atom count. The **Maximum strain / %** control filters candidates by the
 selected target's principal stretch.
 
 For comparison with the interface-search plot of Stradi et al., v_ase also
@@ -101,14 +101,16 @@ epsilon = (D + D^T) / 2 - I
 epsilon_mean = (|epsilon_11| + |epsilon_22| + |epsilon_12|) / 3
 ```
 
-This second value is used only by **Paper strain projection**. It does not
-replace the maximum-principal-strain cutoff above.
+Choose **Compare strain** to rank matches by this value, the maximum
+principal strain or the CellMatch measure. The acceptance limit always
+uses the maximum absolute change in principal stretch. **Both · midpoint**
+sets the common boundary to the arithmetic mean of the aligned vectors.
+Each parent then has a separate deformation. The larger value governs
+both acceptance and ranking for the corresponding measure.
 
-Every retained candidate already satisfies that cutoff. Within one angular
-match, v_ase ranks by the larger host/guest area ratio first, the sum of both
-areas second, and residual strain third. The proposed cell is therefore the
-smallest admissible physical common cell rather than a larger zero-strain
-alternative.
+Host/guest matching retains several candidates at the same angle when
+lower strain requires a larger cell. The default order puts low strain first.
+Use **Minimum atoms** to bring smaller calculations to the top.
 
 For general oblique cells, v_ase performs a bounded search over 2D Hermite
 normal-form integer supercells and Gauss-reduces their boundaries. Independent
@@ -172,8 +174,9 @@ global Z; normal free rotation remains available when the workspace is off.
 - `Max area ratio` bounds both host and guest integer cells. Its default is
   `16` and its explicit interactive maximum is `128`; no candidate above the
   requested limit is proposed or expanded.
-- Cells-only preview is the default. Optional atom preview adds opaque core
-  atoms, one primitive-cell halo, and bonds that cross the proposed boundary.
+- Use **Original lattices** to inspect the two unstrained grids. At a match,
+  **Matched structure** shows the cell and atom positions that Apply will use.
+  Toggle **Show preview atoms** under **Search & display** to inspect just the vectors.
 - Same-lattice preview requires selected rotating atoms. A separately loaded
   guest replaces that selection. Its angle moves the full guest structure and
   cell, while the interlayer-gap control enforces guest minimum z minus host
@@ -202,12 +205,10 @@ share
 H_common = P_h H_h
 ```
 
-The proposed-cell core atoms are opaque. For inspection only, v_ase also
-enumerates one primitive-cell layer outside every 2D boundary. That muted shell
-is not part of `H_common`; it exists so bonds crossing the proposed periodic
-boundary are visible instead of ending at the cell line. Bond inference uses
-the same active element/label cutoffs as the base structure and includes only
-pairs with at least one endpoint in the opaque core.
+The same-lattice preview may include neighboring images so you can follow bonds
+across a boundary. A matched host/guest preview contains exactly the atoms in
+the proposed cell. Only the two in-plane periodic axes wrap during replication.
+If you change the final height, Cartesian z coordinates stay fixed.
 
 The proposal panel reports both integer matrices, area ratios, boundary strain,
 cell lengths/angle, and symmetry-reduced crystallographic notation such as
@@ -268,9 +269,9 @@ materialize action.
 
 ## References
 
-- P. Lazic, ["CellMatch: Combining two unit cells into a common supercell with minimal strain"](https://doi.org/10.1016/j.cpc.2015.08.038), Computer Physics Communications 197, 324-334 (2015).
-- D. S. Koda et al., ["Coincidence Lattices of 2D Crystals: Heterostructure Predictions and Applications"](https://doi.org/10.1021/acs.jpcc.6b01496), Journal of Physical Chemistry C 120, 10895-10908 (2016).
-- D. Stradi et al., ["Method for determining optimal supercell representation of interfaces"](https://doi.org/10.1088/1361-648X/aa66f3), Journal of Physics: Condensed Matter 29, 185901 (2017).
-- J. M. B. Lopes dos Santos, N. M. R. Peres, and A. H. Castro Neto, ["Continuum model of the twisted graphene bilayer"](https://doi.org/10.1103/PhysRevB.86.155449), Physical Review B 86, 155449 (2012).
-- R. Bistritzer and A. H. MacDonald, ["Moiré bands in twisted double-layer graphene"](https://doi.org/10.1073/pnas.1108174108), PNAS 108, 12233-12237 (2011).
-- J. S. Dai, ["An historical review of the theoretical development of rigid body displacements from Rodrigues parameters to the finite twist"](https://doi.org/10.1016/j.mechmachtheory.2005.04.004), Mechanism and Machine Theory 41, 41-52 (2006).
+- Lazić, [*Comput. Phys. Commun.* **197**, 324 (2015)](https://doi.org/10.1016/j.cpc.2015.08.038)
+- Koda et al., [*J. Phys. Chem. C* **120**, 10895 (2016)](https://doi.org/10.1021/acs.jpcc.6b01496)
+- Stradi et al., [*J. Phys. Condens. Matter* **29**, 185901 (2017)](https://doi.org/10.1088/1361-648X/aa66f3)
+- Lopes dos Santos et al., [*Phys. Rev. B* **86**, 155449 (2012)](https://doi.org/10.1103/PhysRevB.86.155449)
+- Bistritzer and MacDonald, [*Proc. Natl. Acad. Sci. U.S.A.* **108**, 12233 (2011)](https://doi.org/10.1073/pnas.1108174108)
+- Dai, [*Mech. Mach. Theory* **41**, 41 (2006)](https://doi.org/10.1016/j.mechmachtheory.2005.04.004)

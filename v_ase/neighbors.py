@@ -71,6 +71,33 @@ def find_mic(v, cell, pbc=True):
     return (result[0], lengths[0]) if single else (result, lengths)
 
 
+def minimum_cross_distance(left, right, cell, pbc):
+    """Nearest pair across two sets, with the same reduced-image convention as find_mic."""
+    from scipy.spatial import cKDTree
+
+    periodic = np.asarray(pbc, dtype=bool)
+    reduced, inverse, translations = _mic_geometry(
+        tuple(np.asarray(cell, dtype=float).ravel()), tuple(periodic),
+    )
+
+    def wrapped(points):
+        fractional = np.asarray(points) @ inverse
+        fractional[:, periodic] %= 1.0
+        return fractional @ reduced
+
+    # Wrapping each set confines all fractional differences to (-1, 1).
+    # In a reduced basis an exact closest vector then uses adjacent images.
+    if len(right) > len(left):
+        left, right = right, left
+    tree = cKDTree(wrapped(left))
+    queries = wrapped(right)
+    best = np.inf
+    for shift in translations[1:]:
+        distances, _ = tree.query(queries + shift, distance_upper_bound=best)
+        best = min(best, distances.min())
+    return float(best)
+
+
 def _normalized_cutoff(cutoff: Any):
     if isinstance(cutoff, dict):
         return {

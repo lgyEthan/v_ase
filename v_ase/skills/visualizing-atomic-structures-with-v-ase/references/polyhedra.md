@@ -25,11 +25,11 @@ Do not infer a step, oxidation state, coordination shell or active site for the
 user. Ask for or use supplied labels/indices and a scientifically intended cutoff.
 
 For user-requested automatic initial coordination, `automatic=true` replaces
-rules with editable element-pair rules. Ligands are present O/N/F/S/Cl/Se/Br/I;
+rules with one editable mixed-ligand rule per center element. Ligands are present O/N/F/S/Cl/Se/Br/I;
 centers are other elements except H, noble gases and X. Each cutoff is 1.25
 times the sum of ASE covalent radii, includes allowed periodic images, and
 initially accepts 4–32 nonplanar neighbors. No ideal shape is fitted. This is
-a starting estimate, not a chemical assignment; custom rules handle other/mixed
+a starting estimate, not a chemical assignment; custom rules handle other
 ligands and specific shells. The GUI's circled ! explains this; each rule shows
 its cutoff, hull count and coordination numbers. First enabling with no rules
 runs discovery. Saved nonempty rules are not automatically replaced.
@@ -50,7 +50,20 @@ do not supply hydrogen coordinates; never invent them.
 ## Custom rules
 
 `rules` replaces the full rule list. Omit it when only toggling the feature.
-Each rule has a unique `id`, `centers` and `max_distance` in Å. Optional ligands,
+Each rule has a unique `id` and `centers`. The default `method="distance"` needs
+`max_distance` in Å. `method="covalent"` uses `radius_scale` (default 1.25)
+and pair-specific radii. Pool O and N before counting a TiO4N2 site.
+`method="crystalnn"` uses neutral atoms, never inferred ionic charges.
+`method="voronoi"` takes `voronoi_tolerance` between 0 and 1 relative to
+the largest solid angle. Both methods partition all sites before filtering.
+Treat an open or unresolved cell as missing data. Use `method="exact"`
+with `explicit` groups to fix vertex identities. For an existing rule,
+replace its method when changing how neighbors are determined.
+Read the polyhedra scene section for warnings, actual CN, hull vertices,
+area, volume, distortion, sharing counts and the applicable reference shape.
+A null quadratic elongation or bond-angle variance is undefined. The GUI's
+**Site analysis** CSV contains a row for each center and rule, including omissions.
+ Optional ligands,
 minimum distance, periodicity and minimum/maximum coordination select its sites.
 The hull uses all qualifying images, including several images of one basis atom;
 never reduce the vertices to unique base atom indices. `explicit` groups instead

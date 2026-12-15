@@ -8,7 +8,7 @@ import { ASETransform } from './transform.js?v=0.6.6';
 import { SelectedAppearanceEditor } from './selected_appearance.js?v=0.6.6';
 import { installActivityIndicators } from './ui_activity.js?v=0.6.6';
 
-import { installPolyhedra } from './polyhedra.js?v=0.6.6&ui=20261211.1';
+import { installPolyhedra } from './polyhedra.js?v=0.6.6&ui=20261215.1';
 import { installWaterUI } from './water_ui.js';
 import { normalizeEnergyOverlay } from './trajectory_energy.js?v=0.6.6';
 import { plotlyAxisBounds } from './graph_axes_ui.js?v=0.6.6';
@@ -19,7 +19,7 @@ import { rdfPlotlyTrace } from './distribution_plot.js?v=0.6.6';
 import { installTrajectoryTools } from './trajectory_tools_ui.js?v=0.6.6&ui=20261214.2';
 import { installAnalysisPlots, normalizeAnalysisPlots } from './analysis_plots.js?v=0.6.6';
 import { installViewportContextMenu } from './viewport_context.js?v=0.6.6&ui=20261214.2';
-import { installAIScene } from './ai_scene.js?v=0.6.6';
+import { installAIScene } from './ai_scene.js?v=0.6.6&ui=20261215.2';
 import { AtomScalarStore } from './atom_properties.js?v=0.6.6';
 import { DirectWorkspace } from './direct_workspace.js?v=0.6.6&ui=20261211.1';
 import { documentTitle } from './workspace_ai.js?v=0.6.6';
@@ -15070,9 +15070,7 @@ class VAseApp {
         this.state.display.commensurateMode = config.commensurate_mode === 'host-guest'
             ? 'host-guest'
             : 'same-lattice';
-        this.state.display.commensurateStrainTarget = config.commensurate_strain_target === 'host'
-            ? 'host'
-            : 'guest';
+        this.state.display.commensurateStrainTarget = ['host', 'shared'].includes(config.commensurate_strain_target) ? config.commensurate_strain_target : 'guest';
         this.state.display.commensurateShowAtoms = Boolean(config.commensurate_show_atoms);
         const initialGuestGap = Number(config.commensurate_guest_gap);
         this.state.display.commensurateGuestGap = Number.isFinite(initialGuestGap)
@@ -20786,9 +20784,7 @@ class VAseApp {
         this.state.display.commensurateMode = this.structureOverlays().length || document.getElementById('commensurate-mode')?.value === 'host-guest'
             ? 'host-guest'
             : 'same-lattice';
-        this.state.display.commensurateStrainTarget = document.getElementById('commensurate-strain-target')?.value === 'host'
-            ? 'host'
-            : 'guest';
+        this.state.display.commensurateStrainTarget = document.getElementById('commensurate-strain-target')?.value || 'guest';
         this.state.display.commensurateShowAtoms = Boolean(
             document.getElementById('chk-commensurate-show-atoms')?.checked
         );
@@ -22886,7 +22882,7 @@ class VAseApp {
             );
         }
         const mode = operation.mode === 'host-guest' ? 'host-guest' : 'same-lattice';
-        const strainTarget = operation.strainTarget === 'host' ? 'host' : 'guest';
+        const strainTarget = ['host', 'shared'].includes(operation.strainTarget) ? operation.strainTarget : 'guest';
         const strainTolerance = Number(
             operation.strainTolerance
             ?? this.state.display.commensurateStrainTolerance
@@ -24928,8 +24924,9 @@ class VAseApp {
                 mode: request.mode === 'host-guest'
                     ? 'host-guest'
                     : this.commensurateMode(),
-                strain_target: request.strainTarget === 'host'
-                    ? 'host'
+                ...this.overlayMatchOptions(),
+                strain_target: request.strainTarget
+                    ? request.strainTarget
                     : this.state.display.commensurateStrainTarget || 'guest'
             };
             blob = await this.api.exportCommensurateCsv(options);
@@ -25671,7 +25668,7 @@ class VAseApp {
         setChecked('chk-commensurate-snap', display.commensurateSnap !== false);
         setChecked('chk-commensurate-show-atoms', Boolean(display.commensurateShowAtoms));
         setValue('commensurate-mode', display.commensurateMode === 'host-guest' ? 'host-guest' : 'same-lattice');
-        setValue('commensurate-strain-target', display.commensurateStrainTarget === 'host' ? 'host' : 'guest');
+        setValue('commensurate-strain-target', ['host', 'shared'].includes(display.commensurateStrainTarget) ? display.commensurateStrainTarget : 'guest');
         setValue('commensurate-guest-angle', Number(display.commensurateGuestAngleDeg) || 0);
         setValue('commensurate-guest-gap', Number.isFinite(Number(display.commensurateGuestGap))
             ? Number(display.commensurateGuestGap)
@@ -25948,9 +25945,7 @@ class VAseApp {
             commensurateMode: nextDisplay.commensurateMode === 'host-guest'
                 ? 'host-guest'
                 : 'same-lattice',
-            commensurateStrainTarget: nextDisplay.commensurateStrainTarget === 'host'
-                ? 'host'
-                : 'guest',
+            commensurateStrainTarget: ['host', 'shared'].includes(nextDisplay.commensurateStrainTarget) ? nextDisplay.commensurateStrainTarget : 'guest',
             commensurateShowAtoms: Boolean(nextDisplay.commensurateShowAtoms),
             commensurateGuestGap: finiteClamped(
                 nextDisplay.commensurateGuestGap, 3.0, 0, 20
@@ -27341,10 +27336,12 @@ class VAseApp {
         const guest = this.matchOverlay();
         if (guest) {
             const { name, atoms } = guest;
-            if (this.overlayGuestMetadata?.positions !== atoms.positions) {
-                const reps = guest.display.supercell || [1, 1, 1];
+            const reps = this.overlayMatchOptions().cell_basis === 'original'
+                ? [1, 1, 1] : guest.display.supercell || [1, 1, 1];
+            if (this.overlayGuestMetadata?.positions !== atoms.positions
+                || this.overlayGuestMetadata?.repeats !== reps.join()) {
                 const { cell, lo, hi } = this.matchCellGeometry(atoms, reps);
-                this.overlayGuestMetadata = { ...atoms, name, cell, min_z: lo, max_z: hi,
+                this.overlayGuestMetadata = { ...atoms, name, cell, repeats: reps.join(), min_z: lo, max_z: hi,
                     natoms: reps.reduce((count, n) => count * n, atoms.positions.length) };
             }
             return this.overlayGuestMetadata;
@@ -27409,6 +27406,10 @@ class VAseApp {
     syncCommensurateWorkspaceControls() {
         const enabled = Boolean(this.state.display.commensurateGuide);
         const mode = this.commensurateMode();
+        if (mode === 'same-lattice' && this.state.display.commensurateStrainTarget === 'shared') {
+            this.state.display.commensurateStrainTarget = 'guest';
+            document.getElementById('commensurate-strain-target').value = 'guest';
+        }
         document.getElementById('commensurate-workspace')?.classList.toggle('hidden', !enabled);
         document.getElementById('commensurate-guest-controls')?.classList.toggle('hidden', !enabled);
         document.querySelectorAll('[data-commensurate-external-guest]').forEach(element => {
@@ -27430,6 +27431,41 @@ class VAseApp {
         document.getElementById('btn-remove-commensurate-guest')?.classList.toggle('hidden', !guest);
     }
 
+    renderInterfaceChoices() {
+        const list = document.getElementById('commensurate-candidate');
+        const rows = this.state.commensurateCandidates || [];
+        const key = {principal: 'strain', mean: 'mean_absolute_strain', cellmatch: 'cellmatch_strain'}[
+            document.getElementById('commensurate-metric').value
+        ];
+        this.interfaceChoice = null;
+        list.replaceChildren(new Option(rows.length ? 'Choose a match' : 'No matches', ''));
+        list.disabled = !rows.length;
+        if (this.commensurateMode() !== 'host-guest') return;
+        const fragment = document.createDocumentFragment();
+        rows.forEach((row, index) => {
+            const label = (row.pareto_optimal ? '★ ' : '') + (+row.angle_deg.toFixed(4)) + '° · '
+                + row.total_atom_count + ' atoms · ' + row.area_angstrom2.toFixed(1)
+                + ' Å² · ' + (row[key] * 100).toFixed(4) + '%';
+            fragment.append(new Option(label, String(index)));
+        });
+        list.append(fragment);
+    }
+
+    interfaceOptions(context) {
+        if (this.commensurateMode() !== 'host-guest') return {};
+        const mode = document.getElementById('commensurate-height-mode').value;
+        const value = document.getElementById('commensurate-height').valueAsNumber;
+        if (mode !== 'host' && (!Number.isFinite(value) || value < 0)) {
+            throw new Error('Enter a nonnegative distance in Å.');
+        }
+        return {
+            guest_gap: this.commensurateGuestGap(),
+            preview_mode: this.commensurateProposalIsResolved(context) && this.state.commensurateSuggestionArmed
+                ? document.getElementById('commensurate-preview-mode').value : 'original',
+            ...(mode === 'host' ? {} : {[mode]: value})
+        };
+    }
+
     commensurateSearchOptions(jobId = null) {
         return {
             ...this.overlayMatchOptions(),
@@ -27443,6 +27479,7 @@ class VAseApp {
     commensurateRequestPayload(context, positions = this.backendPositionsPayload()) {
         return {
             ...this.overlayMatchOptions(),
+            ...this.interfaceOptions(context),
             positions,
             selected_indices: [...(context?.selectedIndices || [])],
             pivot: [...(context?.pivot || [0, 0, 0])],
@@ -27468,6 +27505,7 @@ class VAseApp {
 
     commensurateCandidateAtAngle(angleDeg = 0) {
         const maxArea = Math.max(1, Number(this.state.display.commensurateMaxAreaRatio) || 16);
+        const external = this.commensurateMode() === 'host-guest';
         let best = null;
         let bestDelta = Infinity;
         let bestArea = Infinity;
@@ -27481,8 +27519,8 @@ class VAseApp {
             if (
                 best === null
                 || delta < bestDelta
-                || (delta === bestDelta && area < bestArea)
-                || (delta === bestDelta && area === bestArea && strain < bestStrain)
+                || (delta === bestDelta && (external ? candidate === this.interfaceChoice
+                    : area < bestArea || (area === bestArea && strain < bestStrain)))
             ) {
                 best = instance;
                 bestDelta = delta;
@@ -27504,6 +27542,7 @@ class VAseApp {
             const area = Number(candidate.area_ratio ?? candidate.area);
             if (candidate.supercell_supported === false || !(area <= maxArea)) continue;
             const instance = this.candidateInstanceNearAngle(candidate, 0);
+            if (this.commensurateMode() === 'host-guest') return instance;
             const combinedArea = (
                 Number(instance.host_area_ratio ?? instance.area_ratio ?? instance.area)
                 + Number(instance.guest_area_ratio ?? instance.area_ratio ?? instance.area)
@@ -27690,6 +27729,8 @@ class VAseApp {
             () => this.api.loadCommensurateGuest(file)
         );
         this.state.display.commensurateGuestGap = 3.0;
+        this.state.display.commensurateShowAtoms = true;
+        document.getElementById('chk-commensurate-show-atoms').checked = true;
         await this.refresh({ preserveSelection: true });
         this.state.display.commensurateMode = 'host-guest';
         this.state.commensurateSuggestionArmed = false;
@@ -27697,7 +27738,7 @@ class VAseApp {
         const mode = document.getElementById('commensurate-mode');
         if (mode) mode.value = 'host-guest';
         this.syncCommensurateWorkspaceControls();
-        await this.refreshCommensurateWorkspace({ showBusy: true, preferSmallest: false });
+        await this.refreshCommensurateWorkspace({ showBusy: true, preferSmallest: true });
     }
 
     async removeCommensurateGuest() {
@@ -27730,6 +27771,10 @@ class VAseApp {
             this.updateCommensurateStatus('Load a guest structure to search host/guest common cells.', 'warning');
             return;
         }
+        clearTimeout(this.state.commensuratePreviewTimer);
+        this.clearCommensurateSupercellProposal({ keepStatus: true, preserveCamera: true });
+        this.state.commensurateCandidates = [];
+        this.renderInterfaceChoices();
         const token = ++this.state.commensurateRequestToken;
         const jobId = crypto.randomUUID?.() || `commensurate-${Date.now()}-${token}`;
         this.state.commensurateJobId = jobId;
@@ -27755,6 +27800,7 @@ class VAseApp {
             if (token !== this.state.commensurateRequestToken) return;
             this.state.commensurateSearch = result;
             this.state.commensurateCandidates = Array.isArray(result.candidates) ? result.candidates : [];
+            this.renderInterfaceChoices();
             if (showBusy) {
                 this.setBusyProgress(100, {
                     owner: busyOwner,
@@ -27853,6 +27899,10 @@ class VAseApp {
         if (snapped?.identity) return null;
         if (snapped && Number(snapped.area_ratio ?? snapped.area) <= maxArea) return snapped;
         const angleDeg = THREE.MathUtils.radToDeg(angle);
+        if (this.commensurateMode() === 'host-guest') {
+            const chosen = this.commensurateCandidateAtAngle(angleDeg);
+            return chosen && Math.abs(chosen.deltaDeg) <= 0.03 ? chosen : null;
+        }
         const exact = (this.state.commensurateCandidates || [])
             .map(candidate => this.candidateInstanceNearAngle(candidate, angleDeg))
             .filter(candidate => (
@@ -27906,6 +27956,35 @@ class VAseApp {
         if (matrices) {
             matrices.textContent = `guest M = ${candidate.guest_matrix_text || candidate.source_matrix_text}   host N = ${candidate.host_matrix_text || candidate.target_matrix_text}`;
         }
+        const checks = preview.interface;
+        const contacts = document.getElementById('match-contacts');
+        document.getElementById('match-analysis').classList.toggle('hidden', !checks);
+        contacts.textContent = '';
+        if (checks) {
+            const pct = x => (100*x).toFixed(5) + '%';
+            const format = m => m.map(row => '[' + row.map(x => +x.toFixed(7)).join(', ') + ']').join(' ');
+            const lines = [
+                'Max principal ' + pct(candidate.strain),
+                'Mean absolute ' + pct(candidate.mean_absolute_strain),
+                'CellMatch ' + pct(candidate.cellmatch_strain)
+            ];
+            for (const side of ['host', 'guest']) {
+                lines.push(side + ' · signed ' + candidate[side + '_signed_principal_strains'].map(pct).join(', '),
+                    'Original M ' + format(candidate[side + '_original_matrix']),
+                    'Deformation ' + format(candidate[side + '_deformation_matrix']));
+            }
+            document.getElementById('match-matrices').textContent = lines.join('\n');
+            const show = x => Number(x).toFixed(3) + ' Å';
+            contacts.dataset.warning = String(checks.warnings.length > 0);
+            contacts.textContent = [candidate.total_atom_count + ' atoms · ' + candidate.area_angstrom2.toFixed(3) + ' Å²',
+                'Matched gap ' + show(checks.guest_gap) + ' · nearest pair ' + show(checks.minimum_distance),
+                'Height ' + show(checks.cell_height) + ' · clearance ' + show(checks.vacuum),
+                ...checks.warnings].join('\n');
+            const index = this.state.commensurateCandidates.findIndex(row => row.angle_deg === candidate.angle_deg
+                && row.guest_matrix_text === candidate.guest_matrix_text && row.host_matrix_text === candidate.host_matrix_text);
+            document.getElementById('commensurate-candidate').value = index < 0 ? '' : String(index);
+            this.interfaceChoice = this.state.commensurateCandidates[index];
+        }
         const supported = proposal.data.materialization_supported !== false;
         if (applyButton) applyButton.disabled = !supported;
         if (reason) {
@@ -27951,6 +28030,8 @@ class VAseApp {
     async prepareCommensurateSupercellProposal(context) {
         if (!context?.candidate || !this.state.display.commensurateGuide) return;
         const token = ++this.state.commensurateProposalToken;
+        document.getElementById('btn-apply-commensurate-cell').disabled = true;
+        this.state.commensurateProposal = null;
         this.updateCommensurateStatus('Updating host, guest, and suggested common-cell vectors...', 'ready');
         try {
             const payload = this.commensurateProposalPayload(context);
@@ -27999,7 +28080,7 @@ class VAseApp {
 
     async applyCommensurateSupercellProposal({ propagateErrors = false } = {}) {
         const proposal = this.state.commensurateProposal;
-        if (!proposal) {
+        if (!proposal || proposal.data.materialization_supported === false || !proposal.data.suggestion_visible) {
             this.toast('No commensurate common-cell proposal is active.', 'warning');
             return;
         }
@@ -32616,16 +32697,16 @@ class VAseApp {
                 .catch(err => this.toast(`Rotation failed: ${err.message}`, 'error'));
         });
         const refreshCommensurateSearch = ({ showBusy = true } = {}) => {
-            this.refreshCommensurateWorkspace({ showBusy, preferSmallest: false }).catch(error => {
+            this.refreshCommensurateWorkspace({ showBusy, preferSmallest: this.commensurateMode() === 'host-guest' }).catch(error => {
                 this.toast(`Commensurate search failed: ${error.message}`, 'error');
             });
         };
         document.getElementById('chk-commensurate-guide')?.addEventListener('change', () => {
             this.state.commensurateSuggestionArmed = false;
             if (document.getElementById('chk-commensurate-guide')?.checked) {
-                this.state.display.commensurateShowAtoms = false;
+                this.state.display.commensurateShowAtoms = this.commensurateMode() === 'host-guest';
                 const showAtoms = document.getElementById('chk-commensurate-show-atoms');
-                if (showAtoms) showAtoms.checked = false;
+                if (showAtoms) showAtoms.checked = this.state.display.commensurateShowAtoms;
             }
             refreshCommensurateSearch({ showBusy: true });
         });
@@ -32635,6 +32716,33 @@ class VAseApp {
             this.syncCommensurateWorkspaceControls();
             refreshCommensurateSearch({ showBusy: true });
         });
+        for (const key of ['basis', 'metric', 'ranking']) {
+            document.getElementById('commensurate-' + key).addEventListener('change', () => {
+                refreshCommensurateSearch({ showBusy: true });
+            });
+        }
+        const updateInterface = () => {
+            const angle = this.state.commensuratePreviewAngle || 0;
+            const chosen = this.commensurateCandidateAtAngle(angle);
+            if (!chosen) return;
+            clearTimeout(this.state.commensuratePreviewTimer);
+            this.prepareCommensurateSupercellProposal(this.commensuratePreviewContext(chosen, angle));
+        };
+        document.getElementById('commensurate-candidate').addEventListener('change', event => {
+            const candidate = this.state.commensurateCandidates[event.target.value];
+            if (!candidate) return;
+            this.interfaceChoice = candidate;
+            this.state.commensurateSuggestionArmed = true;
+            const angle = this.useCommensurateSuggestedAngle(candidate);
+            this.updateCommensuratePlotAngle(angle);
+            updateInterface();
+        });
+        document.getElementById('commensurate-preview-mode').addEventListener('change', updateInterface);
+        document.getElementById('commensurate-height-mode').addEventListener('change', event => {
+            document.getElementById('commensurate-height-row').classList.toggle('hidden', event.target.value === 'host');
+            updateInterface();
+        });
+        document.getElementById('commensurate-height').addEventListener('change', updateInterface);
         document.getElementById('commensurate-strain-target')?.addEventListener('change', () => {
             refreshCommensurateSearch({ showBusy: true });
         });

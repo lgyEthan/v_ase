@@ -1183,7 +1183,7 @@ Transform and commensurate settings:
 | `commensurateGuide` | show periodic 2D match candidates |
 | `commensurateMode` | `"same-lattice"` or `"host-guest"` |
 | `commensurateSnap` | snap to a candidate |
-| `commensurateStrainTarget` | `"guest"` (default) or `"host"` |
+| `commensurateStrainTarget` | `"guest"` (default), `"host"` or `"shared"` (midpoint) |
 | `commensurateStrainTolerance` | fractional boundary strain |
 | `commensurateMaxIndex` | integer search bound |
 | `commensurateMaxAreaRatio` | maximum proposed common-cell area ratio; default `16`, valid range `1..128` |

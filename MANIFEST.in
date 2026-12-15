@@ -106,3 +106,8 @@ include docs/assets/readme_cu111_locpot.png
 include examples/cu111_locpot/Cu111-LOCPOT.zip
 
 include docs/assets/tutorial/captions.json
+include docs/assets/polyhedra-site.png
+include docs/assets/WS2-match.png
+include docs/assets/WS2-side.png
+include docs/assets/WSe2-match.png
+include docs/assets/WSe2-side.png

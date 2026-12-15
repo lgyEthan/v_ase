@@ -146,7 +146,7 @@ LOCPOT를 선택하고 Analyze → Volumetric data를 여세요.
 ```
 
 깨끗한 Cu(111)의 실험값은 **4.94 ± 0.03 eV**입니다.
-[Gartland, Berge와 Slagsvold, Physical Review Letters 28, 738 (1972)](https://doi.org/10.1103/PhysRevLett.28.738).
+[*Phys. Rev. Lett.* **28**, 738 (1972)](https://doi.org/10.1103/PhysRevLett.28.738).
 계산과 비교할 때는 표면 처리 조건과 흡착 여부를 함께 확인하세요.
 
 [CO 흡착 전후의 전자 밀도 차이 보기](charge-density-difference-ko.md)

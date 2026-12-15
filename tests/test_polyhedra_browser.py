@@ -266,3 +266,48 @@ def test_interpolated_movie_keeps_polyhedra_in_every_encoded_frame(mode,tmp_path
                 assert np.count_nonzero(blue)>100,'Encoded frame lost its blue polyhedron faces.'
             browser.close()
     finally:editor.close()
+
+
+def test_mixed_site_methods_and_csv(tmp_path):
+    import csv
+    atoms = Atoms('TiO4N2',positions=[[0,0,0],[2,0,0],[-2,0,0],[0,2,0],[0,-2,0],[0,0,2],[0,0,-2]])
+    editor = view(atoms,notebook=True,block=False,port=find_free_port(),viz_only=True,close_on_disconnect=False)
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            page = browser.new_page(viewport={'width':1440,'height':960})
+            errors = []
+            page.on('pageerror',lambda e: errors.append(str(e)))
+            page.goto(f'http://127.0.0.1:{editor.port}/?session_id={editor.session_id}')
+            page.wait_for_function('window.__V_ASE_APP__?.state?.atoms?.positions?.length===7')
+            open_panel(page)
+            page.check('#poly-enabled')
+            expect(page.locator('#poly-breakdown')).to_contain_text('CN 6')
+            expect(page.locator('#poly-breakdown')).to_contain_text('Ti–N 2.8875 Å')
+            expect(page.locator('#poly-breakdown')).to_contain_text('Ti–O 2.825 Å')
+            page.click('#poly-results > summary')
+            expect(page.locator('#poly-measurements')).to_contain_text('octahedron')
+            page.screenshot(path=str(tmp_path/'mixed-site.png'))
+            for method in ['crystalnn','voronoi','distance','exact','covalent']:
+                page.select_option('#poly-method',method)
+                if method=='exact':
+                    page.select_option('#poly-center-kind','indices')
+                    page.fill('#poly-centers','0')
+                    page.fill('#poly-exact','1\n2\n3\n4\n5\n6')
+                page.click('#poly-apply')
+                page.wait_for_function('m=>window.__V_ASE_APP__.renderer.polyhedraData?.polyhedra[0]?.method===m',arg=method)
+                expect(page.locator('#poly-measurements')).to_contain_text('octahedron')
+            with page.expect_download() as event:
+                page.click('#poly-csv')
+            csv_file=tmp_path/'sites.csv'
+            event.value.save_as(csv_file)
+            with csv_file.open(newline='') as stream:
+                row,=csv.DictReader(stream)
+            assert row['method']=='covalent'
+            assert row['neighborCount']==row['hullVertexCount']=='6'
+            assert float(row['volume_A3'])==pytest.approx(32/3)
+            assert len(json.loads(row['ligands']))==6
+            assert not errors
+            browser.close()
+    finally:
+        editor.close()

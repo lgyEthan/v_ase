@@ -5,7 +5,7 @@ description: Inspect, edit, analyze and render atomic structures, trajectories a
 
 # Atomic structures with v_ase
 
-For guest repeats and cell matching, see `references/structures.md`. Scene offsets only affect display.
+For guest repeats and cell matching, see `references/structures.md`. Scene offsets only affect display. Check the matched coordinates, signed strain, layer gap and nearest periodic contact before applying.
 Use the live document's structured state. MCP, the CLI and native adapters share one backend.
 This Skill describes v_ase 0.6.6. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
 See `references/agent-setup.md` for the optional `npx skills` installer. Keep personal client
@@ -273,8 +273,8 @@ CIF is available explicitly and by filename inference. Unknown expanded H-M
 names with supplied symmetry operations use that table; names without operations
 still fail rather than becoming P1. `cif_site_label` retains original site labels;
 O-H1 does not imply an added hydrogen. For polyhedra initial discovery,
-`automatic=true` replaces rules with editable element-pair distance rules,
-not ideal shapes. `bonded_only` is off by default and filters periodic sites
+`automatic=true` replaces rules with one mixed-ligand rule per center element.
+Compare covalent, distance, exact, crystalnn and voronoi. Check CN, hull vertices and warnings. `bonded_only` is off by default and filters periodic sites
 through bond definitions independently of drawn lines. Verify counts and hulls;
 read the Polyhedra reference below for the criterion and limits.
 Each tool has a name and purpose. Keyboard focus reveals toolbar tooltips;

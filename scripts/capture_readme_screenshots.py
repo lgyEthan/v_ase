@@ -1621,6 +1621,15 @@ def capture_commensurate_media(browser) -> None:
         page.wait_for_function(
             "window.__V_ASE_APP__.state.commensurateProposal?.data?.preview?.mode === 'host-guest'"
         )
+        # Inspect unstrained lattices first, then switch to the materialized preview.
+        page.select_option("#commensurate-preview-mode", "original")
+        page.locator("details.commensurate-advanced > summary").click()
+        page.uncheck("#chk-commensurate-show-atoms")
+        page.fill("#commensurate-guest-angle", "8")
+        page.locator("#commensurate-guest-angle").blur()
+        page.wait_for_function(
+            "window.__V_ASE_APP__.state.commensurateProposal?.data?.preview?.display_angle_deg === 8"
+        )
         page.wait_for_function(
             "window.__V_ASE_APP__.state.commensurateProposal?.data?.preview?.include_atoms === false"
         )
@@ -1917,6 +1926,16 @@ def capture_commensurate_media(browser) -> None:
         cells_only_host_guest = graph_frames[0].copy()
         if page.locator("#chk-commensurate-show-atoms").is_checked():
             raise AssertionError("Candidate discovery changed the user-controlled atom visibility.")
+        append_hold(graph_frames, page, 16)
+        page.select_option("#commensurate-preview-mode", "matched")
+        page.check("#chk-commensurate-show-atoms")
+        page.wait_for_function("""() => {
+            const p = window.__V_ASE_APP__.state.commensurateProposal?.data;
+            return p?.preview?.preview_mode === 'matched' && p.preview.include_atoms
+                && p.preview.positions.length === p.candidate.total_atom_count;
+        }""")
+        page.click("#btn-fit-commensurate-preview")
+        page.wait_for_timeout(400)
         append_hold(graph_frames, page, 16)
         graph_frames[-1].save(
             ASSET_DIR / "readme_commensurate_host_guest_match.png", optimize=True,

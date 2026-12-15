@@ -2,8 +2,9 @@
 
 ## 0.6.6
 
+- Analyze mixed-ligand polyhedra, compare CrystalNN and Voronoi neighbors, and export per-site distortion and sharing to CSV.
 - Repeat a guest independently or make its supercell the new guest unit cell.
-- Match the host and a chosen overlay using both structures’ displayed repeats.
+- Compare matches by strain, area or atom count. Inspect the strained structure, layer gap and periodic contacts before applying a common cell.
 - Orbit to inspect the render frame from the side. Select consecutive labels without shifting the appearance table.
 - Fixed loading of the bundled LOCPOT and CHGCAR examples in the desktop tutorial. The oxygen placement exercise uses seed 2027.
 - Choose whether to open v_ase when installation finishes on macOS and Windows.

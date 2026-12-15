@@ -1,4 +1,4 @@
-"""Coordination hulls from explicit, distance-bounded atomic neighborhoods.
+"""Coordination hulls from image-resolved atomic neighborhoods.
 
 Geometry is independent of visual bonds and calculators. Periodic vertices keep
 (base index, integer image shift) identities; no ideal coordination is imposed.
@@ -12,6 +12,7 @@ from copy import deepcopy
 import numpy as np
 from scipy.spatial import ConvexHull, QhullError, cKDTree
 
+from .coordination import classify_sharing, crystal_neighbors, site_metrics, voronoi_faces
 from .io import atom_labels
 from .label_pairs import bond_pair_value
 from .neighbors import _partial_periodic_search_geometry, _nonperiodic_search_geometry, find_mic
@@ -24,19 +25,22 @@ AUTOMATIC_LIGANDS = ('O', 'N', 'F', 'S', 'Cl', 'Se', 'Br', 'I')
 
 
 def automatic_rules(atoms):
-    """Editable pair rules, not oxidation-state or ideal-shape assignment."""
+    """One editable mixed-ligand rule per center element, with pair-specific limits."""
     from ase.data import atomic_numbers, covalent_radii
     present = set(atoms.get_chemical_symbols())
     ligands = [element for element in AUTOMATIC_LIGANDS if element in present]
+    if not ligands:
+        return []
     centers = sorted(present - set(AUTOMATIC_LIGANDS) - {'H', 'He', 'Ne', 'Ar', 'Kr', 'Xe', 'Rn', 'Og', 'X'})
-    if len(centers) * len(ligands) > 32:
-        raise ValueError('Automatic coordination exceeds 32 element pairs. Use custom center and ligand rules.')
-    return [{'id': f'auto-{center}-{ligand}', 'name': f'{center}–{ligand}',
-             'centers': {'elements': [center]}, 'ligands': {'elements': [ligand]},
-             'maxDistance': round(1.25 * (covalent_radii[atomic_numbers[center]]
-                                        + covalent_radii[atomic_numbers[ligand]]), 4),
-             'periodic': True, 'planar': False, 'minCoordination':4}
-            for center in centers for ligand in ligands]
+    if len(centers) > 32:
+        raise ValueError('Automatic coordination exceeds 32 center elements. Select custom centers.')
+    largest = max(covalent_radii[atomic_numbers[s]] for s in ligands)
+    return [{'id': f'auto-{center}-{"-".join(ligands)}', 'name': f'{center}–{"/".join(ligands)}',
+             'centers': {'elements': [center]}, 'ligands': {'elements': ligands.copy()},
+             'method': 'covalent', 'radiusScale': 1.25,
+             'maxDistance': round(1.25 * (covalent_radii[atomic_numbers[center]] + largest), 6),
+             'periodic': True, 'planar': False, 'minCoordination': 4}
+            for center in centers]
 
 
 def _bond_neighbor_filter(atoms, labels, settings):
@@ -88,11 +92,15 @@ SELECTOR_SCHEMA = {
     },
 }
 RULE_SCHEMA = {
-    'type': 'object', 'additionalProperties': False, 'required': ['id', 'centers', 'maxDistance'],
+    'type': 'object', 'additionalProperties': False, 'required': ['id', 'centers'],
     'properties': {
         'id': {'type': 'string', 'minLength': 1, 'maxLength': 80},
         'name': {'type': 'string', 'maxLength': 120}, 'enabled': {'type': 'boolean'},
         'centers': SELECTOR_SCHEMA, 'ligands': SELECTOR_SCHEMA,
+        'method': {'enum': ['distance', 'covalent', 'crystalnn', 'voronoi', 'exact'],
+                   'description': 'Manual distance requires maxDistance. Exact requires explicit sites. CrystalNN uses neutral radii.'},
+        'radiusScale': {'type': 'number', 'exclusiveMinimum': 0, 'maximum': 5},
+        'voronoiTolerance': {'type': 'number', 'minimum': 0, 'maximum': 1},
         'minDistance': {'type': 'number', 'minimum': 0},
         'maxDistance': {'type': 'number', 'exclusiveMinimum': 0, 'maximum': 100},
         'periodic': {'type': 'boolean'},
@@ -103,7 +111,7 @@ RULE_SCHEMA = {
         'opacity': {'type': 'number', 'minimum': 0, 'maximum': 1},
         'edgeColor': {'type': 'string', 'pattern': '^#[0-9a-fA-F]{6}$'},
         'edgeRadius': {'type': 'number', 'minimum': 0.001, 'maximum': 0.3},
-        'explicit': {'type': 'array', 'maxItems': MAX_CENTERS, 'items': {
+        'explicit': {'type': 'array', 'minItems': 1, 'maxItems': MAX_CENTERS, 'items': {
             'type': 'object', 'additionalProperties': False, 'required': ['center', 'vertices'],
             'properties': {
                 'center': {'type': 'integer', 'minimum': 0},
@@ -132,12 +140,23 @@ def normalize_rules(rules):
                 'minCoordination': 3, 'maxCoordination': 32, 'planar': True,
                 'showFaces': True, 'showEdges': True, 'color': None, 'opacity': .28,
                 'edgeColor': '#374151', 'edgeRadius': .025, **deepcopy(supplied)}
+        method = rule.setdefault('method', 'exact' if 'explicit' in rule else 'distance')
+        if (method == 'exact') != ('explicit' in rule):
+            raise ValueError('Exact vertices require explicit groups. Other methods cannot use explicit vertices.')
+        if method == 'distance' and 'maxDistance' not in rule:
+            raise ValueError('Manual distance requires maxDistance in angstroms.')
+        if method == 'covalent':
+            rule.setdefault('radiusScale', 1.25)
+        if method == 'voronoi':
+            rule.setdefault('voronoiTolerance', 0.)
+        if not np.isfinite([rule.get('radiusScale', 1.), rule.get('voronoiTolerance', 0.)]).all():
+            raise ValueError('Neighbor method parameters must be finite.')
         if rule['id'] in ids:
             raise ValueError('Polyhedra rule IDs must be unique.')
         ids.add(rule['id'])
-        if not np.isfinite([rule['minDistance'], rule['maxDistance'], rule['opacity'], rule['edgeRadius']]).all():
+        if not np.isfinite([rule['minDistance'], rule.get('maxDistance', 1.), rule['opacity'], rule['edgeRadius']]).all():
             raise ValueError('Polyhedra distances and appearance values must be finite.')
-        if rule['minDistance'] >= rule['maxDistance']:
+        if method == 'distance' and rule['minDistance'] >= rule['maxDistance']:
             raise ValueError('Polyhedra minimum distance must be smaller than maximum distance.')
         if rule['minCoordination'] > rule['maxCoordination']:
             raise ValueError('Polyhedra minimum coordination exceeds maximum coordination.')
@@ -214,6 +233,69 @@ def _neighborhoods(atoms, centers, ligands, rule):
     return found
 
 
+def _choose_neighbors(atoms, centers, ligands, rule):
+    """Use the full structure for space partitioning, then filter by ligand."""
+    from ase.data import covalent_radii
+    method = rule['method']
+    info = {}
+    if method == 'distance' or not len(centers) or not len(ligands):
+        return _neighborhoods(atoms, centers, ligands, rule), info
+    if method == 'covalent':
+        radii = covalent_radii[atoms.numbers]
+        factor = rule['radiusScale']
+        limit = factor * (radii[centers].max() + radii[ligands].max())
+        lookup = _neighborhoods(atoms, centers, ligands, {**rule, 'maxDistance': limit})
+        for i, hits in lookup.items():
+            lookup[i] = [h for h in hits if h[3] <= factor * (radii[i] + radii[h[0]]) + 1e-10]
+        return lookup, info
+
+    # Grow the search until even the furthest Voronoi vertex is certified.
+    # Never invent caps around surface sites or ignore a missing periodic axis.
+    candidates = np.arange(len(atoms))
+    allowed = set(ligands)
+    lookup = {}
+    remaining = centers
+    radius = 4.0
+    # A supporting plane parallel to all periodic vectors proves an exposed
+    # site's cell is open, regardless of how many lateral images we add.
+    axes = np.asarray(atoms.cell)[np.asarray(atoms.pbc) & rule['periodic']]
+    if len(axes) == 2:
+        normal = np.cross(*axes)
+        magnitude = np.linalg.norm(normal)
+        if magnitude < 1e-12:
+            raise ValueError('Periodic polyhedra require independent periodic cell vectors.')
+        heights = atoms.positions @ (normal / magnitude)
+        exposed = (heights <= heights.min()+1e-10) | (heights >= heights.max()-1e-10)
+        for i in centers[exposed[centers]]:
+            info[int(i)] = {'status':'open-voronoi-cell'}
+            lookup[int(i)] = []
+        remaining = centers[~exposed[centers]]
+    while len(remaining):
+        pool = _neighborhoods(atoms, remaining, candidates,
+                              {**rule, 'minDistance': 0., 'maxDistance': radius})
+        retry = []
+        for i, hits in pool.items():
+            required, faces = voronoi_faces(hits)
+            complete = not (rule['periodic'] and atoms.pbc.any()) and len(hits) == len(atoms)-1
+            if required is None or (not complete and required > radius + 1e-9):
+                if not complete and radius < 32 and len(hits) < 140:
+                    retry.append(i)
+                    continue
+                info[i] = {'status': 'open-voronoi-cell' if complete else 'unresolved-voronoi-cell'}
+                lookup[i] = []
+                continue
+            if method == 'crystalnn':
+                selected, info[i] = crystal_neighbors(faces, atoms.numbers, i)
+            else:
+                bound = max(angle for _, angle, _ in faces) * rule['voronoiTolerance']
+                selected = [h for h, angle, _ in faces if angle + 1e-12 >= bound]
+                info[i] = {'voronoiCN': len(faces)}
+            lookup[i] = [h for h in selected if h[0] in allowed]
+        remaining = np.array(retry, dtype=int)
+        radius *= 1.5
+    return lookup, info
+
+
 def _hull(points):
     """Return outward triangles and true polygon edges, without facet diagonals."""
     points = np.asarray(points, dtype=float)
@@ -287,10 +369,24 @@ def calculate_polyhedra(atoms, rules, *, labels=None, bond_settings=None):
     permitted = _bond_neighbor_filter(atoms, labels, bond_settings) if bond_settings is not None else None
     result, diagnostics = [], []
     total_centers = total_vertices = 0
+    unique_centers = set()
+    pair_limits = {}
+    symbols = atoms.get_chemical_symbols()
     for rule in rules:
         if not rule['enabled']: continue
         centers = _select(atoms, rule['centers'], labels)
         ligands = _select(atoms, rule['ligands'], labels)
+        if rule['method'] == 'covalent':
+            from ase.data import atomic_numbers, covalent_radii
+            pairs = {}
+            for c in sorted({symbols[i] for i in centers}):
+                for v in sorted({symbols[i] for i in ligands}):
+                    cutoff = rule['radiusScale'] * (covalent_radii[atomic_numbers[c]] + covalent_radii[atomic_numbers[v]])
+                    pairs[f'{c}–{v}'] = float(cutoff)
+            pair_limits[rule['id']] = pairs
+            if pairs:
+                rule['maxDistance'] = max(pairs.values())
+        information = {}
         if 'explicit' in rule:
             lookup = {}
             for group in rule['explicit']:
@@ -314,7 +410,8 @@ def calculate_polyhedra(atoms, rules, *, labels=None, bond_settings=None):
         else:
             if total_centers + len(centers) > MAX_CENTERS:
                 raise ValueError('Polyhedra exceed 5000 centers. Use a smaller center selection.')
-            lookup = _neighborhoods(atoms, centers, ligands, rule)
+            lookup, information = _choose_neighbors(atoms, centers, ligands, rule)
+        unique_centers.update(map(int, centers))
         total_centers += len(centers)
         if total_centers > MAX_CENTERS:
             raise ValueError('Polyhedra exceed 5000 centers. Use a smaller center selection.')
@@ -329,7 +426,12 @@ def calculate_polyhedra(atoms, rules, *, labels=None, bond_settings=None):
                     unique.append(hit)
             count = len(unique)
             record = {'ruleId': rule['id'], 'center': int(center), 'neighborCount': count,
-                      'duplicateVertexCount': len(hits)-count}
+                      'centerLabel': labels[center], 'method': rule['method'],
+                      'duplicateVertexCount': len(hits)-count, **information.get(int(center), {})}
+            if 'status' in record:
+                record['neighborCount'] = None
+                diagnostics.append(record)
+                continue
             if permitted:
                 record['unfilteredNeighborCount'] = unfiltered_count
             if count < rule['minCoordination'] or count > rule['maxCoordination']:
@@ -342,21 +444,24 @@ def calculate_polyhedra(atoms, rules, *, labels=None, bond_settings=None):
             record.update(geometry)
             if 'triangles' not in geometry or (geometry['rank'] == 2 and not rule['planar']):
                 diagnostics.append({**record, 'status': 'planar-disabled' if geometry['rank'] == 2 and not rule['planar'] else geometry['status']});continue
-            record.update({'vertices': [dict(index=x[0], cellOffset=x[1], position=(positions[center]+x[2]).tolist(), distance=x[3]) for x in unique],
+            record.update({'vertices': [dict(index=x[0], element=symbols[x[0]], cellOffset=x[1], position=(positions[center]+x[2]).tolist(), distance=x[3]) for x in unique],
                            'centerPosition': positions[center].tolist(), 'centerLabel': labels[center],
                            'style': {key: rule[key] for key in ('color','opacity','showFaces','showEdges','edgeColor','edgeRadius')}})
+            site_metrics(record, unique)
             result.append(record)
+    classify_sharing(result, {r['id'] for r in rules if r['periodic']})
     summaries = []
     for rule in rules:
         hulls = [item for item in result if item['ruleId'] == rule['id']]
         omitted = [item for item in diagnostics if item['ruleId'] == rule['id']]
         summaries.append({'ruleId':rule['id'], 'name':rule.get('name') or rule['id'],
-                          'maxDistance':rule['maxDistance'], 'polyhedronCount':len(hulls),
+                          'maxDistance':rule.get('maxDistance'), 'method':rule['method'],
+                          'pairCutoffs':pair_limits.get(rule['id'], {}), 'polyhedronCount':len(hulls),
                           'omittedCount':len(omitted),
                           'coordinationCounts':{str(n):sum(item['neighborCount']==n for item in hulls)
                                                 for n in sorted({item['neighborCount'] for item in hulls})}})
-    return {'polyhedra': result, 'diagnostics': diagnostics, 'centerCount': total_centers,
+    return {'polyhedra': result, 'diagnostics': diagnostics, 'centerCount': len(unique_centers), 'ruleCenterCount': total_centers,
             'polyhedronCount': len(result), 'vertexCount': total_vertices,
             'rules':rules, 'ruleSummaries':summaries, 'bondedOnly':permitted is not None,
-            'units': {'length': 'angstrom', 'area': 'angstrom^2', 'volume': 'angstrom^3'},
+            'units': {'length': 'angstrom', 'area': 'angstrom^2', 'volume': 'angstrom^3', 'bondAngleVariance': 'degree^2'},
             'definition': 'Convex hull of the specified ligand sites; geometry is not a bonding or oxidation-state inference.'}

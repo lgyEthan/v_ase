@@ -1256,6 +1256,9 @@ export class ASEApi {
             mode: options.mode || 'same-lattice',
             overlay_id: options.overlay_id,
             host_repeats: options.host_repeats,
+            cell_basis: options.cell_basis,
+            strain_metric: options.strain_metric,
+            ranking: options.ranking,
             strain_target: options.strainTarget || 'guest',
             selected_indices: Array.isArray(options.selectedIndices)
                 ? options.selectedIndices

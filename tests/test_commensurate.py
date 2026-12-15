@@ -267,7 +267,7 @@ def test_vectorized_kinematics_matches_svd_for_general_oblique_boundaries():
         assert host_strains[0, index] == pytest.approx(host_strain, abs=1e-10)
 
 
-@pytest.mark.parametrize("strain_target", ["guest", "host"])
+@pytest.mark.parametrize("strain_target", ["guest", "host", "shared"])
 @pytest.mark.parametrize("tolerance", [0.0, 0.08, 0.25])
 def test_accelerated_host_guest_search_matches_exhaustive_small_search(strain_target, tolerance):
     host = np.array([
@@ -311,25 +311,12 @@ def test_accelerated_host_guest_search_matches_exhaustive_small_search(strain_ta
                     strain_target=strain_target,
                     guest_orientation_transform=transform,
                 ))
-            minimum_strain = min(
-                float(candidate["strain"])
-                for candidate in orientation_candidates
-            )
-            canonical = min(
-                (
-                    candidate
-                    for candidate in orientation_candidates
-                    if float(candidate["strain"]) <= minimum_strain + 1e-11
-                ),
-                key=lambda candidate: abs(float(candidate["angle_deg"])),
-            )
-            if canonical["strain"] <= tolerance + 1e-12:
-                exhaustive.append(canonical)
+            exhaustive.extend(row for row in orientation_candidates if row["strain"] <= tolerance + 1e-12)
     expected = _deduplicate_lattice_matches(exhaustive)
 
     def projected(candidates):
         return {
-            round(float(candidate["angle_deg"]), 2): (
+            (round(float(candidate["angle_deg"]), 2),
                 int(candidate["host_area_ratio"]),
                 int(candidate["guest_area_ratio"]),
                 round(float(candidate["strain"]), 10),
@@ -647,7 +634,7 @@ def test_commensurate_candidate_prefers_the_smallest_cell_within_the_strain_cuto
     assert retained[0]["strain"] == pytest.approx(0.009)
 
 
-def test_host_guest_default_order_keeps_the_smallest_cell_when_area_limit_grows():
+def test_host_guest_area_order_keeps_the_smallest_cell_when_area_limit_grows():
     directory = commensurate_fixture_directory()
     host = read(directory / "graphene_host.extxyz")
     guest = read(directory / "cu111_guest.extxyz")
@@ -657,6 +644,7 @@ def test_host_guest_default_order_keeps_the_smallest_cell_when_area_limit_grows(
         host.pbc,
         guest.cell.array,
         guest.pbc,
+        ranking="area",
         max_area_ratio=64,
         strain_tolerance=0.01,
         strain_target="guest",

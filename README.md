@@ -283,8 +283,11 @@ again for the opposite side. `X`, `Y` and `Z` select Cartesian views.
 
 ### Match different host and guest lattices
 
-Load a second material, search possible common cells and compare the required
-strain. Here, graphene and MoS₂ are matched as separate host and guest structures.
+Choose a guest overlay or load a second structure. Compare atom count, area
+and strain at the same rotation angle. Preview the strained cell and check
+the nearest contact across periodic boundaries before applying it. Try
+[graphene on WSe₂ and WS₂](https://v-ase.readthedocs.io/en/latest/commensurate.html#graphene-on-two-tungsten-dichalcogenides)
+to compare parallel and 30° matches.
 
 ![Graphene and MoS2 host and guest lattices are searched for a common periodic cell](docs/assets/github/readme_commensurate_host_guest.gif)
 
@@ -322,10 +325,11 @@ element. Use **Numbering** to change either default. Choose **Atom index** in
 
 ### Reveal coordination polyhedra
 
-Open a CIF and enable **Style → Polyhedra → Show polyhedra**. Inspect the
-suggested center–ligand pairs, distance cutoffs and coordination counts before
-assigning a motif. Choose **Use bonded neighbors only** to restrict the ligand
-set to the configured bonds. Set face and edge styles for each center group.
+Turn on **Style → Polyhedra → Show polyhedra**. A Ti site with four O and
+two N neighbors now gives one TiO₄N₂ cage. Compare covalent radii, CrystalNN,
+Voronoi, a manual cutoff or exact vertices. **Site analysis** shows where the
+neighbor count differs from the hull vertex count. Export distances, distortion,
+volume and sharing by site as CSV.
 
 ![Two groups of IrO2 coordination polyhedra receive independent colors and face opacity](docs/assets/github/readme_polyhedra.gif)
 

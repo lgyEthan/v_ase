@@ -322,6 +322,8 @@ def _deformation_strain_metrics(deformation: np.ndarray) -> dict:
         "max_principal_strain": max_principal,
         "mean_absolute_strain": mean_absolute,
         "principal_stretches": principal_stretches.tolist(),
+        "signed_principal_strains": (principal_stretches - 1).tolist(),
+        "cellmatch_strain": float(np.linalg.norm(matrix @ matrix.T - np.eye(2)) / 6),
         "linear_strain_tensor_2d": linear_strain.tolist(),
     }
 
@@ -1449,12 +1451,20 @@ def _lattice_match_candidate(
     )
     rotated_guest_boundary = guest_boundary @ rotation_2d
     host_deformation_2d = np.linalg.solve(host_boundary, rotated_guest_boundary)
+    if strain_target == "shared":
+        # Equal participation in boundary vectors, not equal elastic energy.
+        guest_deformation_2d = (np.eye(2) + guest_deformation_2d) / 2
+        host_deformation_2d = (np.eye(2) + host_deformation_2d) / 2
+    elif strain_target == "host":
+        guest_deformation_2d = np.eye(2)
+    else:
+        host_deformation_2d = np.eye(2)
     guest_metrics = _deformation_strain_metrics(guest_deformation_2d)
     host_metrics = _deformation_strain_metrics(host_deformation_2d)
     guest_strain = float(guest_metrics["max_principal_strain"])
     host_strain = float(host_metrics["max_principal_strain"])
-    active_strain = guest_strain if strain_target == "guest" else host_strain
-    active_metrics = guest_metrics if strain_target == "guest" else host_metrics
+    active_strain = max(guest_strain, host_strain)
+    active_metrics = guest_metrics if guest_strain >= host_strain else host_metrics
 
     host_matrix_2d = np.asarray(host_record["matrix"], dtype=int)
     guest_matrix_2d = orientation_transform @ np.asarray(guest_record["matrix"], dtype=int)
@@ -1471,31 +1481,14 @@ def _lattice_match_candidate(
     rotation_3d = row_rotation_matrix(normal, angle)
     rotated_guest_cell = guest_supercell @ rotation_3d
 
-    if strain_target == "guest":
-        common_cell = host_supercell.copy()
-        host_deformation = np.eye(3)
-        guest_deformation = _plane_deformation(
-            rotated_guest_cell,
-            guest_projected.periodic_axes,
-            host_supercell,
-            host_projected.periodic_axes,
-            normal,
-        )
-    else:
-        common_cell = host_supercell.copy()
-        for host_axis, guest_axis in zip(
-            host_projected.periodic_axes,
-            guest_projected.periodic_axes,
-        ):
-            common_cell[int(host_axis)] = rotated_guest_cell[int(guest_axis)]
-        host_deformation = _plane_deformation(
-            host_supercell,
-            host_projected.periodic_axes,
-            common_cell,
-            host_projected.periodic_axes,
-            normal,
-        )
-        guest_deformation = np.eye(3)
+    common_cell = host_supercell.copy()
+    fraction = {"guest": 0., "host": 1., "shared": .5}[strain_target]
+    for h, g in zip(host_projected.periodic_axes, guest_projected.periodic_axes):
+        common_cell[h] += fraction * (rotated_guest_cell[g] - host_supercell[h])
+    host_deformation = _plane_deformation(host_supercell, host_projected.periodic_axes, common_cell,
+                                          host_projected.periodic_axes, normal)
+    guest_deformation = _plane_deformation(rotated_guest_cell, guest_projected.periodic_axes, common_cell,
+                                           host_projected.periodic_axes, normal)
 
     host_area = abs(int(round(np.linalg.det(host_matrix_2d))))
     guest_area = abs(int(round(np.linalg.det(guest_matrix_2d))))
@@ -1526,9 +1519,17 @@ def _lattice_match_candidate(
         "strain": round(float(active_strain), 12),
         "max_principal_strain": round(float(active_strain), 12),
         "mean_absolute_strain": round(
-            float(active_metrics["mean_absolute_strain"]),
+            max(guest_metrics["mean_absolute_strain"], host_metrics["mean_absolute_strain"]),
             12,
         ),
+        "area_angstrom2": float(np.linalg.norm(np.cross(*periodic_vectors))),
+        "cellmatch_strain": round(max(guest_metrics["cellmatch_strain"], host_metrics["cellmatch_strain"]), 12),
+        "host_cellmatch_strain": host_metrics["cellmatch_strain"],
+        "guest_cellmatch_strain": guest_metrics["cellmatch_strain"],
+        "signed_principal_strains": active_metrics["signed_principal_strains"],
+        "guest_signed_principal_strains": guest_metrics["signed_principal_strains"],
+        "host_signed_principal_strains": host_metrics["signed_principal_strains"],
+        "host_deformation_2d": host_deformation_2d.tolist(),
         "linear_strain_tensor_2d": active_metrics["linear_strain_tensor_2d"],
         "principal_stretches": active_metrics["principal_stretches"],
         "guest_strain": round(float(guest_strain), 12),
@@ -1587,38 +1588,68 @@ def _lattice_match_candidate(
     }
 
 
-def _deduplicate_lattice_matches(candidates: Iterable[dict]) -> list[dict]:
-    best: dict[int, dict] = {}
-    for candidate in candidates:
-        angle = float(candidate["angle_deg"])
-        key = int(round(angle * 100.0))
-        rank = (
-            int(candidate["area_ratio"]),
-            int(candidate["host_area_ratio"]) + int(candidate["guest_area_ratio"]),
-            float(candidate["strain"]),
-            abs(angle),
-        )
-        previous = best.get(key)
-        if previous is None:
-            best[key] = candidate
-            continue
-        previous_rank = (
-            int(previous["area_ratio"]),
-            int(previous["host_area_ratio"]) + int(previous["guest_area_ratio"]),
-            float(previous["strain"]),
-            abs(float(previous["angle_deg"])),
-        )
-        if rank < previous_rank:
-            best[key] = candidate
-    return sorted(
-        best.values(),
-        key=lambda item: (
-            int(item["area_ratio"]),
-            int(item["host_area_ratio"]) + int(item["guest_area_ratio"]),
-            float(item["strain"]),
-            abs(float(item["angle_deg"])),
-        ),
-    )
+def _retain_tradeoff(frontier, cost, record):
+    """Keep non-dominated (strain, atoms, physical area) alternatives per angle."""
+    if any(all(x <= y for x, y in zip(old, cost)) for old, _ in frontier):
+        return
+    frontier[:] = [(old, row) for old, row in frontier
+                   if not all(x <= y for x, y in zip(cost, old))]
+    frontier.append((cost, record))
+
+
+_METRIC_KEYS = {"principal": "max_principal_strain", "mean": "mean_absolute_strain",
+                "cellmatch": "cellmatch_strain"}
+
+
+def _deduplicate_lattice_matches(candidates, *, metric="principal", ranking="strain"):
+    buckets = {}
+    for row in candidates:
+        score = row[_METRIC_KEYS[metric]]
+        atoms = row.get("total_atom_count", row["host_area_ratio"] + row["guest_area_ratio"])
+        cost = (score, atoms, round(row["area_angstrom2"], 8), row["strain"])
+        bucket = int(round(row["angle_deg"] * 100))
+        _retain_tradeoff(buckets.setdefault(bucket, []), cost, row)
+    retained = [item for group in buckets.values() for item in group]
+    # The global frontier compares atom count with the chosen strain measure.
+    # Keep rotations tied at the same point, e.g. the 0° and 60° h-BN stacks.
+    best = float("inf")
+    frontier = set()
+    for score, atoms in sorted({(c[0],c[1]) for c,_ in retained}, key=lambda x:(x[1],x[0])):
+        if score < best:
+            frontier.add((score, atoms))
+            best = score
+    for cost, row in retained:
+        row["pareto_optimal"] = cost[:2] in frontier
+    def key(item):
+        cost, row = item
+        first = {"strain":cost[0], "atoms":cost[1], "area":cost[2],
+                 "pareto":not row["pareto_optimal"]}[ranking]
+        return first, cost, abs(row["angle_deg"]), -row["angle_deg"]
+    return [row for _, row in sorted(retained, key=key)]
+
+
+def _tradeoff_costs(host, guest, angles, target, metric):
+    """Evaluate accepted pairs in batches, including both signed deformations."""
+    theta = np.deg2rad(angles)
+    c, s = np.cos(theta), np.sin(theta)
+    moved = guest @ np.stack([c, s, -s, c], axis=1).reshape(-1, 2, 2)
+    weight = {"guest":0., "shared":.5, "host":1.}[target]
+    common = host + weight * (moved - host)
+    costs = []
+    for parent in ([host,moved] if target == "shared" else [host if target=="host" else moved]):
+        d = np.linalg.solve(parent, common)
+        singular = np.linalg.svd(d, compute_uv=False)
+        principal = np.max(np.abs(singular-1), axis=1)
+        if metric == "mean":
+            e = np.abs((d + d.transpose(0,2,1))/2 - np.eye(2))
+            measure = (e[:,0,0]+e[:,1,1]+e[:,0,1])/3
+        elif metric == "cellmatch":
+            measure = np.linalg.norm(d @ d.transpose(0,2,1)-np.eye(2), axis=(1,2))/6
+        else:
+            measure = principal
+        costs.append(np.stack([measure, principal]))
+    score, maximum = np.maximum.reduce(costs)
+    return score, maximum, np.abs(np.linalg.det(common))
 
 
 def _batch_lattice_match_kinematics(
@@ -1735,6 +1766,10 @@ def find_lattice_matches(
     strain_tolerance: float = 0.01,
     strain_target: str = "guest",
     progress_callback: ProgressCallback | None = None,
+    ranking: str = "strain",
+    strain_metric: str = "principal",
+    host_atom_count: int = 1,
+    guest_atom_count: int = 1,
 ) -> dict:
     """Find bounded common cells for different 2D host and guest lattices.
 
@@ -1753,8 +1788,11 @@ def find_lattice_matches(
     if not np.isfinite(tolerance) or tolerance < 0 or tolerance > 0.25:
         raise ValueError("Boundary strain tolerance must be between 0 and 0.25.")
     target = str(strain_target or "guest").strip().lower()
-    if target not in {"host", "guest"}:
-        raise ValueError("Strain target must be either 'host' or 'guest'.")
+    if target not in {"host", "guest", "shared"}:
+        raise ValueError("Strain target must be host, guest or shared.")
+
+    if ranking not in ("strain","atoms","area","pareto") or strain_metric not in _METRIC_KEYS:
+        raise ValueError("Choose a supported candidate ranking and strain metric.")
 
     def report(progress: float, stage: str) -> None:
         if progress_callback is not None:
@@ -1779,8 +1817,9 @@ def find_lattice_matches(
     report(0.20, "Enumerating guest integer supercells")
     guest_records = _supercell_records(guest_projected.basis, maximum)
 
-    length_limit = max(0.0125, tolerance * 3.5)
-    cosine_limit = max(0.025, tolerance * 5.0)
+    window = tolerance * (2 if target == "shared" else 1)
+    length_limit = max(0.0125, window * 3.5)
+    cosine_limit = max(0.025, window * 5.0)
     descriptor_scale = np.array([length_limit, length_limit, cosine_limit])
     host_descriptors = np.stack([record["descriptor"] for record in host_records])
     guest_descriptors = np.stack([record["descriptor"] for record in guest_records])
@@ -1789,13 +1828,13 @@ def find_lattice_matches(
 
     # A Chebyshev KD-tree query reproduces the three independent descriptor
     # cutoffs without the Python-level 27-bucket loop.  Exact rotations and
-    # principal stretches are then evaluated in NumPy batches.  Only the best
-    # pair per plotted angle bucket is enriched into a full candidate object.
+    # principal stretches are then evaluated in NumPy batches.  Only non-dominated
+    # alternatives in each angle bucket need a complete candidate record.
     from scipy.spatial import cKDTree
 
     guest_tree = cKDTree(guest_descriptors / descriptor_scale)
     scaled_host = host_descriptors / descriptor_scale
-    best_pairs: dict[int, tuple[int, int, int, tuple[float, ...]]] = {}
+    best_pairs = {}
     evaluated = 0
     host_total = max(1, len(host_records))
     host_cell_array = np.asarray(host_cell, dtype=float)
@@ -1829,42 +1868,35 @@ def find_lattice_matches(
                     host_boundaries,
                     guest_boundaries,
                 )
-                strain_variants = guest_strains if target == "guest" else host_strains
-                columns = np.arange(strain_variants.shape[1])
-                minimum_strains = np.min(strain_variants, axis=0)
-                equivalent = np.isclose(
-                    strain_variants,
-                    minimum_strains[None, :],
-                    rtol=1e-9,
-                    atol=1e-11,
-                )
-                angle_rank = np.where(equivalent, np.abs(angles), np.inf)
-                orientation_indices = np.argmin(angle_rank, axis=0)
-                active_strains = strain_variants[orientation_indices, columns]
-                active_angles = angles[orientation_indices, columns]
-                for local_index in np.flatnonzero(active_strains <= tolerance + 1e-12):
-                    host_index = int(host_batch_indices[local_index])
-                    guest_index = int(guest_batch_indices[local_index])
-                    orientation_index = int(orientation_indices[local_index])
-                    angle = float(active_angles[local_index])
-                    active_strain = float(active_strains[local_index])
-                    host_area = int(host_records[host_index]["area"])
-                    guest_area = int(guest_records[guest_index]["area"])
-                    key = int(round(angle * 100.0))
-                    rank = (
-                        float(max(host_area, guest_area)),
-                        float(host_area + guest_area),
-                        active_strain,
-                        abs(angle),
-                    )
-                    previous = best_pairs.get(key)
-                    if previous is None or rank < previous[3]:
-                        best_pairs[key] = (
-                            host_index,
-                            guest_index,
-                            orientation_index,
-                            rank,
-                        )
+                # A small angle is not a proxy for equivalent atomic stacking.
+                # Keep all feasible proper orientations, including opposite signs.
+                bound = guest_strains if target == "guest" else host_strains
+                if target == "shared":
+                    # ||(I+D)/2|| singular values are evaluated exactly below.
+                    # A boundary ratio larger than (1+t)/(1-t) cannot pass.
+                    bound = np.maximum(guest_strains, host_strains)
+                allowed = 2*tolerance/(1-tolerance) if target=="shared" else tolerance
+                orient, cols = np.nonzero(bound <= allowed + 1e-12)
+                if not len(cols):
+                    continue
+                ha = host_batch_indices[cols]
+                ga = guest_batch_indices[cols]
+                chosen_angles = angles[orient,cols]
+                if strain_metric == "principal" and target != "shared":
+                    scores = principal = bound[orient,cols]
+                    ref = host_boundaries if target == "guest" else guest_boundaries
+                    areas = np.abs(np.linalg.det(ref[cols]))
+                else:
+                    rotated = np.asarray(_ORIENTED_BASIS_TRANSFORMS)[orient] @ guest_boundaries[cols]
+                    scores, principal, areas = _tradeoff_costs(
+                        host_boundaries[cols], rotated, chosen_angles, target, strain_metric)
+                for index in np.flatnonzero(principal <= tolerance + 1e-12):
+                    h, g = int(ha[index]), int(ga[index])
+                    atoms = host_records[h]["area"]*host_atom_count + guest_records[g]["area"]*guest_atom_count
+                    cost = (round(float(scores[index]),12), atoms, round(float(areas[index]),8),
+                            round(float(principal[index]),12))
+                    bucket = int(round(float(chosen_angles[index])*100))
+                    _retain_tradeoff(best_pairs.setdefault(bucket, []), cost, (h,g,int(orient[index])))
         report(
             0.24 + 0.70 * host_end / host_total,
             "Comparing integer host/guest boundaries",
@@ -1882,13 +1914,20 @@ def find_lattice_matches(
             strain_target=target,
             guest_orientation_transform=_ORIENTED_BASIS_TRANSFORMS[orientation_index],
         )
-        for host_index, guest_index, orientation_index, _ in best_pairs.values()
+        for frontier in best_pairs.values()
+        for _, (host_index, guest_index, orientation_index) in frontier
     ]
-    candidates = _deduplicate_lattice_matches(matches)
+    for row in matches:
+        row["host_atom_count"] = host_atom_count * row["host_area_ratio"]
+        row["guest_atom_count"] = guest_atom_count * row["guest_area_ratio"]
+        row["total_atom_count"] = row["host_atom_count"] + row["guest_atom_count"]
+    candidates = _deduplicate_lattice_matches(matches, metric=strain_metric, ranking=ranking)
+
     report(1.0, "Ranking valid commensurate matches")
     return {
         "axis": "Z",
         "mode": "host-guest",
+        "ranking": ranking, "strain_metric": strain_metric,
         "lattice_family": "host-guest",
         "exact_rotational_symmetry_deg": None,
         "host_periodic_axes": list(host_projected.periodic_axes),
@@ -1915,6 +1954,9 @@ def commensurate_csv(search: dict) -> bytes:
     writer = csv.writer(stream)
     writer.writerow(["# schema", "v_ase.commensurate.v1"])
     writer.writerow(["# mode", str(search.get("mode") or "same-lattice")])
+    for key in ("cell_basis", "ranking", "strain_metric"):
+        if key in search:
+            writer.writerow(["# " + key, search[key]])
     writer.writerow(["# axis", str(search.get("axis") or "Z")])
     writer.writerow(["# strain_tolerance", f"{float(search.get('strain_tolerance', 0.0)):.12g}"])
     writer.writerow(["# max_area_ratio", int(search.get("max_area_ratio", 0) or 0)])
@@ -1944,7 +1986,9 @@ def commensurate_csv(search: dict) -> bytes:
         "host_matrix",
         "guest_matrix",
         "strain_target",
-        "within_area_limit",
+        "cellmatch_strain", "area_angstrom2", "host_signed_principal_strains", "guest_signed_principal_strains",
+        "host_original_matrix", "guest_original_matrix", "host_deformation_matrix", "guest_deformation_matrix",
+        "pareto_optimal", "within_area_limit",
     ])
     for candidate in search.get("candidates") or []:
         writer.writerow([
@@ -1967,6 +2011,9 @@ def commensurate_csv(search: dict) -> bytes:
             str(candidate.get("host_matrix", candidate.get("target_matrix", ""))),
             str(candidate.get("guest_matrix", candidate.get("source_matrix", ""))),
             str(candidate.get("strain_target", "guest")),
+            *[candidate.get(key, "") for key in ("cellmatch_strain","area_angstrom2",
+                "host_signed_principal_strains","guest_signed_principal_strains","host_original_matrix",
+                "guest_original_matrix","host_deformation_matrix","guest_deformation_matrix","pareto_optimal")],
             int(
                 not search.get("max_area_ratio")
                 or int(candidate.get("area_ratio", candidate.get("area", 0)))

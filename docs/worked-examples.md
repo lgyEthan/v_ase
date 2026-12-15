@@ -74,10 +74,8 @@ v_ase gui docs/assets/examples/phosphorene_twist_13p85deg.extxyz
 v_ase gui examples/readme_scene_assets/phosphorene_twisted_nanoribbon_13p85deg.cif
 ```
 
-The relaxed starting coordinates and target-angle references are documented by
-[Villegas et al.](https://doi.org/10.1039/C6CP05566D) and
-[Jang et al.](https://doi.org/10.1039/C6NR04354B). The edit demonstrates exact
-geometry construction, not a final energy-minimized structure.
+For the starting coordinates and twist angle, see Villegas et al., [*Phys. Chem. Chem. Phys.* **18**, 27829 (2016)](https://doi.org/10.1039/C6CP05566D),
+and Jang et al., [*Nanoscale* **8**, 14778 (2016)](https://doi.org/10.1039/C6NR04354B). Relax the twisted ribbon separately before comparing energies.
 
 ## Insert oxygen into a Cu(111) slab
 

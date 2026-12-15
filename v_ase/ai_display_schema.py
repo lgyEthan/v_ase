@@ -176,7 +176,7 @@ _ENUMS = {
     "displacementStyle": ["2d", "3d"], "forceVectorStyle": ["2d", "3d"],
     "volumetricPrecision": ["float32", "float64"], "volumetricSurfaceMode": ["single", "signed"],
     "rdfPairMode": ["active", "selected", "all", "none"],
-    "commensurateMode": ["same-lattice", "host-guest"], "commensurateStrainTarget": ["host", "guest"],
+    "commensurateMode": ["same-lattice", "host-guest"], "commensurateStrainTarget": ["host", "guest", "shared"],
     "atomColorScaleScope": ["all", "selected"], "atomColorScaleRangeMode": ["current", "trajectory", "manual"],
     "imageSphereQuality": ["viewport", "auto", "low", "medium", "high", "ultra"],
 }

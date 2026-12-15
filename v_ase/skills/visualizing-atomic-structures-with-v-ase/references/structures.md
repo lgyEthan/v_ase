@@ -17,7 +17,12 @@ controls lighting and camera. The GUI also accepts single CIF, XYZ, TRAJ
 and VASP structures. Right-click the guest Unit cell row to preview repeats.
 In Edit structure, Set Supercell as Cell materializes just that guest.
 Build → Match cells defaults to the overlay and uses both displayed repeat
-counts. Choose one guest when several are present. Placement offsets do not
+counts. Original unit cells ignores these repeats. Rank by strain, atoms or
+area and use the exact matrix pair in Matches, since several candidates can
+share an angle. A star indicates the atom-count/strain Pareto frontier.
+Select Matched structure to check actual coordinates. Set a height or total
+vacuum to resolve a periodic collision. The host PBC is retained.
+Choose one guest when several are present. Placement offsets do not
 enter matching. Applying a common cell consumes that guest and changes atom
 identities. Reinspect the document afterwards.
 

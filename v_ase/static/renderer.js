@@ -7230,7 +7230,8 @@ export class ASERenderer {
         // lattice names and metrics, while the exact primitive vectors and
         // contrasting grids identify host and guest at their shared origin.
         // Labels remain useful for a bounded, candidate-specific preview.
-        if (!fixedParentLattices) {
+        const showCellLabels = preview.preview_mode !== 'matched' || !preview.include_atoms;
+        if (showCellLabels && !fixedParentLattices) {
             addCellLabel(
                 `HOST ${hostGridLabel} · ${preview.host_notation || ''}`.trim(),
                 displayedHostCell,
@@ -7263,7 +7264,7 @@ export class ASERenderer {
                 || candidate.host_matrix_text
                 || candidate.target_matrix_text
                 || 'validated common cell';
-            addCellLabel(
+            if (showCellLabels) addCellLabel(
                 `COMMON CELL · ${notation}`,
                 preview.common_cell || preview.cell,
                 [0, 0, 0],

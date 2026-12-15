@@ -9,15 +9,68 @@ visible. You can inspect coordination in **View** mode.
 remain editable. To define your own neighborhood, choose **Add rule**, select
 centers and surrounding atoms, set a cutoff, then **Apply polyhedra**.
 
-The circled **!** beside **Find neighbors automatically** explains the method.
-It makes separate element-pair rules using O, N, F, S, Cl, Se, Br or I as ligands
-and other elements except H/noble gases as centers. Each cutoff is **1.25 times
-the sum of ASE covalent radii**. Periodic images count; only nonplanar 3D hulls
-with 4–32 neighbors appear initially. No regular tetrahedron/octahedron or
-oxidation state is imposed. Each row shows the actual cutoff, hull counts and
-coordination numbers. Existing rules stay intact unless you explicitly replace
-them with automatic rules. This is a starting estimate; custom rules support
-other or mixed ligands, exact vertices and different distances/count limits.
+## Compare neighbors at the same site
+
+Open the {download}`TiO₄N₂ example <assets/examples/TiO4N2.extxyz>` and turn on
+**Show polyhedra**. Four O atoms form a square around Ti. Two N atoms sit above
+and below it. The automatic rule checks Ti–O and Ti–N separately, then uses all
+six neighbors to build one octahedron. Open **Site analysis** and choose Ti #0.
+The six bonds are 2 Å long. The volume is 10.6667 Å³ and the area is 27.7128 Å².
+
+![The TiO₄N₂ site with four red oxygen atoms, two blue nitrogen atoms and six measured distances](assets/polyhedra-site.png)
+
+Select the Ti rule, change **Neighbor method**, then choose **Apply polyhedra**.
+The automatic button replaces every rule. Applying a rule updates only that rule.
+
+| Neighbor method | Which sites qualify |
+| --- | --- |
+| Manual distance cutoff | All selected images between the two distances in Å, including both limits. |
+| Covalent radii | The radius factor times the sum of the two ASE covalent radii gives each pair its own upper bound. |
+| CrystalNN | A solid-angle, face-area, electronegativity and distance model chooses the most probable coordination number. The inspector shows the weights before ligand filtering. |
+| Voronoi | Sites sharing a face with the center’s Voronoi cell. A threshold of 0.1 keeps faces subtending at least 10% of the largest solid angle. |
+| Exact vertices | A list of atom indices and lattice translations. |
+
+Automatic starts with **Covalent radii** at 1.25, using O, N, F, S, Cl, Se, Br
+and I as ligands and other elements except H, noble gases and dummy sites as
+centers. It initially shows solid hulls with 4–32 neighbors. Inspect the distance
+list for a second shell before using these counts. A shared center counts once
+in the summary even when several rules describe it.
+
+For Voronoi and CrystalNN the entire structure defines the cell. Ligand and
+bond filters run afterwards. CrystalNN uses neutral radii and the modal
+coordination number, following [*Inorg. Chem.* **60**, 1590 (2021)](https://doi.org/10.1021/acs.inorgchem.0c02996).
+Partial charges do not supply oxidation states. A surface site can have an open
+cell. When the search cannot certify a closed cell, its CN is blank. Use a
+manual distance or exact vertices to examine that site.
+
+## Read and export site measurements
+
+**Neighbors (CN)** counts distinct selected positions. Only extreme points
+become **Hull vertices**. Inspect the warnings if a neighbor lies inside a face,
+two ligands coincide or the center lies outside the hull. An atom on the
+boundary counts as inside. Volume and area use the observed coordinates.
+
+- The distortion index averages the absolute deviations from the mean bond
+  length, divided by that mean, over all selected neighbors.
+  [*Acta Crystallogr. B* **30**, 1195 (1974)](https://doi.org/10.1107/S0567740874004560)
+- Quadratic elongation averages the squared ratio of each center–ligand
+  distance to the circumradius of the regular solid of equal volume. Bond-angle
+  variance sums squared angular deviations in degrees over the true edges
+  and divides by the number of edges minus one. An octahedron contributes
+  twelve angles, excluding the three opposite pairs.
+  [*Science* **172**, 567 (1971)](https://doi.org/10.1126/science.172.3983.567)
+- These two reference measurements require a solid without warnings and
+  matching face sizes and vertex degrees for a tetrahedron, octahedron, cube,
+  icosahedron or dodecahedron. A dash means no applicable reference.
+- Sharing compares the same atom and lattice image across hulls. One common
+  vertex is a corner. Two must form an edge on both hulls. A shared face
+  must be a full face on both. Other overlaps are listed separately. The
+  six corner-sharing Ti neighbors in primitive SrTiO₃ are translated images.
+
+**Export site analysis CSV** writes one row per center and enabled rule in
+the current frame, including omitted sites and their status. The ligand and
+sharing columns contain JSON lists with zero-based indices and image offsets.
+Distances use Å, areas Å², volumes Å³ and angle variances degrees squared.
 
 **Use bonded neighbors only** is off by default. When enabled, each periodic
 ligand site is additionally filtered by the current automatic/pairwise/manual
@@ -262,8 +315,7 @@ neighborhoods are reported rather than turned into an invented solid.
 
 Download the {download}`five-atom SrTiO3 cell <assets/examples/SrTiO3_primitive.traj>` for this exercise.
 
-Use **Exact periodic vertices** when the intended coordination cannot be selected
-by one cutoff. Select **one center by atom index**, then enter one vertex per line:
+Choose **Neighbor method → Exact vertices** and open **Exact periodic vertices**. Select **one center by atom index**, then enter one vertex per line:
 
 ```text
 2 0 0 0
@@ -280,8 +332,7 @@ illustrate the oxygen vertices around Ti **#1 in a five-atom primitive SrTiO3
 cell**; they are not the indices of every polyhedron in the larger download.
 
 Explicit vertices override the distance search. They must still match the ligand
-selector and allowed PBC directions. Leaving the text box empty restores cutoff
-selection. MCP additionally supports several explicit center groups in one rule.
+selector and allowed PBC directions. Choose **Manual distance cutoff** to return to distance selection. MCP additionally supports several explicit center groups in one rule.
 
 ## What the geometry means
 

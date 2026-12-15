@@ -303,19 +303,29 @@ def match_row(session, payload):
     raise ValueError("Select one overlay on the current frame for cell matching.")
 
 
+def match_repeats(session, payload):
+    basis = payload.get("cell_basis", "displayed")
+    if basis not in ("original", "displayed"):
+        raise ValueError("Choose original unit cells or displayed supercells.")
+    row = match_row(session, payload)
+    if basis == "original":
+        return UNIT, UNIT
+    return payload.get("host_repeats", UNIT), row_repeats(row) if row else UNIT
+
+
 def match_guest(session, payload):
     row = match_row(session, payload)
     if row is None:
         return session.commensurate_guest_atoms
-    return repeated(structure(row), row_repeats(row), centered=True)
+    return repeated(structure(row), match_repeats(session, payload)[1], centered=True)
 
 
 def match_host(session, payload, atoms=None):
     if atoms is None:
         atoms = session.working_atoms
-    if not current(session):
+    if payload.get("mode") != "host-guest":
         return atoms
-    return repeated(atoms, payload.get("host_repeats", UNIT), centered=True)
+    return repeated(atoms, match_repeats(session, payload)[0], centered=True)
 
 
 def consume(rows, key):

@@ -1095,7 +1095,7 @@ AI_CONTROL_SCHEMA = {
                                 "properties": {
                                     "axis": {"const": "Z"},
                                     "mode": {"enum": ["same-lattice", "host-guest"]},
-                                    "strainTarget": {"enum": ["host", "guest"]},
+                                    "strainTarget": {"enum": ["host", "guest", "shared"]},
                                     "strainTolerance": {
                                         "type": "number", "minimum": 0, "maximum": 0.25
                                     },
@@ -2739,7 +2739,7 @@ def ai_schema_payload(options: Dict[str, Any] | None = None) -> Dict[str, Any]:
 
 from .polyhedra import RULES_SCHEMA as _POLYHEDRA_RULES
 _polyhedra_properties = {
-    "automatic": {"type": "boolean", "description": "Replace rules with editable radii-based pair cutoffs; inspect counts. No ideal shapes."},
+    "automatic": {"type": "boolean", "description": "Replace rules with editable radii-based pair cutoffs. Combine mixed ligands per center."},
     "bondedOnly": {"type": "boolean", "description": "Filter periodic sites by bond definitions, independently of drawn lines. Default false."},
     "rules": _POLYHEDRA_RULES,
     "enabled": {"type": "boolean"},
@@ -2750,7 +2750,7 @@ _polyhedra_properties = {
 }
 AI_OPERATION_PARAMETERS["configure-polyhedra"] = {
     "mode": "view-or-edit", "required": [], "optional": list(_polyhedra_properties),
-    "notes": "Configure coordination hulls without changing atoms or bonds. Rules explicitly select centers and ligands with cutoff distances or exact periodic vertex references. Read scene-snapshot section polyhedra to verify membership and resolved geometry. Omitted fields survive; rules replace the complete rule list."
+    "notes": "Configure coordination hulls without changing atoms or bonds. Choose distance, covalent, crystalnn, voronoi or exact neighbors per rule. Check CN, hull vertices, warnings and distortion. Read scene-snapshot section polyhedra to verify membership and resolved geometry. Omitted fields survive; rules replace the complete rule list."
 }
 
 def _register_polyhedra_operation(node):

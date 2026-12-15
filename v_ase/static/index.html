@@ -88,7 +88,7 @@
     <link id="editor-style" rel="stylesheet" href="static/editor.css?v=0.6.6">
     <link id="direct-workspace-style" rel="stylesheet" href="static/direct_workspace.css?v=0.6.6">
     <link id="interface-style" rel="stylesheet" href="static/interface.css?v=0.6.6&ui=20261214.2">
-    <link id="workspace-layout-style" rel="stylesheet" href="static/workspace_layout.css?v=0.6.6&ui=20261215.1">
+    <link id="workspace-layout-style" rel="stylesheet" href="static/workspace_layout.css?v=0.6.6&ui=20261215.2">
     <script>
         window.__V_ASE_MOCK__ = new URLSearchParams(window.location.search).has('v_ase_mock');
         const threeModulePath = window.location.protocol === 'file:'
@@ -2096,6 +2096,7 @@
                     <select id="commensurate-strain-target">
                         <option value="guest" selected>Guest</option>
                         <option value="host">Host</option>
+                        <option value="shared" data-commensurate-external-guest>Both · midpoint</option>
                     </select>
                 </div>
                 <div class="prop-row">
@@ -2105,6 +2106,53 @@
                 <div class="prop-row">
                     <label for="commensurate-max-area">Maximum area ratio</label>
                     <input type="number" id="commensurate-max-area" value="16" min="1" max="128" step="1">
+                </div>
+                <div data-commensurate-external-guest class="match-controls">
+                    <div class="prop-row">
+                        <label for="commensurate-basis">Search cells</label>
+                        <select id="commensurate-basis">
+                            <option value="displayed">Displayed supercells</option>
+                            <option value="original">Original unit cells</option>
+                        </select>
+                    </div>
+                    <div class="prop-row">
+                        <label for="commensurate-ranking">Rank by</label>
+                        <select id="commensurate-ranking">
+                            <option value="strain">Minimum strain</option>
+                            <option value="atoms">Minimum atoms</option>
+                            <option value="area">Minimum area</option>
+                            <option value="pareto">Pareto optimal first</option>
+                        </select>
+                    </div>
+                    <div class="prop-row">
+                        <label for="commensurate-metric">Compare strain</label>
+                        <select id="commensurate-metric">
+                            <option value="principal">Max principal</option>
+                            <option value="mean">Mean absolute</option>
+                            <option value="cellmatch">CellMatch</option>
+                        </select>
+                    </div>
+                    <label for="commensurate-candidate">Matches · ★ Pareto optimal</label>
+                    <select id="commensurate-candidate" disabled></select>
+                    <div class="prop-row">
+                        <label for="commensurate-preview-mode">Preview</label>
+                        <select id="commensurate-preview-mode">
+                            <option value="matched">Matched structure</option>
+                            <option value="original">Original lattices</option>
+                        </select>
+                    </div>
+                    <div class="prop-row">
+                        <label for="commensurate-height-mode">Final cell</label>
+                        <select id="commensurate-height-mode">
+                            <option value="host">Keep host height</option>
+                            <option value="cell_height">Set height</option>
+                            <option value="vacuum">Set total vacuum</option>
+                        </select>
+                    </div>
+                    <div id="commensurate-height-row" class="prop-row hidden">
+                        <label for="commensurate-height">Distance / Å</label>
+                        <input id="commensurate-height" type="number" min="0" step="any" value="15">
+                    </div>
                 </div>
                 <details class="inline-subpanel commensurate-advanced">
                     <summary>Search &amp; display</summary>
@@ -2138,7 +2186,11 @@
                 </div>
                 <div id="commensurate-proposal-metrics" class="commensurate-proposal-metrics"></div>
                 <div id="commensurate-proposal-matrices" class="commensurate-proposal-matrices"></div>
-                <p class="commensurate-proposal-note">Host, guest, and suggested common-cell vectors remain distinct while the guest rotates. Preview atoms and their boundary bonds are optional.</p>
+                <details id="match-analysis" class="inline-subpanel hidden">
+                    <summary>Strains and transformations</summary>
+                    <div id="match-matrices"></div>
+                </details>
+                <div id="match-contacts" class="commensurate-proposal-note"></div>
                 <button id="btn-fit-commensurate-preview" class="btn-block" type="button">Fit Preview in View</button>
                 <button id="btn-apply-commensurate-cell" class="btn-block" type="button" data-edit-only>
                     Set Suggested Cell as Structure
@@ -2272,12 +2324,22 @@
             <div class="prop-row"><label for="poly-enabled">Show polyhedra</label><input id="poly-enabled" type="checkbox"></div>
             <div class="poly-discovery-actions"><button id="poly-auto" type="button">Find neighbors automatically</button><button id="poly-help-toggle" type="button" aria-label="How automatic coordination works" aria-expanded="false" aria-controls="poly-help">!</button></div>
             <div id="poly-help" class="poly-help panel-note" hidden>
-                <p>Automatic creates editable element-pair rules. It uses O, N, F, S, Cl, Se, Br or I as ligands and other elements (except H and noble gases) as centers.</p>
-                <p>Each cutoff is 1.25 × the sum of ASE covalent radii. Periodic images are included. A solid needs at least four noncoplanar ligand positions; Automatic skips planar sites and neighborhoods above 32. No tetrahedron or octahedron is forced. This estimates coordination, not chemical bonds or oxidation states.</p>
-                <p>Inspect the cutoff and counts below. For other elements, mixed ligands or missed centers, add a custom rule or change its distance and coordination limits. Existing rules are replaced only when you choose automatic again.</p>
+                <p>Automatic groups O, N, F, S, Cl, Se, Br and I around each eligible center. H and noble gases are excluded. Each pair has its own cutoff of 1.25 × the sum of ASE covalent radii.</p>
+                <p>Periodic images count separately. The initial rules keep 4–32 noncoplanar neighbors. Check the distances before assigning a coordination shell.</p>
+                <p>Choose a rule and change Neighbor method to compare methods. Apply updates just that rule. Running automatic again replaces all rules.</p>
             </div>
             <div class="prop-row"><label for="poly-bonded-only">Use bonded neighbors only</label><input id="poly-bonded-only" type="checkbox"></div>
             <ul id="poly-breakdown" class="poly-breakdown" aria-label="Coordination by rule"></ul>
+            <p id="poly-alert" hidden role="status"></p>
+            <details class="inline-subpanel" id="poly-results" hidden>
+                <summary>Site analysis</summary>
+                <label for="poly-site">Center and rule</label>
+                <select id="poly-site" class="poly-full"></select>
+                <p class="panel-note" id="poly-warning" hidden></p>
+                <dl id="poly-measurements"></dl>
+                <details class="inline-subpanel"><summary>Ligands and shared sites</summary><div id="poly-neighbors"></div></details>
+                <button id="poly-csv" type="button" class="btn-block">Export site analysis CSV</button>
+            </details>
             <div class="prop-row"><label for="poly-atom-mode">Atoms with polyhedra</label><select id="poly-atom-mode"><option value="all">All atoms</option><option value="coordination">Centers and ligands</option><option value="centers">Center atoms</option><option value="ligands">Ligand atoms</option><option value="none">Hide atoms</option></select></div>
             <div class="prop-row"><label for="poly-complete">Complete periodic ligand atoms</label><input id="poly-complete" type="checkbox" checked></div>
             <div class="prop-row"><label for="poly-center-bonds">Center–ligand connectors</label><input id="poly-center-bonds" type="checkbox"></div>
@@ -2292,6 +2354,17 @@
                 <button id="poly-selected" class="btn-block" type="button">Use selected atoms as centers</button>
                 <div class="prop-row"><label for="poly-ligand-kind">Surrounding atoms by</label><select id="poly-ligand-kind"><option value="elements">Element</option><option value="labels">Visual label</option><option value="indices">Atom index</option></select></div>
                 <input id="poly-ligands" class="poly-full" type="text" value="O" placeholder="O, N, F or * for all" aria-label="Ligand selector values">
+                <label for="poly-method">Neighbor method</label>
+                <select class="poly-full" id="poly-method">
+                    <option value="distance">Manual distance cutoff</option>
+                    <option value="covalent">Covalent radii</option>
+                    <option value="crystalnn">CrystalNN</option>
+                    <option value="voronoi">Voronoi</option>
+                    <option value="exact">Exact vertices</option>
+                </select>
+                <p id="poly-method-note" class="panel-note"></p>
+                <div class="prop-row"><label for="poly-scale">Radius factor</label><input id="poly-scale" type="number" min="0.001" max="5" step="0.05" value="1.25"></div>
+                <div class="prop-row"><label for="poly-tolerance">Min. relative solid angle</label><input id="poly-tolerance" type="number" min="0" max="1" step="0.01" value="0"></div>
                 <div class="prop-row"><label for="poly-min">Minimum distance / Å</label><input id="poly-min" type="number" min="0" step="0.05" value="0"></div>
                 <div class="prop-row"><label for="poly-max">Maximum distance / Å</label><input id="poly-max" type="number" min="0.001" max="100" step="0.05" value="2.5"></div>
                 <div class="prop-row"><label for="poly-cn-min">Minimum coordination</label><input id="poly-cn-min" type="number" min="3" max="512" value="3"></div>
@@ -2305,8 +2378,8 @@
                 <div class="prop-row"><label for="poly-edges">Show edges</label><input id="poly-edges" type="checkbox" checked></div>
                 <div class="prop-row"><label for="poly-edge-color">Edge color</label><input id="poly-edge-color" type="color" value="#374151"></div>
                 <div class="prop-row"><label for="poly-edge-radius">Edge radius / Å</label><input id="poly-edge-radius" type="number" min="0.001" max="0.3" step="0.005" value="0.025"></div>
-                <details class="inline-subpanel"><summary>Exact periodic vertices</summary>
-                    <p class="panel-note">Optional: choose one center by index, then enter one ligand per line as <code>index shift_x shift_y shift_z</code>. Empty uses distance search. Explicit vertices override cutoffs.</p>
+                <details class="inline-subpanel" id="poly-vertices"><summary>Exact periodic vertices</summary>
+                    <p class="panel-note">Choose one center by index. Enter one ligand per line as <code>index shift_x shift_y shift_z</code>. Use zero shifts for the input cell.</p>
                     <textarea id="poly-exact" class="poly-full" rows="4" aria-label="Exact vertices"></textarea>
                 </details>
                 <p id="poly-complex" class="panel-note" hidden>This rule combines multiple selectors or center groups. Inspect it through MCP; this compact form will not replace it.</p>
@@ -2999,7 +3072,7 @@
         }
         const modulePath = (window.location.protocol === 'file:' || window.location.pathname.endsWith('/static/index.html'))
             ? './main.js'
-            : './static/main.js?v=0.6.6&ui=20261215.1';
+            : './static/main.js?v=0.6.6&ui=20261215.2';
         import(modulePath).catch(error => {
             console.error('v_ase failed to initialize:', error?.stack || error);
         });

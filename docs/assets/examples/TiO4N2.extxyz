@@ -1,0 +1,9 @@
+7
+Properties=species:S:1:pos:R:3 pbc="F F F"
+Ti 0 0 0
+O 2 0 0
+O -2 0 0
+O 0 2 0
+O 0 -2 0
+N 0 0 2
+N 0 0 -2

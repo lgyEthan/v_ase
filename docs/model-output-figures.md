@@ -38,9 +38,8 @@ for preparing and rendering the scenes. [Open the portable example](https://gith
 ## Sources
 
 The figures above are v_ase renders of CrystaLLM and ALM Edit outputs.
-The original figures and methods are described by [Antunes, Butler and
-Grau-Crespo](https://doi.org/10.1038/s41467-024-54639-7) and
-[Edamadaka, Ramesh, Li and Gómez-Bombarelli](https://arxiv.org/abs/2606.21395).
+For CrystaLLM, see Antunes et al., [*Nat. Commun.* **15**, 10570 (2024)](https://doi.org/10.1038/s41467-024-54639-7). The ALM preprint is available
+from Edamadaka et al., [*arXiv* 2606.21395 (2026)](https://doi.org/10.48550/arXiv.2606.21395).
 The ALM model and dataset use Apache-2.0. Their exact identifiers are in
 the example manifest. [ALM model](https://huggingface.co/LearningMatter/AtomisticLanguageModels) ·
 [ALM-Bench](https://huggingface.co/datasets/LearningMatter/ALM-Bench)

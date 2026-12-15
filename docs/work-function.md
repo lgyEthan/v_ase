@@ -171,7 +171,7 @@ worked example. Use the Fermi energy from your own slab run to report Φ.
 ```
 
 An experimental reference for clean Cu(111) is **4.94 ± 0.03 eV**
-[Gartland, Berge and Slagsvold, Physical Review Letters 28, 738 (1972)](https://doi.org/10.1103/PhysRevLett.28.738).
+[*Phys. Rev. Lett.* **28**, 738 (1972)](https://doi.org/10.1103/PhysRevLett.28.738).
 Compare your converged calculation with the experimental surface preparation
 and crystal face in mind. Adsorbates can change the work function.
 

@@ -1435,7 +1435,12 @@ await applyCurrent({
 });
 ```
 
-Use `strainTarget: "guest"` unless the user explicitly asks to deform the host.
+Use `strainTarget: "guest"` to fix the host. Use `"host"` to fix the rotated
+guest or `"shared"` to put the boundary halfway between them. Maximum strain
+limits both layers. For host/guest searches, the default result minimizes strain.
+The visible original lattices are for comparison. Matched structure uses the
+same transformed positions and gap as Apply. Check `preview.interface` and
+the materialization reason. A collision requires a new gap or height.
 Verify the distinct host and guest parent-lattice outlines and both integer
 matrices. Require the common-cell outline only after the direct angle resolves
 the selected candidate. With `showAtoms: true`, require opaque core atoms, a
