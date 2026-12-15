@@ -28030,8 +28030,9 @@ class VAseApp {
     async prepareCommensurateSupercellProposal(context) {
         if (!context?.candidate || !this.state.display.commensurateGuide) return;
         const token = ++this.state.commensurateProposalToken;
+        // Keep the displayed geometry available to camera.fit during an async
+        // refresh. Only the response for this token can enable Apply again.
         document.getElementById('btn-apply-commensurate-cell').disabled = true;
-        this.state.commensurateProposal = null;
         this.updateCommensurateStatus('Updating host, guest, and suggested common-cell vectors...', 'ready');
         try {
             const payload = this.commensurateProposalPayload(context);
@@ -28042,7 +28043,7 @@ class VAseApp {
             if (data.preview) data.preview.has_suggestion = suggestionVisible;
             data.match_resolved = resolved;
             data.suggestion_visible = suggestionVisible;
-            const proposal = { context, data };
+            const proposal = { context, data, token };
             this.state.commensurateProposal = proposal;
             this.renderer.setCommensurateSupercellPreview?.(data);
             if (suggestionVisible) {
@@ -28080,7 +28081,8 @@ class VAseApp {
 
     async applyCommensurateSupercellProposal({ propagateErrors = false } = {}) {
         const proposal = this.state.commensurateProposal;
-        if (!proposal || proposal.data.materialization_supported === false || !proposal.data.suggestion_visible) {
+        if (!proposal || proposal.token !== this.state.commensurateProposalToken
+            || proposal.data.materialization_supported === false || !proposal.data.suggestion_visible) {
             this.toast('No commensurate common-cell proposal is active.', 'warning');
             return;
         }
