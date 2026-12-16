@@ -28,6 +28,19 @@
   color: var(--vase-teal-dark);
 }
 
+/* Give long display equations their own horizontal scroll area on phones. */
+@media screen {
+  .rst-content div.math {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .rst-content div.math mjx-container[display="true"] {
+    min-width: max-content;
+    padding: .125rem .25rem;
+  }
+}
+
 .rst-content code.literal,
 .rst-content tt.literal {
   color: #9d2f59;

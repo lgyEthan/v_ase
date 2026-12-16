@@ -133,7 +133,9 @@ def stage_component(root, source, destination, record):
     """Install a payload and its removal inventory in the same transaction."""
     target = root / destination.lstrip("/")
     target.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["/usr/bin/ditto", source, target], check=True)
+    # Keep signatures, symlinks and modes. On APFS clone the files instead
+    # of allocating another full copy of the embedded scientific runtime.
+    subprocess.run(["/bin/cp", "-cRp", source, target], check=True)
     state = root / INVENTORY_LOCATION.lstrip("/")
     state.mkdir(parents=True, exist_ok=True)
     state.chmod(0o755)
@@ -230,6 +232,7 @@ def build(app, destination, cycles_dir=None, installer_identity=None, *,
         main = stage_component(application, app, f"{APP_LOCATION}/{app.name}", "app")
         removal = stage_component(application, uninstaller, f"{HELPER_LOCATION}/{UNINSTALLER}", "uninstaller")
         build_component(work, "desktop.pkg", APP_PACKAGE_ID, version, application, (main, removal))
+        shutil.rmtree(application)
         if cycles_dir:
             addon = work / "renderer"
             stage_component(addon, cycles_dir, CYCLES_LOCATION, "cycles")

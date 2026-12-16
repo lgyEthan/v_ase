@@ -4,3 +4,5 @@ v_ase/render.slurm text eol=lf
 v_ase/render_gpu.cu text eol=lf
 v_ase/static/i18n/*.json text eol=lf
 v_ase/data/tutorial/*.xyz text eol=lf
+v_ase/data/tutorial/*.lammpstrj text eol=lf
+v_ase/data/tutorial/*.data text eol=lf
