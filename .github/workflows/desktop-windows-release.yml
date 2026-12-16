@@ -65,7 +65,7 @@ jobs:
 
   verify:
     needs: download
-    runs-on: windows-2022
+    runs-on: windows-2025
     timeout-minutes: 40
     env:
       RELEASE_TAG: ${{ inputs.tag }}
