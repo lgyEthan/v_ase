@@ -10,7 +10,7 @@ import pytest
 @pytest.mark.parametrize("evidence", ["", "{", "{}", "wrong-version", "missing-pixels", "clipped-action",
                                      "missing-axis", "clipped-axis", "changed-camera",
                                      "missing-second-instance", "missing-open-isolation", "missing-tab-click",
-                                     "wrong-architecture", "wrong-platform", "complete"])
+                                     "wrong-architecture", "wrong-platform", "missing-planar", "truncated-planar", "complete"])
 def test_packaged_runner_requires_complete_evidence(tmp_path, monkeypatch, evidence):
     root = Path(__file__).resolve().parents[1] / "desktop"
     executable = tmp_path / "v_ase.exe"
@@ -19,7 +19,7 @@ def test_packaged_runner_requires_complete_evidence(tmp_path, monkeypatch, evide
     report = {
         "version": json.loads((root / "package.json").read_text())["version"],
         "platform": "win32", "architecture": "x64",
-        "commands": 10, "geometryRoutes": 87, "oxygenPixels": 120,
+        "commands": 10, "geometryRoutes": 87, "oxygenPixels": 120, "planarSamples": 504,
         **dict.fromkeys(("nativeControlA", "verticalCutoffTab", "droppedFileGrant",
                         "detachedWindow", "detachedSave", "transferRollback",
                         "openNewWindow", "independentWindowClose", "nativeKeyInput",
@@ -37,6 +37,10 @@ def test_packaged_runner_requires_complete_evidence(tmp_path, monkeypatch, evide
                           "reachable": True, "relaxHost": True}
                          for zoom in (1, 1.25, 1.5)],
     }
+    if evidence == "missing-planar":
+        del report["planarSamples"]
+    if evidence == "truncated-planar":
+        report["planarSamples"] = 503
     if evidence == "missing-pixels":
         report["visualParity"]["pixelChecks"][1]["constraintPixels"] = 0
     if evidence == "clipped-action":
@@ -61,8 +65,12 @@ def test_packaged_runner_requires_complete_evidence(tmp_path, monkeypatch, evide
         report["platform"] = "darwin"
     contents = evidence if evidence in {"", "{", "{}"} else json.dumps(report)
 
+    runtime_checks = []
+
     def process_exit_zero(command, **kwargs):
-        if Path(command[-1]).name == "test_packaged_video.py":
+        if Path(command[-1]).name in ("test_packaged_video.py", "test_runtime_analysis.py"):
+            runtime_checks.append(Path(command[-1]).name)
+            assert command[1:3] == ["-I", "-B"]
             assert Path(command[0]) == tmp_path / "resources/python/python.exe"
             assert kwargs["check"] is True
         else:
@@ -80,3 +88,4 @@ def test_packaged_runner_requires_complete_evidence(tmp_path, monkeypatch, evide
     else:
         with pytest.raises(SystemExit, match="evidence|required regression check|native selection/constraint|canvas Z shaft"):
             runpy.run_path(str(root / "scripts/test_packaged.py"), run_name="__main__")
+    assert runtime_checks == ["test_packaged_video.py", "test_runtime_analysis.py"]
