@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import csv
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, field, replace
 import io
 from itertools import combinations_with_replacement
 from typing import Any, Iterable, Sequence
@@ -11,7 +12,7 @@ from typing import Any, Iterable, Sequence
 import numpy as np
 from ase import Atoms
 
-from .io import atom_labels
+from .io import atom_labels, set_atom_labels
 from .label_pairs import legacy_pair_candidates, pair_key, pair_key_labels
 from .neighbors import neighbour_list
 
@@ -39,10 +40,19 @@ class RdfResult:
     normalization: str
     frame_index: int = 0
 
+    group_by: str = "label"
+    convention: str = "density"
+    length_unit: str = "Å"
+    frame_count: int = 1
+    coordination: dict[str, np.ndarray] = field(default_factory=dict)
+
     def payload(self) -> dict[str, Any]:
         return {
             "schema": "v_ase.rdf.v1",
             "radius": self.radius.tolist(),
+            "group_by": self.group_by, "convention": self.convention,
+            "length_unit": self.length_unit, "frame_count": self.frame_count,
+            "coordination": {k:v.tolist() for k,v in self.coordination.items()},
             "total": self.total.tolist(),
             "partial": {
                 key: values.tolist()
@@ -273,14 +283,28 @@ def calculate_rdf(
     active_pairs: Iterable[Any] | None = None,
     frame_index: int = 0,
     use_pbc: bool = True,
+    group_by: str = "label",
+    convention: str = "density",
+    coordination: bool = False,
+    reduced: bool = False,
 ) -> RdfResult:
     """Compute the instantaneous distance distribution for the chosen boundaries.
 
     Bulk g(r) uses simulation-cell number density. Partial PBC uses the radial
     neighbor count per atom, and finite structures use unordered-pair probability.
     """
-    if atoms.info.get("v_ase_position_unit", "A") not in {"A", "angstrom", "Å"}:
-        raise ValueError("Pair distributions require coordinates in Å. Reopen the LAMMPS dump with its physical unit style.")
+    if reduced and atoms.info.get("lammps_units") != "lj":
+        raise ValueError("Reduced RDF requires explicit lj units.")
+    if not reduced and atoms.info.get("v_ase_position_unit", "A") not in {"A", "angstrom", "Å"}:
+        raise ValueError("Pair distributions require coordinates in Å. Choose LAMMPS settings, or reduced RDF for lj.")
+    if convention not in ("density","lammps") or group_by not in ("label","element","type"):
+        raise ValueError("Unknown RDF grouping or normalization.")
+    if group_by != "label":
+        groups = atoms.get_chemical_symbols() if group_by=="element" else atoms.arrays.get("lammps_type")
+        if groups is None:
+            raise ValueError("Atom type grouping requires the original type column.")
+        atoms = atoms.copy()
+        set_atom_labels(atoms, groups)
     if not isinstance(use_pbc, (bool, np.bool_)):
         raise ValueError("Use PBC must be true or false.")
     if not use_pbc and atoms.pbc.any():
@@ -304,7 +328,9 @@ def calculate_rdf(
 
     pbc = np.asarray(atoms.pbc, dtype=bool)
     if not np.any(pbc):
-        return _finite_pair_distribution(
+        if coordination or reduced or convention!="density":
+            raise ValueError("Use periodic boundaries for coordination, reduced or LAMMPS RDF.")
+        return replace(_finite_pair_distribution(
             atoms,
             requested=requested,
             safe_cutoff=safe_cutoff,
@@ -312,7 +338,7 @@ def calculate_rdf(
             pair_mode=pair_mode,
             active_pairs=active_pairs,
             frame_index=frame_index,
-        )
+        ), group_by=group_by)
 
     # The neighbor search enumerates shifts along the declared periodic axes.
     # With self_interaction=False it removes only the zero-shift i == j pair,
@@ -341,11 +367,14 @@ def calculate_rdf(
     radius = 0.5 * (edges[:-1] + edges[1:])
     natoms = len(atoms)
     bulk = bool(np.all(pbc))
+    correction = int(convention=="lammps")
+    if (correction or reduced) and not bulk:
+        raise ValueError("LAMMPS and reduced RDF need three periodic axes.")
     if bulk:
         shell_volume = (4.0 * np.pi / 3.0) * (edges[1:] ** 3 - edges[:-1] ** 3)
         cell_volume = abs(float(np.linalg.det(atoms.cell.array)))
         shell_factor = shell_volume / cell_volume
-        total_normalization = (float(natoms) ** 2) * shell_factor
+        total_normalization = float(natoms * (natoms-correction)) * shell_factor
     else:
         # Integrating the total gives the mean coordination inside the cutoff.
         # Use the same denominator for each partial so their sum is the total.
@@ -369,6 +398,7 @@ def calculate_rdf(
     )
 
     partial: dict[str, np.ndarray] = {}
+    cn = {"total":np.cumsum(total_histogram)/natoms} if coordination else {}
     empty_labels = np.asarray([], dtype=labels.dtype)
     labels_i = labels[indices_i] if len(indices_i) else empty_labels
     labels_j = labels[indices_j] if len(indices_j) else empty_labels
@@ -378,7 +408,7 @@ def calculate_rdf(
             continue
         if left == right:
             mask = (labels_i == left) & (labels_j == right)
-            pair_population = float(counts[left] ** 2)
+            pair_population = float(counts[left]*(counts[left]-correction))
         else:
             mask = (
                 ((labels_i == left) & (labels_j == right))
@@ -386,6 +416,12 @@ def calculate_rdf(
             )
             pair_population = float(2 * counts[left] * counts[right])
         histogram = np.histogram(distances[mask], bins=edges)[0].astype(float)
+        if coordination:
+            cumul = np.cumsum(histogram)
+            first,second=sorted((left,right))
+            cn[pair_key(left,right)] = cumul / (counts[first]*(1 if first==second else 2))
+            if left!=right:
+                cn["reverse "+pair_key(left,right)] = cumul / (2*counts[second])
         normalization = pair_population * shell_factor if bulk else total_normalization
         partial[pair_key(left, right)] = np.divide(
             histogram,
@@ -409,10 +445,45 @@ def calculate_rdf(
         analysis_kind="radial-distribution" if bulk else "periodic-pair-distribution",
         title="Radial distribution function" if bulk else "Periodic pair distribution",
         y_label="g(r)" if bulk else "Neighbors per atom / Å",
-        normalization=("bulk number-density normalized radial distribution" if bulk
+        group_by=group_by, convention=convention, length_unit="σ" if reduced else "Å", coordination=cn,
+        normalization=("LAMMPS finite-count normalization" if correction else
+                       "bulk number-density normalized radial distribution" if bulk
                        else "periodic-image neighbor count per atom per angstrom"),
         frame_index=int(frame_index),
     )
+
+
+def trajectory_rdf(frames, indices, **kwargs):
+    """Equal frame weights, exact per-frame shell volume and populations."""
+    indices=range(len(frames)) if indices is None else indices
+    if not len(indices):
+        raise ValueError("Choose at least one frame.")
+    if kwargs.get("cutoff") is None:
+        kwargs["cutoff"]=min(safe_rdf_cutoff(frames[i]) for i in indices)
+    partial_counts=Counter()
+    warnings=set()
+    out=None
+    for i in indices:
+        r=calculate_rdf(frames[i],frame_index=i,**kwargs)
+        warnings.update(r.warnings)
+        if out is None:
+            out=replace(r,total=np.zeros_like(r.total),partial={},coordination={},frame_count=len(indices))
+        if r.analysis_kind!=out.analysis_kind or r.length_unit!=out.length_unit or not np.array_equal(r.radius,out.radius):
+            raise ValueError("Average only frames with the same boundary model and radial grid.")
+        out.total[:] += r.total
+        for key,curve in r.partial.items():
+            out.partial.setdefault(key,np.zeros_like(curve))[:] += curve
+            partial_counts[key]+=1
+        for key,curve in r.coordination.items():
+            out.coordination.setdefault(key,np.zeros_like(curve))[:] += curve
+    out.total[:] /=len(indices)
+    for key,curve in out.partial.items():
+        curve /=partial_counts[key]
+        if partial_counts[key]!=len(indices):
+            warnings.add(f"{key}: averaged over {partial_counts[key]} frames containing both groups.")
+    for key,curve in out.coordination.items():
+        curve /= len(indices) if key=="total" else partial_counts[key.removeprefix("reverse ")]
+    return replace(out,warnings=tuple(sorted(warnings)))
 
 
 def rdf_csv(result: RdfResult) -> bytes:
@@ -425,7 +496,10 @@ def rdf_csv(result: RdfResult) -> bytes:
         "pair-distribution": "total_pair_probability_per_angstrom",
         "periodic-pair-distribution": "total_neighbors_per_atom_per_angstrom",
     }.get(result.analysis_kind, "total_g_r")
-    writer.writerow(["r_angstrom", total_column, *partial_names])
+    fields=["r_over_sigma" if result.length_unit=="σ" else "r_angstrom", total_column,*partial_names]
+    if result.coordination:
+        fields.extend(["r_outer", *("CN "+key for key in result.coordination)])
+    writer.writerow(fields)
     for row_index, radius in enumerate(result.radius):
         writer.writerow(
             [
@@ -435,6 +509,7 @@ def rdf_csv(result: RdfResult) -> bytes:
                     f"{float(result.partial[name][row_index]):.12g}"
                     for name in partial_names
                 ],
+                *([f"{(row_index+1)*result.cutoff/result.bins:.12g}",*[f"{v[row_index]:.12g}" for v in result.coordination.values()]] if result.coordination else []),
             ]
         )
     return stream.getvalue().encode("utf-8")

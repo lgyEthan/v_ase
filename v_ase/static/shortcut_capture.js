@@ -1,4 +1,4 @@
-import { editorLockCodes, editorShortcutLabel, resolveShortcutPlatform } from './editor_commands.js?v=0.6.6&ui=20261211.1';
+import { editorLockCodes, editorShortcutLabel, resolveShortcutPlatform } from './editor_commands.js?v=0.6.7&ui=20261211.1';
 
 // A top-level document owns fullscreen/Keyboard Lock. The OS may still reserve
 // an accelerator even after lock() resolves.

@@ -189,7 +189,18 @@ def atoms_to_json(atoms):
     }
 
     if "lammps_units" in atoms.info:
+        if "masses" not in atoms.arrays:
+            data["masses"] = []
+            data["metadata"]["simulation_mass_missing"] = True
         data["metadata"]["lammps_units"] = atoms.info["lammps_units"]
+        if "masses" not in atoms.arrays:
+            data["masses"] = [None]*len(atoms)
+        if atoms.info.get("lammps_dump"):
+            data["metadata"].update(lammps_dump=True,
+                lammps_unknown=bool(np.any(atoms.numbers==0)),
+                lammps_unwrapped=bool(atoms.info.get("lammps_unwrapped")),
+                lammps_attachment=atoms.info.get("lammps_settings",{}).get("filename"))
+            data["lammps_types"] = [str(k) for k in atoms.arrays.get("lammps_type",[])]
     data.update(molecule_id_payload(atoms))
     appearance = atoms.arrays.get(LABEL_APPEARANCE_ARRAY)
     if appearance is not None and appearance.shape == (len(atoms),):

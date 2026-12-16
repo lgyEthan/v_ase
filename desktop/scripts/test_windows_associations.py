@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 import winreg
@@ -36,6 +37,10 @@ with tempfile.TemporaryDirectory(prefix='vase-associations-') as temp:
     subprocess.run([str(installers[0]), '/S', '/currentuser', f'/D={install}'], check=True, timeout=300)
     executable = install / 'v_ase.exe'
     assert executable.is_file()
+    subprocess.run([sys.executable, str(root / 'scripts/test_packaged.py'), '--app', str(executable)],
+                   check=True, timeout=600, env={**os.environ,
+                       'V_ASE_SMOKE_DIR': str(root / 'smoke-output' / 'installed'),
+                       'V_ASE_SMOKE_VISUAL_REPEATS': '2'})
     for ext in extensions:
         assert value('.' + ext) == before[ext], f'Changed the default for .{ext}'
         assert value('.' + ext + r'\OpenWithProgids', 'org.v-ase.structure') is not None, ext

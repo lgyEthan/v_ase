@@ -212,3 +212,4 @@ Numerical fixtures and search bounds are documented in
 
 ![Host and guest commensurate-cell workflow](assets/readme_commensurate_host_guest.png)
 
+[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)

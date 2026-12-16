@@ -82,7 +82,7 @@ def test_virtual_dump_rejects_species_changes_and_safe_reader_preserves_them(tmp
         result.trajectory.read_positions(1)
     with pytest.raises(ValueError, match="atom types changed"):
         result.trajectory.read_atoms(1)
-    assert [atoms.get_chemical_symbols() for atoms in read_custom_lammps_dump(path)] == [["H"], ["O"]]
+    assert [atoms.get_chemical_symbols() for atoms in read_custom_lammps_dump(path)] == [["X"], ["X"]]
     session = EditorSession("changing-species", result.atoms.copy(), result.atoms.copy(),
                             trajectory_source=result.trajectory)
     sessions[session.session_id] = session
@@ -182,7 +182,7 @@ def test_dump_unknown_units_and_ambiguous_mass_are_explicit(tmp_path):
     )
     atoms = read_custom_lammps_dump(path)[0]
     assert atoms.get_chemical_symbols() == ["X"]
-    assert atoms.arrays["lammps_element_source"].tolist() == ["ambiguous_mass"]
+    assert atoms.arrays["lammps_element_source"].tolist() == ["unknown"]
     assert atoms.arrays["forces"][0, 0] == 2.
     assert next(item["unit"] for item in atom_scalar_catalog(atoms) if item["id"] == "force:norm") == "file-native"
     declared = read_fast_lammps_dump(path, units="real").atoms

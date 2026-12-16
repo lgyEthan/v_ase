@@ -1,8 +1,9 @@
+import { MsdInspector } from './msd.js?v=0.6.7';
 import { energyCaptureScale, energyCsv, energyPalette, energyPanelRect, energyPlot, normalizeEnergyOverlay,
-    paintEnergyPanel, TrajectoryEnergyOverlay } from './trajectory_energy.js?v=0.6.6';
-import { graphCapturePlacement } from './graph_export.js?v=0.6.6';
-import { GraphSettingsInspector, installGraphActivation } from './graph_settings_ui.js?v=0.6.6';
-import { editorIcon } from './editor_interactions.js?v=0.6.6&ui=20261211.1';
+    paintEnergyPanel, TrajectoryEnergyOverlay } from './trajectory_energy.js?v=0.6.7';
+import { graphCapturePlacement } from './graph_export.js?v=0.6.7';
+import { GraphSettingsInspector, installGraphActivation } from './graph_settings_ui.js?v=0.6.7';
+import { editorIcon } from './editor_interactions.js?v=0.6.7&ui=20261211.1';
 
 const energyPath = '/api/trajectory/energy/{session_id}';
 const controlStyleFields = {
@@ -116,6 +117,8 @@ function drawTimelines(app) {
 export function installTrajectoryTools(App) {
     Object.assign(App.prototype, {
         setupTrajectoryTools() {
+            this.msdInspector = new MsdInspector(this);
+            this.cleanupCallbacks.push(() => this.msdInspector.destroy());
             const redraw = () => drawTimelines(this);
             this.timelineResize = new ResizeObserver(redraw);
             for (const rail of document.querySelectorAll('.frame-rail input')) {
@@ -244,6 +247,7 @@ export function installTrajectoryTools(App) {
         },
 
         syncTrajectoryTools() {
+            this.msdInspector?.sync();
             const meta = this.state.atoms?.metadata || {};
             const count = meta.frame_count || 1;
             const match = document.getElementById('btn-match-trajectory');

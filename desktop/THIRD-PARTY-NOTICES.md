@@ -31,3 +31,11 @@ The v_ase repository contains its source code and license.
 
 The source repository documents the packaging procedure and the licenses for
 example structures, screenshots and figures.
+
+### Local order analysis on macOS and Windows
+
+Local crystallinity uses freud-analysis with parsnip-cif, more-itertools and
+rowan for Voronoi neighborhoods. For PTM the bundled CPython runs mdapy
+2.2.1 with a separate copy of NumPy 2 and Polars. The unmodified mdapy
+source is included in python/third-party-sources under MPL 2.0.
+Package metadata, versions and license paths are in python/third-party-python.json.

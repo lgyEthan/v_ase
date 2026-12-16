@@ -1,4 +1,4 @@
-import * as THREE from './vendor/three.module.js?v=0.6.6';
+import * as THREE from './vendor/three.module.js?v=0.6.7';
 import {refineSurface, refineSurfaceAsync, normalizeSubdivision, normalizeSmoothing} from './surface_refinement.js';
 
 const MAX_PATH_TRACE_TRIANGLES = 850_000;

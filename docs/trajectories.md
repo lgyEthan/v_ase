@@ -276,3 +276,7 @@ they do not contain. Remaining arrays, labels and supported constraints are
 remapped per frame. Playback pauses before the choice. **Cancel** or Escape
 leaves every frame unchanged; Undo restores the full operation, not just the
 displayed frame. View-mode hiding remains a visual action.
+
+## From playback to measurements
+
+[Attach a LAMMPS data file](lammps.md) without replacing the trajectory. For a changing cell, [average the normalized RDFs](rdf.md#pair-counts) frame by frame. To track motion, preserve particle IDs and [inspect MSD versus lag](diffusion.md). For a structural change without a long diffusive trajectory, compare the distribution of [local order](crystallinity.md) across frames.

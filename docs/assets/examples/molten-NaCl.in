@@ -1,0 +1,52 @@
+# Molten NaCl for the v_ase self-diffusion tutorial. LAMMPS 22 Jul 2025 Update 4, one rank.
+# Start from rock salt at 1.50 g/cm^3. Melt and equilibrate before measuring.
+units real
+atom_style charge
+boundary p p p
+lattice custom 6.37248430033456 a1 1 0 0 a2 0 1 0 a3 0 0 1 &
+  basis 0 0 0 basis 0 0.5 0.5 basis 0.5 0 0.5 basis 0.5 0.5 0 &
+  basis 0.5 0.5 0.5 basis 0.5 0 0 basis 0 0.5 0 basis 0 0 0.5
+region box block 0 4 0 4 0 4 units lattice
+create_box 2 box
+create_atoms 1 box basis 5 2 basis 6 2 basis 7 2 basis 8 2
+mass 1 22.98976928
+mass 2 35.45
+set type 1 charge 1.0
+set type 2 charge -1.0
+
+# Table 1 of Valeriani et al., doi:10.1063/1.1896348
+# A, rho=1/B, sigma, C, D. Convert kJ/mol to kcal/mol and negate D
+# because LAMMPS uses +D/r^8 and the paper uses -D/r^8.
+pair_style born/coul/long 10.0
+pair_coeff 1 1 6.081142447418737 0.31699740062131493 2.340 24.18066443594646 -11.514603250478011
+pair_coeff 1 2 4.8649139579349905 0.31699740062131493 2.755 161.20442160611853 -200.06620458891013
+pair_coeff 2 2 3.6486854684512426 0.31699740062131493 3.170 1669.6172562141492 -3353.6277485659652
+kspace_style pppm 1.0e-5
+neighbor 2.0 bin
+neigh_modify delay 0 every 1 check yes
+timestep 1.0
+velocity all create 1800 20271215 mom yes rot no dist gaussian
+thermo_style custom step time temp pe ke etotal density press
+thermo 1000
+fix melt all nvt temp 1800 1800 100
+run 15000
+unfix melt
+fix cool all nvt temp 1800 1200 100
+run 10000
+unfix cool
+fix equilibrate all nvt temp 1200 1200 100
+run 25000
+unfix equilibrate
+
+reset_timestep 0
+group sodium type 1
+group chloride type 2
+compute NaMSD sodium msd com no
+compute ClMSD chloride msd com no
+fix sample all nve
+thermo_style custom step time temp pe ke etotal density press c_NaMSD[4] c_ClMSD[4]
+thermo_modify format float %.15g
+thermo 100
+dump positions all custom 20 molten-NaCl.dump id type x y z xu yu zu
+dump_modify positions sort id format float %.16g
+run 20000

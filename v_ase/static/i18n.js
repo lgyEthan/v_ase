@@ -93,7 +93,7 @@ const dictionaries = new Map();
 export function loadDictionary(lang) {
     if (!SUPPORTED.has(lang) || lang === 'en') return Promise.resolve(null);
     if (!dictionaries.has(lang)) {
-        const url = new URL(`./i18n/${lang}.json?v=0.6.6-5`, import.meta.url);
+        const url = new URL(`./i18n/${lang}.json?v=0.6.7-5`, import.meta.url);
         dictionaries.set(lang, fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null));
     }
     return dictionaries.get(lang);

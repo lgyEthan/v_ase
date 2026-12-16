@@ -1,11 +1,11 @@
-import { editorIcon } from './editor_interactions.js?v=0.6.6&ui=20261211.1';
+import { editorIcon } from './editor_interactions.js?v=0.6.7&ui=20261211.1';
 // The workbench is a presentation adapter. Route IDs and mounted scientific
 // controls belong to the editor; no project state is stored here.
 export const WORKBENCH_ROUTES = Object.freeze({
     style: ['appearance', 'bonding', 'cell-replication', 'polyhedra', 'water', 'isosurfaces', 'scene-vectors', 'view', 'settings'],
     build: ['add-atoms', 'transform', 'cell-transform', 'constraints',
         'build-match', 'scientific-tools', 'build-rigid'],
-    analyze: ['selection', 'rdf', 'trajectory-energy', 'displacement', 'forces', 'volumetric', 'registry-map'],
+    analyze: ['selection', 'rdf', 'crystallinity', 'trajectory-energy', 'displacement', 'forces', 'volumetric', 'registry-map'],
     render: ['export', 'render-image', 'render-video', 'render-html', 'render-geometry']
 });
 
@@ -17,7 +17,7 @@ export const WORKBENCH_LABELS = Object.freeze({
     'cell-transform': 'Cell matrix', constraints: 'Constraints',
     'build-match': 'Match cells', 'scientific-tools': 'Relax',
     'build-rigid': 'Rigid translation', selection: 'Measure',
-    rdf: 'Distributions', displacement: 'Displacements', forces: 'Forces', 'trajectory-energy': 'Energy graph',
+    rdf: 'Distributions', crystallinity: 'Local crystallinity', displacement: 'Displacements', forces: 'Forces', 'trajectory-energy': 'Energy graph',
     volumetric: 'Volumetric data', 'registry-map': 'Registry', export: 'Renderer',
     'render-image': 'Image', 'render-video': 'Video',
     'render-html': 'Interactive HTML', 'render-geometry': 'Geometry'
@@ -40,6 +40,7 @@ const descriptions = Object.freeze({
     'build-rigid': 'Move or optimize a rigid component',
     selection: 'Inspect atom properties and measure ordered selections',
     rdf: 'Pair distance distributions',
+    crystallinity: 'Map local order and follow it across frames',
     displacement: 'Compare positions against a reference',
     'trajectory-energy': 'Appearance and presets for the trajectory energy overlay',
     forces: 'Inspect stored forces and their vectors',

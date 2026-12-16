@@ -1,7 +1,7 @@
 /* Boots the guided tutorial inside a dedicated workspace window. */
-import { TutorialEngine } from './engine.js?v=0.6.6-11';
-import { LESSONS } from './lessons.js?v=0.6.6-11';
-import { ensureGuideStyles, fetchTutorialProgress } from './launcher.js?v=0.6.6-11';
+import { TutorialEngine } from './engine.js?v=0.6.7-11';
+import { LESSONS } from './lessons.js?v=0.6.7-11';
+import { ensureGuideStyles, fetchTutorialProgress } from './launcher.js?v=0.6.7-11';
 
 export async function runTutorialWindow(ws, target) {
     ensureGuideStyles();

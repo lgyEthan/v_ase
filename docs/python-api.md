@@ -262,3 +262,39 @@ result = view(
     volumetric_precision="fp32",
 )
 ```
+
+## Analyze indexed trajectories
+
+The [LAMMPS example](lammps.md) has 128 atoms. Its numeric types 2 and 3 both represent oxygen. Keep them separate for the first comparison. The iterator loads scientific frames on demand.
+
+```python
+from pathlib import Path
+from v_ase.trajectory_analysis import LammpsFrames
+from v_ase.analysis import trajectory_rdf, rdf_csv
+
+frames = LammpsFrames("sample.lammpstrj", units="metal", data="system.data",
+                      mapping={"2": {"label": "O_light"}, "3": {"label": "O_heavy"}})
+a = frames[0]
+print(a.arrays["lammps_type"][:5], a.arrays["masses"][:5])
+result = trajectory_rdf(frames, range(len(frames)), cutoff=5.79, bins=58,
+                        pair_mode="all", group_by="type", convention="lammps",
+                        coordination=True)
+Path("types.csv").write_bytes(rdf_csv(result))
+```
+
+`range` and frame indices here start at zero. `edit=True` uses the in-memory reader. Review the preview before passing `confirm=True` for warnings. A type assignment sets a chemical identity independently of its display label. The data file supplies missing properties while each dump frame supplies its own geometry.
+
+```python
+from ase.io.trajectory import Trajectory
+from v_ase.msd import compute_msd, fit_msd
+from v_ase.crystallinity import describe_frame
+
+with Trajectory("molten-NaCl.traj") as salt:
+    series = compute_msd(salt, label="Cl", origins="all", mic=True)
+    fit = fit_msd(series, axes="xyz", fit_start=3, fit_end=21)
+    print(fit["fit"]["d_cm2_s"])
+with Trajectory("Cu_EMT_interface.traj") as cu:
+    print(describe_frame(cu[0], 0, {})["mean"])
+```
+
+See [fit diagnostics](diffusion.md) before quoting the slope, [local order](crystallinity.md) for neighborhood choices, and [offline commands](cli-reference.md#offline-trajectory-calculations) for JSON and CSV output.

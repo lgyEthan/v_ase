@@ -379,6 +379,66 @@
       "구조 옆으로 옮긴 RDF"
     ]
   },
+  "lammps.open": {
+    "en": [
+      "The dump in the Open File dialog",
+      "Three numeric types on an 11-frame timeline"
+    ],
+    "ko": [
+      "Open File에서 확인한 dump 파일",
+      "11개 프레임과 숫자로 표시된 세 가지 type"
+    ]
+  },
+  "lammps.units": {
+    "en": [
+      "The missing length unit in Distributions",
+      "Distances in Å after choosing metal"
+    ],
+    "ko": [
+      "단위를 기다리는 Distributions 패널",
+      "metal을 적용해 Å로 읽을 수 있는 거리"
+    ]
+  },
+  "lammps.attach": {
+    "en": [
+      "The companion file over the open trajectory",
+      "The ID check for all 128 atoms"
+    ],
+    "ko": [
+      "열어 둔 궤적에 system.data 놓기",
+      "두 파일에서 일치한 원자 ID 128개"
+    ]
+  },
+  "lammps.types": {
+    "en": [
+      "Name both oxygen types in one checklist",
+      "Both labels and the 500 u mass applied to all 11 frames"
+    ],
+    "ko": [
+      "한 안내창에서 산소 두 종류의 Label 입력",
+      "11개 프레임에 적용된 두 Label과 500 u 질량"
+    ]
+  },
+  "lammps.partial": {
+    "en": [
+      "The grouping and frame controls",
+      "Pair curves for the three original types"
+    ],
+    "ko": [
+      "쌍을 묶는 기준과 계산할 프레임",
+      "원래 type 세 가지로 구분한 쌍별 곡선"
+    ]
+  },
+  "lammps.export": {
+    "en": [
+      "The partial curves in the plot",
+      "The CSV download for this calculation"
+    ],
+    "ko": [
+      "내보낼 RDF 곡선",
+      "현재 계산의 CSV 내려받기"
+    ]
+  },
   "planar.axis": {
     "en": [
       "Cu(111) slab and the LOCPOT grid",
@@ -579,6 +639,36 @@
       "첫 프레임부터 8번까지 중심 쪽으로 이동한 탄소 원자"
     ]
   },
+  "msd.ions": {
+    "en": [
+      "Sodium and chloride ions in the melt",
+      "The 256 chloride ions selected by label"
+    ],
+    "ko": [
+      "용융 NaCl에 섞여 있는 두 종류의 이온",
+      "Cl 레이블로 고른 염화 이온 256개"
+    ]
+  },
+  "msd.curve": {
+    "en": [
+      "Periodic boundary settings for the wrapped positions",
+      "Chloride MSD from 0 to 20 ps"
+    ],
+    "ko": [
+      "셀 경계를 넘어간 이동을 잇는 MIC 설정",
+      "0부터 20 ps까지 증가하는 염화 이온의 MSD"
+    ]
+  },
+  "msd.fit": {
+    "en": [
+      "Chloride MSD before fitting",
+      "The Einstein fit from 1 to 10 ps"
+    ],
+    "ko": [
+      "피팅 전 염화 이온의 MSD",
+      "1–10 ps 구간의 기울기와 확산계수"
+    ]
+  },
   "measure.angle": {
     "en": [
       "Carbon sites on the upper ring",
@@ -637,6 +727,36 @@
     "ko": [
       "Cu 이동 경로를 이룬 구조 다섯 개",
       "중간 구조를 지우고 남은 양 끝 구조"
+    ]
+  },
+  "crystallinity.map": {
+    "en": [
+      "The prepared Cu slab at 0 ps",
+      "Two ordered ends around a disordered center"
+    ],
+    "ko": [
+      "0 ps에서 본 Cu 셀",
+      "불규칙한 중앙부와 양 끝의 파란 결정 영역"
+    ]
+  },
+  "crystallinity.trace": {
+    "en": [
+      "Calculate all 41 frames",
+      "Mean and middle 50% above the current distribution"
+    ],
+    "ko": [
+      "전체 41개 프레임 계산",
+      "위쪽은 평균과 가운데 50%, 아래쪽은 현재 프레임 분포"
+    ]
+  },
+  "crystallinity.inspect": {
+    "en": [
+      "Cu before scrubbing the curve",
+      "A later frame with updated atom colors and histogram"
+    ],
+    "ko": [
+      "곡선을 드래그하기 전의 구리 구조",
+      "이동한 프레임의 원자 색과 분포"
     ]
   }
 }

@@ -72,6 +72,9 @@ class VaseDemoDirective(Directive):
         height = self.options.get("height", 520)
         builder_name = env.app.builder.name
 
+        if os.environ.get("V_ASE_OFFLINE_MATH") and scene_id == "logo":
+            return [nodes.image(uri=fallback, alt="v_ase castle")]
+
         if builder_name in HTML_BUILDERS:
             current_uri = env.app.builder.get_target_uri(env.docname)
             viewer_path = relative_uri(current_uri, "_static/interactive/viewer.html")

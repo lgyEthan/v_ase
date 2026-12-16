@@ -45,7 +45,7 @@ jobs:
             platform: win-x64
             software_gl: '1'
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       V_ASE_SOFTWARE_GL: ${{ matrix.software_gl || '0' }}
       V_ASE_SMOKE_VISUAL_REPEATS: '10'

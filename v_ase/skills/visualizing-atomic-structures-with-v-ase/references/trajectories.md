@@ -212,3 +212,35 @@ semantic `delete-selection` defaults to current and must explicitly use
 `frameScope:"all"` for identical-index deletion across every frame. Missing
 indices in shorter frames are skipped, even when elements change. Undo restores
 the whole chosen scope, including labels, arrays and constraints.
+
+## LAMMPS and diffusivity
+
+For a dump, keep the unit style unknown unless the header or the operator
+provides it. A type ID is an arbitrary identifier. The GUI accepts a
+companion data file at open time or later via the LAMMPS button. Review
+the ID checks and conflicts. Keep time-varying dump fields and distinguish
+simulation masses from reference masses. Static bonds are topology records.
+Do not execute user input scripts.
+
+Use Python v_ase.trajectory_analysis.LammpsFrames for indexed read-only
+analysis, or edit=True for variable layout. Use compute_msd and fit_msd
+from v_ase.msd. The GUI under Displacements and the offline command
+python -m v_ase.trajectory_analysis expose the workflow. No dedicated
+MSD or attach command exists in the semantic tool schema.
+Check identities, coordinate units, saved interval, PBC, axes and fit interval.
+MSD keeps the original movement of the selected atoms. Do not remove a mean
+translation. Open MSD plot shows the curve alone. Enable Fit diffusivity to
+start with 1 through the last frame, then choose a linear interval. At lag k,
+all origins averages T−k frame pairs, so the final lag uses a single pair.
+For the CLI omit --fit for MSD alone. For molten-NaCl.traj, use --label Cl --fit 3 21 for 1–10 ps at 500 fs.
+When the LAMMPS tutorial is active, the editor owns its settings dialog.
+Close or cancel without committing and continue with Next to review again.
+A drag inside a 2D slice selects an arbitrary rectangle with equal axis scales.
+Supply unwrapped Cartesian coordinates for changing
+cells and disable MIC. Report slope, intercept, log slope and fit sensitivity.
+Do not present a high R² alone as evidence of a transport coefficient.
+
+In the LAMMPS tutorial, edit the two Label fields in the same settings
+dialog. Type 2 and Type 3 both map to oxygen from Masses comments. Keep
+the example's 500 u for Type 3 and apply once to all 11 frames. The labels
+are grouping names. Original type IDs stay intact.

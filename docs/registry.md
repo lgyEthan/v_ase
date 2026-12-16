@@ -97,3 +97,5 @@ The existing rigid-translation demonstration explores registry without deforming
 
 A discrete map minimum is only the best sampled translation for that objective.
 See [relaxation](relaxation.md) for the distinction from unconstrained atom motion.
+
+[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)

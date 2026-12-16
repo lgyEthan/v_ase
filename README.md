@@ -15,25 +15,39 @@ work as an editable project, a figure, or an interactive HTML file.
 
 ## Learn with the tutorial
 
-Open **Tutorial** in the app and pick any of the 15 lessons. The LOCPOT and CHGCAR
-examples are included, so you can work through them offline. Try [rotating a ring in ferrocene](https://v-ase.readthedocs.io/en/latest/tutorials/edit.html)
-or [building an initial NEB path](https://v-ase.readthedocs.io/en/latest/tutorials/path.html)
-for a Cu atom moving between adsorption sites. The illustrated guide covers
-all 64 steps in [English](https://v-ase.readthedocs.io/en/latest/tutorial.html)
-and [한국어](https://v-ase.readthedocs.io/en/latest/tutorial.html?lang=ko).
+**v_ase 0.6.7** includes 18 lessons with 76 steps in English and Korean. Open **Tutorial**
+and choose a lesson from the timeline. The examples work offline.
+
+* [LAMMPS](docs/lammps.md) uses a changing box and two types of oxygen.
+  Attach the data file. In one checklist, edit both oxygen labels, keep the
+  500 u mass and apply the settings to all 11 frames. Compare the partial RDFs.
+* [Diffusivity](docs/diffusion.md) tracks 256 chloride ions in molten NaCl. Follow the rising MSD over 20 ps,
+  then enable **Fit diffusivity** to compare slopes over different intervals.
+* [Illustrated tutorials](docs/tutorial.md) include the built-in LOCPOT and CHGCAR examples.
 
 For a VASP example, [map the charge density difference for CO on Cu](https://v-ase.readthedocs.io/en/latest/charge-density-difference.html)
 or [calculate the work function of Cu(111)](https://v-ase.readthedocs.io/en/latest/work-function.html).
 
+## Local crystallinity
+
+In **Analyze → Local crystallinity**, color atoms by local order and follow the
+mean and quartiles across a trajectory. **Run trajectory** opens the curve
+and current distribution together in the viewport. Drag across the curve
+to scrub the same frames as the timeline. Move or resize the window or
+choose **Dock in panel** to return both plots to the inspector. Try the [Cu–EMT lesson](docs/tutorials/crystallinity.md)
+or read the [equations and method comparison](docs/crystallinity.md).
+The default uses seven nearest neighbors and degree six. Voronoi and PTM
+require optional Python packages.
+
 ## Download and install
 
-**[v0.6.6 installation guide](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
+**[v0.6.7 installation guide](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
 
 | Computer | Installer | ZIP |
 | --- | --- | --- |
-| Apple silicon Mac (M-series), macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-mac-arm64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-mac-arm64.zip) |
-| Intel Mac, macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-mac-x64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-mac-x64.zip) |
-| Windows 10/11, Intel or AMD 64-bit | [EXE](https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-win-x64.exe) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-win-x64.zip) |
+| Apple silicon Mac (M-series), macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-arm64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-arm64.zip) |
+| Intel Mac, macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-x64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-x64.zip) |
+| Windows 10/11, Intel or AMD 64-bit | [EXE](https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-win-x64.exe) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-win-x64.zip) |
 
 Box-select all but the first ridge of the ribbon. Press **R**, then **Z**,
 type `1.538889` and press **Enter**. Leave one more ridge out of the selection
@@ -45,10 +59,12 @@ The desktop app includes Python and ASE. Choose the build for your Mac
 processor or the x64 installer for Windows 10/11. Use the Python package on
 Linux or a remote workstation. To try the editor with a small structure,
 download the ethane CIF from [Example inputs](https://v-ase.readthedocs.io/en/latest/example-inputs.html).
-Both installers offer to open v_ase when installation finishes. On macOS,
-choose **Launch v_ase after installation** alongside the optional Cycles
-renderer. On Windows, use **Launch v_ase** on the last page. Both boxes
-start checked.
+On either Mac architecture, double-click **Install v_ase** directly
+in the disk image. Leave the installer there. It installs v_ase in Applications.
+Choose the optional Cycles renderer before starting. The installer shows the current
+stage and elapsed time. During package installation the percentage comes from macOS.
+Once installation succeeds, leave **Launch v_ase** checked beside **Close** to open the app, or clear it to
+finish without launching. On Windows this choice appears beside **Finish**.
 
 On Windows, choose a dedicated app folder and save projects elsewhere. You can
 cancel while the installer unpacks files. The
@@ -242,7 +258,8 @@ Use **Reset graph view** to undo a zoom without changing the colors or units.
 
 ### Locate the vacuum plateau above Cu(111)
 
-Open the [Cu(111) LOCPOT example](examples/cu111_locpot/Cu111-LOCPOT.zip).
+The **Planar average** tutorial opens the bundled Cu(111) potential directly.
+For a separate document, open the [Cu(111) LOCPOT example](examples/cu111_locpot/Cu111-LOCPOT.zip).
 In **Analyze → Volumetric data → Planar average**, choose **c* · (001)**.
 Hover along the curve to see the corresponding plane in the structure, or
 select a plateau in **Vacuum level** to read its mean potential in eV.
@@ -493,9 +510,9 @@ card shows how many threads are working and how many samples have finished.
 Desktop Cycles renders use up to two CPU threads by default.
 GPU Path Tracing follows camera motion at preview resolution. Stop moving
 to refine the image and watch the sample count reach **Complete**.
-On Apple silicon, quit v_ase and open **Install v_ase.pkg** in the disk image.
+On macOS, quit v_ase and open **Install v_ase** in the disk image for your processor.
 The installer updates `/Applications/v_ase.app` in place and keeps your settings.
-Check **Cycles renderer** during installation or run the same installer later to add it offline.
+Check **Install Cycles renderer** to add it offline. On the final screen, clear **Launch v_ase** before clicking **Close** if you want to open the app later.
 Open **Applications → v_ase → Uninstall v_ase** to remove the app or Cycles
 independently. Saved presets and preferences are kept by default.
 Cycles displays a draft during navigation. When you pause, the viewport

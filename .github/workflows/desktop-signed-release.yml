@@ -102,7 +102,7 @@ jobs:
           - runner: macos-15-intel
             arch: x64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       RELEASE_TAG: ${{ inputs.tag }}
       RELEASE_ARCH: ${{ matrix.arch }}
@@ -163,6 +163,9 @@ jobs:
         run: python desktop/scripts/test_packaged.py --app signed-app/v_ase.app
       - name: Recheck the sealed bundle after use
         run: python desktop/scripts/verify_macos.py signed-app/v_ase.app --team-id B89YQRGQ6C --notarized
+      - name: Install and test the final DMG with the optional Cycles renderer
+        if: inputs.wheel_sha256 != ''
+        run: bash desktop/scripts/test_macos_dmg.sh "signed-downloads/v_ase-${RELEASE_TAG#v}-mac-${RELEASE_ARCH}.dmg"
       - name: Keep public validation evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -170,6 +173,8 @@ jobs:
           name: signed-release-${{ matrix.arch }}
           path: |
             desktop/smoke-output/signed-release/result.json
+            desktop/smoke-output/signed-release/installed/result.json
+            desktop/smoke-output/signed-release/installed/installer.log
             desktop/smoke-output/signed-release/signature.json
             desktop/smoke-output/signed-release/scientific-payload.json
             desktop/smoke-output/signed-release/repeated-visuals.json

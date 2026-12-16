@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import {editorIcon} from './editor_interactions.js?v=0.6.6&ui=20261211.1';
-import {floatingPanelRect, installFloatingPanelHandle} from './trajectory_energy.js?v=0.6.6';
-import {displayFieldUnit, populateUnits} from './field_units.js?v=0.6.6';
+import {editorIcon} from './editor_interactions.js?v=0.6.7&ui=20261211.1';
+import {floatingPanelRect, installFloatingPanelHandle} from './trajectory_energy.js?v=0.6.7';
+import {displayFieldUnit, populateUnits} from './field_units.js?v=0.6.7';
 
 const node = id => document.getElementById(id);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -433,6 +433,7 @@ class DensityWindow {
         }, true);
         this.plot = this.part('density-graph-plot');
         this.installProfileCursor();
+        this.installSectionZoom();
         this.plot.addEventListener('pointerdown', () => {
             if (manager.activeId !== id) manager.inspect(this.activePlane());
         });
@@ -477,6 +478,74 @@ class DensityWindow {
         this.hostObserver.disconnect();
         if (this.plot._fullLayout) window.Plotly.purge(this.plot);
         this.root.remove();
+    }
+
+    installSectionZoom() {
+        // Plotly constrains its drag box to the original axis ratio when
+        // scaleanchor is set. Select in screen space, then fit the *new*
+        // rectangle into the available domain at the same scale on both axes.
+        const plot = this.plot;
+        plot.addEventListener('pointerdown', event => {
+            const layout = plot._fullLayout;
+            const zooming = layout?.dragmode === 'zoom' ? !event.shiftKey
+                : layout?.dragmode === 'pan' && event.shiftKey;
+            if (!this.sectionRaster || !zooming ||
+                !event.isPrimary || event.button !== 0 ||
+                !event.target.closest('.nsewdrag')) return;
+            const {xaxis: x, yaxis: y} = layout;
+            const rect = event.target.getBoundingClientRect();
+            const host = plot.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            event.preventDefault(); // suppress the built-in constrained mousedown
+            const box = document.createElement('div');
+            box.className = 'section-zoom-box';
+            plot.append(box);
+            const start = [event.clientX, event.clientY];
+            const bounds = e => {
+                const u = Math.max(rect.left, Math.min(rect.right, e.clientX));
+                const v = Math.max(rect.top, Math.min(rect.bottom, e.clientY));
+                return [Math.min(start[0], u), Math.max(start[0], u),
+                        Math.min(start[1], v), Math.max(start[1], v)];
+            };
+            const pointer = event.pointerId;
+            const controller = new AbortController();
+            const opts = {signal:controller.signal};
+            const cancel = () => {
+                controller.abort();
+                box.remove();
+                if (plot.hasPointerCapture(pointer)) plot.releasePointerCapture(pointer);
+            };
+            plot.setPointerCapture(pointer);
+            plot.addEventListener('pointermove', e => {
+                if (e.pointerId !== pointer) return;
+                const [l,r,t,b] = bounds(e);
+                Object.assign(box.style, {left:(l-host.left)+'px',top:(t-host.top)+'px',
+                    width:(r-l)+'px',height:(b-t)+'px'});
+            }, opts);
+            plot.addEventListener('lostpointercapture', cancel, opts);
+            plot.addEventListener('pointercancel', cancel, opts);
+            window.addEventListener('keydown', e => {
+                if (e.key === 'Escape') { e.stopPropagation(); cancel(); }
+            }, {capture:true, ...opts});
+            plot.addEventListener('pointerup', e => {
+                if (e.pointerId !== pointer) return;
+                const [l,r,t,b] = bounds(e);
+                cancel();
+                if (plot._fullLayout !== layout || this.disposed) return;
+                if (r-l < 4 || b-t < 4) {
+                    const now = performance.now();
+                    if (r-l < 4 && b-t < 4 && now - this.lastSectionClick < 360) this.resetView();
+                    this.lastSectionClick = now;
+                    return;
+                }
+                const u = px => x.p2d((px-rect.left)*x._length/rect.width);
+                const v = px => y.p2d((px-rect.top)*y._length/rect.height);
+                window.Plotly.relayout(plot, {
+                    'xaxis.domain':[0,1], 'yaxis.domain':[0,1],
+                    'xaxis.range':[u(l),u(r)], 'yaxis.range':[v(b),v(t)]
+                });
+            }, opts);
+        }, true);
     }
 
     resetView() {

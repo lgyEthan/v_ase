@@ -55,3 +55,13 @@ the new key. Merges and frame-specific assignments require recalculation.
 For HTML, float the distribution before exporting with `include_graph`.
 Verify the preview, poster, and offline interactive plot against the analyzed
 frame. The view retains the captured data, bounds, style, and placement.
+
+## Trajectory distributions
+
+The GUI and Python trajectory_rdf in v_ase.analysis support group_by
+values element, type and label. Use pair_mode="all" for every pair.
+Choose convention="lammps" for the finite-N correction in 3D. Use
+coordination=True for cumulative counts, and reduced=True only for
+declared LJ coordinates. The default density convention uses the full
+population. State frame range, stride, group, cutoff, bins and convention
+when reporting a result. Each sampled frame is normalized before averaging.

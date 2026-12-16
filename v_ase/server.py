@@ -4708,6 +4708,42 @@ def _tutorial_density_sample(name: str) -> bytes:
     return output.getvalue()
 
 
+def _tutorial_locpot() -> bytes:
+    import zipfile
+
+    archive = TUTORIAL_DATA_DIR / "tutorial" / "Cu111-LOCPOT.zip"
+    try:
+        with zipfile.ZipFile(archive) as bundle:
+            return bundle.read("LOCPOT")
+    except (OSError, KeyError, zipfile.BadZipFile) as exc:
+        raise HTTPException(status_code=404, detail="Cannot read the bundled Cu(111) LOCPOT.") from exc
+
+
+@app.post("/api/tutorial/locpot/{session_id}", response_model=STRUCTURE_PAYLOAD)
+async def load_tutorial_locpot(session_id: str):
+    """Open the bundled grid without round-tripping 14 MB through a browser File."""
+    session = get_session(session_id)
+    require_no_atom_addition(session, "Loading another file")
+    require_no_registry_relaxation(session, "Loading another file")
+    try:
+        with tempfile.TemporaryDirectory(prefix="vase-cu111-") as directory:
+            path = Path(directory) / "LOCPOT"
+            payload = await asyncio.to_thread(_tutorial_locpot)
+            await asyncio.to_thread(path.write_bytes, payload)
+            del payload
+            data, _ = await _replace_session_from_file(
+                session, path, "LOCPOT", "vasp-potential", ":",
+                source_is_temporary=True, volumetric_precision="float64", runtime_mode="view",
+            )
+        session.project_file_binding = None
+        data["metadata"]["project_file_binding"] = None
+        return data
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise _file_read_http_error("load", "LOCPOT", exc) from exc
+
+
 @app.get("/api/tutorial/assets/{name}")
 async def get_tutorial_asset(name: str):
     """Serve bundled tutorial sample files only; never an arbitrary path."""
@@ -4717,16 +4753,8 @@ async def get_tutorial_asset(name: str):
         payload = await asyncio.to_thread(_tutorial_density_sample, name)
         return Response(payload, media_type="application/octet-stream", headers={"Cache-Control": "no-store"})
     if name == "LOCPOT":
-        # The packaged LOCPOT stays compressed; the reader needs the bare file.
-        import zipfile
-
-        archive = TUTORIAL_DATA_DIR / "tutorial" / "Cu111-LOCPOT.zip"
-        try:
-            with zipfile.ZipFile(archive) as bundle:
-                payload = bundle.read("LOCPOT")
-        except (OSError, KeyError, zipfile.BadZipFile):
-            raise HTTPException(status_code=404, detail="Unknown tutorial sample.") from None
-        return Response(payload, media_type="application/octet-stream", headers={"Cache-Control": "no-store"})
+        return Response(await asyncio.to_thread(_tutorial_locpot), media_type="application/octet-stream",
+                        headers={"Cache-Control": "no-store"})
     candidate = TUTORIAL_DATA_DIR / ("CO-on-Cu.vase" if name == "CO-on-Cu.vase" else f"tutorial/{name}")
     try:
         resolved = candidate.resolve(strict=True)
@@ -5574,6 +5602,66 @@ async def displacement_analysis(session_id: str, payload: Dict[str, Any]):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@app.post("/api/analysis/msd/{session_id}")
+async def msd_analysis(session_id: str, payload: Dict[str, Any]):
+    """Read the loaded MD frames only. Never seek or mutate the open structure."""
+    import json
+    from .msd import compute_msd, fit_msd
+
+    session = get_session(session_id)
+
+    class Frames:
+        def __len__(self):
+            return session.frame_count
+
+        def __getitem__(self, index):
+            return _stored_atom_property_frame_atoms(session, index)
+
+    def calculate():
+        with session.mode_transition_lock:
+            if session.is_relaxing or session.relaxation_mode_active:
+                raise ValueError("Finish relaxation before analyzing the saved MD frames.")
+            if session.config.get("interpolated_frames"):
+                raise ValueError("Interpolated images are not MD samples. Load the original MD trajectory.")
+            revision = session.scientific_content_identity()
+            if payload.get("revision") not in (None, revision):
+                raise ValueError("The trajectory changed. Reopen the MSD plot.")
+            allowed = {"indices", "label", "element", "selection_frame", "mic", "origins",
+                       "frame_interval_fs"}
+            keys = {"axes", "fit_start", "fit_end"}
+            if payload.keys() - allowed - keys - {"revision", "frame_labels"}:
+                raise ValueError("Unsupported MSD option.")
+            options = {k: payload[k] for k in allowed if k in payload}
+            labels = payload.get("frame_labels")
+            if labels is not None and (not isinstance(labels, list)
+                                       or any(not isinstance(x, str) for x in labels)):
+                raise ValueError("Selection frame labels must be a list of strings.")
+            if "indices" in options and not isinstance(options["indices"], list):
+                raise ValueError("Indices must be a list.")
+            for field in ("label", "element"):
+                if field in options and not isinstance(options[field], str):
+                    raise ValueError("Label and element must be strings.")
+            # One compact cache entry per document. Navigation never changes
+            # this digest. Editing, replacing, matching or trimming frames does.
+            key = (revision, json.dumps([options, labels], sort_keys=True, allow_nan=False))
+            cached = getattr(session, "_msd_cache", None)
+            if cached is not None and cached[0] == key:
+                series = cached[1]
+            else:
+                series = compute_msd(Frames(), **options,
+                                     get_labels=None if labels is None else lambda frame, i: labels)
+                if revision != session.scientific_content_identity():
+                    raise ValueError("Trajectory changed during analysis. Reopen the MSD plot.")
+                session._msd_cache = (key, series)
+            return dict(fit_msd(series, **{k: payload[k] for k in keys if k in payload}),
+                        revision=revision)
+
+    try:
+        return await asyncio.to_thread(calculate)
+    except (ValueError, IndexError, TypeError, OSError, ArithmeticError, np.linalg.LinAlgError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @app.get("/api/analysis/atom-scalars/catalog/{session_id}")
 async def per_atom_scalar_catalog(session_id: str, frame_index: int | None = None):
     session = get_session(session_id)
@@ -5907,9 +5995,99 @@ async def sampled_colormap(session_id: str, payload: Dict[str, Any]):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+def _crystallinity_frames(session, payload):
+    from .crystallinity import capabilities, describe_frame
+
+    if payload == {"capabilities": True}:
+        return capabilities()
+    if payload.get("inspect") is True:
+        from .crystallinity import inspect_shells
+        with session.mode_transition_lock:
+            index = _validated_frame_index(session, payload.get("frame"))
+            source = _stored_atom_property_frame_atoms(session, index).copy()
+        return inspect_shells(source)
+    indices = payload.get("frames")
+    detail = payload.get("detail", True)
+    options = payload.get("options", {})
+    if not isinstance(detail, bool) or not isinstance(options, dict):
+        raise ValueError("Invalid analysis request.")
+    # Return small maps with their statistics so the GUI can scrub a short
+    # trajectory without recomputing each frame. Keep full responses bounded.
+    limit = 16 if detail else 32
+    if not isinstance(indices, list) or not 1 <= len(indices) <= limit:
+        raise ValueError(f"Request between 1 and {limit} frames.")
+    if set(options) - {"method", "neighbors", "degree", "k", "cutoff"}:
+        raise ValueError("Unknown local crystallinity option.")
+    with session.mode_transition_lock:
+        revision = session.scientific_content_identity()
+        if payload.get("revision") not in (None, revision):
+            raise ValueError("Structure changed. Run Local crystallinity again.")
+        indices = [_validated_frame_index(session, i) for i in indices]
+    rows = []
+    sites = 0
+    for i in indices:
+        with session.mode_transition_lock:
+            atoms = _stored_atom_property_frame_atoms(session, i).copy()
+        sites += len(atoms)
+        if detail and len(indices) > 1 and sites > 150_000:
+            raise ValueError("Request smaller batches of local maps.")
+        rows.append(describe_frame(atoms, i, options, detail=detail))
+    with session.mode_transition_lock:
+        if session.scientific_content_identity() != revision:
+            raise ValueError("Structure changed during analysis. Run it again.")
+    return {"revision": revision, "frames": rows}
+
+
+@app.post("/api/analysis/crystallinity/{session_id}")
+async def crystallinity_analysis(session_id: str, payload: Dict[str, Any]):
+    try:
+        return await asyncio.to_thread(_crystallinity_frames, get_session(session_id), payload)
+    except (ValueError, IndexError, TypeError, RuntimeError, ImportError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/lammps/preview/{session_id}")
+@app.post("/api/lammps/apply/{session_id}")
+async def lammps_settings(session_id: str, payload: Dict[str, Any], request: Request):
+    from .lammps_metadata import configure
+    session=get_session(session_id)
+    commit="/apply/" in request.url.path
+    def run():
+        with session.mode_transition_lock:
+            if commit:
+                require_no_registry_relaxation(session, "Change LAMMPS settings")
+                if payload.get("identity")!=session.scientific_content_identity():
+                    raise ValueError("The trajectory changed. Review the settings again.")
+            report=configure(session,payload,commit=commit)
+            if commit:
+                return session_atoms_to_json(session)
+            report["identity"]=session.scientific_content_identity()
+            return report
+    try:
+        return await asyncio.to_thread(run)
+    except (KeyError,IndexError,TypeError,ValueError,OverflowError) as exc:
+        raise HTTPException(status_code=400,detail=str(exc)) from exc
+
+
 def _calculate_session_rdf(session: EditorSession, payload: Dict[str, Any]):
     with session.mode_transition_lock:
         frame_index = _validated_frame_index(session, payload.get("frame_index", session.current_frame))
+        if payload.get("scope","current")!="current":
+            from .analysis import trajectory_rdf
+            if "overlay_id" in payload or session.config.get("interpolated_frames"):
+                raise ValueError("Use stored MD frames without overlays or interpolation.")
+            first,last,stride=1,session.frame_count,1
+            if payload["scope"]=="range":
+                first,last,stride=(payload[k] for k in ("start","end","stride"))
+                if any(type(v) is not int for v in (first,last,stride)) or not (1<=first<=last<=session.frame_count and stride>0):
+                    raise ValueError("Choose a valid inclusive frame range and positive stride.")
+            elif payload["scope"]!="all":
+                raise ValueError("Unknown RDF scope.")
+            class Frames:
+                def __getitem__(self,i):
+                    return _stored_atom_property_frame_atoms(session,i)
+            return trajectory_rdf(Frames(),range(first-1,last,stride),
+                **{k:payload[k] for k in ("cutoff","bins","pair_mode","active_pairs","use_pbc","group_by","convention","coordination","reduced") if k in payload})
         # Analysis requests must not move the live editor session. This also
         # permits trajectory RDF frames to be prefetched safely while the GUI
         # remains on the frame chosen by the user.
@@ -5950,6 +6128,7 @@ def _calculate_session_rdf(session: EditorSession, payload: Dict[str, Any]):
         active_pairs=payload.get("active_pairs") or [],
         frame_index=frame_index,
         use_pbc=payload.get("use_pbc", True),
+        **{k:payload[k] for k in ("group_by","convention","coordination","reduced") if k in payload}
     )
 
 

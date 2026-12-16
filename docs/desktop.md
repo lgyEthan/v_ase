@@ -1,6 +1,6 @@
 # Install the desktop app
 
-[Try the 15 lessons in English or Korean](tutorial.md). The app includes the sample files.
+[Try the 18 lessons in English or Korean](tutorial.md). The app includes the sample files.
 
 Use v_ase on macOS or Windows without installing Python. The desktop app includes
 the scientific tools and uses your system's file dialogs and keyboard shortcuts.
@@ -12,9 +12,9 @@ folder you own. You can also browse the [desktop releases on GitHub](https://git
 
 | Your computer | Version | Installer | ZIP |
 | --- | --- | --- | --- |
-| Apple silicon Mac (M-series), macOS 15+ | v0.6.6 | [DMG][mac-arm64.dmg] | [ZIP][mac-arm64.zip] |
-| Intel Mac, macOS 15+ | v0.6.6 | [DMG][mac-x64.dmg] | [ZIP][mac-x64.zip] |
-| Windows 10/11, Intel or AMD 64-bit | v0.6.6 | [EXE][win-x64.exe] | [ZIP][win-x64.zip] |
+| Apple silicon Mac (M-series), macOS 15+ | v0.6.7 | [DMG][mac-arm64.dmg] | [ZIP][mac-arm64.zip] |
+| Intel Mac, macOS 15+ | v0.6.7 | [DMG][mac-x64.dmg] | [ZIP][mac-x64.zip] |
+| Windows 10/11, Intel or AMD 64-bit | v0.6.7 | [EXE][win-x64.exe] | [ZIP][win-x64.zip] |
 
 On a Mac, **Apple menu → About This Mac** shows your chip or processor.
 Windows users can check **Settings → System → About → System type**.
@@ -24,18 +24,22 @@ Python environment on another system, use [Python installation](installation.md#
 ## Install on macOS
 
 1. Download and open the matching `.dmg` file.
-2. Quit v_ase and let any renders finish. If the disk image contains
-   **Install v_ase.pkg**, open it. The installer updates **v_ase.app** in
-   **Applications**. Select **Cycles renderer** if you want offline rendering.
-   Leave **Launch v_ase after installation** checked to open the app
-   automatically, or clear it to open the app later. Click **Install** and
-   authorize the installation when macOS asks.
-3. If the disk image instead contains **v_ase.app**, drag it to **Applications**.
-4. Eject the image. If you kept the app closed, open **v_ase.app** in
-   **Applications**. Choose **File → Open** (`Command+O`).
+2. Let renders finish and quit v_ase. Double-click **Install v_ase** directly in the disk image.
+   Leave the installer in place. It copies the app to Applications.
+   Select **Install Cycles renderer** if you want offline rendering.
+3. Click **Install** and authorize installation when macOS asks. The installer
+   updates **Applications → v_ase.app** in place. The window shows elapsed time
+   while it copies and verifies the package. The bar follows macOS installation
+   progress and reaches 100% after the installer reports success.
+4. On **Installation complete**, **Launch v_ase** is checked. Click **Close** to
+   start the app, or uncheck the box first to start it later. Eject the image.
+   In v_ase, choose **File → Open** (`Command+O`).
 
-To add Cycles later, quit v_ase, run **Install v_ase.pkg** again and check
-**Cycles renderer**. Leaving the box unchecked keeps an installed renderer. Reopen the app and choose **Render → Renderer → Cycles**. A separate
+Older disk images may contain **Install v_ase.pkg** or a copy of **v_ase.app**.
+Run the package or drag the app to **Applications**, then open it from there.
+
+To add Cycles later, quit v_ase, run **Install v_ase** again and check
+**Install Cycles renderer**. Leaving the box unchecked keeps an installed renderer. Reopen the app and choose **Render → Renderer → Cycles**. A separate
 Blender installation is unnecessary.
 
 ## Install on Windows
@@ -331,9 +335,9 @@ If a log is requested, `backend.log` is in:
 
 Check logs for private paths before sharing them.
 
-[mac-arm64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-mac-arm64.dmg
-[mac-arm64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-mac-arm64.zip
-[win-x64.exe]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-win-x64.exe
-[win-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-win-x64.zip
-[mac-x64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-mac-x64.dmg
-[mac-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.6/v_ase-0.6.6-mac-x64.zip
+[mac-arm64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-arm64.dmg
+[mac-arm64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-arm64.zip
+[win-x64.exe]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-win-x64.exe
+[win-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-win-x64.zip
+[mac-x64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-x64.dmg
+[mac-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-x64.zip

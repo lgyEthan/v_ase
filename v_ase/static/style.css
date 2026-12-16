@@ -261,6 +261,12 @@ body {
     pointer-events: none;
 }
 
+/* Native dialogs live in the top layer but inherit the editor body's hit
+   testing. Enable the whole form, including text fields and scroll areas. */
+body.editor-shell dialog[open] {
+    pointer-events: auto;
+}
+
 body[data-viewport-background="dark"] {
     background: var(--viewport-dark-bg);
 }

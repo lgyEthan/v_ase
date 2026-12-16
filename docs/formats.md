@@ -120,9 +120,9 @@ appearance, selection, and label-pair rules.
   Use chemical symbols in `species` and the separate string column
   `v_ase_atom_type` to declare display labels. The fallback for nonstandard
   species names uses the same lattice-vector order as ASE.
-- LAMMPS integer types remain visible as labels. The reader can suggest an element
-  from the nearest tabulated atomic mass. Check the assignment for isotopes,
-  coarse-grained sites or elements with similar masses.
+- LAMMPS integer types are identifiers. A missing chemical assignment becomes
+  `X`. Inspect the source before accepting a mass estimate. A custom simulation
+  mass stays independent of the element and the display label.
 - Both LAMMPS dump readers retain IDs, molecule IDs, charges, forces, masses
   and supported custom numeric columns as per-atom data.
 
@@ -143,7 +143,7 @@ Scientific ASE frames reread values in FP64. Changed IDs or types fail explicitl
 without switching the active frame. Reopen in **Edit** to read a trajectory whose
 atom types change. Both readers prioritize the explicit `element` column and
 retain the numeric `type` as a label. Check the recorded element source before
-using mass estimates or provisional type-to-element assignments. Both readers
+accepting a provisional mass estimate. Both readers
 preserve numeric per-atom columns.
 
 Declare the simulation's LAMMPS unit style with `ITEM: UNITS`, a matching
@@ -154,6 +154,11 @@ are converted to Å and eV/Å. A force of 1 (kcal/mol)/Å in `real` is about
 0.04336 eV/Å. Missing or unsupported units remain file-native, and `lj` uses
 reduced units. Å-based RDF requires known physical lengths.
 [LAMMPS unit styles](https://docs.lammps.org/units.html).
+
+Click **LAMMPS…** beside the timeline to set units on an open dump, or drop a
+data file such as `data.system` onto that tab. Check the ID report before
+applying properties. [See the merge rules and conversions](lammps.md).
+For `lj`, [reduced RDF](rdf.md#pair-counts) supports three periodic axes.
 
 ## Volumetric data
 

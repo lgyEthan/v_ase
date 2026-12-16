@@ -59,6 +59,23 @@ def published_wheel(root: Path) -> Path:
     return destination
 
 
+def install_ptm(interpreter: Path, runtime: Path, key, environment):
+    """Keep the PTM worker's NumPy 2 isolated from the NumPy 1 scientific stack."""
+    destination = runtime / "python" / "ptm"
+    if destination.exists():
+        shutil.rmtree(destination)
+    options = ["--only-binary=:all:"]
+    if key == ("Darwin", "x86_64"):
+        # There is no Intel macOS mdapy wheel. Compile its CPU kernels from
+        # the same published source that we include with the installer.
+        options += ["--no-binary=mdapy", "--config-settings=cmake.define.MDAPY_METAL=OFF"]
+    subprocess.run([
+        str(interpreter), "-I", "-m", "pip", "install", "--disable-pip-version-check",
+        "--target", str(destination), "--no-compile", *options,
+        "mdapy==2.2.1", "numpy==2.3.5", "polars==2.2.0", "polars-runtime-32==2.2.0",
+    ], check=True, env=environment)
+
+
 def main():
     from verify_scientific_payload import verify_checkout_files, verify_package_files, wheel_package_files
 
@@ -134,6 +151,7 @@ def main():
     package = Path(subprocess.check_output([str(interpreter), "-I", "-B", "-X", "utf8", "-c",
         "import pathlib,v_ase; print(pathlib.Path(v_ase.__file__).parent)"], text=True).strip())
     verify_package_files(package, wheel_files)
+    install_ptm(interpreter, runtime, key, environment)
     subprocess.run([
         str(interpreter), "-I", "-B", str(ROOT / "scripts" / "runtime_licenses.py"),
         "--python-build", RELEASE, "--python-archive-name", name, "--python-archive-sha256", expected,
@@ -148,6 +166,12 @@ def main():
         "agent_documentation": "Canonical repository Skill with desktop connection guidance",
     }, indent=2) + "\n")
     temporary.replace(manifest)
+    try:
+        subprocess.run([str(interpreter), "-I", "-B", str(ROOT / "scripts/test_runtime_analysis.py")],
+                       check=True, timeout=180)
+    except BaseException:
+        manifest.unlink(missing_ok=True)
+        raise
 
 
 if __name__ == "__main__":

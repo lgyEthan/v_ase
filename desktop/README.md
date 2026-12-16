@@ -367,7 +367,15 @@ python scripts/build_macos_installer.py "$VASE_APP" "$PKG" --uninstaller "$HELPE
 xcrun notarytool submit "$PKG" --keychain-profile vase-notary --wait
 xcrun stapler staple "$PKG"
 xcrun stapler validate "$PKG"
-python scripts/build_macos_dmg.py "$PKG" "$VASE_OUTPUT/v_ase-$VASE_VERSION-mac-$VASE_ARCH.dmg" --application-identity "$VASE_IDENTITY"
+SETUP="$VASE_OUTPUT/Install v_ase.app"
+python scripts/build_macos_setup.py "$PKG" "$SETUP" --application-identity "$VASE_IDENTITY"
+ditto -c -k --sequesterRsrc --keepParent "$SETUP" "$VASE_OUTPUT/setup.zip"
+xcrun notarytool submit "$VASE_OUTPUT/setup.zip" --keychain-profile vase-notary --wait
+xcrun stapler staple "$SETUP"
+xcrun stapler validate "$SETUP"
+# Finder layout metadata for the single, double-click installer.
+python -m pip install ds-store==1.3.4 mac-alias==2.2.4
+python scripts/build_macos_dmg.py "$SETUP" "$VASE_OUTPUT/v_ase-$VASE_VERSION-mac-$VASE_ARCH.dmg" --application-identity "$VASE_IDENTITY"
 xcrun notarytool submit "$VASE_OUTPUT/v_ase-$VASE_VERSION-mac-$VASE_ARCH.dmg" --keychain-profile vase-notary --wait --output-format json
 ```
 
@@ -376,11 +384,17 @@ archives outside the disk image. The disk image builder stages only the
 stapled installer. PackageKit upgrades `/Applications/v_ase.app` in place and installs
 `/Applications/v_ase/Uninstall v_ase.app`. Each component carries its own
 removal inventories under `/Library/Application Support/org.v-ase.desktop/Installer`.
-Cycles remains optional. Both payload components are script-free. The last
-choice, **Launch v_ase after installation**, defaults to checked. Its separate
-no-payload component runs only for that choice. It asks Launch Services to
-open the installed app as the console user, skipping command-line and
-alternate-volume installs. Check both choices in the mounted installer.
+Cycles remains optional. Both payload components are script-free.
+The signed setup app pins the SHA-256 of the stapled package. It verifies
+the private copy before invoking the system installer. Check that Finder opens
+in icon view at 128 pt. During setup, check the authorization, copying and
+verification messages, then compare the displayed percentage with the
+`installer -verboseR` output. The bar must reach 100% only on a successful exit.
+The only optional
+payload is Cycles. Check both renderer choices with the mounted installer.
+After a successful installation, **Launch v_ase** defaults to checked next
+to **Close**. Test both states. Only the setup app in the user's session
+opens v_ase. Verify that cancellation and failure never open the app.
 The interactive Windows finish page defaults to **Launch v_ase**. Record the
 old and new CDHashes, elapsed installation time, component receipts and the
 result of comparing the user's preference file before first launch.
@@ -436,7 +450,7 @@ users should install the native arm64 build.
    and the distinct unsigned Windows status. Never include credentials.
 6. Download the public assets again, compare local hashes with GitHub's digest
    and the checksum file, extract the Mac ZIPs, verify signatures/tickets and
-   Gatekeeper assessment, and confirm that the DMG shows only **Install v_ase.pkg**. Confirm
+   Gatekeeper assessment, and confirm that the DMG shows only **Install v_ase.app**. Confirm
    the source/evidence links and the online installation guide match delivery.
 
 ### Document tabs and gestures

@@ -1,10 +1,10 @@
-import { editorIcon } from './editor_interactions.js?v=0.6.6&ui=20261211.1';
+import { editorIcon } from './editor_interactions.js?v=0.6.7&ui=20261211.1';
 import { energyPalette, floatingPanelRect, installFloatingPanelHandle, normalizeGraphAxes, graphTypography,
-    lineStyles, markerShapes, seriesModes, seriesName } from './trajectory_energy.js?v=0.6.6';
-import { createAxisControls } from './graph_axes_ui.js?v=0.6.6';
-import { installGraphActivation } from './graph_settings_ui.js?v=0.6.6';
+    lineStyles, markerShapes, seriesModes, seriesName } from './trajectory_energy.js?v=0.6.7';
+import { createAxisControls } from './graph_axes_ui.js?v=0.6.7';
+import { installGraphActivation } from './graph_settings_ui.js?v=0.6.7';
 import { pairKey, pairKeyLabels } from './label_pairs.js';
-import { rdfSeriesStyles } from './distribution_plot.js?v=0.6.6';
+import { rdfSeriesStyles } from './distribution_plot.js?v=0.6.7';
 
 const ANALYSIS_PANEL_MINIMUM = { width: 272, height: 184 };
 const number = (value, fallback, least, most) => Number.isFinite(value)

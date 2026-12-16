@@ -170,3 +170,5 @@ coordinates. Host atoms and cell vectors remain fixed. Its registry timeline,
 finish, and cancel semantics are distinct from ordinary structure relaxation.
 See [Trajectories and analysis](trajectories-analysis.md#rigid-translation-timeline)
 and [Periodic interfaces](cell-tools.md).
+
+[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)

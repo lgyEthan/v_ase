@@ -20,8 +20,8 @@ def test_interface_language_defaults_to_english_everywhere():
         html = read(page)
         assert "stored === 'en' || stored === 'ko' ? stored : stored === 'system' ? system : 'en'" in html
         # One module instance per page: every import uses the same URL.
-        assert "i18n.js?v=0.6.6-5" in html
-    assert "../i18n.js?v=0.6.6-5" in read("guide/engine.js")
+        assert "i18n.js?v=0.6.7-5" in html
+    assert "../i18n.js?v=0.6.7-5" in read("guide/engine.js")
 
 
 def test_language_theme_and_tutorial_language_follow_other_windows():

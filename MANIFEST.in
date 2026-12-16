@@ -111,3 +111,7 @@ include docs/assets/WS2-match.png
 include docs/assets/WS2-side.png
 include docs/assets/WSe2-match.png
 include docs/assets/WSe2-side.png
+recursive-include v_ase/data/tutorial *.lammpstrj *.data *.txt
+recursive-include docs/assets/examples/lammpstrj *.lammpstrj *.data *.in *.dat *.png
+recursive-include docs/assets/local-order *.csv
+include docs/assets/examples/molten-NaCl.in docs/assets/examples/molten-NaCl.py

@@ -175,7 +175,9 @@ def atom_property_snapshot(atoms, atom_index: int) -> list[dict]:
 
     standard = [
         _atom_property_entry(atoms, "ase", "atomic_number", atoms.numbers[index]),
-        _atom_property_entry(atoms, "ase", "mass", atoms.get_masses()[index], unit=_field_unit("masses", "array", atoms)),
+        *([] if "lammps_units" in atoms.info and not atoms.has("masses") else [
+            _atom_property_entry(atoms, "ase", "mass", atoms.get_masses()[index], unit=_field_unit("masses", "array", atoms))
+        ]),
         _atom_property_entry(atoms, "ase", "tag", atoms.get_tags()[index]),
         _atom_property_entry(atoms, "ase", "initial_charge", atoms.get_initial_charges()[index], unit=_field_unit("initial_charges", "array", atoms)),
         _atom_property_entry(

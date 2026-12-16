@@ -1,13 +1,13 @@
 // Adopt a direct/notebook editor in place. The original app and its opaque
 // browser file handle stay alive as the first tab; only later tabs use iframes.
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.6';
-import { captureDocumentRecovery, restoreDocumentRecovery } from './workspace_recovery.js?v=0.6.6';
-import { createWorkspaceAIBridge, handleWorkspaceAICommand } from './workspace_ai.js?v=0.6.6';
-import { installShortcutCapture } from './shortcut_capture.js?v=0.6.6';
-import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.6.6';
-import { renderSceneNavigator } from './scene_navigator.js?v=0.6.6&ui=20261211.1';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.7';
+import { captureDocumentRecovery, restoreDocumentRecovery } from './workspace_recovery.js?v=0.6.7';
+import { createWorkspaceAIBridge, handleWorkspaceAICommand } from './workspace_ai.js?v=0.6.7';
+import { installShortcutCapture } from './shortcut_capture.js?v=0.6.7';
+import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.6.7';
+import { renderSceneNavigator } from './scene_navigator.js?v=0.6.7&ui=20261211.1';
 import { commandIdForEvent, editorAriaShortcut, editorShortcutLabel, resolveShortcutPlatform,
-    viewportNavigationForEvent, documentCommandIdForEvent } from './editor_commands.js?v=0.6.6&ui=20261211.1';
+    viewportNavigationForEvent, documentCommandIdForEvent } from './editor_commands.js?v=0.6.7&ui=20261211.1';
 
 export class DirectWorkspace {
     constructor(app) {
@@ -339,7 +339,7 @@ export class DirectWorkspace {
     }
 
     async openFileInNewTab(file, inputFormat = '', index = ':', runtimeMode = null,
-        { handle = null, volumetricPrecision = 'float32', serverPath = null } = {}) {
+        { handle = null, volumetricPrecision = 'float32', serverPath = null,lmFile=null } = {}) {
         const created = await this.createDocument({ activate: false });
         const sessionId = created.session_id;
         try {
@@ -358,6 +358,7 @@ export class DirectWorkspace {
                     { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file }
                 );
             const entry = this.tabs.get(sessionId);
+            if(lmFile) (window.__vaseLammps??=new Map()).set(sessionId,lmFile);
             entry.name = result.loaded_file?.filename || file?.name || serverPath;
             entry.pendingProvenance = projectProvenanceFromLoad(result, {
                 filename: file?.name || serverPath, file, handle
@@ -506,7 +507,7 @@ export class DirectWorkspace {
             if (message.command === 'close') this.closeDocument(entry.sessionId).catch(error => this.app.toast(error.message, 'error'));
         } else if (message.type === 'v_ase:document-open-new') {
             this.openFileInNewTab(message.file, message.inputFormat, message.index, message.runtimeMode, {
-                handle: message.handle,
+                handle: message.handle, lmFile:message.lmFile,
                 volumetricPrecision: message.volumetricPrecision || 'float32',
                 serverPath: message.serverPath || null
             })

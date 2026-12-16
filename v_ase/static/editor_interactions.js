@@ -1,4 +1,4 @@
-import { installInterfaceControls } from './interface.js?v=0.6.6&ui=20261211.1';
+import { installInterfaceControls } from './interface.js?v=0.6.7&ui=20261211.1';
 // Shared editor chrome. Scientific state and mutations remain in ASEApp.
 const paths = {
     grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',
@@ -25,6 +25,7 @@ const paths = {
     'render-html': '<path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/>',
     isosurfaces: '<path d="M5 6c3-4 5 1 8-2s8 3 6 7 2 7-3 9-7-3-10-2-5-8-1-12Z"/><path d="M5 11c4-3 7 4 14 0M10 5c-3 5 5 8 3 14"/>',
     volumetric: '<path d="m2 8 10-5 10 5-10 5zm0 5 10 5 10-5M2 18l10 5 10-5"/>',
+    crystallinity: '<path d="m12 2 9 5v10l-9 5-9-5V7Z M3 7l9 5 9-5M12 12v10"/><circle cx="12" cy="12" r="2"/>',
     rdf: '<path d="M3 3v18h18M6 17l3-8 4 5 4-9 4 4"/>',
     'plot-float': '<rect x="3" y="3" width="18" height="17" rx="2"/><path d="M3 14h18m-9-2V6m-2 2 2-2 2 2"/>',
     'plot-dock': '<rect x="3" y="3" width="18" height="17" rx="2"/><path d="M3 14h18m-9-8v5m-2-2 2 2 2-2"/>',

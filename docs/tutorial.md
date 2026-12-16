@@ -29,12 +29,15 @@ instructions away until the next step. **Exit tutorial** closes the session.
 7. [Repeat a cell](tutorials/supercell.md) and see which copies respond when you select an atom.
 8. [Overlay CO on Cu(111)](tutorials/overlay.md) to check the adsorption site.
 9. [Plot the radial distribution function](tutorials/rdf.md) of a Cu–Zr glass and locate the first peak.
-10. [Read a planar average](tutorials/planar.md) and find the corresponding height in the cell.
-11. [Map the charge density difference](tutorials/cdd.md) in a slice through CO and the surface.
-12. [Place water in a cell](tutorials/create.md), then use **Allow** and **Reject** to place oxygen over part of a slab.
-13. [Compare two reference frames](tutorials/displacement.md) for the motion of carbon atoms as C₆₀ contracts.
-14. [Measure a bond angle and a dihedral](tutorials/measure.md) along one ring of ferrocene.
-15. [Build an initial NEB path](tutorials/path.md) from two relaxed structures in a blank tab. Follow the Cu atom between adsorption sites.
+10. [Attach a LAMMPS data file](tutorials/lammps.md) and compare the pair curves for two oxygen types.
+11. [Read a planar average](tutorials/planar.md) and find the corresponding height in the cell.
+12. [Map the charge density difference](tutorials/cdd.md) in a slice through CO and the surface.
+13. [Place water in a cell](tutorials/create.md), then use **Allow** and **Reject** to place oxygen over part of a slab.
+14. [Compare two reference frames](tutorials/displacement.md) for the motion of carbon atoms as C₆₀ contracts.
+15. [Trace chloride diffusion in molten NaCl](tutorials/msd.md) and test how much the fit depends on the time interval.
+16. [Measure a bond angle and a dihedral](tutorials/measure.md) along one ring of ferrocene.
+17. [Build an initial NEB path](tutorials/path.md) from two relaxed structures in a blank tab. Follow the Cu atom between adsorption sites.
+18. [Watch the Cu interface move](tutorials/crystallinity.md) · 40 ps of Cu under EMT
 
 :::{rubric} Surface calculations with VASP files
 :::
@@ -70,12 +73,15 @@ instructions away until the next step. **Exit tutorial** closes the session.
 7. [셀을 반복해 supercell 만들기](tutorials/supercell.md) · 원자 하나를 선택했을 때 함께 선택되는 자리 확인하기
 8. [Cu(111)에 CO 겹쳐 보기](tutorials/overlay.md) · overlay로 흡착 자리 찾기
 9. [Cu–Zr 금속 유리의 RDF 그리기](tutorials/rdf.md) · 첫 번째 피크 읽기
-10. [LOCPOT의 평면 평균 구하기](tutorials/planar.md) · 그래프에서 짚은 높이를 구조에서 찾기
-11. [전하 밀도 차이(CDD) 그리기](tutorials/cdd.md) · CO와 표면을 지나는 단면에서 전자 밀도의 증감 비교하기
-12. [셀 안에 물 분자 넣기](tutorials/create.md) · Cu 표면에서는 Allow와 Reject로 산소를 놓을 영역 정하기
-13. [C₆₀가 수축할 때 탄소의 변위 재기](tutorials/displacement.md) · 직전 프레임과 첫 프레임을 각각 기준으로 비교하기
-14. [페로센의 결합각과 이면각 재기](tutorials/measure.md) · 고리를 따라 탄소 원자 짚기
-15. [NEB 초기 경로 만들기](tutorials/path.md) · 빈 탭에 최적화한 두 구조를 열고 Cu가 이웃 자리로 이동하는 경로 보간하기
+10. [LAMMPS data 연결하기](tutorials/lammps.md) · 질량이 다른 산소 두 종류의 쌍별 RDF 비교하기
+11. [LOCPOT의 평면 평균 구하기](tutorials/planar.md) · 그래프에서 짚은 높이를 구조에서 찾기
+12. [전하 밀도 차이(CDD) 그리기](tutorials/cdd.md) · CO와 표면을 지나는 단면에서 전자 밀도의 증감 비교하기
+13. [셀 안에 물 분자 넣기](tutorials/create.md) · Cu 표면에서는 Allow와 Reject로 산소를 놓을 영역 정하기
+14. [C₆₀가 수축할 때 탄소의 변위 재기](tutorials/displacement.md) · 직전 프레임과 첫 프레임을 각각 기준으로 비교하기
+15. [용융 NaCl에서 염화 이온의 확산 추적하기](tutorials/msd.md) · 피팅 구간에 따라 확산계수가 얼마나 달라지는지 확인하기
+16. [페로센의 결합각과 이면각 재기](tutorials/measure.md) · 고리를 따라 탄소 원자 짚기
+17. [NEB 초기 경로 만들기](tutorials/path.md) · 빈 탭에 최적화한 두 구조를 열고 Cu가 이웃 자리로 이동하는 경로 보간하기
+18. [Cu 용융 과정 따라가기](tutorials/crystallinity.md) · 40 ps 동안의 원자별 배향 질서와 평균 비교하기
 
 :::{rubric} VASP 파일로 따라 하는 표면 계산
 :::
@@ -98,10 +104,13 @@ tutorials/bonds
 tutorials/supercell
 tutorials/overlay
 tutorials/rdf
+tutorials/lammps
 tutorials/planar
 tutorials/cdd
 tutorials/create
 tutorials/displacement
+tutorials/msd
 tutorials/measure
 tutorials/path
+tutorials/crystallinity
 ```

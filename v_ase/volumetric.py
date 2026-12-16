@@ -1090,16 +1090,24 @@ def _read_vasp_scalar_block(
             raise ValueError(
                 "VASP scalar grid ended before all declared values were read."
             )
-        parsed = np.fromstring(line, dtype=dtype, sep=" ")
-        if not len(parsed):
+        # Count complete fields before conversion. np.fromstring can silently
+        # stop at malformed text or interpret whitespace as data on older NumPy.
+        fields = line.split()
+        if not fields:
             continue
-        remaining = point_count - offset
-        if len(parsed) > remaining:
+        end = offset + len(fields)
+        if end > point_count:
             raise ValueError(
-                "VASP scalar grid contains more values than its declared dimensions."
+                "VASP scalar grid contains more values than its declared dimensions. "
+                f"Expected {point_count:,}, found at least {end:,}."
             )
-        flat[offset:offset + len(parsed)] = parsed
-        offset += len(parsed)
+        try:
+            flat[offset:end] = fields
+        except ValueError as exc:
+            raise ValueError(
+                f"Invalid VASP scalar data at values {offset + 1:,}–{end:,}."
+            ) from exc
+        offset = end
     # VASP writes x as the innermost (fastest) index. The transpose is a
     # zero-copy view over the bounded scalar buffer.
     values = flat.reshape((nz, ny, nx)).transpose(2, 1, 0)

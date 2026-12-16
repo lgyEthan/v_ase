@@ -1247,7 +1247,7 @@ def test_read_structure_frames_uses_mass_to_guess_integer_atom_type_base_symbol(
     assert atom_labels(frames[0]) == ["1", "2"]
 
 
-def test_lammpstrj_integer_types_are_raw_labels_and_valid_atomic_numbers(tmp_path):
+def test_lammpstrj_integer_types_are_raw_labels_without_implied_elements(tmp_path):
     path = tmp_path / "water.lammpstrj"
     path.write_text(
         "\n".join([
@@ -1269,7 +1269,7 @@ def test_lammpstrj_integer_types_are_raw_labels_and_valid_atomic_numbers(tmp_pat
 
     frames = read_structure_frames(path, ":", None)
 
-    assert frames[0].get_chemical_symbols() == ["O", "H", "H"]
+    assert frames[0].get_chemical_symbols() == ["X", "X", "X"]
     assert atom_labels(frames[0]) == ["8", "1", "1"]
 
 
@@ -1293,7 +1293,7 @@ def test_lammpstrj_mass_column_guesses_integer_type_base_symbol(tmp_path):
         ])
     )
 
-    frames = read_structure_frames(path, ":", None)
+    frames = read_structure_frames(path, ":", None, lammps_units="real")
 
     assert frames[0].get_chemical_symbols() == ["O", "H", "H"]
     assert atom_labels(frames[0]) == ["8", "1", "1"]
@@ -1326,14 +1326,14 @@ def test_lammps_data_reads_type_labels_and_mass_guessed_symbols(tmp_path):
         ])
     )
 
-    frames = read_structure_frames(path, ":", None)
+    frames = read_structure_frames(path, ":", None, lammps_units="real")
 
     assert frames[0].get_chemical_symbols() == ["O", "H", "H"]
     assert atom_labels(frames[0]) == ["1", "2", "2"]
     assert frames[0].get_initial_charges().tolist() == [-0.8, 0.4, 0.4]
 
 
-def test_lammps_data_without_masses_uses_valid_type_ids_as_atomic_numbers(tmp_path):
+def test_lammps_data_without_masses_keeps_type_ids_unknown(tmp_path):
     path = tmp_path / "bare_types.data"
     path.write_text(
         "\n".join([
@@ -1356,7 +1356,7 @@ def test_lammps_data_without_masses_uses_valid_type_ids_as_atomic_numbers(tmp_pa
 
     frames = read_structure_frames(path, ":", None)
 
-    assert frames[0].get_chemical_symbols() == ["O", "H"]
+    assert frames[0].get_chemical_symbols() == ["X", "X"]
     assert atom_labels(frames[0]) == ["8", "1"]
 
 
@@ -1383,5 +1383,5 @@ def test_lammps_data_arbitrary_type_ids_fall_back_to_raw_labels(tmp_path):
 
     frames = read_structure_frames(path, ":", None)
 
-    assert frames[0].get_chemical_symbols() == ["H", "H"]
+    assert frames[0].get_chemical_symbols() == ["X", "X"]
     assert atom_labels(frames[0]) == ["999", "119"]

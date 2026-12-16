@@ -15,6 +15,7 @@ GUIDE_TOPICS = {
     "trajectories": "trajectories.md",
     "volumetric": "volumetric.md",
     "rdf": "rdf.md",
+    "crystallinity": "crystallinity.md",
     "interfaces": "interfaces.md",
     "insertion": "insertion.md",
     "constraints": "constraints.md",

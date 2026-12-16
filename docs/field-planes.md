@@ -93,3 +93,5 @@ immediately even if an older high-resolution request is still pending.
 
 
 When the same field's isosurface is visible, its positive and negative levels appear as colored lines where they cross the plotted section. Drag the isovalue slider to move these lines and the 3D surfaces together. With Gaussian smearing enabled for that field, the section samples the same smoothed field as the isosurface. Planar averages and integrated charge still use the source data.
+
+[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)

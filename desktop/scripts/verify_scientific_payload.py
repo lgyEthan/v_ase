@@ -110,7 +110,7 @@ def verify_third_party_payload(app: Path, runtime: Path) -> None:
 
     inventory = json.loads((runtime / "third-party-python.json").read_text(encoding="utf-8"))
     records = {item["name"].lower(): item for item in inventory["distributions"]}
-    for name in ("ase", "matscipy", "certifi"):
+    for name in ("ase", "matscipy", "certifi", "mdapy"):
         record = records[name]
         if not record["notices"] or any(
             not (runtime / relative).resolve().is_relative_to(runtime)

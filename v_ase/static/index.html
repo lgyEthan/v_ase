@@ -81,19 +81,20 @@
 } catch {} })();
     </script>
     <script type="module">
-        const i18nPath = (location.protocol === 'file:' || location.pathname.endsWith('/static/index.html')) ? './i18n.js?v=0.6.6-5' : '/static/i18n.js?v=0.6.6-5';
+        const i18nPath = (location.protocol === 'file:' || location.pathname.endsWith('/static/index.html')) ? './i18n.js?v=0.6.7-5' : '/static/i18n.js?v=0.6.7-5';
         import(i18nPath).then(module => module.applyLanguage()).catch(() => {}).finally(() => { delete document.documentElement.dataset.i18nPending; });
     </script>
-    <link id="app-style" rel="stylesheet" href="static/style.css?v=0.6.6&ui=20261111.2">
-    <link id="editor-style" rel="stylesheet" href="static/editor.css?v=0.6.6">
-    <link id="direct-workspace-style" rel="stylesheet" href="static/direct_workspace.css?v=0.6.6">
-    <link id="interface-style" rel="stylesheet" href="static/interface.css?v=0.6.6&ui=20261214.2">
-    <link id="workspace-layout-style" rel="stylesheet" href="static/workspace_layout.css?v=0.6.6&ui=20261215.2">
+    <link id="app-style" rel="stylesheet" href="static/style.css?v=0.6.7&ui=20261111.2">
+    <link id="editor-style" rel="stylesheet" href="static/editor.css?v=0.6.7">
+    <link id="direct-workspace-style" rel="stylesheet" href="static/direct_workspace.css?v=0.6.7">
+    <link rel="stylesheet" href="static/crystallinity.css">
+    <link id="interface-style" rel="stylesheet" href="static/interface.css?v=0.6.7&ui=20261214.2">
+    <link id="workspace-layout-style" rel="stylesheet" href="static/workspace_layout.css?v=0.6.7&ui=20261215.2">
     <script>
         window.__V_ASE_MOCK__ = new URLSearchParams(window.location.search).has('v_ase_mock');
         const threeModulePath = window.location.protocol === 'file:'
             ? './vendor/three.module.js'
-            : '/static/vendor/three.module.js?v=0.6.6';
+            : '/static/vendor/three.module.js?v=0.6.7';
         const importMap = document.createElement('script');
         importMap.type = 'importmap';
         importMap.textContent = JSON.stringify({
@@ -111,9 +112,11 @@
             document.getElementById('ui-palettes-style').href = './ui_palettes.css';
         }
     </script>
-    <link id="ui-palettes-style" rel="stylesheet" href="/static/ui_palettes.css?v=0.6.6&ui=20261211.1">
-    <link rel="stylesheet" href="/static/trajectory_energy.css?v=0.6.6">
-    <link rel="stylesheet" href="/static/density_graph.css?v=0.6.6">
+    <link id="ui-palettes-style" rel="stylesheet" href="/static/ui_palettes.css?v=0.6.7&ui=20261211.1">
+    <link rel="stylesheet" href="/static/msd.css?v=0.6.7">
+    <link rel="stylesheet" href="/static/trajectory_energy.css?v=0.6.7">
+    <link rel="stylesheet" href="/static/density_graph.css?v=0.6.7">
+    <link rel="stylesheet" href="/static/lammps.css?v=0.6.7.1">
 </head>
 <body class="editor-shell" data-viewport-background="white">
     <header id="editor-document-strip" class="document-strip" aria-label="Documents">
@@ -568,6 +571,7 @@
             <details open data-editor-category="analyze">
                 <summary>Analyze</summary>
                 <button type="button" data-editor-route="selection" data-inspector-group="inspect">Inspect &amp; measure</button>
+                <button type="button" data-editor-route="crystallinity">Local crystallinity</button>
                 <button type="button" data-editor-route="rdf">Distributions</button>
                 <button type="button" data-editor-route="displacement" data-inspector-group="analysis">Displacements</button>
                 <button type="button" data-editor-route="trajectory-energy">Trajectory energy</button>
@@ -1081,6 +1085,56 @@
                 <span class="p-label">Mean / RMS</span><span id="displacement-mean-rms" class="p-val">-</span>
                 <span class="p-label">Maximum</span><span id="displacement-max" class="p-val">-</span>
             </div>
+            <section id="msd-controls" hidden aria-label="Mean squared displacement">
+                <div class="msd-title">MSD &amp; diffusivity</div>
+                <label class="prop-row">Atoms
+                    <select id="msd-scope">
+                        <option value="all">All atoms</option>
+                        <option value="label">By label</option>
+                        <option value="selection">Current selection</option>
+                        <option value="indices">Atom indices</option>
+                    </select>
+                </label>
+                <label class="prop-row" hidden>Label<select id="msd-label" data-i18n-skip></select></label>
+                <label class="prop-row" hidden>Indices from 0
+                    <input id="msd-indices" type="text" placeholder="0, 2, 5-10" autocomplete="off">
+                </label>
+                <label class="prop-row">Direction
+                    <select id="msd-axes">
+                        <option value="xyz">XYZ · 3D</option>
+                        <option value="x">X</option><option value="y">Y</option><option value="z">Z</option>
+                        <option value="xy">XY</option><option value="xz">XZ</option><option value="yz">YZ</option>
+                    </select>
+                </label>
+                <label class="prop-row">Time origins
+                    <select id="msd-origins">
+                        <option value="all">All available</option>
+                        <option value="first">First frame only</option>
+                    </select>
+                </label>
+                <label class="prop-row">Unwrap steps (MIC)<input type="checkbox" id="msd-mic" checked></label>
+                <p class="msd-note" id="msd-mic-note"></p>
+                <label class="prop-row">Saved interval / fs
+                    <input type="number" id="msd-dt" min="0" step="any" placeholder="From file">
+                </label>
+                <p class="msd-note">Use the MD time step × output stride. Leave blank for stored timestamps or frame units.</p>
+                <button type="button" class="btn-block" id="msd-open">Open MSD plot</button>
+                <div id="msd-fit-controls" hidden>
+                    <p class="msd-note" id="msd-cohort"></p>
+                    <label class="prop-row">Fit diffusivity<input type="checkbox" id="msd-enable-fit"></label>
+                    <div id="msd-range" hidden>
+                        <div class="msd-bounds">
+                            <label>From frame<input type="number" min="1" id="msd-start" step="1"></label>
+                            <label>Through frame<input type="number" min="1" id="msd-end" step="1"></label>
+                            <button type="button" id="msd-clear">Reset range</button>
+                        </div>
+                        <p class="msd-note">Frame 1 is zero lag. Choose a linear section after the initial vibrations and before the noisy tail.</p>
+                    </div>
+                    <div id="msd-result" hidden></div>
+                    <button type="button" class="btn-block" id="msd-csv" disabled>Save MSD as CSV</button>
+                </div>
+                <div role="status" id="msd-status" aria-live="polite"></div>
+            </section>
         </details>
 
         <details class="panel-section" open data-panel="forces" data-panel-group="analysis">
@@ -1477,12 +1531,26 @@
             </div>
         </details>
 
+        <details class="panel-section" open data-panel="crystallinity" data-panel-group="analysis">
+            <summary class="section-header">Local crystallinity</summary>
+            <div id="lc-panel"></div>
+        </details>
         <details class="panel-section" open data-panel="rdf" data-panel-group="analysis">
             <summary id="distribution-panel-title" class="section-header">Radial / Pair Distribution</summary>
             <div class="prop-row" hidden>
                 <label for="rdf-structure">Structure</label>
                 <select id="rdf-structure"><option value="">Host structure</option></select>
             </div>
+            <div id="rdf-lm-fix" hidden>Length units are unknown. Choose the simulation units.
+                <select id="rdf-lm-unit" aria-label="RDF unit style"><option value="">Select units…</option><option>metal</option><option>real</option><option>si</option><option>cgs</option><option>electron</option><option>micro</option><option>nano</option><option>lj</option></select>
+                <div><button class="btn" id="rdf-lm-settings">LAMMPS settings…</button><button class="btn" id="rdf-lm-apply">Apply</button></div>
+            </div>
+            <div class="prop-row"><label for="rdf-group">Group by</label><select id="rdf-group"><option value="label">Label</option><option value="element">Element</option><option value="type">Atom type</option></select></div>
+            <div class="prop-row"><label for="rdf-scope">Frames</label><select id="rdf-scope"><option value="current">Current frame</option><option value="all">All frames</option><option value="range">Frame range</option></select></div>
+            <div id="rdf-range" hidden><label>Start<input type="number" id="rdf-from" min="1" value="1"></label><label>End<input type="number" id="rdf-through" min="1" placeholder="Last"></label><label>Stride<input type="number" id="rdf-stride" min="1" value="1"></label></div>
+            <div class="prop-row"><label for="rdf-norm">Normalization</label><select id="rdf-norm"><option value="density">Number density</option><option value="lammps">LAMMPS · finite N</option></select></div>
+            <label class="check-row"><span>Coordination numbers</span><input id="rdf-cn" type="checkbox"></label>
+            <div id="rdf-cn-result" class="panel-help"></div>
             <div class="prop-row">
                 <label for="rdf-cutoff">Cutoff / Å</label>
                 <input id="rdf-cutoff" type="number" min="0" step="0.1" placeholder="Auto">
@@ -2948,6 +3016,7 @@
                 <button id="btn-play" title="Play/Pause">▶</button>
                 <button id="btn-frame-next" title="Next frame (Alt/Option+→)">›</button>
                 <span id="frame-label">1 / 1</span>
+                <button id="btn-lammps" type="button" hidden>LAMMPS…</button>
                 <button id="btn-match-trajectory" type="button" aria-label="Match trajectory atom indices" hidden>Match atoms…</button>
                 <button id="btn-delete-trajectory-frame" type="button" aria-label="Delete frames" hidden>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg>
@@ -3072,7 +3141,7 @@
         }
         const modulePath = (window.location.protocol === 'file:' || window.location.pathname.endsWith('/static/index.html'))
             ? './main.js'
-            : './static/main.js?v=0.6.6&ui=20261215.2';
+            : './static/main.js?v=0.6.7&ui=20261215.2';
         import(modulePath).catch(error => {
             console.error('v_ase failed to initialize:', error?.stack || error);
         });

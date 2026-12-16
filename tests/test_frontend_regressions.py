@@ -1131,7 +1131,7 @@ def test_trajectory_controls_update_live_and_space_toggles_playback():
     assert "appendRelaxFrame" in main_js
     assert "loadRelaxFrame" in main_js
     assert "relaxOverridePositions" in main_js
-    assert "panel.classList.toggle('hidden', loadedCount <= 1 && relaxCount <= 1)" in main_js
+    assert "panel.classList.toggle('hidden', loadedCount <= 1 && relaxCount <= 1 && !meta.lammps_dump)" in main_js
     assert "slider.disabled = count <= 1" in main_js
     assert "frame-slider').oninput" in main_js
     assert "secondary-frame-slider')?.addEventListener('input'" in main_js

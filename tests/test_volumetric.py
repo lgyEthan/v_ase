@@ -327,6 +327,21 @@ def test_vasp_reader_preserves_density_axis_order_and_locpot_native_values(tmp_p
     assert loaded_potential.units == "eV"
 
 
+@pytest.mark.parametrize("precision", ["float32", "float64"])
+def test_locpot_counts_only_numeric_fields(tmp_path, precision):
+    path = tmp_path / "LOCPOT"
+    header = "Cu\n1\n2 0 0\n0 2 0\n0 0 2\nCu\n1\nDirect\n0 0 0\n\n2 2 2\n"
+    path.write_text(header + "\n  1 2 3\t4\r\n \t\n 5 6 7 8\n")
+    values = read_volumetric_file(path, precision=precision)[0].values
+    np.testing.assert_array_equal(values.ravel(order="F"), np.arange(1, 9))
+    for data, reason in [("1 2 3 4\n5 6 7 8 9", "more values"),
+                         ("1 2 3 4\n5 6 bad 8", "Invalid VASP scalar data"),
+                         ("1 2 3 4\n5 6 7", "ended before")]:
+        path.write_text(header + data + "\n")
+        with pytest.raises(ValueError, match=reason):
+            read_volumetric_file(path, precision=precision)
+
+
 def test_vasp_reader_streams_spin_component_without_losing_grid_order(tmp_path):
     atoms = Atoms(
         "Fe",

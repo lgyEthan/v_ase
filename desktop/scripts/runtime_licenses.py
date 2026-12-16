@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from urllib.request import urlopen
 
 
-SOURCE_PACKAGES = frozenset({'ase', 'matscipy', 'certifi'})
+SOURCE_PACKAGES = frozenset({'ase', 'matscipy', 'certifi', 'mdapy'})
 
 
 def source_distribution(name, version, archive_directory):
@@ -48,7 +48,9 @@ def runtime_licenses(runtime):
         shutil.rmtree(archive_directory)
     archive_directory.mkdir()
     records = []
-    for distribution in sorted(importlib.metadata.distributions(), key=lambda item: item.name.lower()):
+    distributions = list(importlib.metadata.distributions())
+    distributions.extend(importlib.metadata.distributions(path=[str(runtime / "ptm")]))
+    for distribution in sorted(distributions, key=lambda item: item.name.lower()):
         metadata = distribution.metadata
         name, version = metadata["Name"], distribution.version
         notices = []

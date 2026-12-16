@@ -53,3 +53,5 @@ animation rather than relying on an export-success message alone.
 
 [Atom appearance](appearance.md) · [Scalar colors](scalar-colors.md) ·
 [Save projects](save-projects.md) · [Render images](render-images.md)
+
+[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)

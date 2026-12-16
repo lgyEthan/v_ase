@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 import zipfile
 from pathlib import Path
@@ -81,18 +82,20 @@ def test_every_sample_named_by_the_lessons_is_bundled():
             assert Path(response.path).is_file(), name
 
 
-def test_step_identifiers_are_unique_and_stable_format():
-    lessons = (GUIDE / "lessons.js").read_text(encoding="utf-8")
-    lesson_ids = re.findall(r"^\s{8}id: '([a-z0-9-]+)', group: '(?:basics|advanced)'", lessons, re.M)
-    assert len(lesson_ids) == len(set(lesson_ids)) == 15
+def test_step_identifiers_are_unique_and_stable_format(tutorial_page):
+    # The progress keys include steps built by helpers and historical group aliases.
+    lesson_ids = tutorial_page.evaluate("guide.lessons.map(lesson => lesson.id)")
+    assert len(lesson_ids) == len(set(lesson_ids)) == 18
     assert lesson_ids[:5] == ["view", "appearance", "edit", "open", "export"]
-    assert lesson_ids[5:] == ["bonds", "supercell", "overlay", "rdf", "planar", "cdd",
-                              "create", "displacement", "measure", "path"]
-    # Step ids are unique inside each lesson (progress keys are lesson.step).
-    blocks = re.split(r"^\s{8}id: '[a-z0-9-]+', group: ", lessons, flags=re.M)[1:]
-    for block in blocks:
-        steps = re.findall(r"^\s{16}id: '([a-z0-9-]+)'", block, re.M)
-        assert steps and len(steps) == len(set(steps))
+    assert lesson_ids[5:] == ["bonds", "supercell", "overlay", "rdf", "lammps", "planar", "cdd",
+                              "create", "displacement", "msd", "measure", "path", "crystallinity"]
+    keys = tutorial_page.evaluate("guide.allStepIds()")
+    assert len(keys) == len(set(keys)) == 76
+    assert all(re.fullmatch(r"[a-z0-9-]+\.[a-z0-9-]+", key) for key in keys)
+    assert [key for key in keys if key.startswith("msd.")] == ["msd.ions", "msd.curve", "msd.fit"]
+    for lang in ("en", "ko"):
+        path = ROOT / "docs" / "assets" / "tutorial" / lang / "lessons.json"
+        assert [step["id"] for step in json.loads(path.read_text(encoding="utf-8"))] == keys
 
 
 def test_guide_text_follows_naming_rules():
@@ -617,6 +620,57 @@ def _open_exercise(page, step):
         "id => guide.state === 'step' && guide.stepId() === id", arg=step, timeout=45000)
 
 
+@pytest.mark.parametrize('width,height', [(1100,672),(1366,850),(2352,1300)])
+def test_molten_salt_tutorial_curve_and_optional_fit(tutorial_page,width,height):
+    page = tutorial_page
+    page.set_viewport_size(dict(width=width,height=height))
+    page.evaluate("void guide.start('msd.ions')")
+    page.locator("[data-vg=start]").click()
+    page.wait_for_function("guide.state==='step' && guide.stepId()==='msd.ions'")
+    editor = page.frame_locator(".document-pane:not([hidden])")
+    page.wait_for_function("""() => {
+        const card=guide.card.getBoundingClientRect(), frame=guide.ctx.frame.getBoundingClientRect();
+        const scope=guide.ctx.$('#msd-scope').getBoundingClientRect();
+        const gap=scope.x+frame.x-card.right;
+        return gap>=0 && gap<300 && Math.abs(card.y+card.height/2-scope.y-frame.y)<140;
+    }""", timeout=5000)
+    editor.locator("#msd-scope").select_option("label")
+    editor.locator("#msd-label").select_option("Cl")
+    page.wait_for_function("guide.stepDone")
+    page.locator('[data-vg="next"]').click()
+    page.wait_for_function("guide.state==='step' && guide.stepId()==='msd.curve'")
+    editor.locator("#msd-open").click()
+    page.wait_for_function("guide.stepDone && guide.ctx.app.msdInspector.data?.atom_count===256")
+    _assert_plot_clear(page, '#msd-plot')
+    assert editor.locator('#msd-slope').evaluate('''el=>{
+        const r=el.getBoundingClientRect();
+        return el.ownerDocument.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;
+    }''')
+    data = page.evaluate("guide.ctx.app.msdInspector.data")
+    assert data["fit"] is None and data["label"] == "Cl"
+    assert len(data["msd"]) == 41
+    assert all(b > a for a, b in zip(data["msd"], data["msd"][1:]))
+    assert data["msd"][-1] == pytest.approx(97.05171562)
+    page.locator('[data-vg="next"]').click()
+    page.wait_for_function("guide.state==='step' && guide.stepId()==='msd.fit'")
+    checkbox = editor.locator("#msd-enable-fit")
+    assert not checkbox.is_checked()
+    checkbox.check()
+    page.wait_for_function("guide.ctx.app.msdInspector.data?.fit?.end===41")
+    assert editor.locator("#msd-start").input_value() == "1"
+    assert editor.locator("#msd-end").input_value() == "41"
+    for name, point in [("start", "3"), ("end", "21")]:
+        field = editor.locator("#msd-" + name)
+        field.fill(point)
+        field.blur()
+    page.wait_for_function("""() => {
+        const f = guide.ctx.app.msdInspector.data?.fit;
+        return guide.stepDone && f?.start === 3 && f?.end === 21;
+    }""")
+    _assert_plot_clear(page, "#msd-plot")
+    assert page.evaluate("guide.ctx.app.msdInspector.data.fit.d_cm2_s") == pytest.approx(7.70986236e-5)
+
+
 def test_hidden_inspector_waits_for_escape_on_transform(tutorial_page):
     page = tutorial_page
     _open_exercise(page, 'edit.rotate')
@@ -684,6 +738,36 @@ def test_guide_names_follow_editor_language_independently(tutorial_page):
     assert "일괄" in text.inner_text()
     editor.locator('#tool-add').click()
     assert editor.locator('#add-atoms-tab-batch').inner_text() in text.inner_text()
+
+
+def test_lammps_to_planar_opens_bundled_grid_and_plots_all_samples(tutorial_page):
+    import numpy as np
+
+    page = tutorial_page
+    page.set_viewport_size({"width": 1430, "height": 920})
+    page.locator('.vg-card select[data-vg-lang]').select_option('ko')
+    page.evaluate("guide.ws.applyWorkspaceTheme('dark')")
+    _open_exercise(page, "lammps.export")
+    page.locator('[data-vg=showme]').click()
+    page.wait_for_function("guide.stepDone && !guide.showing")
+    requests = []
+    page.on("request", lambda req: requests.append(req.url))
+    page.locator('[data-vg=next]').click()
+    page.wait_for_function("guide.stepId() === 'planar.axis' && guide.state === 'intro'")
+    page.locator('[data-vg=start]').click()
+    page.wait_for_function("guide.state === 'step' && guide.ctx.app.state.atoms.positions.length === 6")
+    assert any("/api/tutorial/locpot/" in url for url in requests)
+    assert not any("/api/tutorial/assets/LOCPOT" in url or "/api/file/load/" in url for url in requests)
+    editor = page.frame_locator('.document-pane:not([hidden])')
+    with page.expect_response(lambda r: "/api/volumetric/density-profile/" in r.url) as received:
+        editor.locator('#volume-open-average').click()
+    page.wait_for_function("guide.phaseKey === 'probe' && guide.ctx.visible('#density-graph-plot')")
+    profile = received.value.json()
+    expected = np.loadtxt(ROOT / "docs/assets/surface-analysis/cu111-potential.csv",
+                          delimiter=",", skiprows=1)
+    assert expected.shape == (504, 2)
+    np.testing.assert_allclose(np.column_stack((profile["distance_angstrom"], profile["mean"])),
+                               expected, rtol=0, atol=1e-9)
 
 
 def test_planar_lesson_requires_a_visible_cross_section(tutorial_page):
@@ -1008,6 +1092,48 @@ def test_cdd_2d_slice_through_co(tutorial_page):
         return ['C','O'].map(s => atoms.positions[atoms.chemical_symbols.indexOf(s)][0] - cut.offset_angstrom);
     }""")
     assert delta == pytest.approx([0, 0], abs=1e-5)
+    # A real pointer drag must not inherit the tall ratio of the original cell.
+    page.wait_for_timeout(350)
+    geo = """() => {
+        const plot=guide.ctx.app.densityGraph.plot;
+        const iframe=guide.ctx.frame.getBoundingClientRect();
+        const r=plot.querySelector('.nsewdrag').getBoundingClientRect();
+        const {xaxis:x,yaxis:y}=plot._fullLayout;
+        return [r.left+iframe.left,r.top+iframe.top,r.width,r.height,
+                x.range[1]-x.range[0],y.range[1]-y.range[0],Math.abs(x._m/y._m)];
+    }"""
+    l,t,w,h,dx,dy,_ = page.evaluate(geo)
+    page.mouse.move(l+w*.10,t+h*.20)
+    page.mouse.down()
+    page.mouse.move(l+w*.90,t+h*.30,steps=12)
+    page.mouse.up()
+    page.wait_for_timeout(500)
+    _,_,w2,h2,dx2,dy2,ratio = page.evaluate(geo)
+    assert ratio == pytest.approx(1, rel=1e-5)
+    assert dx2/dx == pytest.approx(.80, abs=.025)
+    assert dy2/dy == pytest.approx(.10, abs=.012)
+    assert w2/h2 == pytest.approx(dx2/dy2, rel=.02)
+    # In periodic fill a plain drag pans. Shift-drag must allow a free box.
+    page.evaluate("""() => {
+        const c = guide.ctx, field = c.$('#density-graph-extent');
+        field.value = 'periodic';
+        field.dispatchEvent(new c.win.Event('change', {bubbles:true}));
+    }""")
+    page.wait_for_function("guide.ctx.app.densityGraph.plot._fullLayout.dragmode === 'pan'")
+    page.wait_for_timeout(400)
+    l,t,w,h,dx,dy,_ = page.evaluate(geo)
+    page.keyboard.down("Shift")
+    page.mouse.move(l+w*.10,t+h*.20)
+    page.mouse.down()
+    page.mouse.move(l+w*.90,t+h*.30,steps=12)
+    page.mouse.up()
+    page.keyboard.up("Shift")
+    page.wait_for_timeout(500)
+    _,_,w2,h2,dx2,dy2,ratio = page.evaluate(geo)
+    assert ratio == pytest.approx(1, rel=1e-5)
+    assert dx2/dx == pytest.approx(.80, abs=.025)
+    assert dy2/dy == pytest.approx(.10, abs=.012)
+    assert w2/h2 == pytest.approx(dx2/dy2, rel=.02)
     # A rectangular selection and a non-proportional resize must preserve Å per pixel.
     scales = page.evaluate("""async () => {
         const plot = guide.ctx.app.densityGraph.plot, P = guide.ctx.win.Plotly;
@@ -1181,3 +1307,104 @@ def test_camera_button_then_middle_drag_alone_shows_outline(tutorial_page):
     assert page.evaluate("[guide.ctx.app.state.exportPreviewCamera,guide.ctx.app.renderer.camera.zoom]") == pose
     camera.click()
     page.wait_for_function("guide.ctx.app.cameraViewActive && !guide.ctx.app.renderer.renderAreaGizmoGroup.visible")
+
+
+@pytest.mark.parametrize('width,height', [(1366,850),(2352,1300)])
+def test_lammps_jump_close_reopen_and_next(tutorial_page,width,height):
+    page = tutorial_page
+    page.set_viewport_size(dict(width=width,height=height))
+    _open_exercise(page, "lammps.types")
+    editor = page.frame_locator(".document-pane:not([hidden])")
+    assert page.locator("#lm-settings").count() == 0
+    dialog = editor.locator("#lm-settings")
+    assert dialog.is_visible()
+    assert dialog.evaluate("d => parseFloat(getComputedStyle(d).borderRadius)") >= 8
+    assert not page.locator("[data-vg-retry]").count()
+    page.wait_for_function("""() => guide.ctx.doc.activeElement?.getAttribute('aria-label')==='Type 2 label'""",timeout=2500)
+    for control in ("lm-cancel-x", "lm-cancel"):
+        editor.locator("#"+control).click(timeout=5000)
+        dialog.wait_for(state="detached", timeout=3000)
+        page.locator("[data-vg-fix]").click(timeout=4000)
+        dialog.wait_for(state="visible")
+        assert not page.locator("[data-vg-retry]").count()
+    for count, (number, label) in enumerate([(2, "O_light"), (3, "O_heavy")], start=1):
+        field = editor.locator(f'[aria-label="Type {number} label"]')
+        field.click(timeout=4000)
+        assert field.evaluate('el => el.matches(":focus")')
+        page.keyboard.press("ControlOrMeta+a")
+        page.keyboard.type(label, delay=40)
+        assert field.input_value() == label
+        assert field.evaluate('el => el.matches(":focus")')
+        page.wait_for_function("n => guide.card.querySelectorAll('.vg-checklist [data-complete]').length===n",arg=count)
+        assert page.evaluate("guide.stepId()==='lammps.types' && !guide.stepDone")
+    assert editor.locator('[aria-label="Type 3 mass"]').input_value() == "500"
+    editor.locator('#lm-apply').click(timeout=5000)
+    dialog.wait_for(state="detached",timeout=5000)
+    page.wait_for_function("guide.stepDone", timeout=6000)
+    assert page.evaluate("""() => {
+        const a=guide.ctx.app.state.atoms;
+        return a.labels.filter(x=>x==='O_light').length===48 &&
+            a.labels.filter((x,i)=>x==='O_heavy' && a.masses[i]===500).length===16;
+    }""")
+    page.locator("[data-vg=next]").click()
+    page.wait_for_function("guide.stepId()==='lammps.partial' && guide.state==='step'",timeout=8000)
+    assert not page.locator('[data-vg-retry]').count()
+    assert page.evaluate("guide.ctx.app.state.atoms.metadata.lammps_attachment")== "system.data"
+
+def _assert_plot_clear(page, selector):
+    page.wait_for_function("""selector => {
+        const card=guide.card.getBoundingClientRect(), frame=guide.ctx.frame.getBoundingClientRect();
+        const plot=guide.ctx.$(selector).getBoundingClientRect();
+        return plot.width>0 && (card.right<=plot.x+frame.x || card.bottom<=plot.y+frame.y ||
+            card.left>=plot.right+frame.x || card.top>=plot.bottom+frame.y);
+    }""", arg=selector, timeout=4000)
+
+
+def test_local_order_drag_and_dock(tutorial_page):
+    page = tutorial_page
+    _open_exercise(page, "crystallinity.inspect")
+    editor = page.frame_locator(".document-pane:not([hidden])")
+    window = editor.locator("#lc-floating")
+    assert window.is_visible()
+    _assert_plot_clear(page, "#lc-floating")
+    plot = window.locator("#lc-plot")
+    hist = window.locator("#lc-hist")
+    assert hist.is_visible()
+    assert page.evaluate("guide.ctx.app.crystallinity.series.length") == 41
+    requests = []
+    page.on('request', lambda req: requests.append(req.url) if '/analysis/crystallinity/' in req.url else None)
+    box = plot.bounding_box()
+    y = box["y"]+box["height"]/2
+    def move(i):
+        page.mouse.move(box["x"]+39+(box["width"]-54)*i/40, y, steps=5)
+        page.wait_for_function("""i=>guide.ctx.app.crystallinity.current?.frame===i &&
+            guide.ctx.$('#lc-plot').getAttribute('aria-valuenow')===String(i+1) &&
+            Number(guide.ctx.$('#frame-slider').value)===i""", arg=i, timeout=5000)
+    before = hist.evaluate("c=>c.toDataURL()")
+    page.mouse.move(box["x"]+39,y)
+    page.mouse.down()
+    for i in (10, 25, 40, 20):
+        move(i)
+    page.mouse.up()
+    assert before != hist.evaluate("c=>c.toDataURL()")
+    _assert_plot_clear(page, '#lc-floating')
+    window.locator('#lc-dock').click()
+    assert window.is_hidden()
+    assert editor.locator('#lc-panel #lc-hist').is_visible()
+    editor.locator('#lc-plot').press("Home")
+    page.wait_for_function("guide.ctx.app.crystallinity.current.frame===0", timeout=5000)
+    editor.locator('#lc-float').click()
+    assert window.is_visible()
+    plot.press("End")
+    page.wait_for_function("guide.ctx.app.crystallinity.current.frame===40", timeout=5000)
+    plot.press("Home")
+    page.wait_for_function("guide.ctx.app.crystallinity.current.frame===0", timeout=5000)
+    editor.locator("#btn-play").click()
+    page.wait_for_function("guide.ctx.app.crystallinity.current.frame>=2", timeout=7000)
+    editor.locator("#btn-play").click()
+    page.wait_for_function("""() => !guide.ctx.app.state.trajectoryTimer &&
+        guide.ctx.app.crystallinity.current.frame+1===Number(guide.ctx.$('#lc-plot').getAttribute('aria-valuenow'))""")
+    assert not requests
+    editor.locator('#lc-clear').click()
+    assert window.is_hidden()
+    assert page.evaluate("!guide.ctx.app.renderer.crystallinityColors")

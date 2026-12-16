@@ -156,6 +156,12 @@ class _LammpsDumpUnits:
         return "dimensionless (lj)" if self.style == "lj" else "file-native"
 
     def factor(self, quantity):
+        if quantity == "velocity" and self.style == "electron":
+            # LAMMPS integrates v in Bohr/fs. ASE's velocity table uses a
+            # different time scale. The timestep and distance entries agree.
+            return self.factor("distance") / self.factor("time")
+        if quantity == "mass" and self.style in ("real", "metal", "electron"):
+            return 1.0
         return convert(1.0, quantity, self.style, "ASE") if self.known else 1.0
 
     def annotate(self, atoms, custom_columns):
@@ -170,7 +176,10 @@ class _LammpsDumpUnits:
 
 
 def _lammps_dump_units(style):
-    return _LammpsDumpUnits(str(style).strip().lower() or None) if style is not None else _LammpsDumpUnits()
+    style = str(style or "").strip().lower()
+    if style and style not in {*UNITSETS, "lj", "unknown"}:
+        raise ValueError(f"Unsupported LAMMPS unit style: {style}")
+    return _LammpsDumpUnits(None if style in ("", "unknown") else style)
 
 
 def _lammps_chemistry(raw_types, elements, masses, units):
@@ -185,25 +194,12 @@ def _lammps_chemistry(raw_types, elements, masses, units):
         if element is not None:
             symbol = element if element in atomic_numbers else "X"
             source = "element" if symbol == element else "unrecognized_element"
-        elif mass is not None and (units.known or units.style is None):
-            # Unspecified dumps conventionally use atomic masses. The recorded
-            # inference is provisional until an element or unit style is supplied.
+        elif mass is not None and units.known:
             mass = float(mass) * mass_factor
             if mass not in mass_symbols:
                 mass_symbols[mass] = _guess_symbol_from_mass(mass, reject_ambiguous=True)
-            symbol = mass_symbols[mass]
-            if symbol:
-                source = "mass_inferred" if units.known else "native_mass_inferred"
-            else:
-                symbol, source = "X", "ambiguous_mass"
-        elif raw_type is not None:
-            suffix = _integer_type_suffix(raw_type)
-            if suffix is not None:
-                number = int(suffix)
-                symbol = chemical_symbols[number] if 0 < number < len(chemical_symbols) else "X"
-            else:
-                symbol = base_symbol_for_atom_type(raw_type)
-            source = "type_fallback"
+            symbol = mass_symbols[mass] or "X"
+            source = "mass_inferred" if symbol != "X" else "ambiguous_mass"
         else:
             symbol, source = "X", "unknown"
         symbols.append(symbol)
@@ -249,6 +245,9 @@ class FastLammpsDumpTrajectory:
     units: _LammpsDumpUnits = field(default_factory=_LammpsDumpUnits)
     _id_order: np.ndarray | None = field(default=None, repr=False)
     _ids_are_sorted: bool = True
+    times: list[float | None] = field(default_factory=list)
+    metadata_plan: dict | None = None
+    declared_units: str | None = None
 
     @property
     def frame_count(self) -> int:
@@ -328,7 +327,7 @@ class FastLammpsDumpTrajectory:
                 integers = {column: data[order] for column, data in integers.items()}
                 ids = integers[self.id_column]
                 if not np.array_equal(ids, self._id_order):
-                    raise ValueError("LAMMPS dump atom ids changed between frames; virtual trajectory cannot preserve atom identity.")
+                    raise ValueError("LAMMPS dump atom ids changed between frames; virtual trajectory cannot preserve atom identity. Reopen in Edit mode.")
         if self.template_atoms is not None and self.type_column is not None:
             if not np.array_equal(integers[self.type_column], self.template_atoms.arrays["lammps_type"]):
                 raise ValueError(
@@ -370,6 +369,8 @@ class FastLammpsDumpTrajectory:
 
         frame = self._read_numeric_table(frame_index, dtype=np.float64)
         table = frame.values
+        if self.metadata_plan and field_id.startswith("array::"):
+            return None
         if field_id in {"position:x", "position:y", "position:z"}:
             component = {"position:x": 0, "position:y": 1, "position:z": 2}[field_id]
             return self._positions_from_table(table, frame_index, dtype=np.float64)[:, component]
@@ -431,6 +432,10 @@ class FastLammpsDumpTrajectory:
             atoms.set_celldisp(self.origins[frame_index])
         atoms.info["timestep"] = int(self.timesteps[frame_index])
         self._apply_frame_arrays(atoms, frame)
+        from .lammps_metadata import annotate_dump, apply_plan
+        annotate_dump(atoms, self.columns, self.units, self.times[frame_index] if self.times else None, self.declared_units)
+        if self.metadata_plan is not None:
+            return apply_plan(atoms, self.metadata_plan)
         # Template results belong to its original geometry.
         record_stored_result_state(atoms)
         return atoms
@@ -473,6 +478,8 @@ class FastLammpsDumpTrajectory:
         if frame.elements is not None:
             atoms.set_array("lammps_element", frame.elements)
         self.units.annotate(atoms, self.scalar_columns)
+        from .lammps_metadata import annotate_dump
+        annotate_dump(atoms, self.columns, self.units, self.times[frame_index] if self.times else None, self.declared_units)
         # The template is used to construct other frames, whose results receive
         # independent provenance when read.
         self.template_atoms = atoms.copy()
@@ -753,7 +760,7 @@ def _guess_symbol_from_mass(mass: object | None, *, reject_ambiguous=False) -> s
         return None
     candidates.sort()
     delta, symbol, reference = candidates[0]
-    tolerance = max(0.35, reference * 0.04)
+    tolerance = max(0.005, reference * 0.001) if reject_ambiguous else max(0.35, reference * 0.04)
     if delta > tolerance:
         return None
     if reject_ambiguous and candidates[1][0] - delta <= max(0.35, 0.005 * value):
@@ -792,16 +799,8 @@ def base_symbol_for_atom_type(label: object, mass: object | None = None) -> str:
 
 
 def base_symbol_for_lammps_type(label: object, mass: object | None = None) -> str:
-    """Return a symbol for LAMMPS type ids, using valid integer ids as Z."""
-    guessed = _guess_symbol_from_mass(mass)
-    if guessed:
-        return guessed
-    suffix = _integer_type_suffix(label)
-    if suffix is not None:
-        number = int(suffix)
-        if 1 <= number < len(chemical_symbols) and chemical_symbols[number]:
-            return chemical_symbols[number]
-    return base_symbol_for_atom_type(label, mass)
+    """Type identifiers have no chemical meaning. Only pass masses known in u."""
+    return _guess_symbol_from_mass(mass, reject_ambiguous=True) or "X"
 
 
 def atom_labels(atoms: Atoms) -> list[str]:
@@ -1048,6 +1047,8 @@ def index_lammps_dump(path: str | Path, *, units: str | None = None) -> FastLamm
     natoms: int | None = None
     unit_style = _lammps_dump_units(units)
     trajectory_units = None
+    times = []
+    elapsed = declared_units = None
 
     with path.open("rb") as handle:
         with mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as mapped:
@@ -1064,8 +1065,13 @@ def index_lammps_dump(path: str | Path, *, units: str | None = None) -> FastLamm
             cursor = 0
             while cursor < size:
                 line, cursor = read_line(cursor)
+                if line == b"ITEM: TIME":
+                    clock, cursor = read_line(cursor)
+                    elapsed = float(clock)
+                    continue
                 if line == b"ITEM: UNITS":
                     style, cursor = read_line(cursor)
+                    declared_units = style.decode("ascii").strip()
                     if units is None:
                         unit_style = _lammps_dump_units(style.decode("ascii"))
                     continue
@@ -1113,6 +1119,8 @@ def index_lammps_dump(path: str | Path, *, units: str | None = None) -> FastLamm
                 atom_offsets.append(atom_start)
                 atom_end_offsets.append(atom_end)
                 timesteps.append(timestep)
+                times.append(elapsed)
+                elapsed = None
                 cells.append(cell * unit_style.factor("distance"))
                 origins.append(origin * unit_style.factor("distance"))
                 pbc_values.append(pbc)
@@ -1152,6 +1160,7 @@ def index_lammps_dump(path: str | Path, *, units: str | None = None) -> FastLamm
         scalar_columns=scalar_columns,
         element_column=column_map.get("element"),
         units=trajectory_units,
+        times=times, declared_units=declared_units,
     )
 
 
@@ -1169,11 +1178,17 @@ def read_custom_lammps_dump(path: str | Path, index: str | int | slice | None = 
     frames: list[Atoms] = []
     lines = Path(path).read_text(encoding="utf-8").splitlines()
     unit_style = _lammps_dump_units(units)
+    elapsed = declared_units = None
     cursor = 0
     while cursor < len(lines):
+        if lines[cursor].strip() == "ITEM: TIME":
+            elapsed = float(lines[cursor + 1])
+            cursor += 2
+            continue
         if lines[cursor].strip() == "ITEM: UNITS":
             if cursor + 1 == len(lines):
                 raise ValueError("LAMMPS dump is missing its declared unit style.")
+            declared_units = lines[cursor + 1].strip()
             if units is None:
                 unit_style = _lammps_dump_units(lines[cursor + 1])
             cursor += 2
@@ -1253,6 +1268,9 @@ def read_custom_lammps_dump(path: str | Path, index: str | int | slice | None = 
             atoms.set_array(name, values)
             custom_columns.append(name)
         unit_style.annotate(atoms, custom_columns)
+        from .lammps_metadata import annotate_dump
+        annotate_dump(atoms, columns, unit_style, elapsed, declared_units)
+        elapsed = None
         record_stored_result_state(atoms)
         frames.append(atoms)
     if not frames:
@@ -1419,15 +1437,16 @@ def read_custom_lammps_data(
     path: str | Path,
     index: str | int | slice | None = ":",
     atom_style: str | None = None,
+    units: str | None = None,
 ) -> list[Atoms]:
     """Read LAMMPS data files while keeping LAMMPS type ids as display labels.
 
-    ASE treats bare integer LAMMPS types as atomic numbers when no Masses block is
-    present. v_ase keeps the backend Atoms chemically valid by using mass-based
-    symbol guesses when possible and falling back to H, while the visible label
-    remains the raw LAMMPS type id such as "1" or "8".
+    Chemical elements require explicit provenance or a physical mass.
     """
+    from .lammps_metadata import parse_data, standalone
     path = Path(path)
+    meta = parse_data(path.read_text(encoding="utf-8"), atom_style)
+    atom_style = meta["style"]
     styles = [atom_style] if atom_style else [None, "full", "atomic", "charge", "molecular"]
     last_error: Exception | None = None
     atoms: Atoms | None = None
@@ -1445,22 +1464,7 @@ def read_custom_lammps_data(
                 raise last_error
             raise
 
-    raw_types = atoms.arrays.get("type")
-    if raw_types is None or len(raw_types) != len(atoms):
-        labels = atom_labels(atoms)
-        masses = [None] * len(atoms)
-    else:
-        raw_masses = atoms.arrays.get("masses")
-        masses = (
-            [float(value) for value in raw_masses]
-            if raw_masses is not None and len(raw_masses) == len(atoms)
-            else [None] * len(atoms)
-        )
-        labels = [display_label_for_atom_type(raw_type, mass) for raw_type, mass in zip(raw_types, masses)]
-
-    symbols = [base_symbol_for_lammps_type(label, mass) for label, mass in zip(labels, masses)]
-    atoms.set_chemical_symbols(symbols)
-    set_atom_labels(atoms, labels)
+    standalone(atoms, meta, units)
     return _select_frames([atoms], index)
 
 
@@ -1611,7 +1615,7 @@ def read_structure_frames(
             source, index, units=lammps_units if lammps_units is not None else lammps_units_from_format(fmt),
         )
     if resolved_format == "lammps-data" or (fmt is None and suffix == ".data"):
-        return read_custom_lammps_data(source, index)
+        return read_custom_lammps_data(source, index, units=lammps_units)
 
     read_kwargs = {"index": index}
     if resolved_format:

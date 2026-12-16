@@ -13,7 +13,7 @@
  * - Text is bilingual: L(English, 한국어). UI names go through ui()/tr(), so
  *   they match the interface language exactly.
  */
-import { mouseSvg, L } from './engine.js?v=0.6.6-11';
+import { mouseSvg, L } from './engine.js?v=0.6.7-11';
 
 const SAMPLES = {
     ferrocene: 'ferrocene.traj',
@@ -126,7 +126,7 @@ async function useMovie(ctx) {
     if (hasMovie(tabApp(ctx, ctx.lmem.movieTab))) {
         ctx.ws.activateDocument(ctx.lmem.movieTab);
     } else {
-        const { importFileBatch } = await import('../file_open_batch.js?v=0.6.6&ui=20261111.2');
+        const { importFileBatch } = await import('../file_open_batch.js?v=0.6.7&ui=20261111.2');
         const entries = await Promise.all(MOVIE.map(async name => ({ file: await ctx.fetchSample(name) })));
         const app = await ctx.ready();
         const [id] = await importFileBatch(ctx.ws, app, entries, 'trajectory');
@@ -892,6 +892,176 @@ const vectorSetup = stage => async ctx => {
     ctx.route('displacement');
     await vectorOn(ctx);
 };
+
+async function copperOrder(ctx, fresh=false) {
+    await ctx.sample('Cu_EMT_interface.traj',{mode:'view',fresh});
+    await ctx.apply({camera:{axis:'+X',fit:'structure'},display:{showBonds:false}});
+    const renderer=ctx.app.renderer;
+    renderer.camera.zoom *= .78;
+    renderer.camera.updateProjectionMatrix();
+    renderer.requestRender();
+    ctx.inspector(true);
+    if(fresh) await ctx.app.loadFrame(0);
+}
+
+
+
+const dumpName='sample.lammpstrj', dataName='system.data';
+const lmMeta=ctx=>ctx.app?.state?.atoms?.metadata || {};
+const dumpReady=ctx=>lmMeta(ctx).lammps_dump && ctx.app.loadedFrameCount()===11;
+const hasData=ctx=>lmMeta(ctx).lammps_attachment===dataName;
+const lmAllow=['#inspector-pane','#modal-container','#lm-settings','#analysis-floating',{viewport:true}];
+const lmType=n=>'[aria-label="Type '+n+' label"]';
+const lmFile=(ctx,name)=>{
+    ctx.explorer({files:[{name,type:name===dumpName?'LAMMPS dump':'LAMMPS data',size:name===dumpName?49121:4022}],
+        accept:names=>names.length===1 && names[0]===name,
+        onSettled:()=>ctx.closeExplorer()});
+};
+const fileTarget=(ctx,name)=>ctx.modalOpen()?'#open-file-confirm':{rect:ctx.engine.explorer?.rowRect(name)};
+async function dropSample(ctx,name){
+    if(!ctx.modalOpen())await ctx.dragFiles([name]);
+    await ctx.until(()=>ctx.visible('#open-file-confirm'));
+    if(name===dumpName && !ctx.$('[name=open-runtime-mode][value=view]')?.checked)
+        await ctx.click(ctx.$('[name=open-runtime-mode][value=view]').closest('label'));
+    await ctx.click('#open-file-confirm');
+    await ctx.until(()=>name===dumpName?dumpReady(ctx):ctx.visible('#lm-apply:enabled'),30000);
+}
+async function lmUnit(ctx) {
+    await ctx.setValue('#rdf-lm-unit','metal');
+    await ctx.click('#rdf-lm-apply');
+    await ctx.app.lammpsUnitsTask;
+    await ctx.until(()=>lmMeta(ctx).lammps_units==='metal',30000);
+}
+async function lmBase(ctx,units=true) {
+    ctx.closeExplorer();
+    if(!dumpReady(ctx))await ctx.sample(dumpName,{mode:'view'});
+    ctx.inspector(true);
+    ctx.route('rdf');
+    await ctx.app.lammpsUnitsTask;
+    if(units && lmMeta(ctx).lammps_units==='unknown')await lmUnit(ctx);
+}
+async function lmTable(ctx) {
+    ctx.closeExplorer();
+    const step = ctx.engine.seq;
+    if (!ctx.$('#lm-settings[open]')) {
+        await lmBase(ctx);
+        const sample = hasData(ctx) ? null : await ctx.fetchSample(dataName);
+        if (step !== ctx.engine.seq) return;
+        await ctx.app.openLammpsSettings(sample);
+    }
+    // Closing the preview is always allowed, including during validation.
+    await ctx.until(() => !ctx.$('#lm-settings[open]') || ctx.visible('#lm-apply:enabled')
+        || ctx.$('#lm-alert')?.textContent, 30000);
+}
+// Keep the same live table through both edits. Verify the values that
+// reached the trajectory, including after a cancel or an early Apply.
+const lmMass='[aria-label="Type 3 mass"]';
+const lmProps=['masses','types'].map(k=>'#lm-settings fieldset input[value="'+k+'"]');
+function lmChecks(ctx) {
+    const open=ctx.visible('#lm-settings'), atoms=ctx.app?.state.atoms;
+    const index=k=>atoms?.lammps_types?.indexOf(String(k)) ?? -1;
+    const label=k=>(open ? ctx.$(lmType(k))?.value : atoms?.labels?.[index(k)])?.trim();
+    const a=label(2), b=label(3);
+    const light=!!a && a!=='2';
+    const heavy=!!b && b!=='3' && b!==a;
+    const mass=open ? ctx.$(lmMass)?.valueAsNumber : atoms?.masses?.[index(3)];
+    const props=open ? lmProps.every(sel=>ctx.$(sel)?.checked)
+        : hasData(ctx) && [2,3].every(k=>atoms?.chemical_symbols?.[index(k)]==='O');
+    return [light,heavy && mass===500,light && heavy && mass===500 && props && !open];
+}
+function lmTarget(ctx) {
+    if (!ctx.visible('#lm-settings')) return null;
+    const [light,heavy]=lmChecks(ctx);
+    if (!light) return lmType(2);
+    if (ctx.$(lmMass)?.valueAsNumber!==500) return lmMass;
+    if (!heavy) return lmType(3);
+    return lmProps.find(sel=>!ctx.$(sel)?.checked) || '#lm-apply';
+}
+async function lmEdit(ctx) {
+    await lmTable(ctx);
+    const dialog=ctx.$('#lm-settings[open]');
+    if (!dialog) return;
+    const align=()=>dialog.style.setProperty('--lm-guide-space',
+        Math.max(12,414-ctx.frame.getBoundingClientRect().left)+'px');
+    align();
+    dialog.classList.add('lm-guided');
+    const observer=new ResizeObserver(align);
+    observer.observe(ctx.frame);
+    const cleanup=()=>{observer.disconnect();dialog.classList.remove('lm-guided');};
+    ctx.mem.cleanup=cleanup;
+    dialog.addEventListener('close',cleanup,{once:true});
+    focusLabel(ctx);
+}
+function focusLabel(ctx) {
+    const field=ctx.$(lmTarget(ctx));
+    if (field?.matches('input:not([type=checkbox])')) {
+        field.focus({preventScroll:true});
+        field.select();
+    }
+}
+async function lmDemo(ctx) {
+    await lmTable(ctx);
+    if (!ctx.visible('#lm-settings')) return;
+    for (const sel of lmProps) if (!ctx.$(sel).checked) {
+        await ctx.click(sel);
+        await ctx.until(()=>ctx.visible('#lm-apply:enabled'));
+    }
+    for (const [n,name] of [[2,'O_light'],[3,'O_heavy']]) await ctx.setValue(lmType(n),name);
+    if (ctx.$(lmMass).valueAsNumber!==500) await ctx.setValue(lmMass,'500');
+    await lmSave(ctx);
+}
+async function lmSave(ctx) {
+    if (!ctx.$('#lm-settings[open]')) await lmTable(ctx);
+    if (!ctx.$('#lm-apply:enabled')) return;
+    await ctx.click('#lm-apply');
+    await ctx.until(()=>!ctx.$('#lm-settings[open]') || ctx.$('#lm-alert')?.textContent,30000);
+}
+async function lmAttached(ctx) {
+    if (!hasData(ctx)) {
+        await lmTable(ctx);
+        if (!ctx.$('#lm-settings[open]')) return;
+        for (const [id,name] of [[2,'O_light'],[3,'O_heavy']]) {
+            if (ctx.$(lmType(id))?.value === String(id)) await ctx.setValue(lmType(id),name);
+        }
+        await lmSave(ctx);
+    } else ctx.$('#lm-cancel')?.click();
+    ctx.route('rdf');
+}
+const partial=ctx=>ctx.app?.state.rdfResult?.group_by==='type' && ctx.app.state.rdfResult.frame_count===11;
+async function lmRdf(ctx){
+    for(const [id,val] of Object.entries({group:'type',scope:'all',norm:'lammps',cutoff:'5.79',bins:'58','pair-mode':'all'}))
+        await ctx.setValue('#rdf-'+id,val);
+    if(!ctx.$('#rdf-cn').checked)await ctx.click('#rdf-cn');
+    await ctx.click('#btn-rdf-calculate');
+    await ctx.until(()=>partial(ctx),30000);
+}
+const lmExport=ctx=>ctx.visible('#btn-analysis-floating-export')?'#btn-analysis-floating-export':'#btn-analysis-export';
+const ionData=ctx=>ctx.app?.msdInspector?.data;
+const chlorideCurve=ctx=>ionData(ctx)?.label==='Cl' && ionData(ctx)?.atom_count===256;
+async function moltenSalt(ctx){
+    await ctx.sample('molten-NaCl.traj',{mode:'view'});
+    ctx.inspector(true);
+    ctx.route('displacement');
+    await ctx.until(()=>ctx.$('#msd-label')?.options.length);
+}
+async function chloride(ctx){
+    await ctx.setValue('#msd-scope','label');
+    await ctx.setValue('#msd-label','Cl');
+}
+async function ionPlot(ctx){
+    await ctx.click('#msd-open');
+    await ctx.until(()=>chlorideCurve(ctx),40000);
+}
+async function ionReady(ctx){
+    await moltenSalt(ctx);
+    if(!chlorideCurve(ctx)){await chloride(ctx);await ionPlot(ctx);}
+}
+async function fitIons(ctx){
+    if (!ctx.$('#msd-enable-fit').checked) await ctx.click('#msd-enable-fit');
+    await ctx.setValue('#msd-start',3);await ctx.setValue('#msd-end',21);
+    await ctx.until(()=>ionData(ctx)?.fit?.start===3 && ionData(ctx)?.fit?.end===21,30000);
+}
+const ionAllow=['#inspector-pane','#msd-plot'];
 
 export const LESSONS = [
     /* ------------------------------------------------- 1. View & camera */
@@ -2003,6 +2173,84 @@ export const LESSONS = [
         ],
     },
     {
+        id: 'lammps', group: 'advanced',short:'LAMMPS',title:L('From a LAMMPS dump to a partial RDF','LAMMPS dump에서 부분 RDF까지'),
+        lead:L('Which oxygen atoms carry the extra mass?', '질량을 달리 설정한 산소는 어느 type일까요?'),
+        intro:L(['Attach a data file by atom ID','Compare neighbors by atom type'],['Atom ID로 data 파일 연결하기','Atom type별 이웃 비교하기']),
+        sampleNote:L('a synthetic 11-frame trajectory and its data file','예제용 11프레임 궤적과 data 파일'),
+        steps:[
+            {
+                id: 'open',title:L('Open the dump on its own','Dump만 열어 보기'),
+                body:L('<p>Drag <b>sample.lammpstrj</b> into the viewport. Choose Read from file and View, then click Open.</p>','<p><b>sample.lammpstrj</b>를 뷰포트로 끌어오세요. Read from file과 View를 고르고 Open을 누르세요.</p>'),
+                setup:async ctx=>{ctx.closeModal();await ctx.engine.ensureBlank();lmFile(ctx,dumpName);},
+                target:ctx=>fileTarget(ctx,dumpName),allow:lmAllow,scrim:'light',done:dumpReady,
+                doneText:L('The dump lists three type IDs. We still need their elements and the length unit.','숫자 1, 2, 3은 type ID입니다. 원소와 길이 단위는 아직 알 수 없습니다.'),
+                showMe:ctx=>dropSample(ctx,dumpName)
+            },
+            {
+                id: 'units',title:L('Set the simulation units','시뮬레이션 단위 지정하기'),
+                body:L('<p>The input for this example says <b>units metal</b>. Choose metal in the RDF panel and click Apply. For your own dump, check the input script first.</p>','<p>예제 계산의 입력 파일에 <b>units metal</b>이 있습니다. RDF 패널에서 metal을 고르고 Apply를 누르세요. 다른 궤적을 분석할 때는 해당 계산의 입력 파일을 먼저 확인하세요.</p>'),
+                setup:ctx=>lmBase(ctx,false),allow:lmAllow,target:ctx=>ctx.$('#rdf-lm-unit')?.value==='metal'?'#rdf-lm-apply':'#rdf-lm-unit',
+                done:ctx=>!ctx.app?.lammpsUnitsTask && lmMeta(ctx).lammps_units==='metal',showMe:lmUnit,
+                doneText:L('Distances are now in ångströms. The total RDF needs no element names.','이제 거리 단위는 Å입니다. 전체 RDF는 원소를 몰라도 계산할 수 있습니다.')
+            },
+            {
+                id: 'attach',title:L('Drop the companion data file','Data 파일 연결하기'),
+                body:L('<p>Drag <b>system.data</b> onto the structure. Choose Attach LAMMPS data and continue to the preview.</p>','<p>열어 둔 구조 위로 <b>system.data</b>를 끌어오세요. Attach LAMMPS data를 선택하고 Continue를 눌러 두 파일을 대조하세요.</p>'),
+                setup:async ctx=>{await lmBase(ctx);if(!ctx.$('#lm-settings'))lmFile(ctx,dataName);},
+                target:ctx=>ctx.visible('#lm-settings')?'#lm-validation':fileTarget(ctx,dataName),allow:lmAllow,scrim:'light',
+                done:ctx=>ctx.visible('#lm-apply:enabled'),showMe:ctx=>dropSample(ctx,dataName),
+                doneText:L('All 128 IDs match. Positions and cell vectors still come from each dump frame.','원자 128개의 ID가 모두 일치합니다. 좌표와 셀은 각 프레임의 값을 그대로 씁니다.')
+            },
+            {
+                id:'types',title:L('Label both oxygen types','두 산소 type에 이름 붙이기'),
+                setup:lmEdit,leave:ctx=>ctx.mem.cleanup?.(),allow:['#lm-settings'],target:lmTarget,
+                phase:ctx=>lmChecks(ctx).join(),
+                body:ctx=>{
+                    const checks=lmChecks(ctx), current=checks.indexOf(false);
+                    const items=ko(ctx) ? [
+                        'Type 2의 Label <b>2</b>를 <b>O_light</b>로 바꾸세요.',
+                        'Type 3은 <b>500 u</b>를 유지하고 Label을 <b>O_heavy</b>로 바꾸세요.',
+                        '원자 질량과 유형·원소를 선택하고 <b>11개 프레임에 적용</b>을 누르세요.'
+                    ] : [
+                        'Replace <b>2</b> in the Type 2 Label field with <b>O_light</b>.',
+                        'Keep Type 3 at <b>500 u</b> and change its Label to <b>O_heavy</b>.',
+                        'Check <b>Atomic masses</b> and <b>Atom types and elements</b>, then click <b>Apply to all 11 frames</b>.'
+                    ];
+                    const source=ko(ctx)?'원본(Source) 열을 보세요. Masses 주석에 따르면 Type 2와 3은 모두 산소입니다.'
+                        :'Source shows Masses comment. Both oxygen assignments come from comments in the data file.';
+                    return `<p>${source}</p><ol class="vg-checklist">${items.map((item,i)=>
+                        `<li ${checks[i]?'data-complete':current===i?'aria-current="step"':''}><b>${checks[i]?'✓':i+1}</b><span>${item}</span></li>`).join('')}</ol>`;
+                },
+                needs:[{ok:ctx=>ctx.visible('#lm-settings')||lmChecks(ctx)[2],
+                    text:L('Reopen the table to finish the checklist.','설정창을 다시 열어 남은 항목을 확인하세요.'),
+                    fixLabel:L('Reopen','다시 열기'),fix:lmEdit}],
+                done:ctx=>lmChecks(ctx)[2],showMe:lmDemo,
+                doneText:L('All 11 frames now use the new labels. The type IDs are unchanged.','11개 프레임에 새 Label을 적용했습니다. 원본 type ID는 그대로입니다.')
+            },
+            {
+                id: 'partial',title:L('Separate the two oxygen types','산소 두 종류의 RDF 비교하기'),
+                body:L('<p>Choose <b>Atom type</b> and <b>All frames</b>, then Calculate &amp; Plot. To compare with the example rerun, use LAMMPS normalization, 5.79 Å, 58 bins and coordination numbers.</p>','<p><b>Atom type</b>과 <b>All frames</b>를 고르고 Calculate &amp; Plot을 누르세요. 예제의 LAMMPS 결과와 대조하려면 LAMMPS 정규화, 5.79 Å, 58 bins를 쓰고 배위수를 켜세요.</p>'),
+                setup:lmAttached,allow:lmAllow,target:ctx=>ctx.$('#rdf-group')?.value!=='type'?'#rdf-group':ctx.$('#rdf-scope')?.value!=='all'?'#rdf-scope':'#btn-rdf-calculate',
+                done:partial,showMe:lmRdf,doneText:L('Compare 1|2 with 1|3. Each frame contributes equally even as the box expands.','1|2와 1|3을 비교해 보세요. 셀이 커져도 각 프레임이 평균에 기여하는 비중은 같습니다.')
+            },
+            {
+                id: 'export',title:L('Save the pair curves','원자 쌍별 데이터 저장하기'),
+                body:L('<p>Click the download icon on the graph to save the curves as CSV. Show me prepares the CSV in memory so you can inspect it before saving.</p>','<p>그래프의 다운로드 아이콘을 누르면 곡선별 데이터를 CSV로 저장할 수 있습니다. 시연에서는 파일을 쓰기 전에 CSV 내용을 미리 보여 줍니다.</p>'),
+                setup:async ctx=>{await lmAttached(ctx);if(!partial(ctx))await lmRdf(ctx);ctx.mem.before=ctx.app.lastRdfExport;},
+                target:lmExport,allow:['#btn-analysis-export','#btn-analysis-floating-export','#analysis-floating'],
+                done:ctx=>!!ctx.mem.csv||ctx.app?.lastRdfExport!==ctx.mem.before,
+                doneText:L('The first column is the bin center. Read coordination at the outer edge of that bin.','첫 열은 각 구간의 중심 거리입니다. 배위수는 그 구간의 바깥쪽 경계까지 센 값입니다.'),
+                showMe:async ctx=>{
+                    const blob=await ctx.app.api.exportRdfCsv(ctx.app.rdfOptions());
+                    const rows=(await blob.text()).trim().split('\n');
+                    if(rows.length<2)throw Error('Missing pair data');
+                    ctx.mem.csv=true;ctx.app.toast(rows[0].slice(0,100),'info');await ctx.sleep(850);
+                }
+            }
+        ]
+    },
+
+    {
         id: 'planar', group: 'advanced', title: L('Planar average of a grid', '격자 데이터의 평면 평균'), short: L('Planar avg', '평면 평균'),
         lead: L('Find the vacuum region in the potential profile of Cu(111).', 'Cu(111)의 전위 곡선에서 진공 영역을 찾습니다.'),
         intro: L(['Average LOCPOT parallel to the surface', 'Match a point on the graph to a height in the cell'],
@@ -2373,6 +2621,36 @@ export const LESSONS = [
         ],
     },
     {
+        id: 'msd', group: 'advanced',short:'MSD',title:L('Diffusion in molten NaCl','용융 NaCl에서 확산 살펴보기'),
+        lead:L('How far do chloride ions move in 20 ps?', '20 ps 동안 염화 이온은 얼마나 이동할까요?'),
+        intro:L(['Track the 256 chloride ions','Fit the rising part of the MSD curve'],['염화 이온 256개 추적하기','MSD 곡선의 기울기로 확산계수 구하기']),
+        sampleNote:L('Molten NaCl near 1,200 K · 41 frames, 0.5 ps apart','약 1,200 K의 용융 NaCl · 0.5 ps 간격으로 저장한 41프레임'),
+        steps:[
+            {
+                id:'ions',title:L('Follow the chloride ions','염화 이온만 추적하기'),
+                body:L('<p>Under <b>MSD &amp; diffusivity</b>, set Atoms to <b>By label</b> and choose <b>Cl</b>. Keep Direction at XYZ to include motion along all three axes.</p>','<p><b>MSD와 확산계수</b>에서 원자 선택 방식을 <b>Label별(By label)</b>로 바꾸고 <b>Cl</b>을 고르세요. 세 방향의 이동을 모두 보려면 방향은 XYZ로 두세요.</p>'),
+                setup:moltenSalt,allow:ionAllow,target:ctx=>ctx.$('#msd-scope')?.value!=='label'?'#msd-scope':'#msd-label',
+                done:ctx=>ctx.$('#msd-scope')?.value==='label'&&ctx.$('#msd-label')?.value==='Cl',showMe:chloride,
+                doneText:L('The average will include the same 256 chloride ions at every lag.','각 시간차에서 같은 염화 이온 256개의 변위를 평균합니다.')
+            },
+            {
+                id:'curve',title:L('Read the rise in MSD','시간차에 따라 커지는 MSD 보기'),
+                body:L('<p>Keep <b>All available</b> and <b>Unwrap steps (MIC)</b>. Click <b>Open MSD plot</b>. Follow the curve from 0 to 20 ps. Each point is 0.5 ps farther along the time axis.</p>','<p><b>모든 시작점 평균</b>과 <b>프레임별 MIC</b>를 유지한 채 <b>MSD 그래프 열기</b>를 누르세요. 시간차가 0.5 ps씩 늘어날 때마다 MSD가 어떻게 변하는지 살펴보세요.</p>'),
+                setup:async ctx=>{await moltenSalt(ctx);await chloride(ctx);},allow:ionAllow,target:'#msd-open',
+                done:chlorideCurve,showMe:ionPlot,
+                doneText:L('The MSD grows from 0 to about 97 Å². MIC reconnects paths across the periodic boundaries.','20 ps에서 MSD는 약 97 Å²입니다. MIC는 주기 경계를 넘어간 원자의 이동을 이어 줍니다.')
+            },
+            {
+                id:'fit',title:L('Estimate the diffusion coefficient','기울기로 확산계수 구하기'),
+                body:L('<p>Turn on <b>Fit diffusivity</b>. The fit starts with all 41 points. Try frames <b>3</b> through <b>21</b> for 1–10 ps. In 3D, divide the fitted slope by six to get D.</p>','<p><b>확산계수 피팅</b>을 켜면 41개 점이 모두 선택됩니다. 예를 들어 시작을 <b>3</b>, 끝을 <b>21</b>로 바꾸면 1–10 ps 구간입니다. 3차원에서는 기울기를 6으로 나누면 확산계수 D가 됩니다.</p>'),
+                setup:ionReady,allow:ionAllow,target:ctx=>ctx.$('#msd-enable-fit')?.checked?'#msd-start':'#msd-enable-fit',
+                done:ctx=>!!ionData(ctx)?.fit,showMe:fitIons,
+                doneText:L('Compare D across intervals. Save MSD as CSV includes the curve and fit.','피팅 구간을 옮겨 D를 비교해 보세요. CSV로 저장하면 MSD와 피팅 결과가 함께 담깁니다.')
+            }
+        ]
+    },
+
+    {
         id: 'measure', group: 'advanced', title:L('Distances, angles & dihedrals','거리와 각도, 이면각 측정'),short:L('Measure','측정'),
         lead: L('Trace one ring of ferrocene with the ruler.', 'ferrocene의 고리 하나를 따라 탄소 원자를 차례로 짚습니다.'),
         intro: L(['Measure a C–C–C angle', 'Add a fourth carbon to read the dihedral', 'Close the ring'],
@@ -2503,6 +2781,73 @@ export const LESSONS = [
                     await ctx.click('#modal-confirm-action');
                     await ctx.until(()=>ctx.app.loadedFrameCount()===2,10000);
                 }
+            },
+        ],
+    },
+    {
+        id: 'crystallinity', group: 'advanced', short:L('Local order','국소 질서'),
+        title:L('Follow melting in copper','구리에서 용융 과정 살펴보기'),
+        lead:L('Where does the crystal lose its order first?', '결정의 규칙적인 배열은 어디서부터 사라질까요?'),
+        intro:L(['Map local bond order in Cu', 'Follow the interface across 40 ps'],
+            ['원자별 결합 배향을 색으로 비교하기', '40 ps 동안 고체와 액체의 경계 따라가기']),
+        sampleNote:L('1,024 Cu atoms · EMT · 41 frames at 1 ps intervals',
+            'Cu 원자 1,024개 · EMT · 1 ps 간격으로 저장한 41프레임'),
+        steps:[
+            {
+                id: 'map', title:L('Find the two interfaces','두 경계 찾기'),
+                body:L('<p>Open <b>Analyze → Local crystallinity</b> and click <b>Current frame</b>. Compare the center of the cell with its ends.</p>',
+                    '<p><b>Analyze → Local crystallinity</b>에서 <b>현재 프레임(Current frame)</b>을 누르세요. 셀 가운데와 양 끝의 색을 비교해 보세요.</p>'),
+                tip:L('The middle of the slab was heated first. The two ends meet across the periodic boundary.',
+                    '셀 가운데를 먼저 가열한 예제예요. 양 끝은 주기 경계를 넘어 서로 이어집니다.'),
+                phase:ctx=>[ctx.doc?.body.dataset.workbench,ctx.routeIs('crystallinity'),ctx.visible('#inspector-tool-menu')].join(),
+                target:ctx=>ctx.doc?.body.dataset.workbench!=='analyze'?'#workbench-tabs [data-workbench="analyze"]'
+                    :ctx.routeIs('crystallinity')?'#lc-frame':routeButton(ctx,'crystallinity'),
+                allow:['#inspector-pane','#inspector-tool-menu','#workbench-tabs'],
+                setup:async ctx=>{await copperOrder(ctx,true);ctx.route('appearance');},
+                done:ctx=>Boolean(ctx.app?.crystallinity?.current?.valid),
+                doneText:L('Blue bands mark aligned environments. The orange center has less order.',
+                    '파란 부분에서는 이웃 원자들의 결합 방향이 비슷합니다. 주황색으로 보이는 중앙은 배열이 더 불규칙해요.'),
+                showMe:async ctx=>{
+                    if(ctx.doc.body.dataset.workbench!=='analyze') await ctx.click('#workbench-tabs [data-workbench="analyze"]');
+                    await demonstrateRoute(ctx,'crystallinity');
+                    await ctx.click('#lc-frame');
+                    await ctx.until(()=>ctx.app.crystallinity.current?.valid);
+                },
+            },
+            {
+                id: 'trace', title:L('Track the mean across frames','전체 프레임의 평균 비교하기'),
+                body:L('<p>Click <b>Run trajectory</b>. The line follows the mean over all Cu atoms. The band covers the middle half of the atomic scores.</p>',
+                    '<p><b>Run trajectory</b>를 누르세요. 선은 프레임마다 전체 Cu 원자에서 구한 평균이고, 음영은 원자별 점수의 25~75 백분위 구간입니다.</p>'),
+                target:'#lc-run',allow:['#inspector-pane','#lc-floating'],
+                setup:async ctx=>{
+                    await copperOrder(ctx);ctx.route('crystallinity');
+                    if(!ctx.app.crystallinity.current) await ctx.app.crystallinity.run();
+                },
+                done:ctx=>ctx.app?.crystallinity?.series?.length===41,
+                doneText:L('The mean falls as the ordered regions shrink.', '규칙적으로 배열된 부분이 줄면서 평균도 내려갑니다.'),
+                showMe:async ctx=>{await ctx.click('#lc-run');await ctx.until(()=>ctx.app.crystallinity.series.length===41,30000);},
+            },
+            {
+                id: 'inspect', title:L('Compare the first and later frames','처음과 나중의 구조 비교하기'),
+                body:L('<p>Drag along the mean curve. How does the distribution change as the blue regions shrink? Use <b>Frames CSV</b> for the curve or <b>Atoms CSV</b> for this frame.</p>',
+                    '<p>평균 곡선을 따라 드래그하면서 아래 분포와 원자 색이 함께 바뀌는지 보세요. 파란 영역이 얼마나 줄었나요? <b>Frames CSV</b>로 전체 곡선을, <b>Atoms CSV</b>로 현재 프레임의 원자별 값을 저장할 수 있어요.</p>'),
+                tip:L('Frame 1 is 0 ps. The target was 1,400 K. A drop in order alone cannot establish a melting point.',
+                    '첫 프레임은 0 ps, 목표 온도는 1,400 K입니다. 이 곡선 하나만으로 평형 녹는점을 정할 수는 없어요.'),
+                target:'#lc-plot',allow:['#inspector-pane','#lc-floating','#trajectory-panel'],arrow:false,
+                protect:()=>({atoms:Array.from({length:32},(_,i)=>i*33),pad:16}),
+                setup:async ctx=>{
+                    await copperOrder(ctx);ctx.route('crystallinity');
+                    if(ctx.app.crystallinity.series.length!==41) await ctx.app.crystallinity.run(true);
+                    await ctx.app.loadFrame(0);
+                },
+                done:ctx=>ctx.app?.crystallinity?.current?.frame>0,
+                doneText:L('Compare the map with atomic motion before assigning a phase.', '어떤 상태인지 판단할 때는 원자의 이동량도 함께 확인하세요.'),
+                showMe:async ctx=>{
+                    await ctx.point('#lc-plot','',true,.8,.5);
+                    const el=ctx.$('#lc-plot'), rect=el.getBoundingClientRect();
+                    el.dispatchEvent(new ctx.win.MouseEvent('click',{bubbles:true,clientX:rect.left+.8*rect.width}));
+                    await ctx.until(()=>ctx.app.crystallinity.current?.frame>0);
+                },
             },
         ],
     },

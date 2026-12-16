@@ -130,3 +130,5 @@ python examples/water_surface.py
 The example contains 24 synthetic frames with 150 water molecules, a perforated
 sheet and ions. It illustrates the display controls; it is not an MD trajectory
 or a membrane-permeability result.
+
+[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)

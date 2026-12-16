@@ -1,52 +1,53 @@
 import * as THREE from 'three';
-import { volumeImportOptions, FieldUnits, displayFieldUnit, fieldUnitLabel, populateUnits } from './field_units.js?v=0.6.6';
-import { DensityGraph, normalizeSectionPlot } from './density_graph.js?v=0.6.6';
-import { ASEApi } from './api.js?v=0.6.6';
-import { ASERenderer, atomAppearanceOverride } from './renderer.js?v=0.6.6&ui=20261214.2';
-import { ASESelection } from './selection.js?v=0.6.6';
-import { ASETransform } from './transform.js?v=0.6.6';
-import { SelectedAppearanceEditor } from './selected_appearance.js?v=0.6.6';
-import { installActivityIndicators } from './ui_activity.js?v=0.6.6';
+import { probeLammps,setupReader,settings as lammpsSettings,syncLammps } from './lammps.js?v=0.6.7';
+import { volumeImportOptions, FieldUnits, displayFieldUnit, fieldUnitLabel, populateUnits } from './field_units.js?v=0.6.7';
+import { DensityGraph, normalizeSectionPlot } from './density_graph.js?v=0.6.7';
+import { ASEApi } from './api.js?v=0.6.7';
+import { ASERenderer, atomAppearanceOverride } from './renderer.js?v=0.6.7&ui=20261214.2';
+import { ASESelection } from './selection.js?v=0.6.7';
+import { ASETransform } from './transform.js?v=0.6.7';
+import { SelectedAppearanceEditor } from './selected_appearance.js?v=0.6.7';
+import { installActivityIndicators } from './ui_activity.js?v=0.6.7';
 
-import { installPolyhedra } from './polyhedra.js?v=0.6.6&ui=20261215.1';
+import { installPolyhedra } from './polyhedra.js?v=0.6.7&ui=20261215.1';
 import { installWaterUI } from './water_ui.js';
-import { normalizeEnergyOverlay } from './trajectory_energy.js?v=0.6.6';
-import { plotlyAxisBounds } from './graph_axes_ui.js?v=0.6.6';
-import { captureFloatingRdf, captureVolumePlot, composeFloatingRdf, floatingRdfGraphPresent, savedRdfGraph } from './graph_export.js?v=0.6.6';
+import { normalizeEnergyOverlay } from './trajectory_energy.js?v=0.6.7';
+import { plotlyAxisBounds } from './graph_axes_ui.js?v=0.6.7';
+import { captureFloatingRdf, captureVolumePlot, composeFloatingRdf, floatingRdfGraphPresent, savedRdfGraph } from './graph_export.js?v=0.6.7';
 import { bondPairValue, legacyPairCandidates, pairKey, pairKeyLabels } from './label_pairs.js';
-import { installStructureOverlays, supportsOverlay } from './structure_overlays.js?v=0.6.6';
-import { rdfPlotlyTrace } from './distribution_plot.js?v=0.6.6';
-import { installTrajectoryTools } from './trajectory_tools_ui.js?v=0.6.6&ui=20261214.2';
-import { installAnalysisPlots, normalizeAnalysisPlots } from './analysis_plots.js?v=0.6.6';
-import { installViewportContextMenu } from './viewport_context.js?v=0.6.6&ui=20261214.2';
-import { installAIScene } from './ai_scene.js?v=0.6.6&ui=20261215.2';
-import { AtomScalarStore } from './atom_properties.js?v=0.6.6';
-import { DirectWorkspace } from './direct_workspace.js?v=0.6.6&ui=20261211.1';
-import { documentTitle } from './workspace_ai.js?v=0.6.6';
-import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.6.6';
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.6';
-import { installShortcutCapture } from './shortcut_capture.js?v=0.6.6';
-import { openFileInWindow } from './workspace_windows.js?v=0.6.6';
-import { installEditorInteractions } from './editor_interactions.js?v=0.6.6&ui=20261211.1';
-import { WORKBENCH_ROUTES, WORKBENCH_LABELS, mountWorkbenchTools, syncWorkbenchRoute } from './editor_ui.js?v=0.6.6&ui=20261211.1';
-import { renderSceneNavigator } from './scene_navigator.js?v=0.6.6&ui=20261211.1';
-import { installResizeHandle, refreshRangeFills, updateRangeFill, syncModalIsolation, syncBusyIsolation, hideInterfaceTooltip, syncPanelToggle } from './interface.js?v=0.6.6&ui=20261211.1';
+import { installStructureOverlays, supportsOverlay } from './structure_overlays.js?v=0.6.7';
+import { rdfPlotlyTrace } from './distribution_plot.js?v=0.6.7';
+import { installTrajectoryTools } from './trajectory_tools_ui.js?v=0.6.7&ui=20261214.2';
+import { installAnalysisPlots, normalizeAnalysisPlots } from './analysis_plots.js?v=0.6.7';
+import { installViewportContextMenu } from './viewport_context.js?v=0.6.7&ui=20261214.2';
+import { installAIScene } from './ai_scene.js?v=0.6.7&ui=20261215.2';
+import { AtomScalarStore } from './atom_properties.js?v=0.6.7';
+import { DirectWorkspace } from './direct_workspace.js?v=0.6.7&ui=20261211.1';
+import { documentTitle } from './workspace_ai.js?v=0.6.7';
+import { navigateWorkspaceDocument } from './workspace_navigation.js?v=0.6.7';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.7';
+import { installShortcutCapture } from './shortcut_capture.js?v=0.6.7';
+import { openFileInWindow } from './workspace_windows.js?v=0.6.7';
+import { installEditorInteractions } from './editor_interactions.js?v=0.6.7&ui=20261211.1';
+import { WORKBENCH_ROUTES, WORKBENCH_LABELS, mountWorkbenchTools, syncWorkbenchRoute } from './editor_ui.js?v=0.6.7&ui=20261211.1';
+import { renderSceneNavigator } from './scene_navigator.js?v=0.6.7&ui=20261211.1';
+import { installResizeHandle, refreshRangeFills, updateRangeFill, syncModalIsolation, syncBusyIsolation, hideInterfaceTooltip, syncPanelToggle } from './interface.js?v=0.6.7&ui=20261211.1';
 import {
     EDITOR_COMMANDS, commandIdForEvent, resolveShortcutPlatform,
     editorShortcutLabel, editorAriaShortcut, editorShortcutSearchTerms,
     viewportNavigationForEvent, DOCUMENT_COMMANDS, documentCommandIdForEvent, documentShortcutLabel
-} from './editor_commands.js?v=0.6.6&ui=20261211.1';
+} from './editor_commands.js?v=0.6.7&ui=20261211.1';
 import {
     DEFAULT_ATOM_RADIUS_MAPPING,
     atomRadiusFactors,
     normalizeAtomRadiusMapping,
     radiusMappingPreset
-} from './radius_mapping.js?v=0.6.6';
+} from './radius_mapping.js?v=0.6.7';
 import {
     interpolateTrajectoryFrames,
     interpolatedFrameCount,
     normalizeInterpolationMultiplier
-} from './trajectory.js?v=0.6.6';
+} from './trajectory.js?v=0.6.7';
 
 const EDITOR_ROUTES = Object.freeze({
     'structure-info': { group: 'inspect', category: 'scene', title: 'Scene overview' },
@@ -65,6 +66,7 @@ const EDITOR_ROUTES = Object.freeze({
     'scientific-tools': { group: 'structure', category: 'build', title: 'Relaxation' },
     'build-match': { group: 'structure', category: 'build', title: 'Match periodic cells', panel: 'transform', target: '#chk-commensurate-guide' },
     'build-rigid': { group: 'analysis', category: 'build', title: 'Rigid translation', panel: 'registry-map', target: '#rigid-translation-controls' },
+    crystallinity: { group: 'analysis', category: 'analyze', title: 'Local crystallinity' },
     rdf: { group: 'analysis', category: 'analyze', title: 'Distributions' },
     displacement: { group: 'analysis', category: 'analyze', title: 'Displacements' },
     'trajectory-energy': { group: 'analysis', category: 'analyze', title: 'Energy graph' },
@@ -82,6 +84,7 @@ const EDITOR_ROUTES = Object.freeze({
     'save-guide': { group: 'export', category: 'render', title: 'Format guide' }
 });
 const EDITOR_SEARCH = Object.freeze({
+    crystallinity: [['local crystallinity crystal order steinhardt q6 averaged bond coherence melting liquid solid ptm voronoi', '#lc-method']],
     selection: [['lattice parameters cell lengths unit cell edges angles alpha beta gamma', '#lattice-parameters']],
     view: [['axes lattice xyz abc cartesian', '#lattice-axes-mode']],
     appearance: [['atom radius size scale', '#atom-radius-scale-number'],
@@ -883,6 +886,7 @@ class VAseApp {
                 document.getElementById('editor-shortcut-status')?.setAttribute('hidden', '');
             }
             this.setupEventListeners();
+            this.crystallinity = mountCrystallinity(this);
             this.setupTrajectoryTools();
             this.cleanupCallbacks.push(installViewportContextMenu(this));
             this.setupRangeNumberCompanions();
@@ -5564,6 +5568,7 @@ class VAseApp {
                 ['forces', 'Forces'],
                 ['volumetric', 'Volumetric Data'],
                 ['rdf', 'Distribution Functions'],
+                ['crystallinity', 'Local crystallinity'],
                 ['registry-map', 'Rigid Translation']
             ],
             export: [
@@ -7044,6 +7049,7 @@ class VAseApp {
         }
         if (route === 'registry-map') document.getElementById('rigid-translation-optional').open = true;
         if (route === 'scene-vectors') this.syncSceneVectorControls();
+        if (route === 'crystallinity') this.crystallinity?.check();
         if (route === 'rdf' || route === 'trajectory-energy') {
             this.graphSettings?.show(route === 'rdf' ? 'rdf' : 'energy');
             if (route === 'trajectory-energy') this.syncEnergyInspector({ open: true });
@@ -9882,8 +9888,17 @@ class VAseApp {
             active_pairs: this.state.rdfActivePairsOverride ?? (pairMode === 'selected'
                 ? this.selectedActiveRdfPairs()
                 : this.activeRdfPairs()),
-            frame_index: context.backendFrameIndex
+            frame_index: context.backendFrameIndex,
+            group_by:document.getElementById('rdf-group').value,
+            convention:document.getElementById('rdf-norm').value,
+            coordination:document.getElementById('rdf-cn').checked,
+            reduced:this.state.atoms?.metadata?.lammps_units==='lj',
+            scope:document.getElementById('rdf-scope').value,
+            start:Number(document.getElementById('rdf-from').value),
+            end:Number(document.getElementById('rdf-through').value || context.frameCount),
+            stride:Number(document.getElementById('rdf-stride').value)
         };
+        if(options.group_by!=='label' && options.pair_mode!=='none') options.pair_mode='all';
         const labels = this.rdfFrameOverrideLabels(context.backendFrameIndex);
         if (labels) options.labels = labels;
         if (includePositions) {
@@ -10136,6 +10151,7 @@ class VAseApp {
             .map(([left, right]) => this.labelPairKey(left, right))
             .sort();
         return JSON.stringify({
+            analysis:[options.scope,options.group_by,options.convention,options.start,options.end,options.stride,options.coordination,options.reduced],
             cutoff: options.cutoff ?? null,
             bins: Number(options.bins) || 200,
             pairMode: options.pair_mode || 'active',
@@ -10241,10 +10257,16 @@ class VAseApp {
         return this.state.viewIdentityGlobalLabels || this.state.viewIdentityFrameLabels.get(frameIndex);
     }
 
+    openLammpsSettings(file) {
+        // The editor owns this dialog, even when the workspace tutorial opens it.
+        return lammpsSettings(this, file);
+    }
+
     async precomputeRdfTrajectory(
         options,
         { showBusy = true, source = null } = {}
     ) {
+        if (options.scope && options.scope!=="current") return;
         const initialContext = this.rdfFrameContext({ source });
         const frameCount = initialContext.frameCount;
         if (frameCount <= 1) return;
@@ -10383,12 +10405,14 @@ class VAseApp {
         const sourceName = result.display_source === 'relax'
             ? this.timelineSourceName('relax')
             : this.timelineSourceName('loaded');
-        const frameDetail = frameCount > 1
+        const cn=result.coordination || {};
+        document.getElementById('rdf-cn-result').textContent=Object.entries(cn).map(([k,v])=>k+' '+Number(v[v.length-1]).toFixed(3)).join(' · ');
+        const frameDetail = result.frame_count>1 ? 'Mean over '+result.frame_count+' frames. ' : frameCount > 1
             ? `${sourceName}: frame ${frameIndex + 1} of ${frameCount}. `
             : '';
         this.setRdfStatus(
             warning || selectedWithoutBond ? 'warning' : 'ready',
-            `${result.title || 'Distribution'} · ${result.bins} bins · cutoff ${Number(result.cutoff).toFixed(3)} Å`,
+            `${result.title || 'Distribution'} · ${result.bins} bins · cutoff ${Number(result.cutoff).toFixed(3)} ${result.length_unit || "Å"}`,
             frameDetail + (warning || (selectedWithoutBond
                 ? 'No active bond joins two selected atoms; the total curve is shown without partial curves.'
                 : result.analysis_kind === 'pair-distribution'
@@ -10651,7 +10675,7 @@ class VAseApp {
             showlegend: style.legend,
             uirevision: revision,
             xaxis: {
-                title: { text: 'r / Å' },
+                title: { text: result.length_unit==='σ'?'r/σ':'r / Å' },
                 uirevision: axisRevision('x'), showticklabels: style.xTickLabels, tickformat: ticks, automargin: true,
                 ...bounds('x'),
                 gridcolor: theme.line,
@@ -11259,7 +11283,14 @@ class VAseApp {
     setupRdfAnalysis() {
         this.syncRdfControls();
         this.setupAnalysisPlots();
-        ['rdf-cutoff', 'rdf-bins', 'rdf-pair-mode', 'rdf-use-pbc'].forEach(id => {
+        document.getElementById('rdf-scope').onchange=e=>document.getElementById('rdf-range').hidden=e.target.value!=='range';
+        document.getElementById('rdf-group').oninput=e=>{
+            const mode=document.getElementById('rdf-pair-mode');
+            mode.options[0].disabled=mode.options[1].disabled=e.target.value!=='label';
+            mode.querySelector('[value=all]').textContent=e.target.value==='label'?'All label pairs':'All pairs';
+            if(e.target.value!=='label') mode.value='all';
+        };
+        ['rdf-group','rdf-scope','rdf-from','rdf-through','rdf-stride','rdf-norm','rdf-cn','rdf-cutoff', 'rdf-bins', 'rdf-pair-mode', 'rdf-use-pbc'].forEach(id => {
             document.getElementById(id)?.addEventListener('input', () => {
                 if (document.getElementById('rdf-structure').value) return;
                 this.state.rdfActivePairsOverride = null;
@@ -12170,6 +12201,7 @@ class VAseApp {
             throw new Error('No analysis graph is active.');
         }
         this.downloadBlob(blob, filename, 'text/csv');
+        if (filename === 'v_ase_rdf.csv') this.lastRdfExport = performance.now();
     }
 
     normalizedViewRotationStep(value = this.state.display.viewRotationStepDeg) {
@@ -12235,7 +12267,7 @@ class VAseApp {
         document.querySelectorAll('#editor-menu-bar details[open]').forEach(menu => menu.removeAttribute('open'));
         const owner = this.workspaceChild ? window.parent.__V_ASE_WORKSPACE__ : this.directWorkspace;
         if (owner?.openAppSettings) return owner.openAppSettings(section);
-        const module = await import('./app_settings.js?v=0.6.6-2');
+        const module = await import('./app_settings.js?v=0.6.7-2');
         return module.openAppSettings(document, {
             app: () => this,
             setLanguage: value => this.applyLanguagePreference(value),
@@ -13305,6 +13337,7 @@ class VAseApp {
     }
 
     updateUI() {
+        this.crystallinity?.syncFrame();
         this.pruneSelection();
         const meta = this.state.atoms.metadata;
         const selectedEntries = this.selectionEntries();
@@ -14264,6 +14297,7 @@ class VAseApp {
             this.state.rdfAutoRefresh
             && this.state.activeAnalysisPlot === 'rdf'
         );
+        if (!trajectoryFrame) this.crystallinity?.clear();
         if (resetTrajectoryIdentity) this.clearViewIdentityOverrides();
         this.clearCommensurateSupercellProposal({ keepStatus: true });
         this.invalidateSelectionPropertyData();
@@ -15203,7 +15237,8 @@ class VAseApp {
         const index = this.timelineFrameIndex(source);
         const panel = document.getElementById('trajectory-panel');
         if (panel) {
-            panel.classList.toggle('hidden', loadedCount <= 1 && relaxCount <= 1);
+            syncLammps(this,meta);
+            panel.classList.toggle('hidden', loadedCount <= 1 && relaxCount <= 1 && !meta.lammps_dump);
             panel.dataset.primarySource = source;
         }
         this.syncRelaxationModeUI();
@@ -22979,6 +23014,9 @@ class VAseApp {
     }
 
     selectionPivot(indices, positionAt, massWeighted) {
+        if (massWeighted && this.state.atoms?.metadata?.simulation_mass_missing) {
+            throw new Error('Set simulation masses in LAMMPS settings to use a mass-weighted pivot.');
+        }
         const pivot = new THREE.Vector3();
         const masses = this.state.atoms?.masses || [];
         let totalWeight = 0;
@@ -26863,6 +26901,7 @@ class VAseApp {
     }
 
     selectionCenterOfMass(references = this.selectionEntries()) {
+        if (this.state.atoms?.metadata?.simulation_mass_missing) return null;
         if (!references.length) return null;
         const masses = this.state.atoms?.masses || [];
         const weighted = new THREE.Vector3();
@@ -29610,7 +29649,7 @@ class VAseApp {
     }
 
     async showOpenFilesModal(entries, options = {}) {
-        const { queueFileOpen } = await import('./file_open_batch.js?v=0.6.6&ui=20261111.2');
+        const { queueFileOpen } = await import('./file_open_batch.js?v=0.6.7&ui=20261111.2');
         return queueFileOpen(this, entries, options);
     }
 
@@ -29646,7 +29685,8 @@ class VAseApp {
         return openFileInWindow(this, file, inputFormat, index, runtimeMode, options);
     }
 
-    showOpenFileModal(file, { handle = null, onCommit = null, chooseDestination = false } = {}) {
+    async showOpenFileModal(file, { handle = null, onCommit = null, chooseDestination = false, paired = null } = {}) {
+        const probe=await probeLammps(file);
         const newTabAvailable = Boolean(this.sessionId);
         const hasDocument = this.hasScratchContent();
         const defaultOpenMode = hasDocument && newTabAvailable ? 'new-tab' : 'replace';
@@ -29719,16 +29759,8 @@ class VAseApp {
                     <option value="poscar">POSCAR / CONTCAR</option>
                     <option value="xdatcar">XDATCAR</option>
                     <option value="vasprun.xml">vasprun.xml</option>
-                    <optgroup label="LAMMPS trajectory">
-                        <option value="lammpstrj">Read units from dump header</option>
-                        <option value="lammpstrj:metal">Use metal units</option>
-                        <option value="lammpstrj:real">Use real units</option>
-                        <option value="lammpstrj:lj">Use dimensionless Lennard-Jones units</option>
-                        <option value="lammpstrj:si">Use SI units</option>
-                        <option value="lammpstrj:cgs">Use CGS units</option>
-                        <option value="lammpstrj:electron">Use electron units</option>
-                        <option value="lammpstrj:micro">Use micro units</option>
-                        <option value="lammpstrj:nano">Use nano units</option>
+                    <optgroup label="Molecular dynamics">
+                        <option value="lammpstrj">LAMMPS trajectory</option>
                     </optgroup>
                     <option value="data">LAMMPS data</option>
                     <optgroup label="Cube scalar grid">
@@ -29769,20 +29801,22 @@ class VAseApp {
             name.title = file.name;
         }
         if (size) size.textContent = this.formatFileSize(file.size);
+        const lm=setupReader(this,file,probe,paired);
         const confirm = document.getElementById('open-file-confirm');
         const syncConfirmLabel = () => {
             const mode = document.querySelector('input[name="open-file-mode"]:checked')?.value || defaultOpenMode;
             const labels = {
-                replace: 'Replace',
+                lammps: 'Continue', replace: 'Replace',
                 'structure-only': 'Replace Structure',
                 append: 'Add Frames', volume: 'Import volumetric data', overlay: 'Add as Overlay',
                 'new-tab': 'Open New Tab', 'new-window': 'Open New Window'
             };
             if (confirm) confirm.textContent = hasDocument ? labels[mode] : 'Open';
             const useSavedSettings = savedProject && ['new-tab', 'new-window', 'replace'].includes(mode);
-            document.querySelector('.open-file-runtime').hidden = useSavedSettings || ['structure-only', 'volume', 'overlay'].includes(mode);
+            document.querySelector('.open-file-runtime').hidden = useSavedSettings || ['structure-only', 'volume', 'overlay','lammps'].includes(mode);
             const reader = document.getElementById('open-file-format').parentElement;
-            reader.hidden = reader.nextElementSibling.hidden = useSavedSettings || ['volume', 'overlay'].includes(mode);
+            reader.hidden = reader.nextElementSibling.hidden = useSavedSettings || ['volume', 'overlay','lammps'].includes(mode);
+            lm.sync();
         };
         syncConfirmLabel();
         document.querySelectorAll('input[name="open-file-mode"]').forEach(input => {
@@ -29792,14 +29826,17 @@ class VAseApp {
         confirm?.addEventListener('click', async () => {
             const mode = document.querySelector('input[name="open-file-mode"]:checked')?.value || defaultOpenMode;
             const useSavedSettings = savedProject && ['new-tab', 'new-window', 'replace'].includes(mode);
-            const inputFormat = useSavedSettings ? 'vase' : document.getElementById('open-file-format')?.value || '';
+            const inputFormat = useSavedSettings ? 'vase' : lm.format();
+            const lmFile = lm.paired();
             const index = useSavedSettings ? ':' : document.getElementById('open-file-index')?.value.trim() || ':';
             const runtimeMode = useSavedSettings ? null : document.querySelector('input[name="open-runtime-mode"]:checked')?.value || currentRuntimeMode;
             onCommit?.();
             this.modalDismiss = null;
             this.closeModal();
             try {
-            if (mode === 'overlay') {
+            if (mode === 'lammps') {
+                await lammpsSettings(this,file);
+            } else if (mode === 'overlay') {
                 await this.addStructureOverlay(file);
             } else if (mode === 'volume') {
                 this.openEditorRoute('isosurfaces');
@@ -29810,11 +29847,12 @@ class VAseApp {
             } else if (mode === 'append') {
                 await this.appendStructureFile(file, inputFormat, index, runtimeMode);
             } else if (mode === 'new-tab') {
-                await this.openStructureFileInNewTab(file, inputFormat, index, runtimeMode, { handle });
+                await this.openStructureFileInNewTab(file, inputFormat, index, runtimeMode, { handle, lmFile });
             } else if (mode === 'structure-only') {
                 await this.loadStructureFile(file, inputFormat, index, null, { structureOnly: true });
             } else {
-                await this.loadStructureFile(file, inputFormat, index, runtimeMode, { handle });
+                const ok=await this.loadStructureFile(file, inputFormat, index, runtimeMode, { handle });
+                if(ok!==false && lmFile && this.state.atoms?.metadata?.lammps_dump) await lammpsSettings(this,lmFile);
             }
             } finally { finishOpen(true); }
         }, { once: true });
@@ -29824,6 +29862,7 @@ class VAseApp {
     async loadStructureFile(file, inputFormat = '', index = ':', runtimeMode = null, {
         path = null, handle = null, throwErrors = false, confirmedIntent = false, structureOnly = false
     } = {}) {
+        this.lmDismissed=false;
         const loadGeneration = ++this.projectLoadGeneration;
         try {
             if (!confirmedIntent && this.updateProjectDirtyState()
@@ -30046,13 +30085,13 @@ class VAseApp {
         }
     }
 
-    async openStructureFileInNewTab(file, inputFormat = '', index = ':', runtimeMode = null, { handle = null } = {}) {
+    async openStructureFileInNewTab(file, inputFormat = '', index = ':', runtimeMode = null, { handle = null,lmFile=null } = {}) {
         if (!this.workspaceChild || window.parent === window) {
             try {
                 const workspace = await this.ensureDirectWorkspace();
                 const result = await workspace.openFileInNewTab(
                     file, inputFormat, index, runtimeMode,
-                    { handle, volumetricPrecision: this.volumetricImportPrecision() }
+                    { handle, lmFile, volumetricPrecision: this.volumetricImportPrecision() }
                 );
                 this.toast(`Opened ${result.title || file.name} in a new tab.`, 'success');
             } catch (error) {
@@ -30067,7 +30106,7 @@ class VAseApp {
                 () => new Promise((resolve, reject) => {
                     this.workspaceOpenRequests.set(requestId, { resolve, reject });
                     window.parent.postMessage({
-                        type: 'v_ase:document-open-new',
+                        type: 'v_ase:document-open-new', lmFile,
                         sessionId: this.sessionId,
                         requestId,
                         file,
@@ -31573,7 +31612,11 @@ class VAseApp {
         // share the same queue. Keep the previous canvas until properties agree.
         const task = (this.frameCommitTask || Promise.resolve()).catch(() => {}).then(async () => {
             this.renderer.beginFrameUpdate();
-            try { return await this.loadFrameData(index); }
+            try {
+                const result = await this.loadFrameData(index);
+                await this.crystallinity?.syncFrame();
+                return result;
+            }
             finally { this.renderer.endFrameUpdate(); }
         });
         this.frameCommitTask = task;
@@ -33496,6 +33539,7 @@ class VAseApp {
             window.removeEventListener('message', this.handleWorkspaceMessage);
         }
 
+        this.crystallinity?.clear();
         this.renderer?.dispose?.();
         if (window.__V_ASE_APP__ === this) window.__V_ASE_APP__ = null;
         if (window.__ASE_APP__ === this) window.__ASE_APP__ = null;
@@ -33505,6 +33549,8 @@ class VAseApp {
         }
     }
 }
+
+import { mountCrystallinity } from './crystallinity.js';
 
 installPolyhedra(VAseApp);
 installTrajectoryTools(VAseApp);

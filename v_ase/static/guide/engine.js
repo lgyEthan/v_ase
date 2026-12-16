@@ -12,8 +12,8 @@
  * own state differs from what a step expects, the card says so and offers a
  * one-click fix instead of resetting it.
  */
-import { createExplorer } from './explorer.js?v=0.6.6-11';
-import { tutorialLanguage, tutorialLanguagePreference, storeTutorialLanguagePreference, currentLanguage } from '../i18n.js?v=0.6.6-5';
+import { createExplorer } from './explorer.js?v=0.6.7-11';
+import { tutorialLanguage, tutorialLanguagePreference, storeTutorialLanguagePreference, currentLanguage } from '../i18n.js?v=0.6.7-5';
 
 const VERSION_TAG = 'guide-0.6.6-11';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -185,9 +185,10 @@ const round = r => r && ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round
 
 /* Floating layers of the editor. A target covered by one of them is not shown
    as a target, and the coach card keeps clear of them. */
-const LAYER_SELECTOR = '#modal-container, #lighting-card, #inspector-tool-menu, .context-menu, [role="menu"], [role="listbox"], .tool-search-popover, #analysis-floating';
+const LAYER_SELECTOR = '#lm-settings, #modal-container, #lighting-card, #inspector-tool-menu, .context-menu, [role="menu"], [role="listbox"], .tool-search-popover, #analysis-floating';
+const PLOTS = ['#msd-plot', '.analysis-floating:not([hidden])', '#density-graph', '.trajectory-energy-overlay:not([hidden])'];
 const OBSTACLES = [
-    '#modal-container:not(.hidden) .modal', '#volume-import[open]', '#lighting-card:not(.hidden)', '#inspector-tool-menu:not([hidden])',
+    '#modal-container:not(.hidden) .modal', '#lm-settings[open]', '#volume-import[open]', '#lighting-card:not(.hidden)', '#inspector-tool-menu:not([hidden])',
     '#viewport-context-menu:not([hidden])', '.context-menu:not([hidden])', '#editor-menu-bar details[open] > :not(summary)', '.tool-search-popover:not([hidden])',
 ];
 const KICK_EVENTS = ['input', 'change', 'click', 'pointerup', 'keyup', 'dragend', 'drop'];
@@ -259,6 +260,7 @@ export class TutorialEngine {
     locate(stepOrLesson) {
         if (!stepOrLesson) return this.firstUnseen() || [0, 0];
         const aliases = {
+            'lammps.mass':'lammps.types', 'lammps.apply':'lammps.types',
             'edit.select-ring':'edit.edit-mode', 'edit.active-pick':'edit.rotate-active',
             'edit.pivot-active':'edit.rotate-active', 'supercell.edit-switch':'supercell.edit-pick',
             'rdf.render-with':'rdf.float', 'planar.open-tool':'planar.axis', 'cdd.recipe':'cdd.calculate',
@@ -461,14 +463,16 @@ export class TutorialEngine {
             body: JSON.stringify({ source_session_id: ws.activeSessionId }),
         });
         try {
-            const fileObjects = [];
-            for (const name of spec) fileObjects.push(await ctx.fetchSample(name));
             let data;
-            if (fileObjects.length === 1) {
-                data = await ws.uploadFileToSession(state.session_id, fileObjects[0], format, ':', precision, mode);
+            if (key === 'LOCPOT' && !files && mode === 'view') {
+                data = await ws.request(`/api/tutorial/locpot/${encodeURIComponent(state.session_id)}`, { method: 'POST' });
+            } else if (spec.length === 1) {
+                const file = await ctx.fetchSample(spec[0]);
+                data = await ws.uploadFileToSession(state.session_id, file, format, ':', precision, mode);
             } else {
                 // Same server path as the editor's "One trajectory" import.
-                for (const file of fileObjects) {
+                for (const name of spec) {
+                    const file = await ctx.fetchSample(name);
                     const params = new URLSearchParams({ filename: file.name, index: ':', volumetric_precision: precision });
                     data = await ws.request(`/api/file/append/${encodeURIComponent(state.session_id)}?${params}`, {
                         method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
@@ -853,6 +857,9 @@ export class TutorialEngine {
         const holes = mergeHoles([...targets, ...soft, ...allowed].map(rect => inflate(rect, 6)));
         this.holes = holes;
         const obstacles = this.obstacles();
+        // Newly opened plots must remain readable, even after success
+        // removes the spotlight and the card grows to show feedback.
+        const plots = this.ctx.$$(PLOTS.join(',')).flatMap(el => this.resolve(el));
         // Keep the action in view even if the user is allowed to explore an
         // entire inspector or canvas. A large opening alone is not a good
         // measure of how much of the instruction a card is hiding.
@@ -872,7 +879,7 @@ export class TutorialEngine {
         // Keep playback and both rails accessible when feedback expands.
         if (this.state === 'step') focus.push(...this.resolve('#trajectory-panel'));
         const controls = [...targets, ...soft].filter(r => r.w*r.h < vw*vh*.21);
-        const critical = [...controls, ...focus].map(rect => inflate(rect, 10));
+        const critical = [...controls, ...focus, ...plots].map(rect => inflate(rect, 10));
         if (this.demoPoint) critical.push(this.demoPoint);
         // Menu contents live inside the editor iframe, below every guide
         // overlay. Suppress the guide decorations while any menu is open.
@@ -881,6 +888,13 @@ export class TutorialEngine {
         const observing = this.stepDone || this.collapsed || this.menuOpen;
         const lifted = this.collapsed || observing || now < this.exploreUntil || this.state === 'busy';
         const scrimMode = lifted ? 'none' : (this.val(step.scrim) || (targets.length ? 'dim' : 'light'));
+        // On the smallest tutorial windows a full card cannot fit beside a
+        // floating graph. Measure the narrow layout before scoring positions.
+        const narrow = Boolean(step.narrow) || (plots.length > 0 && vw < 1200);
+        if (this.card.classList.contains('vg-narrow') !== narrow) {
+            this.card.classList.toggle('vg-narrow', narrow);
+            this.cardPos = null;
+        }
         const layoutKey = JSON.stringify([vw, vh, critical.map(round), targets.map(round), soft.map(round), holes.map(round), obstacles.map(round),
             scrimMode, observing, this.stepDone, this.collapsed, this.card.offsetHeight, this.card.offsetWidth, this.state]);
         if (layoutKey === this.lastLayout) { this.placeSuggestion(step); return; }
@@ -931,7 +945,7 @@ export class TutorialEngine {
         if (this.stepDone && anchor?.step === this.stepId() && anchor.vw === innerWidth && anchor.vh === innerHeight) {
             card.style.maxHeight = `${innerHeight - this.dockHeight() - Math.round(anchor.y) - 8}px`;
             const expanded = { ...anchor, h: card.offsetHeight };
-            if (!critical.some(rect => overlap(expanded, rect))) return expanded;
+            if (![...critical, ...obstacles].some(rect => overlap(expanded, rect))) return expanded;
         }
         card.style.maxHeight = `${Math.max(160,innerHeight-this.dockHeight()-24)}px`;
         // A large dialog leaves no free space: the card turns compact (title,
@@ -943,6 +957,8 @@ export class TutorialEngine {
         const top = m;
         const fits = r => r.x >= m && r.y >= top && r.x + r.w <= vw - m && r.y + r.h <= bottom;
         const candidates = [];
+        const panel = primary && this.resolve('#inspector-pane').find(r => overlap(r,primary));
+        const container = primary && (obstacles.find(r => overlap(r,primary)) || panel);
         if (primary && step.place !== 'corner') {
             const cy = Math.min(Math.max(primary.y + primary.h / 2 - h / 2, top), bottom - h);
             const cx = Math.min(Math.max(primary.x + primary.w / 2 - w / 2, m), vw - m - w);
@@ -953,6 +969,11 @@ export class TutorialEngine {
                 ['bottom', { x: cx, y: primary.y + primary.h + gap + 52 }],
                 ['top', { x: cx, y: primary.y - gap - 52 - h }],
             ];
+            // A field inside a form has a caption and adjacent controls.
+            // Anchor to the form edge at the field's height.
+            if (container && container.w < vw*.85) {
+                all.unshift(['left', {x:container.x-w-54,y:cy}], ['right', {x:container.x+container.w+54,y:cy}]);
+            }
             if (step.side) all.sort((a, b) => (a[0] === step.side ? -1 : b[0] === step.side ? 1 : order[a[0]] - order[b[0]]));
             all.forEach(([side, p]) => candidates.push({ side, key: side, x: p.x, y: p.y, w, h }));
         }
@@ -976,7 +997,9 @@ export class TutorialEngine {
                 const area = overlap(r, rect);
                 return sum + (area ? 1 + area/(rect.w*rect.h) : 0);
             }, 0);
-            return obstruction * vw * vh * 20 + hits(r, holes) + 4*hits(r, obstacles);
+            const distance = primary && step.place !== 'corner' ? Math.hypot(
+                r.x + w/2 - primary.x - primary.w/2, r.y + h/2 - primary.y - primary.h/2) : 0;
+            return obstruction * vw * vh * 20 + hits(r, holes) + 4*hits(r, obstacles) + distance;
         };
         const previous = this.cardPos?.step === this.stepId() && anchor.vw === vw && anchor.vh === vh
             ? candidates.find(c => c.key === this.cardPos.key) : null;
@@ -990,10 +1013,25 @@ export class TutorialEngine {
                 candidates.push({side:'corner',key:edge+'-top',x,y:top,w,h});
             }
         }
+        // Fit immediately outside floating plots or a dialog, including
+        // on short displays where the only gap is to the left of a plot.
+        if (primary && step.place !== 'corner') {
+            const clampY = y => Math.max(top,Math.min(y,bottom-h));
+            const clampX = x => Math.max(m,Math.min(x,vw-m-w));
+            const x = clampX((container?.x ?? primary.x)-w-54);
+            const y = clampY(primary.y+primary.h/2-h/2);
+            for (const rect of [...critical,...obstacles]) {
+                for (const left of [rect.x-w-gap,rect.x+rect.w+gap])
+                    candidates.push({side:'corner',key:'beside',x:left,y,w,h});
+                for (const above of [rect.y-h-gap,rect.y+rect.h+gap])
+                    candidates.push({side:'corner',key:'vertical',x,y:above,w,h});
+            }
+        }
         const clear = r => r && fits(r) && !hits(r,critical) && !hits(r,obstacles);
         // Preserve the reading position across progress feedback and typing.
         // Yield to a new target or newly opened dialog, even for named corners.
-        let best = clear(fixed) ? fixed : clear(preferred) ? preferred : null;
+        const anchored = !primary || anchor?.hadTarget;
+        let best = anchored && clear(fixed) ? fixed : clear(preferred) ? preferred : null;
         if (!best) {
             let bestScore = Infinity;
             for (const c of candidates) {
@@ -1003,7 +1041,7 @@ export class TutorialEngine {
             }
         }
         best ||= { side: 'corner', key: 'fallback', x: m, y: Math.max(top, bottom - h), w, h };
-        this.cardPos = { ...best, vw, vh, step: this.stepId() };
+        this.cardPos = { ...best, vw, vh, step: this.stepId(), hadTarget:Boolean(primary) };
         card.style.left = `${Math.round(best.x)}px`;
         card.style.top = `${Math.round(best.y)}px`;
         return best;
@@ -1680,6 +1718,9 @@ export class TutorialEngine {
         if (this.state === 'step' && this.ctx.app?.transform?.mode !== 'IDLE') this.ctx.app?.cancelTransform();
         this.stopDemo();
         this.closeDialog();
+        if (this.lesson?.id === 'lammps' && (li !== this.li || si < 2 || si > 5)) {
+            this.ctx.$('#lm-cancel')?.click();
+        }
         const lessonChanged = li !== this.li || this.state === 'idle';
         this.collapsed = false;
         this.li = li; this.si = si;

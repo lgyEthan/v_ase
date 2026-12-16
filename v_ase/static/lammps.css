@@ -1,0 +1,87 @@
+#lm-open[hidden],#lm-notice[hidden],#lm-settings [hidden],#rdf-lm-fix[hidden],#rdf-range[hidden],#btn-lammps[hidden]{display:none!important}
+#lm-open,#rdf-lm-fix{display:grid;gap:8px;border:1px solid var(--ui-line);background:var(--ui-field);border-radius:8px;padding:10px;font-size:12px;margin:7px 0}
+#lm-open label,#lm-settings header,#lm-settings .lm-actions,#lm-settings .lm-row,#lm-notice{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#lm-notice{position:absolute;z-index:35;bottom:56px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(660px,calc(100% - 28px));box-sizing:border-box;background:var(--ui-field);border:1px solid var(--ui-line);color:var(--ui-ink);padding:9px 12px;font-size:12px;border-radius:10px;box-shadow:0 6px 20px #0002}
+#lm-notice span{flex:1;min-width:150px}
+/* Share the interface palette with Settings. The header and Apply stay put. */
+#lm-settings {
+    width:min(884px,calc(100vw - 36px)); max-width:none;
+    max-height:calc(100dvh - 48px); padding:0; overflow:hidden;
+    color:var(--ui-ink); background:var(--ui-surface); border:1px solid var(--ui-border);
+    border-radius:12px; box-shadow:0 22px 58px #10172542,0 1px 6px #10172518;
+    font:13px/1.45 var(--ui-font,system-ui); font-variant-numeric:tabular-nums;
+}
+html[data-ui-theme="dark"] #lm-settings {color-scheme:dark}
+html[data-ui-theme="light"] #lm-settings {color-scheme:light}
+#lm-settings[open] {display:flex;flex-direction:column}
+#lm-settings::backdrop {background:#10182655}
+#lm-settings :is(header,.lm-actions) {flex:none; padding:15px 20px; background:var(--ui-surface)}
+#lm-settings header {align-items:flex-start;border-bottom:1px solid var(--ui-line)}
+#lm-settings :is(h2,h3,legend) {color:inherit;margin:0;font-weight:620;letter-spacing:-.01em}
+#lm-settings h2 {font-size:17px}
+#lm-settings h3,#lm-settings legend {font-size:13px;padding:0 0 8px}
+#lm-settings #lm-trajectory {margin-top:3px}
+#lm-settings main {min-height:0; padding:16px 20px; overflow:auto; display:grid; gap:14px;grid-template-columns:minmax(0,1fr)}
+#lm-settings .lm-row {justify-content:flex-start;gap:8px}
+#lm-settings .lm-row label {display:flex;gap:10px;align-items:center;margin-right:14px}
+#lm-name,#lm-trajectory,#lm-settings small,#lm-validation {color:var(--ui-secondary);font-size:12px;overflow-wrap:anywhere}
+#lm-pair {overflow-wrap:anywhere}
+#lm-name,#lm-settings #lm-restore {margin-right:auto}
+#lm-settings #lm-script {margin-left:auto}
+#lm-settings :is(button,select,input) {font:inherit;color:inherit;box-sizing:border-box}
+#lm-settings :is(button.btn,select,input:not([type=checkbox])) {
+    background:var(--ui-field); border:1px solid var(--ui-border); height:31px; border-radius:6px; padding:4px 9px;max-width:100%;
+}
+#lm-settings select {min-width:110px}
+#lm-settings button {cursor:pointer;white-space:nowrap}
+#lm-settings button:disabled {opacity:.48;cursor:default}
+#lm-settings button.btn {padding:4px 12px;font-weight:520}
+#lm-settings button.btn:hover:enabled {background:var(--ui-hover)}
+#lm-settings #lm-cancel-x {padding:0;width:30px;border:0;font-size:21px;background:transparent;color:var(--ui-secondary)}
+#lm-settings #lm-cancel-x:hover {background:var(--ui-hover)}
+#lm-settings :focus-visible {outline:2px solid var(--ui-accent);outline-offset:1px}
+#lm-settings #lm-validation.matched {color:light-dark(#146650,#76d9bd);font-weight:500}
+#lm-settings .lm-table {overflow:auto;border:1px solid var(--ui-border);border-radius:8px;max-height:clamp(205px,35vh,355px)}
+#lm-settings table {border-collapse:separate;border-spacing:0;width:100%;text-align:left;white-space:nowrap}
+#lm-settings :is(td,th) {padding:8px;vertical-align:middle}
+#lm-settings th {position:sticky;top:0;z-index:1;font-weight:560;font-size:12px;background:var(--ui-navigator);color:var(--ui-secondary)}
+#lm-settings td {border-top:1px solid var(--ui-line)}
+#lm-settings td:last-child {font-size:12px;color:var(--ui-secondary)}
+#lm-settings td input {width:112px}
+#lm-settings td select {min-width:90px}
+#lm-settings td:nth-child(5) {display:flex;align-items:center;gap:6px}
+#lm-settings .lm-reset {border:0;background:transparent;color:var(--ui-accent);font-size:12px;padding:4px}
+#lm-settings .lm-reset:hover:enabled {text-decoration:underline}
+#lm-settings .lm-reset:disabled {visibility:hidden}
+#lm-settings .custom,#lm-custom,#lm-alert {color:light-dark(#975000,#ffca81)}
+#lm-settings input.custom {border-color:currentColor;background:color-mix(in srgb,currentColor 7%,var(--ui-field))}
+#lm-custom {font-size:12px;margin:8px 0 0}
+#lm-alert:empty,#lm-custom:empty {display:none}
+#lm-settings fieldset {min-width:0;border:0;display:flex;flex-wrap:wrap;gap:9px 20px;padding:0;margin:0}
+#lm-settings fieldset label,#lm-settings #lm-ack {display:flex;gap:6px;align-items:center}
+#lm-settings label:has(input:disabled) {color:var(--ui-secondary)}
+#lm-settings input[type=checkbox] {width:15px;height:15px;margin:0;accent-color:var(--ui-accent)}
+#lm-settings .lm-actions {justify-content:flex-end;border-top:1px solid var(--ui-line)}
+#lm-settings #lm-apply {background:var(--ui-accent);color:var(--ui-canvas);border-color:transparent;font-weight:600}
+#lm-settings #lm-apply:hover:enabled {filter:brightness(1.09)}
+#lm-settings #lm-restore {color:var(--ui-accent);border-color:transparent;background:transparent}
+@media(min-width:1280px) {
+    .tutorial-running #lm-settings {margin-right:max(28px,calc((100vw - 1240px) / 2));width:min(860px,calc(100vw - 468px))}
+}
+@media(max-width:880px) {
+    #lm-settings :is(main,header,.lm-actions) {padding:12px}
+    #lm-settings #lm-script {margin-left:0}
+}
+#rdf-range{display:flex;gap:5px}#rdf-range label,#rdf-range input{min-width:0;width:100%;font-size:12px}
+@media(max-width:1100px){.timeline-head:has(#btn-lammps:not([hidden])){overflow-x:auto;flex-wrap:nowrap}.timeline-head #btn-lammps{flex-shrink:0}}
+#lm-settings .lm-actions, #lm-settings button{pointer-events:auto}
+body.editor-shell #trajectory-panel button#btn-lammps{width:auto;min-width:max-content;padding:0 8px;font:500 12px var(--ui-font,system-ui);border:1px solid var(--ui-line);border-radius:5px}
+
+/* Leave room for the tutorial beside the preview in a narrow workspace. */
+#lm-settings.lm-guided {
+    margin-inline: auto clamp(12px, (100vw - 884px) / 2, max(12px, 100vw - 884px - var(--lm-guide-space)));
+    width:min(884px,max(540px,100vw - var(--lm-guide-space) - 12px),100vw - 24px);
+}
+#lm-settings input[aria-label$=" label"]:focus {
+    outline:2px solid var(--ui-accent); outline-offset:1px;
+}

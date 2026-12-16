@@ -112,7 +112,7 @@ html[data-ui-theme="dark"] {
 @keyframes vg-card-in { from { opacity: .4; } }
 .vg-card.vg-wide { width: 440px; }
 /* Keep the graph, its axes and the cell visible side by side. */
-.vg-card.vg-narrow { width: 302px; }
+.vg-card.vg-narrow { width: clamp(286px, 26vw, 302px); }
 .vg-narrow .vg-cat-title { display: none; }
 .vg-narrow .vg-lang-card { margin-left: auto; }
 .vg-narrow .vg-card-head, .vg-narrow .vg-nav { padding-inline: 10px; gap: 4px; }
@@ -493,3 +493,6 @@ html[data-tutorial-window="true"] .workspace-shell .document-tab.dirty .document
 .vgx-picker [data-pick=back] { margin-right: auto; }
 .vgx-picker .vgx-foot [data-pick=open] { background: #215cd6; color: white; }
 .vgx-picker .vgx-foot button:disabled { opacity:.5; cursor: default; }
+
+.vg-card.vg-compact .vg-card-body:has(.vg-checklist) { max-height:min(350px, 47vh); }
+.vg-card .vg-checklist li { overflow-wrap:anywhere; }

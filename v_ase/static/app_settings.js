@@ -43,7 +43,7 @@ function ensureStyles(doc) {
     const link = doc.createElement('link');
     link.id = STYLE_ID;
     link.rel = 'stylesheet';
-    link.href = new URL('./app_settings.css?v=0.6.6-2', import.meta.url).href;
+    link.href = new URL('./app_settings.css?v=0.6.7-2', import.meta.url).href;
     doc.head.appendChild(link);
 }
 

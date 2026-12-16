@@ -1,4 +1,5 @@
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.6';
+import { matchFiles } from './lammps.js?v=0.6.7';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.7';
 
 const pause = () => new Promise(resolve => setTimeout(resolve, 100));
 const nameOf = entry => entry.name || entry.file?.name || entry.handle?.name || 'Untitled';
@@ -100,7 +101,8 @@ function showBatchChoice(group) {
             <p class="modal-intro">Choose where to open these files.</p>
             <fieldset class="open-file-modes">
                 <legend>Open as</legend>
-                <label class="open-file-mode"><input type="radio" name="open-batch-mode" value="tabs" checked>
+                ${group.pair?'<label class="open-file-mode"><input type="radio" name="open-batch-mode" value="lammps" checked><span><strong>Attach LAMMPS data</strong><small>Open the trajectory and review metadata before applying.</small></span></label>':''}
+                <label class="open-file-mode"><input type="radio" name="open-batch-mode" value="tabs" ${group.pair?'':'checked'}>
                     <span><strong>Separate tabs</strong><small>One new tab per file, keeping each file’s frames. Projects restore their saved mode and appearance.</small></span></label>
                 ${app.hasLoadedAtoms() ? `<label class="open-file-mode"><input type="radio" name="open-batch-mode" value="volume">
                     <span><strong>Import volumetric data</strong><small>Attach grids to this frame. Review each file in order.</small></span></label>` : ''}
@@ -127,6 +129,7 @@ function showBatchChoice(group) {
         };
         const syncChoice = () => {
             const mode = doc.querySelector('[name="open-batch-mode"]:checked').value;
+            if(mode==='lammps') {confirm.textContent='Continue';doc.getElementById('open-batch-order-hint').textContent='Matched by file contents';return;}
             if (mode === 'volume' || mode === 'overlay') {
                 confirm.textContent = mode === 'overlay' ? 'Add as Overlay' : 'Import volumetric data';
                 doc.getElementById('open-batch-order-hint').textContent = 'Import order · Use arrows to reorder';
@@ -141,6 +144,10 @@ function showBatchChoice(group) {
             doc.getElementById('open-batch-files').setAttribute('aria-label', trajectory ? 'Files in trajectory order' : 'Files in tab order');
         };
         group.refresh = () => {
+            if(group.pair && group.entries.length!==2) {
+                doc.querySelector('[name=open-batch-mode][value=lammps]')?.closest('label')?.remove();
+                doc.querySelector('[name=open-batch-mode][value=tabs]').checked=true;group.pair=null;
+            }
             const overlay = doc.querySelector('[name="open-batch-mode"][value="overlay"]');
             if (overlay && !group.entries.every(entry => /\.(vase|html?)$/i.test(nameOf(entry)))) {
                 if (overlay.checked) doc.querySelector('[name="open-batch-mode"]').checked = true;
@@ -207,7 +214,13 @@ async function runGroup(group) {
             if (group.entries.length === 1 || !group.mergeable) return;
         }
     }
+    if (group.entries.length===2 && group.entries.every(e=>!e.serverPath && (e.file || e.handle?.getFile))) {
+        group.pair=await matchFiles(await Promise.all(group.entries.map(getFile)));
+    }
     const mode = await showBatchChoice(group);
+    if(mode==='lammps') {
+        return app.showOpenFileModal(group.pair.dump,{paired:group.pair.data});
+    }
     if (!mode) return;
     if (mode === 'overlay') {
         for (const entry of group.entries) if (!await app.addStructureOverlay(await getFile(entry))) break;

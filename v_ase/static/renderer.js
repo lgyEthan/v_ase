@@ -6,7 +6,7 @@ import {
     gpuPathTraceSupportIssue, installRenderQuality, normalizeSegments, visitPathTraceMeshes
 } from './render_quality.js';
 import { bondPairValue, pairKey } from './label_pairs.js';
-import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.6.6';
+import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.6.7';
 
 function isPathTracedMode(mode) {
     return mode === 'gpu-path-tracing' || mode === 'cycles';
@@ -1814,6 +1814,8 @@ export class ASERenderer {
     }
 
     atomVisualColor(index, explicitColor = null) {
+        const local = this.crystallinityColors?.[index];
+        if (this.validHexColor(local)) return local;
         const scaleColor = this.atomColorScaleColors?.[index];
         if (this.validHexColor(scaleColor)) return scaleColor;
         const atomColor = atomAppearanceOverride(this.atomsData, this.displayOptions?.atomColors, index);

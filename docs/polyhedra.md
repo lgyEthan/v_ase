@@ -401,3 +401,5 @@ also has an edge/triangle budget; transparent face splitting is bounded at
 120,000 polygons and a tree depth of 128. A limit produces a clear error rather than a
 silently truncated polyhedron. Reduce centers, cutoff or repetitions when needed;
 large changing neighborhoods can reduce trajectory playback speed.
+
+[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)

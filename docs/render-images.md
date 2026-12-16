@@ -80,7 +80,7 @@ to return to the export dialog with your settings intact.
 
 Cycles runs as a separate, optional renderer. For an Apple silicon disk
 image with a PKG installer, select **Cycles renderer** when installing
-v_ase or reopen **Install v_ase.pkg** later and check **Cycles renderer**. This works offline. On builds
+v_ase or reopen **Install v_ase** later and check **Install Cycles renderer**. This works offline. On builds
 that offer a separate download,
 choose **Install Cycles…**. The desktop menu lists Cycles when it is installed
 or available to enable or download. The Python package uses a standalone Cycles named by the `CYCLES`

@@ -4,7 +4,7 @@ ROUTE_GROUPS = {
     'style': ('appearance', 'bonding', 'cell-replication', 'polyhedra', 'water', 'isosurfaces', 'scene-vectors', 'view', 'settings'),
     'build': ('add-atoms', 'transform', 'cell-transform', 'constraints',
               'build-match', 'scientific-tools', 'build-rigid'),
-    'analyze': ('selection', 'rdf', 'trajectory-energy', 'displacement', 'forces', 'volumetric', 'registry-map'),
+    'analyze': ('selection', 'rdf', 'crystallinity', 'trajectory-energy', 'displacement', 'forces', 'volumetric', 'registry-map'),
     'render': ('export', 'render-image', 'render-video', 'render-html', 'render-geometry'),
 }
 

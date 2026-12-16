@@ -99,35 +99,50 @@ The example is a generated 900-atom configuration in a 28 Å cubic cell
 distribution. An equilibrium glass RDF requires representative structures
 from an appropriate simulation or experiment.
 
-## Normalization and partial curves
+## Pair counts
 
-For a periodic cell of volume `V` with `N` atoms, bin edges `a,b`, and directed
-neighbor count `H`, the total uses the exact shell volume:
+[한국어](rdf-ko.md) · [Set up a LAMMPS trajectory](lammps.md) · [Illustrated example](tutorials/lammps.md)
 
-```text
-shell = 4π/3 × (b³ − a³)
-g(r) = H / [(N²/V) × shell]
-g(r) = Σα cα² gαα(r) + 2 Σα<β cα cβ gαβ(r)
-```
+Take the bin with edges $a,b$ and width $\Delta r=b-a$. The point on the plot is at $(a+b)/2$. A distance on a bin edge goes into the bin on its right, except at the final endpoint, which is included. For periodic axes, count a neighbor once for each image inside the cutoff. Skip the central atom in its own cell. A pair $i,j$ contributes both $i\to j$ and $j\to i$ to the total count $H$. A small cell can put several images of the same atom in the sphere.
 
-`cα = Nα/N`. Same-label partials use `Nα²/V`, and mixed partials combine both
-directions and use `2NαNβ/V`. Thus concentration weighting reconstructs the
-total. Selected/active modes choose which label-pair curves appear; they do not
-restrict the population used for normalization. A vertical bar can be part of
-a label name. The total curve counts distances independently of label names.
+For a fully periodic frame with $N$ atoms and volume $V=|\det A|$, the expected count is a density times the exact shell volume times the number of centers. Divide the measured count by this expectation.
 
-For an independent finite-N periodic random configuration below the unique-image
-cutoff, the expected total is `(N−1)/N`, approaching one for large N. The dotted
-one-line is a bulk reference, not a promise that every finite curve reaches one.
+$$
+s=\frac{4\pi}{3}(b^3-a^3),\qquad
+g=\frac{VH}{N(N-\delta)s}.
+$$
 
-For a finite structure, each unordered pair is counted once and divided by
-`N(N−1)/2` and bin width. The integral is one only when the cutoff includes all
-pairs. Same-label partials use `Nα(Nα−1)/2`; a singleton label has a zero curve.
+* **Density** uses $\delta=0$. The reference is $N/V$. With random independent points below the first self-image distance the expected baseline is $1-1/N$.
+* **LAMMPS · finite N** uses $\delta=1$. For a given center, one fewer atom is available. Use this for comparison with [LAMMPS compute rdf](https://docs.lammps.org/compute_rdf.html) on the same frames, groups and neighbor list. Check `special_bonds` exclusions and the cutoff. v_ase counts geometric pairs, including bonded neighbors.
 
-For a slab or wire, divide directed image-neighbor counts by `N` and bin width.
-The integral is the mean neighbor count within the cutoff. The partial curves
-sum to the total when all pairs are included. Distances use all three Cartesian
-coordinates and images repeat along the specified periodic axes.
+### What a partial curve measures
+
+**Element** pools atoms with the same symbol. **Atom type** uses the original LAMMPS identifiers. **Label** keeps user-defined groups. If chemistry is unknown, use type or label so unrelated `X` atoms do not merge. Neither the histogram nor its normalization uses mass. For distinct groups $A,B$, $H_{AB}$ includes both directions. For identical groups $H_{AA}$ already counts each center.
+
+$$
+g_{AA}=\frac{V H_{AA}}{N_A(N_A-\delta)s},
+\qquad g_{AB}=\frac{V H_{AB}}{2N_A N_Bs}.
+$$
+
+For example, two A atoms each with three B neighbors give 12 directed entries and **three** B neighbors per A. The **CN** column at outer edge $b$ accumulates all bins up to this one. With $S$ denoting cumulative counts,
+
+$$
+Z=\frac{S}{N},\qquad Z_{AA}=\frac{S_{AA}}{N_A},\qquad
+Z_{A\to B}=\frac{S_{AB}}{2N_A},\qquad
+Z_{B\to A}=\frac{S_{AB}}{2N_B}.
+$$
+
+Read the reverse direction separately if the populations differ. To estimate first-shell coordination, use the first minimum after the first peak, then move the boundary by one or two bins and report the sensitivity. A zero denominator yields a zero plotted curve. A singleton cannot establish a same-species bulk reference under finite-$N$ normalization.
+
+### Trajectories, slabs and clusters
+
+**All frames** or **Frame range** computes each curve separately, then uses $\bar g=F^{-1}\sum_{f=1}^{F}g_f$ for $F$ sampled frames. The UI counts from 1 and includes the end when reached by the stride. This is an equal-frame mean. For uneven save times it differs from a time integral. NPT and NPH use each frame's own $V_f,N_f$ and populations. A partial and its CN use only frames containing both groups, with a warning if any are missing. A larger stride saves work but can miss a transient. Compare consecutive blocks before reporting precision.
+
+* With one or two periodic axes, $H/(N\Delta r)$ gives neighbors per atom per unit distance. Partial counts use the same denominator and add up to the total. A large vacuum gap in a **three**-periodic cell instead raises the bulk normalization through $V$.
+* Without PBC, count each unordered pair once and divide by $\binom{N}{2}\Delta r$. For partials replace the pair count by $\binom{N_A}{2}$ or $N_AN_B$. The total integrates to one if every distance fits inside the cutoff.
+* For reduced **lj** coordinates choose the three-periodic reduced RDF. Its distance is $r/\sigma$. For unknown units, open **LAMMPS…** on the timeline and check the unit style against your simulation input.
+
+Start with a cutoff beyond the first minimum and a bin width that gives several points across the peak. Halve the width to check resolution. If the peak breaks into isolated spikes, average more frames before interpreting the split. Correlated periodic images limit how much independent information a larger cutoff can add.
 
 ## Compute and export in Python
 

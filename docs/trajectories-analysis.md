@@ -282,7 +282,7 @@ Choose:
 
 The total curve is always present. Selected mode changes only the pair filter;
 partial curves retain full-structure normalization. Use labels without a vertical bar for partial curves, as described in the
-[RDF guide](rdf.md#normalization-and-partial-curves).
+[RDF guide](rdf.md#pair-counts).
 
 Set a cutoff and 8–5000 bins, then choose **Calculate & Plot**. The graph
 follows the displayed source/optimizer frame and committed coordinate edits.
@@ -436,3 +436,5 @@ they do not contain. Remaining arrays, labels and supported constraints are
 remapped per frame. Playback pauses before the choice. **Cancel** or Escape
 leaves every frame unchanged; Undo restores the full operation, not just the
 displayed frame. View-mode hiding remains a visual action.
+
+[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)

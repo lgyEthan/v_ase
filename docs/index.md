@@ -5,9 +5,11 @@ To try v_ase for the first time, [measure the C–C bond in ethane](quickstart.m
 For a surface calculation, start with [CO on Cu](charge-density-difference.md)
 or the [work function of Cu(111)](work-function.md).
 
-This manual describes **v_ase 0.6.6**.
+This manual describes **v_ase 0.6.7**. Follow the [18 illustrated lessons](tutorial.md) in English or Korean.
 
 [Desktop downloads](desktop.md#choose-a-download) · [Install with Python](installation.md#python-installation) ·
+[Equations and parameters](methods.md) · [계산식과 매개변수](methods-ko.md) · [LAMMPS](lammps.md) · [MSD](diffusion.md)
+
 [First steps](quickstart.md) · [Illustrated tutorials](tutorial.md) · [Worked examples](worked-examples.md) ·
 [Example files](example-inputs.md)
 
@@ -31,7 +33,7 @@ This manual describes **v_ase 0.6.6**.
 | Move, rotate or add atoms | [Move](move.md) · [Rotate](rotate.md) · [Build](build-atoms.md) |
 | Hold atoms fixed and relax a structure | [Constraints](constraints.md) · [Relaxation](relaxation.md) |
 | Work with periodic cells and interfaces | [Cell tools](cell-tools.md) · [Commensurate cells](commensurate.md) · [Registry maps](registry.md) |
-| Inspect simulation results | [Trajectories](trajectories.md) · [Energy and NEB](data-input.md#neb-fits-and-force-tangents) · [RDF](rdf.md) · [Force vectors](vectors.md) |
+| Inspect simulation results | [Trajectories](trajectories.md) · [Energy and NEB](data-input.md#neb-fits-and-force-tangents) · [RDF](rdf.md) · [Local crystallinity](crystallinity.md) · [Force vectors](vectors.md) |
 | Explore volumetric data | [Charge density difference](charge-density-difference.md) · [Work function](work-function.md) · [Combine volumetric data](field-processing.md) · [Isosurfaces](isosurfaces.md) · [Cross-sections](field-planes.md) |
 | Save a project or share a figure | [Projects and HTML](save-projects.md) · [Visual presets](appearance.md#reusing-a-style) · [Images](render-images.md) · [Movies and GIFs](export-video.md) |
 | Continue a scene in Blender | [3D export](export-structures.md#blender) |
@@ -107,7 +109,16 @@ registry
 :hidden:
 
 trajectories
+methods
+methods-ko
+lammps
+lammps-ko
 rdf
+rdf-ko
+diffusion
+diffusion-ko
+crystallinity
+crystallinity-ko
 field-processing
 charge-density-difference
 work-function

@@ -8,6 +8,7 @@ downloaded file.
 | --- | --- | --- |
 | Rutile IrO2 | {download}`IrO2_polyhedra.extxyz <assets/examples/IrO2_polyhedra.extxyz>` | [Polyhedra](polyhedra.md) |
 | Cubic SrTiO3 | {download}`SrTiO3_polyhedra.traj <assets/examples/SrTiO3_polyhedra.traj>` | [Polyhedra](polyhedra.md) |
+| Chloride diffusion in molten NaCl | [molten-NaCl.traj](assets/examples/molten-NaCl.traj) | [MSD tutorial](tutorials/msd.md), [Fit and simulation input](diffusion.md) |
 | Ferrocene | {download}`ferrocene.traj <assets/examples/ferrocene.traj>` | [Rotate](rotate.md), [Scale](scale.md) |
 | Li in a carbon nanotube | {download}`fixedline.traj <assets/examples/fixedline.traj>` | [Move](move.md) |
 | Li above Cu(111) | {download}`fixedplane.traj <assets/examples/fixedplane.traj>` | [Constraints](constraints.md) |

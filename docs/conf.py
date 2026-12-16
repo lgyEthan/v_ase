@@ -41,6 +41,7 @@ exclude_patterns = [
 
 myst_enable_extensions = [
     "colon_fence",
+    "dollarmath",
     "deflist",
     "fieldlist",
     "tasklist",
@@ -110,3 +111,7 @@ linkcheck_ignore = [
     # editorial page rejects Sphinx's automated client with HTTP 403.
     r"https://www\.androidauthority\.com/dia-browser-hands-on-3568966/$",
 ]
+
+if os.environ.get("V_ASE_OFFLINE_MATH"):
+    html_context["display_github"] = False
+    mathjax_path = "mathjax/es5/tex-chtml.js"

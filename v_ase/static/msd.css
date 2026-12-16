@@ -1,0 +1,37 @@
+#msd-controls [hidden], #msd-controls[hidden], #msd-plot[hidden] {display:none !important}
+#msd-controls {border-top:1px solid var(--ui-line); margin-top:14px; padding-top:12px; display:grid; gap:8px; font-size:12px}
+#msd-controls .msd-title {font-size:14px; font-weight:650}
+#msd-controls .prop-row {margin:0; display:flex; justify-content:space-between; align-items:center; gap:6px}
+#msd-controls .prop-row :is(select,input:not([type=checkbox])) {max-width:55%; min-width:0; flex:1; width:auto}
+#msd-controls .msd-note, #msd-status {margin:0; line-height:1.45; font-size:11.5px; color:var(--ui-secondary); overflow-wrap:anywhere}
+#msd-controls #msd-status[data-error=true] {color:light-dark(#aa3115,#ffb484)}
+#msd-status p {margin:4px 0}
+#msd-fit-controls {display:grid; gap:9px}
+#msd-controls .msd-bounds {display:grid; grid-template-columns:1fr 1fr auto; gap:6px; align-items:end}
+#msd-controls .msd-bounds label {font-size:11px; display:grid; gap:4px; min-width:0}
+#msd-controls .msd-bounds input {width:100%; min-width:0}
+#msd-result {padding:10px; background:var(--ui-accent-wash); font-variant-numeric:tabular-nums; border-radius:8px; line-height:1.55; overflow-wrap:anywhere}
+#msd-result strong {display:block; font-size:14px}
+#msd-result span {display:block; font-size:11.5px}
+#msd-plot {position:absolute; right:12px; bottom:52px; width:min(430px,90%); height:min(299px,68%);
+    max-width:100%; max-height:100%; min-width:min(288px,100%); min-height:min(205px,100%);
+    display:flex; flex-direction:column; z-index:200; overflow:hidden; resize:both;
+    color:var(--ui-ink,#242a31); background:var(--ui-surface,#fafafb); font:12px system-ui;
+    border:1px solid var(--ui-border,#d9dfe6); border-radius:10px; box-shadow:0 4px 18px #12284524;
+    font-variant-numeric:tabular-nums; user-select:none; container-type:inline-size}
+#msd-plot header, #msd-plot footer {display:flex; align-items:center; gap:6px; padding:7px 10px; flex:none}
+#msd-plot header {cursor:move; touch-action:none; border-bottom:1px solid var(--ui-line); font-size:12px}
+#msd-plot header strong {flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#msd-plot header button {font:inherit; color:inherit; background:var(--ui-field); border:1px solid var(--ui-border); height:25px; min-width:24px; padding:0 7px; border-radius:6px; cursor:pointer}
+#msd-plot header button:hover,#msd-plot header button[aria-pressed=true] {background:var(--ui-accent-wash)}
+#msd-plot canvas {flex:1; width:100%; min-height:0; display:block; touch-action:none; cursor:crosshair}
+#msd-plot canvas:focus-visible {outline:2px solid var(--ui-ring); outline-offset:-2px}
+#msd-plot footer {font-size:11px; gap:5px; justify-content:space-between; border-top:1px solid var(--ui-line); padding-right:16px}
+#msd-plot footer span {overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+#msd-plot footer .msd-key {color:var(--ui-secondary)}
+@container (width < 360px) {#msd-plot footer .msd-key {display:none}}
+#msd-marker {position:absolute; border-left:1.5px dashed var(--ui-ink); pointer-events:none; opacity:.88}
+#msd-marker::before {position:absolute; content:""; left:-4.5px; top:-3px; border:4px solid transparent; border-top-color:var(--ui-ink)}
+#msd-marker[hidden] {display:none}
+#msd-result .msd-caution {margin:5px 0; border-left:3px solid #cf861a; padding:3px 7px; font-size:11.5px; font-weight:600; background:rgba(214,151,29,.12)}
+#msd-plot[data-wait=true] {opacity:.45; pointer-events:none}

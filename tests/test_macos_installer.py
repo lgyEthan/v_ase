@@ -185,7 +185,7 @@ def test_native_packages_expose_choices_and_keep_cycles_separate(tmp_path):
     run("/usr/sbin/pkgutil", "--expand-full", output, expanded)
     distribution = ET.parse(expanded / "Distribution")
     assert distribution.find("options").get("customize") == "always"
-    expected = {"desktop": ("true", "false"), "cycles": ("false", "true"), "launch": ("true", "true")}
+    expected = {"desktop": ("true", "false"), "cycles": ("false", "true")}
     assert [line.get("choice") for line in distribution.findall("choices-outline/line")] == list(expected)
     assert {item.get("id"): (item.get("start_selected"), item.get("start_enabled"))
             for item in distribution.findall("choice")} == expected
@@ -193,12 +193,7 @@ def test_native_packages_expose_choices_and_keep_cycles_separate(tmp_path):
     addon = expanded / "cycles.pkg"
     assert {item.get("id") for item in distribution.findall("pkg-ref/must-close/app")} == {
         mac.APP_ID, mac.UNINSTALL_ID}
-    launcher = expanded / "launch.pkg"
-    script = launcher / "Scripts/postinstall"
-    assert ET.parse(launcher / "PackageInfo").find("scripts/postinstall") is not None
-    assert script.read_bytes() == Path(mac.__file__).with_name("macos_launch_after_install.sh").read_bytes()
-    run("/bin/sh", "-n", script)
-    assert not (launcher / "Payload").is_dir() or not list((launcher / "Payload").iterdir())
+    assert not (expanded / "launch.pkg").exists()
     for pkg in (desktop, addon):
         info = ET.parse(pkg / "PackageInfo")
         assert info.getroot().get("install-location") == "/"
@@ -349,16 +344,3 @@ def test_keep_removal_tool_while_per_user_engine_remains(managed):
     assert helper.exists() and not app.exists() and not cycles.exists()
     assert lifecycle(managed, "remove", "uninstaller").returncode == 0
     assert not helper.exists()
-
-def test_launch_component_only_opens_on_the_interactive_boot_volume(tmp_path):
-    # Use stubs to record the command and user. Never launch the installed app.
-    path = Path(mac.__file__).with_name("macos_launch_after_install.sh")
-    script = path.read_text().replace("app=/Applications/v_ase.app", 'app="$PWD"')
-    script = script.replace("/usr/bin/stat -f '%u' /dev/console", 'echo "$TEST_UID"')
-    script = script.replace("/bin/launchctl print", "true").replace("/bin/launchctl asuser", "echo asuser")
-    def simulate(volume="/", uid="502", cli=""):
-        return subprocess.run(["/bin/sh", "-c", script, "postinstall", "", "", volume],
-                              cwd=tmp_path, capture_output=True, text=True, check=True,
-                              env={"TEST_UID": uid, "COMMAND_LINE_INSTALL": cli}).stdout.strip()
-    assert simulate() == f"asuser 502 /usr/bin/sudo -n -H -u #502 -- /usr/bin/open {tmp_path}"
-    assert simulate(cli="1") == simulate(uid="0") == simulate(volume="/Volumes/Other") == ""

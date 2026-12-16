@@ -77,6 +77,7 @@ class SessionHistoryState:
     working_atoms: Atoms
     current_frame: int
     trajectory_frames: Optional[List[Atoms]] = None
+    trajectory_source: Any = None
     original_atoms: Optional[Atoms] = None
     original_frames: Optional[List[Atoms]] = None
     volumetric_datasets: Optional[List[Any]] = None
@@ -238,6 +239,7 @@ class EditorSession:
                         source_hash.update(block)
                 _digest_value(source_hash, type(source).__name__)
                 _digest_value(source_hash, getattr(source, "source_indices", None))
+                _digest_value(source_hash, getattr(source, "metadata_plan", None))
                 _digest_value(source_hash, self.frame_count)
                 self._content_source_digest = source_hash.hexdigest()
                 self._content_source_version = version
@@ -386,6 +388,7 @@ class EditorSession:
             else self.trajectory_source.read_atoms(snapshot_frame)
         )
         return SessionHistoryState(
+            trajectory_source=self.trajectory_source if include_trajectory else None,
             structure_overlays=self.structure_overlays,
             working_atoms=self._copy_atoms(frame_atoms),
             current_frame=snapshot_frame,
@@ -445,7 +448,7 @@ class EditorSession:
                 self._copy_atoms(frame)
                 for frame in state.trajectory_frames
             ]
-            self.trajectory_source = None
+            self.trajectory_source = state.trajectory_source
         if state.original_atoms is not None:
             self.original_atoms = self._copy_atoms(state.original_atoms)
         if state.original_frames is not None:

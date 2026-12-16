@@ -112,6 +112,27 @@ async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) 
         assert.ok(size > 1024 * 1024, sample);
         tutorialGrids[sample] = size;
     }
+    // Exercise the tutorial import and the first plotted curve in a disposable tab.
+    const planar = await js(`(async () => {
+        const ws = window.__V_ASE_WORKSPACE__;
+        const base = '/api/workspace/' + encodeURIComponent(ws.workspaceId) + '/sessions';
+        const session = await ws.request(base, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({source_session_id: ws.activeSessionId}),
+        });
+        const id = encodeURIComponent(session.session_id);
+        try {
+            const data = await ws.request('/api/tutorial/locpot/' + id, {method: 'POST'});
+            const field = data.metadata.volumetric_datasets[0];
+            return await ws.request('/api/volumetric/density-profile/' + id +
+                '?axis=2&average=true&dataset_id=' + encodeURIComponent(field.id));
+        } finally {
+            await ws.request(base + '/' + id + '/close', {method: 'POST'});
+        }
+    })()`);
+    assert.equal(planar.mean.length, 504);
+    assert.ok(planar.mean.every(Number.isFinite));
+    assert.ok(Math.abs(planar.mean[0] - 4.526875679) < 1e-8);
     const originalMessageBox = require('electron').dialog.showMessageBox;
     let about;
     require('electron').dialog.showMessageBox = async (_window, options) => {
@@ -321,7 +342,7 @@ async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) 
             f.__ASE_APP__.openEditorRoute('appearance');
             return {routes,issues};
         })()`);
-        assert.equal(geometry.routes, 28, `All tools must be reachable through their category at ${width}px`);
+        assert.equal(geometry.routes, 29, `All tools must be reachable through their category at ${width}px`);
         assert.deepEqual(geometry.issues, [], `Clipped controls/units at ${width}px`);
         geometryRoutes += geometry.routes;
         await fs.writeFile(path.join(output, `workspace-${width}.png`), (await capturePage(win.webContents)).toPNG());
@@ -463,7 +484,7 @@ async function runSmoke({ app, win, handshake, vault, sendCommand, openQueue }) 
     openedWindow.close(); await openedClosed;
     assert.equal(win.isDestroyed(),false);
     const result = { version: app.getVersion(), platform: process.platform, architecture: process.arch,
-        tutorialGrids, commands: 10, nativeControlA: true, verticalCutoffTab: true, droppedFileGrant: true, detachedWindow: true, detachedSave: true, transferRollback: true, openNewWindow: true, independentWindowClose: true, nativeKeyInput: true, nativeSave: true, scientificProject: true,
+        tutorialGrids, planarSamples: planar.mean.length, commands: 10, nativeControlA: true, verticalCutoffTab: true, droppedFileGrant: true, detachedWindow: true, detachedSave: true, transferRollback: true, openNewWindow: true, independentWindowClose: true, nativeKeyInput: true, nativeSave: true, scientificProject: true,
         detachedReadyMs,
         htmlProfile: [720,480], openNewTab: true, quitCancellation: true, render: [800, 600],
         oxygenPixels, geometryRoutes, visualParity, ...multiOpen, nodeIsolation: true };

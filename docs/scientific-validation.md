@@ -16,3 +16,13 @@ calculated in v_ase and objects drawn for visualization.
 
 For your own results, keep the source inputs and cite the software version
 used to generate the reported values. [Software citation](https://github.com/lgyEthan/v_ase/blob/main/CITATION.cff)
+
+## Trajectory checks for 0.6.7
+
+The [equation guide](methods.md) separates measurement, reference choices and display controls. Use the [offline commands](cli-reference.md#offline-trajectory-calculations) with the accompanying inputs.
+
+| Check | Reference and result | What the check establishes |
+|---|---|---|
+| [Partial RDF](lammps.md) | LAMMPS `rerun` on 11 saved 128-atom frames with a changing box. The largest absolute difference for the 58 bins of the total and six type partials, including CN, was below $5.1\times10^{-14}$ per frame. | Count convention, normalization and ID handling for the supplied example. The prescribed box deformation is a controlled test. |
+| [Diffusion](diffusion.md) | For 256 chloride ions in molten NaCl, compare every lag against unwrapped Cartesian differences and first-origin MSD against LAMMPS. The 41-point XYZ curve increases over all 40 intervals, reaching 97.05 Å². | This is a finite simulation at a fixed density. A rising curve alone does not establish convergence. |
+| [Cu orientational order](crystallinity.md) | With the full shell of 12 nearest neighbors, ideal FCC gives $q_6=0.57452426$. The default Cu exercise uses seven neighbors and includes distance ties. | Compare the same neighborhood and tie convention. A reference value for one crystal does not set a universal melting threshold. |

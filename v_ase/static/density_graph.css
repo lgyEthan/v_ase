@@ -271,3 +271,8 @@ body.editor-shell #inspector #volume-controls .volume-category[open] > :not(summ
     background: rgba(239,163,36,.24);
     border: 1px dotted #b8710a;
 }
+
+.density-graph-plot .section-zoom-box {
+    position:absolute; z-index:5; pointer-events:none; box-sizing:border-box;
+    border:1px solid var(--ui-accent); background:color-mix(in srgb,var(--ui-accent) 16%,transparent);
+}

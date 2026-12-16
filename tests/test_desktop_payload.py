@@ -35,7 +35,7 @@ def payload_fixture(tmp_path, monkeypatch):
     archives = runtime / "third-party-sources"
     archives.mkdir()
     distributions = []
-    for name in ("ase", "matscipy", "certifi"):
+    for name in ("ase", "matscipy", "certifi", "mdapy"):
         archive = archives / (name + ".tar.gz")
         archive.write_bytes(name.encode())
         distributions.append({

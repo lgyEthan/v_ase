@@ -10,14 +10,15 @@ cannot reach a person's desktop app.
 For desktop installation and current download versions, use the
 [step-by-step user guide](https://v-ase.readthedocs.io/en/latest/desktop.html).
 Choose a DMG for Apple silicon or Intel (macOS 15+) or the Windows x64 EXE
-installer (Windows 10/11). On a Mac DMG with Install v_ase.pkg, run that one installer
-and optionally select Cycles renderer. Rerun the same installer to add Cycles.
+installer (Windows 10/11). On a Mac DMG run Install v_ase
+and optionally select Cycles renderer. Both Mac installers show elapsed time and the current stage.
+The package installation percentage follows macOS Installer. Rerun the same installer to add Cycles.
 Quit v_ase before an in-place update of /Applications/v_ase.app.
 Use /Applications/v_ase/Uninstall v_ase.app to remove individual components
 and optionally clear current-user settings.
 On drag-install disk images copy the app to Applications. Windows users
 can launch from the finish page. Both interactive installers default to
-launching v_ase. On macOS clear the launch choice on the component screen to
+launching v_ase. On macOS clear Launch v_ase beside Close on the completion screen to
 keep the app closed. On Windows clear **Launch v_ase** before clicking Finish. ZIPs require full
 extraction; the Windows ZIP does not install file associations. Check the
 guide and release notes for the current platform-specific signing status and

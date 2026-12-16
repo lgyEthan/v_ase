@@ -116,7 +116,7 @@ def test_fast_lammps_dump_preserves_labels_and_virtual_frame_endpoint(tmp_path):
     result = read_fast_lammps_dump(dump_path, ":")
     assert result.trajectory.frame_count == 2
     assert len(result.atoms) == 2
-    assert result.atoms.get_chemical_symbols() == ["H", "O"]
+    assert result.atoms.get_chemical_symbols() == ["X", "X"]
     assert result.atoms.arrays[ATOM_LABEL_ARRAY].tolist() == ["1", "8"]
     np.testing.assert_allclose(result.atoms.positions, [[1, 2, 3], [4, 5, 6]])
 

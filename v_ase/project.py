@@ -567,6 +567,15 @@ def write_project_archive(
         source_frames, current_frame = frame_snapshot
         frames = [_copy_with_cached_results(frame) for frame in source_frames]
     current_frame = max(0, min(current_frame, len(frames) - 1))
+    # Atom tables can dwarf coordinates. Store identical LAMMPS metadata once.
+    shared = {}
+    for key in ("lammps_settings", "lammps_static_bonds"):
+        if frames and key in frames[0].info:
+            value = frames[0].info[key]
+            if all(f.info.get(key) == value for f in frames):
+                shared[key] = _json_copy(value)
+                for frame in frames:
+                    frame.info.pop(key)
     manifest = {
         "schema": PROJECT_SCHEMA,
         "format_version": 1,
@@ -581,6 +590,8 @@ def write_project_archive(
         },
         "settings": clean_settings,
     }
+    if shared:
+        manifest["lammps_shared"] = shared
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="v_ase_project_") as tmp_dir:
@@ -876,6 +887,11 @@ def read_project_archive(path: str | Path) -> VaseProject:
     expected_count = int(structure.get("frame_count", len(frames)))
     if expected_count != len(frames):
         raise ValueError("The .vase project frame count does not match its manifest.")
+    shared = manifest.get("lammps_shared", {})
+    if not isinstance(shared, dict) or not set(shared) <= {"lammps_settings", "lammps_static_bonds"}:
+        raise ValueError("Invalid LAMMPS metadata.")
+    for frame in frames:
+        frame.info.update(shared)
     if info_payload is not None:
         if not isinstance(info_payload, list) or len(info_payload) != len(frames):
             raise ValueError("The .vase project frame metadata does not match its frame count.")

@@ -108,6 +108,7 @@ and PNG export. The density graph shows the planar mean in e/Å³, the cell
 cross-section integral in e/Å, and cumulative charge in e. Profile distance
 is measured along the reciprocal-cell normal.
 
+The Planar average tutorial opens the bundled Cu(111) LOCPOT directly in a new tutorial document (40 × 40 × 504, float64).
 For VASP LOCPOT, select **Planar average** to inspect the potential in eV.
 Hover a point to locate its plane in the viewport. For slabs, select a
 region under **Vacuum level** to show the corresponding shaded interval

@@ -277,6 +277,7 @@ export class ASEApi {
             '/api/trajectory/delete-frame/',
             '/api/trajectory/interpolate/',
             '/api/trajectory/labels/',
+            '/api/lammps/apply/',
             '/api/translate/'
         ].some(prefix => path.includes(prefix));
     }

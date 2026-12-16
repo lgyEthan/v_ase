@@ -385,8 +385,7 @@ including in periodic fill. **Atom positions** and **Element labels** work
 independently. The *u* and *v* windows set the initial crop as percentages
 of the section extent. Drag a box to zoom into a region.
 The plot keeps the same distance per pixel along *u* and *v* when you resize
-the window, zoom or change the crop. A rectangular selection can change the
-shape of the plot without stretching the contours. In **Periodic fill**, drag
+the window, zoom or change the crop. The two sides of the zoom box move independently. Select a wide strip or a tall column to see exactly that range. The plot uses the shape of your selection and leaves any extra space around it. In **Periodic fill**, drag
 to pan or hold **Shift** while dragging to zoom into a rectangle.
 **Reset graph view** restores the configured view and keeps the colors,
 units and annotations.

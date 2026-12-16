@@ -261,7 +261,7 @@ def test_bilingual_lessons_cover_the_native_tutorial_tree():
     tree = _toctree_entries((DOCS / 'index.md').read_text())
     assert tree[tree.index('desktop') + 1:tree.index('quickstart')] == ['tutorial']
     chapters = _toctree_entries((DOCS / 'tutorial.md').read_text())
-    assert len(set(chapters)) == len(chapters) == 15
+    assert len(set(chapters)) == len(chapters) == 18
     for number, name in enumerate(chapters, 1):
         assert f'```{{vase-lesson}} {number}\n' in (DOCS / f'{name}.md').read_text()
     tracks = []
@@ -269,8 +269,12 @@ def test_bilingual_lessons_cover_the_native_tutorial_tree():
     for lang in ('en', 'ko'):
         root = DOCS / 'assets/tutorial' / lang
         steps = json.loads((root / 'lessons.json').read_text(encoding='utf-8'))
-        assert len(steps) == len({s['id'] for s in steps}) == 64
-        assert [s['id'] for s in steps if s['section']==13] == ['displacement.show', 'displacement.reference']
+        assert len(steps) == len({s['id'] for s in steps}) == 76
+        assert [s['id'] for s in steps if s['section'] == 10] == [
+            'lammps.open', 'lammps.units', 'lammps.attach',
+            'lammps.types', 'lammps.partial', 'lammps.export',
+        ]
+        assert [s['id'] for s in steps if s['section']==14] == ['displacement.show', 'displacement.reference']
         assert not list(root.glob('displacement.scale*.png'))
         assert set(captions) == {s['id'] for s in steps}
         for pair in captions.values():

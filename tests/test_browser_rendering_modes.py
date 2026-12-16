@@ -380,7 +380,7 @@ def test_rdf_drawer_controls_and_selected_active_bond_pairs():
                 _expand_inspector(page)
                 open_editor_route(page, 'rdf')
                 assert page.locator('#workbench-tools [data-tool-group]:not([hidden]) button').evaluate_all('(buttons) => buttons.map(button => button.getAttribute("aria-label"))') == [
-                    'Measure', 'Distributions', 'Energy graph', 'Displacements',
+                    'Measure', 'Distributions', 'Local crystallinity', 'Energy graph', 'Displacements',
                     'Forces', 'Volumetric data', 'Registry'
                 ]
                 open_editor_route(page, 'export')

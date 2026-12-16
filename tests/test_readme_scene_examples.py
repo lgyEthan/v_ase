@@ -525,7 +525,7 @@ def test_brand_logo_uses_editable_castle_and_figure_material():
     assert "shutil.copy2(source, github_dir / source.name)" in source
 
 
-def test_readme_links_to_installation_and_first_use():
+def test_readme_links_to_installation_and_first_use(public_desktop_version):
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for required in (
         "desktop.html#choose-a-download",
@@ -536,7 +536,7 @@ def test_readme_links_to_installation_and_first_use():
         "save-projects.html#html-view",
     ):
         assert required in readme
-    version = run_path(str(ROOT / "v_ase/_version.py"))["__version__"]
+    version = public_desktop_version
     for asset in ("mac-arm64.dmg", "mac-arm64.zip", "mac-x64.dmg", "mac-x64.zip",
                   "win-x64.exe", "win-x64.zip"):
         assert f"/releases/download/v{version}/v_ase-{version}-{asset}" in readme

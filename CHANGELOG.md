@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.7
+
+- Attach LAMMPS data to an open dump, review units and simulation masses, and export frame-averaged partial RDFs and coordination numbers.
+- Track chloride ions through molten NaCl, inspect the rising MSD curve and fit diffusivity over a selected interval.
+- Follow local order through a Cu trajectory with averaged bond order, Voronoi neighbors and template matching.
+- Drag the local order curve to scrub frames and update the distribution. Dock both plots together or float them over the viewport.
+- Work through 18 illustrated lessons in English or Korean. Edit both LAMMPS labels in one checklist and open the bundled Cu(111) LOCPOT directly.
+- Read VASP scalar grids with blank lines and reject malformed or overfilled records.
+- On both Mac architectures, run **Install v_ase** directly from the disk image. See the current stage, elapsed time and macOS package progress.
+- On Windows, follow extraction progress and choose whether to launch v_ase when installation finishes.
+
 ## 0.6.6
 
 - Analyze mixed-ligand polyhedra, compare CrystalNN and Voronoi neighbors, and export per-site distortion and sharing to CSV.

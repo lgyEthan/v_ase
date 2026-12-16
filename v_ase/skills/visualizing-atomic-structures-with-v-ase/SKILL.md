@@ -5,14 +5,15 @@ description: Inspect, edit, analyze and render atomic structures, trajectories a
 
 # Atomic structures with v_ase
 
+Preserve LAMMPS IDs and types. Verify units. MSD uses raw displacements. Fit diffusivity only on request.
 For guest repeats and cell matching, see `references/structures.md`. Scene offsets only affect display. Check the matched coordinates, signed strain, layer gap and nearest periodic contact before applying.
 Use the live document's structured state. MCP, the CLI and native adapters share one backend.
-This Skill describes v_ase 0.6.6. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
+This Skill describes v_ase 0.6.7. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
 See `references/agent-setup.md` for the optional `npx skills` installer. Keep personal client
 configuration outside shared projects and release artifacts.
 To attach to a desktop document, use Help → Copy agent connection URL and the normal CLI/HTTP
 contract. Keep the app open and preserve the user's Python environment.
-Install v_ase.pkg offers offline Cycles and a checked launch option. See `references/cli-and-environments.md` for
+On either Mac DMG, double-click **Install v_ase** for offline Cycles and a checked launch option. See `references/cli-and-environments.md` for
 /Applications/v_ase.app, removal, file associations and signing status.
 Users choose the default app for `.vase` and `.vasp`. Check Windows signing separately from Apple notarization.
 Teach pointer previews first. The selection centroid is the default pivot. Exact inputs are optional.
@@ -463,6 +464,7 @@ Parameter definitions belong in tools, not copied JSON manuals.
 | structures | Load, build, edit, measure lattice parameters, wrap, transform and replicate | [Structures](references/structures.md) |
 | trajectories | Frames, atom-index matching (permutation), saved energy, ASE NEB fits and tangents, graph PNG/CSV, scalar colors, vectors | [Trajectories](references/trajectories.md) |
 | volumetric | DFT grids, charge density differences, signed surfaces, sections and density profiles | [Volumetric data](references/volumetric.md) |
+| crystallinity | GUI and Python only, periodic order maps, linked trajectory curve and histogram | [Local crystallinity](references/crystallinity.md) |
 | rdf | Bulk, partial-PBC and finite distributions, floating plots and CSV | [RDF](references/rdf.md) |
 | interfaces | Commensurate cells, registry maps and rigid translations | [Interfaces](references/interfaces.md) |
 | insertion | Cell fractions or Cartesian Å, atoms, molecules and repulsion | [Insertion](references/insertion.md) |

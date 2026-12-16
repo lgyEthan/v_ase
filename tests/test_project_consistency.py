@@ -243,7 +243,7 @@ def test_readme_render_assets_are_synchronized_for_github():
         ).digest(), name
 
 
-def test_readme_uses_checkout_media_and_index_metadata_uses_public_links():
+def test_readme_uses_checkout_media_and_index_metadata_uses_public_links(public_desktop_version):
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "raw.githubusercontent.com/lgyEthan/v_ase" not in readme
     media = re.findall(r'(?:\]\(|src=")(docs/assets/[^)"\s]+)', readme)
@@ -259,10 +259,10 @@ def test_readme_uses_checkout_media_and_index_metadata_uses_public_links():
                    for path in media)
         assert f"(https://github.com/lgyEthan/v_ase/blob/{ref}/LICENSE)" in description
         assert "https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download" in description
-        download = f"https://github.com/lgyEthan/v_ase/releases/download/v{__version__}/"
+        download = f"https://github.com/lgyEthan/v_ase/releases/download/v{public_desktop_version}/"
         for filename in ("mac-arm64.dmg", "mac-arm64.zip", "mac-x64.dmg",
                          "mac-x64.zip", "win-x64.exe", "win-x64.zip"):
-            assert f"{download}v_ase-{__version__}-{filename}" in description
+            assert f"{download}v_ase-{public_desktop_version}-{filename}" in description
 
 
 def test_requirements_include_every_runtime_dependency():

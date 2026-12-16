@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "v_ase-gui"
-version = "0.6.6"
+version = "0.6.7"
 description = "A local 3D viewer, editor, and analysis workspace for atomistic structures, trajectories, and DFT fields."
 dynamic = ["readme"]
 license = "AGPL-3.0-or-later"
@@ -61,6 +61,7 @@ Changelog = "https://github.com/lgyEthan/v_ase/blob/main/CHANGELOG.md"
 v_ase = "v_ase.cli:main"
 
 [project.optional-dependencies]
+crystallinity = ["freud-analysis>=3.4,<4", "mdapy==2.2.1; python_version >= '3.13'"]
 render = ["playwright>=1.40", "pillow>=10"]
 mcp = ["mcp>=2.1.1,<3"]
 soap = ["dscribe>=2.1.2,<3"]

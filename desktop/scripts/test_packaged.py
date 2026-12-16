@@ -38,6 +38,7 @@ if platform.system() == "Darwin":
 runtime = (candidates[0].parents[1] / "Resources/python/bin/python3" if platform.system() == "Darwin"
            else candidates[0].parent / "resources/python/python.exe")
 subprocess.run([str(runtime), "-I", "-B", str(root / "scripts/test_packaged_video.py")], check=True, timeout=120)
+subprocess.run([str(runtime), "-I", "-B", str(root / "scripts/test_runtime_analysis.py")], check=True, timeout=180)
 output = Path(os.environ.get("V_ASE_SMOKE_DIR", root / "smoke-output" / "packaged")).resolve()
 output.mkdir(parents=True, exist_ok=True)
 (output / "result.json").unlink(missing_ok=True)
@@ -66,8 +67,8 @@ system = platform.system()
 expected_platform = {"Darwin": "darwin", "Windows": "win32"}[system]
 expected_arch = {"arm64": "arm64", "amd64": "x64", "x86_64": "x64"}[platform.machine().lower()]
 if (report.get("version") != expected_version or report.get("platform") != expected_platform
-        or report.get("architecture") != expected_arch or report.get("geometryRoutes") != 84
-        or report.get("commands") != 10 or report.get("oxygenPixels", 0) <= 100
+        or report.get("architecture") != expected_arch or report.get("geometryRoutes") != 87
+        or report.get("planarSamples") != 504 or report.get("commands") != 10 or report.get("oxygenPixels", 0) <= 100
         or any(report.get(key) is not True for key in required)):
     raise SystemExit("The packaged application did not complete every required regression check")
 parity = report.get("visualParity", {})

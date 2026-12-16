@@ -181,13 +181,14 @@ def test_global_tool_chooser_has_complete_names_categories_and_distinct_viewport
     launcher=p.locator('#editor-search-toggle').bounding_box()
     assert nav.bounding_box()['y'] >= launcher['y']+launcher['height']
     buttons=nav.locator('[data-editor-route]')
-    assert buttons.count()==31
+    assert buttons.count()==32
     routes=[]
     for button in buttons.all():
         routes.append(button.get_attribute('data-editor-route'))
         assert button.inner_text().strip() and 'undefined' not in button.inner_text()
         assert button.locator('.command-result-path').inner_text().strip()
     assert len(routes)==len(set(routes))
+    assert 'crystallinity' in routes
     assert 'scene-fields' not in routes
     for route in ['water','isosurfaces','volumetric','trajectory-energy','project','settings','save-guide']:
         assert route in routes

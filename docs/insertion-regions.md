@@ -185,3 +185,5 @@ sampling unless confinement is explicitly enabled.
 
 Oxygen placement in an allowed interior region, followed by staged repulsion.
 ```
+
+[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)

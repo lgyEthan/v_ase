@@ -1,0 +1,9 @@
+units metal
+atom_style atomic
+boundary p p p
+read_data system.data
+pair_style zero 5.79
+pair_coeff * *
+compute R all rdf 58 1 1 1 2 1 3 2 2 2 3 3 3 * *
+fix rdf all ave/time 1 1 1 c_R[*] file rdf.dat mode vector format " %.16g"
+rerun sample.lammpstrj dump x y z box yes

@@ -1,0 +1,26 @@
+units metal
+atom_style atomic
+boundary p p p
+region box block 0 12 0 12 0 12 units box
+create_box 3 box
+lattice sc 3
+create_atoms 1 box
+lattice sc 3 origin 0.5 0.5 0.5
+create_atoms 2 box
+region surface block INF INF INF INF 8 INF units box
+group top region surface
+group oxygen type 2
+group heavy intersect top oxygen
+set group heavy type 3
+mass 1 28.085
+mass 2 15.999
+mass 3 500.0
+pair_style zero 5.79
+pair_coeff * *
+write_data system.data nocoeff
+compute R all rdf 58 1 1 1 2 1 3 2 2 2 3 3 3 * *
+fix rdf all ave/time 1 1 1 c_R[*] file rdf.dat mode vector format " %.16g"
+dump d all custom 1 sample.lammpstrj id type xs ys zs
+dump_modify d sort id format float %.16g
+fix drive all deform 1 x final 0 12.9 y final 0 12.9 z final 0 12.9 remap x units box
+run 10
