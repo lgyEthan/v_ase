@@ -13,7 +13,7 @@ trap 'hdiutil detach "$mount"' EXIT
 setup="$mount/Install v_ase.app"
 pkg="$setup/Contents/Resources/Install v_ase.pkg"
 codesign --verify --deep --strict "$setup"
-lipo -verify_arch "$(uname -m)" "$setup/Contents/MacOS/Setup"
+lipo "$setup/Contents/MacOS/Setup" -verify_arch "$(uname -m)"
 xcrun stapler validate "$setup"
 spctl --assess -vv -t execute "$setup"
 xcrun stapler validate "$pkg"
@@ -24,7 +24,7 @@ plistlib.dump([dict(choiceIdentifier="cycles", choiceAttribute="selected", attri
 PY
 sudo /usr/sbin/installer -verboseR -pkg "$pkg" -target / -applyChoiceChangesXML "$out/choices.xml" 2>&1 | tee "$out/installer.log"
 grep -q 'installer:%' "$out/installer.log"
-lipo -verify_arch "$(uname -m)" "$support/Cycles/cycles"
+lipo "$support/Cycles/cycles" -verify_arch "$(uname -m)"
 codesign --verify --deep --strict "/Applications/v_ase/Uninstall v_ase.app"
 cmp signed-app/v_ase.app/Contents/Resources/app.asar "$app/Contents/Resources/app.asar"
 python desktop/scripts/verify_macos.py "$app" --team-id B89YQRGQ6C --notarized
