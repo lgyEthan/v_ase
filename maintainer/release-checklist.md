@@ -43,13 +43,16 @@ and rendered examples in sync.
    scene; also verify that PDF/ePub use the same assets. Verify that
    every toctree entry and internal link resolves and that excluded
    `docs/design/` artifacts are not published.
-7. When rendering or constraint visuals change, run
+7. In every release, because the pictures show the version beside the logo, run
    `python scripts/capture_readme_screenshots.py --expected-version X.Y.Z`
    with the candidate version and replace every README image and
    animation in both `docs/assets/` and `docs/assets/github/`, plus the logo
    payload at `docs/_interactive/scenes/logo.json`.
    Run `python scripts/build_docs_walkthrough_assets.py --steps-only` to
    regenerate the user guide's step images and frame manifest from those GIFs.
+   Then run `capture_field_examples.py both`, `capture_hands_on.py`,
+   `capture_tutorial_docs.py` and `capture_guide_examples.py` from `scripts/`.
+   Check the version in each recording before publishing.
    Open the logo, constraint images, animation frames, and interactive logo
    to verify actual geometry, camera, lighting, clipping, and visibility.
 8. Generate and check the typed feature reference with
@@ -85,7 +88,10 @@ and rendered examples in sync.
    that Git tag. Publish the matching source tag with its media before
    uploading the package to PyPI.
 10. Push the release commit to GitHub and upload the same version to PyPI.
-11. Wait for Read the Docs to finish the tag build. Verify the release version
+11. Pushing `main` rebuilds only `latest`. Sign in to Read the Docs as the
+    project owner, open **Versions**, and activate the new tag. The release
+    links to `/en/vX.Y.Z/` return 404 until then.
+    Wait for Read the Docs to finish the tag build. Verify the release version
     and `latest` resolve to the intended commits, the search index is current,
     and downloadable PDF/ePub artifacts build when enabled. Keep `stable`
     inactive until the project explicitly adopts a stable-channel policy.
