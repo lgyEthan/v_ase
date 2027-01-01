@@ -57,16 +57,40 @@ def find_mic(v, cell, pbc=True):
         reduced, inverse, translations = _mic_geometry(
             tuple(matrix.reshape(-1)), tuple(periodic),
         )
+        # For axis-aligned periodic rows each Cartesian component has
+        # its own nearest shift. Use the original ordered image search at
+        # half-cell ties (including ties involving two or three axes).
+        rows = reduced[periodic]
+        aligned = len(values) >= 16 and np.all(np.count_nonzero(rows, axis=1) == 1)
+        if aligned:
+            axes = np.argmax(np.abs(rows), axis=1)
+            periods = rows[np.arange(len(rows)), axes]
         result = np.empty_like(values)
         for start in range(0, len(values), 8192):
             chunk = values[start:start + 8192]
             fractional = chunk @ inverse
-            fractional[:, periodic] %= 1.0
+            if periodic.all():
+                fractional %= 1.0
+            else:
+                fractional[:, periodic] %= 1.0
             wrapped = fractional @ reduced
+            if aligned:
+                fractions = fractional[:, periodic]
+                ties = np.any(np.abs(fractions - 0.5) <= 8 * np.finfo(float).eps, axis=1)
+                target = result[start:start + len(chunk)]
+                target[:] = wrapped
+                target[:, axes] -= (fractions > 0.5) * periods
+                if not ties.any():
+                    continue
+                wrapped = wrapped[ties]
             images = wrapped[None, :, :] + translations[:, None, :]
             squared = np.einsum("sni,sni->sn", images, images)
             indices = np.argmin(squared, axis=0)
-            result[start:start + len(chunk)] = images[indices, np.arange(len(chunk))]
+            nearest = images[indices, np.arange(len(wrapped))]
+            if aligned:
+                target[ties] = nearest
+            else:
+                result[start:start + len(chunk)] = nearest
     lengths = np.linalg.norm(result, axis=1)
     return (result[0], lengths[0]) if single else (result, lengths)
 

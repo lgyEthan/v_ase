@@ -20,7 +20,7 @@ over filename inference.
 | XYZ | `.xyz` | One or more structures | Standard XYZ has limited metadata |
 | Extended XYZ | `.extxyz` | Frames, cells/PBC, arrays and compatible calculator results | Preferred text interchange when ASE metadata must survive |
 | ASE trajectory | `.traj` | Native ASE frames and metadata | View mode uses the trajectory container's random access |
-| LAMMPS dump | `.lammpstrj`, `.dump` | Frames, box/PBC, ids, types, positions and supported numeric columns | Compatible numeric dumps use a byte-indexed, memory-mapped View path |
+| LAMMPS dump | `.lammpstrj`, `.dump` | Frames, box/PBC, ids, types, positions and supported numeric columns | Compatible numeric dumps use indexed View. Gzip dumps use sequential reading |
 | LAMMPS data | `.data` | Structure, box, atom ids/types, masses and supported topology fields | Atom style is detected when possible; `--format data` removes ambiguity |
 | CIF | `.cif` | Crystallographic structures with cell, PBC, symmetry expansion and source site labels | Auto detect or choose CIF explicitly; explicit symmetry tables support expanded H-M spellings such as `C 1 c 1` |
 | v_ase project | `.vase` | Complete editable document | Restores frames, scientific metadata, visual state, analysis and export settings |
@@ -36,6 +36,30 @@ array, constraint, calculator result, label, or trajectory feature. Use
 extended XYZ, ASE trajectory, ASE Pickle, or `.vase` when those distinctions
 matter.
 :::
+
+## Geometry and CHG checks
+
+When opening a structure, check every selected frame for finite positions,
+cell vectors and cell origin. View mode also checks indexed coordinates before
+installing the document. This adds a scan at open time. Nonperiodic molecules
+can still have a zero cell. On a geometry error the existing document, undo
+history and file binding stay in place. Check species, atom IDs and units
+separately before using a trajectory. Keep XYZ frame headers contiguous
+with the preceding records. A blank separator followed by more data is
+rejected. A blank comment line after an atom count is valid.
+
+For a multi-configuration CHG use its standard name or specify `chg` or
+`vasp-chg`, including for a renamed upload or path. The generic
+`vasp-density` hint relies on the filename to choose the CHG layout.
+A configuration starts with a structure. Its grids contain total
+density alone, total plus spin difference, or total plus three magnetization
+components in file order. Every configuration must have the same component
+count (1, 2 or 4). Each block is divided by that configuration's cell volume.
+For multiple configurations `trajectory_frame` starts at zero. Keep the
+spin basis with the calculation. CHGCAR with augmentation records uses the
+single-configuration reader. If that reader encounters a second structure
+instead of another grid, reopen the file as CHG. LAMMPS and indexed
+XDATCAR readers also check row lengths before publishing a trajectory.
 
 ## Automatic detection and reader aliases
 
@@ -58,7 +82,9 @@ intended reader. `vasprun.xml` is recognized by its complete basename.
 recognize a space-group name but the file supplies symmetry operations, those
 operations expand the sites without guessing a different group or cell setting.
 The original symbol, operations and `cif_site_label` array remain available.
-Unknown groups without operations still report an error. A label such as `O-H1`
+Partial occupancy, mixed sites and separations below 0.01 Å require an
+explicit ordered model or a correction to the input. This distance is a
+guard against duplicated sites after rounding. Unknown groups without operations still report an error. A label such as `O-H1`
 names an oxygen site; it does not supply a hydrogen coordinate.
 
 Use `--format` to override inference:
@@ -162,7 +188,7 @@ For `lj`, [reduced RDF](rdf.md#pair-counts) supports three periodic axes.
 
 ## Volumetric data
 
-See the [field workflow](volumetric-guide.md) for grid conventions and precision.
+See the [field workflow](field-processing.md) for grid conventions and precision.
 
 VASP density, potential, partial-density, and ELF files, Gaussian Cube, and
 XSF can open as a structure plus scalar datasets. Select the in-memory scalar
@@ -260,7 +286,7 @@ python -m pip install "v_ase-gui[rhino]"
 | Goal | Recommended choice |
 | --- | --- |
 | Resume all scientific and visual work | `.vase` |
-| Resume work and preview/share in a browser | Save Project HTML |
+| Resume work and preview/share in a browser | **Render → Project save** with **Include interactive rendered view** on |
 | Share only an offline interactive view | HTML View without project embedding |
 | Exchange ASE arrays and multiple frames as text | Extended XYZ |
 | Preserve native ASE trajectory access | `.traj` |

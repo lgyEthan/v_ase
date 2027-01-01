@@ -46,7 +46,8 @@ adds another visit. For example, H–C–C–H can start and end at the same ato
 
 The viewport shows a distance for each segment, an angle at every interior
 point, and a signed torsion for exactly four points. Larger paths retain all
-distances and interior angles. Click empty space to start over. Switch to
+distances and interior angles. An angle next to a zero-length segment reads
+**Undefined**. Click empty space to start over. Switch to
 **Select atoms** to drag, or press Escape to return to Select. The rendered
 image or video includes the visible measurement.
 
@@ -80,7 +81,7 @@ displayed frame. View-mode hiding remains a visual action.
 
 ## Example: measure ethane
 
-Download {download}`ethane_measurement.cif <assets/examples/ethane_measurement.cif>`. Open it with **File > Open**, or run this in the folder containing the download:
+Download {download}`ethane_measurement.cif <assets/examples/ethane_measurement.cif>`. Open it with **File → Open**, or run this in the folder containing the download:
 
 ```bash
 v_ase gui ethane_measurement.cif
@@ -114,6 +115,12 @@ In **Select atoms**, direct clicks and Shift-clicks retain the selection order:
 The **MIC** readout searches for the nearest image in the periodic lattice,
 including skew cells and valid partial-PBC lattices. When you explicitly
 select a replica, the measurement uses the displayed image you selected.
+For two atoms that include a replica, **Unit cell** also gives the distance
+between their positions in the original cell. Angles and torsions that include
+a replica use the displayed positions only.
+For base atoms an angle or torsion also reports a differing MIC result using
+the shortest periodic image of each consecutive displacement. Collinear
+triples do not define a unique torsion plane.
 
 The retained Measure overlay follows the selected source or optimizer frame
 and committed `G`/`R`/`S` edits without relying on hover state.

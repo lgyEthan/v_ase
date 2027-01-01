@@ -1369,6 +1369,9 @@ def test_rigid_molecule_repulsion_preserves_geometry_and_host_state(monkeypatch)
     while addition.is_relaxing and time.monotonic() < deadline:
         time.sleep(0.02)
     assert addition.is_relaxing is False
+    result = addition.summary()
+    assert result["status"] in {"converged", "steps"}
+    assert (result["last_fmax"] < 0.05) == (result["status"] == "converged")
     for group, reference_distances in zip(addition.molecule_groups, references):
         current = session.working_atoms.positions[group]
         distances = np.linalg.norm(current[:, None, :] - current[None, :, :], axis=2)

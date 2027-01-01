@@ -112,13 +112,13 @@ In **Edit structure**, use **Match atoms…** on the timeline or
 requires two or more source frames
 with the same element counts. It assigns atoms separately by element using
 frame 1 as the reference. **Minimum image** uses the reference cell and
-periodic directions. Both minimum-image modes require matching periodic axes
-and periodic cell vectors. **Cartesian distance** uses the stored coordinates
+periodic directions. It needs the same periodic axes and periodic cell vectors in every frame, and so does **SOAP + translation**. **Cartesian distance** uses the stored coordinates
 and accepts varying cells. All modes require matching coordinate units.
 When the frames carry a shared unique particle-ID array, both the ID sets
 and the elements per ID must agree, and ID correspondence takes precedence.
-**SOAP + translation** requires positions in Å and proposes translations from DScribe local environments
-and selects the assignment with the lowest species-balanced minimum-image RMS.
+**SOAP + translation** requires positions in Å. It compares local environments with DScribe to propose
+rigid shifts, then keeps the shift and atom order with the smallest minimum-image
+RMS, averaged so that each element counts equally.
 The score selects among the translations and assignments tried. Symmetry or
 exchange of equivalent atoms can make particle identity ambiguous. Verify
 particle IDs or known correspondences before using the reordered frames for
@@ -240,7 +240,8 @@ v_ase gui LOCPOT --volumetric-precision fp64
 ```
 
 FP32 is the lower-memory default. FP64 preserves double-precision input values
-and uses twice the scalar-grid memory. See [Volumetric data](volumetric-guide.md).
+and uses twice the scalar-grid memory. See
+[Import and combine volumetric data](field-processing.md).
 
 ## Open failures
 

@@ -9,6 +9,7 @@ const readline = require('node:readline');
 const { FileVault } = require('./file-vault.cjs');
 const { argumentFiles, forwardedFiles } = require('./launch-files.cjs');
 const { attachWindowSnapping } = require('./window-snapping.cjs');
+const { createQuietWindows } = require('./quiet-windows.cjs');
 const { installCycles, oneClickOffer } = require('./cycles-addon.cjs');
 const { localBuildLabel, localBuildWheelSha256 } = require('./package.json');
 app.setName('v_ase');
@@ -36,6 +37,7 @@ if (smoke) {
 const vault = new FileVault();
 let win, backend, backendOrigin, handshake, exiting = false;
 const windows = new Set();
+const quietly = createQuietWindows({ BrowserWindow });
 const smokeKeyboards = [];
 const closingWindows = new Set();
 let quitting = false, quitRequested = false;
@@ -72,6 +74,8 @@ const MENU_KO = {
     'Next document tab': '다음 문서 탭', 'Last document tab': '마지막 문서 탭', 'Tutorial': '튜토리얼',
     'Continue tutorial': '튜토리얼 계속하기', 'Restart from the beginning': '처음부터 다시 시작', 'Basics': '기본',
     'Advanced tools': '고급 도구', 'Help': '도움말', 'Shortcuts': '단축키', 'User guide': '사용자 가이드',
+    'Choose AI files folder…': 'AI 파일 폴더 선택…',
+    'Stop sharing AI folder': 'AI 폴더 공유 중지',
     'Copy agent connection URL': '에이전트 연결 URL 복사', 'About this runtime': '이 런타임에 관하여',
     'Some files could not be opened': '일부 파일을 열 수 없습니다',
 };
@@ -196,7 +200,16 @@ function createMenu(registry = {}) {
             { type: 'separator' }, ...Array.from({ length: 9 }, (_, i) => item(`tab-${i + 1}`, i === 8 ? 'Last document tab' : `Document tab ${i + 1}`))] },
         { label: 'Tutorial', submenu: tutorialMenuTemplate() },
         { label: 'Help', submenu: [{ label: 'Shortcuts', click: () => sendCommand('shortcuts') },
-            { label: 'User guide', click: () => shell.openExternal('https://v-ase.readthedocs.io/en/latest/desktop.html') },
+            { label: 'User guide', click: () => shell.openExternal(`https://v-ase.readthedocs.io/en/latest/${uiLanguage === 'ko' ? 'ko/' : ''}index.html`) },
+            { label: 'Choose AI files folder…', click: async () => {
+                const owner = focusedWindow();
+                if (!owner) return;
+                const choice = await dialog.showOpenDialog(owner, { properties: ['openDirectory'] });
+                if (!choice.canceled && choice.filePaths.length) {
+                    await fsp.writeFile(aiFolderFile(), JSON.stringify(choice.filePaths[0]), { mode: 0o600 });
+                }
+            } },
+            { label: 'Stop sharing AI folder', click: () => fsp.rm(aiFolderFile(), { force: true }) },
             { label: 'Copy agent connection URL', click: () => {
                 const target = focusedWindow();
                 if (!target) return;
@@ -266,6 +279,7 @@ function registerIPC() {
     });
     ipcMain.handle('vase:install-cycles', event => {
         authorized(event);
+        quietly.allowDialog(event.sender.id);
         if (bundledCycles()) return enableBundledCycles(BrowserWindow.fromWebContents(event.sender));
         return installCycles({
             dialog, window: BrowserWindow.fromWebContents(event.sender),
@@ -303,6 +317,7 @@ function registerIPC() {
             position: tutorial ? null : payload.position,
             contentSize: tutorial ? [Math.min(1440, display.width - 40), Math.min(920, display.height - 40)] : source.getContentSize(),
             tutorial: Boolean(tutorial),
+            quiet: quietly.isWorking(event.sender.id), beside: source,
         });
         if (tutorial) {
             tutorialWindow = target;
@@ -311,11 +326,21 @@ function registerIPC() {
         }
         return { windowId: target.id };
     });
+    ipcMain.handle('vase:full-screen', async (event, on) => {
+        authorized(event);
+        const window = BrowserWindow.fromWebContents(event.sender);
+        if (typeof on === 'boolean') return quietly.setFullScreen(window, on);
+        return window.isFullScreen();
+    });
+    ipcMain.on('vase:ai-work', (event, busy) => {
+        if (!windows.has(BrowserWindow.fromWebContents(event.sender))) return;
+        quietly.setWorking(event.sender.id, busy === true);
+    });
     ipcMain.handle('vase:focus-tutorial', (event, target) => {
         authorized(event);
         if (!tutorialWindow || tutorialWindow.isDestroyed()) return false;
         if (target != null && !tutorialTarget(target)) throw new Error('Invalid tutorial target.');
-        tutorialWindow.show(); tutorialWindow.focus();
+        quietly.present(tutorialWindow, quietly.isWorking(event.sender.id), BrowserWindow.fromWebContents(event.sender));
         if (target) sendCommand(`tutorial:${target}`, tutorialWindow);
         return true;
     });
@@ -338,6 +363,7 @@ function registerIPC() {
 
     ipcMain.handle('vase:open-dialog', async event => {
         authorized(event);
+        quietly.allowDialog(event.sender.id);
         const target = BrowserWindow.fromWebContents(event.sender);
         const result = await dialog.showOpenDialog(target, { title: 'Open structure or project', properties: ['openFile', 'multiSelections'],
             filters: [{ name: 'Structures and projects', extensions: ['vase', ...require('./file-formats.json').structureExtensions, ...require('./file-formats.json').projectImportExtensions] },
@@ -348,6 +374,7 @@ function registerIPC() {
     });
     ipcMain.handle('vase:save-dialog', async (event, options) => {
         const owner = authorized(event);
+        quietly.allowDialog(event.sender.id);
         const name = typeof options?.suggestedName === 'string' ? path.basename(options.suggestedName).slice(0, 240) : 'Untitled.vase';
         const extension = path.extname(name).slice(1);
         const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { title: 'Save v_ase file', defaultPath: name,
@@ -358,6 +385,10 @@ function registerIPC() {
     for (const [channel, operation] of Object.entries({ stat: 'stat', read: 'read', same: 'same', begin: 'begin', chunk: 'chunk', finish: 'finish', abort: 'abort' })) {
         ipcMain.handle(`vase:file-${channel}`, (event, ...args) => vault[operation](authorized(event), ...args));
     }
+}
+
+function aiFolderFile() {
+    return path.join(app.getPath('userData'), 'ai-files-folder.json');
 }
 
 async function launchBackend() {
@@ -372,7 +403,7 @@ async function launchBackend() {
         }
     }
     const log = fs.createWriteStream(path.join(app.getPath('userData'), 'backend.log'), { flags: 'a' });
-    const environment = { ...process.env, PYTHONUTF8: '1', PYTHONUNBUFFERED: '1',
+    const environment = { ...process.env, V_ASE_FOLDER_FILE: aiFolderFile(), PYTHONUTF8: '1', PYTHONUNBUFFERED: '1',
         V_ASE_RENDER_THREADS: process.env.V_ASE_RENDER_THREADS || '2',
         V_ASE_CYCLES_ADDON_DIR: cyclesAddonDirectory() };
     const bundled = bundledCycles();
@@ -380,6 +411,8 @@ async function launchBackend() {
     // Keep numerical libraries from starting a second pool for each backend task.
     for (const key of ['OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS',
         'VECLIB_MAXIMUM_THREADS', 'NUMEXPR_NUM_THREADS']) environment[key] = '1';
+    // The backend ends with this process, also after a crash.
+    environment.V_ASE_DESKTOP_PID = String(process.pid);
     if (localBuildLabel) environment.V_ASE_BUILD_LABEL = localBuildLabel;
     if (smoke || localBuildLabel) environment.V_ASE_CONFIG_DIR = path.join(app.getPath('userData'), 'preferences');
     for (const key of ['PYTHONHOME', 'PYTHONPATH', 'VIRTUAL_ENV', 'CONDA_PREFIX', 'CONDA_DEFAULT_ENV']) delete environment[key];
@@ -526,17 +559,19 @@ async function startWorkspace() {
     win = await createEditorWindow(handshake.human_url, { initial: true });
 }
 
-async function createEditorWindow(url, { snapshot = null, sourceOwner = null, position = null, contentSize = [1440, 960], initial = false, tutorial = false } = {}) {
+async function createEditorWindow(url, { snapshot = null, sourceOwner = null, position = null, contentSize = [1440, 960], initial = false, tutorial = false, quiet = false, beside = null } = {}) {
     const isolated = session.fromPartition('persist:v_ase-desktop');
     // Smoke windows must be visible too: hidden destination windows throttle
     // animation frames and cannot exercise the real restore/readiness lifecycle.
     const win = new BrowserWindow({ width: contentSize[0], height: contentSize[1], useContentSize: true,
         minWidth: tutorial ? 1100 : 390, minHeight: tutorial ? 700 : 480, title: tutorial ? 'v_ase — Tutorial' : 'v_ase',
         // The first window stays behind the splash until its workspace is ready.
-        show: smoke || !initial,
+        show: smoke || !(initial || quiet),
         backgroundColor: '#f8f9fa', webPreferences: { preload: path.join(__dirname, 'preload.cjs'),
             contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, session: isolated,
-            backgroundThrottling: !smoke } });
+            // An AI goes on working while the window is minimized or covered. The page
+            // draws only what changed, so an idle window costs nothing.
+            backgroundThrottling: false } });
     windows.add(win);
     if (smoke) {
         const keyboard = require('./smoke-input.cjs')(win.webContents, { consumesShortcut: inputCommand });
@@ -544,6 +579,7 @@ async function createEditorWindow(url, { snapshot = null, sourceOwner = null, po
     }
     if (position && Number.isFinite(position.x) && Number.isFinite(position.y)) win.setPosition(Math.round(position.x), Math.round(position.y));
     attachWindowSnapping(win, windows, screen);
+    quietly.watch(win);
     win.on('close', event => { if (!exiting) { event.preventDefault(); closeWindowSafely(win); } });
     win.on('closed', () => { readyWindows.delete(win); windows.delete(win); });
     win.webContents.on('did-start-navigation', event => {
@@ -652,7 +688,7 @@ async function createEditorWindow(url, { snapshot = null, sourceOwner = null, po
     try {
         await win.loadURL(url);
         await ready;
-        if (!smoke) { win.show(); win.focus(); }
+        if (!smoke) quietly.present(win, quiet, beside);
         return win;
     } catch (error) {
         clearTimeout(readyTimeout); windows.delete(win);

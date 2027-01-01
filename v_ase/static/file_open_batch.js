@@ -1,5 +1,5 @@
-import { matchFiles } from './lammps.js?v=0.6.7';
-import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.7';
+import { matchFiles } from './lammps.js?v=0.6.9';
+import { projectProvenanceFromLoad } from './project_provenance.js?v=0.6.9';
 
 const pause = () => new Promise(resolve => setTimeout(resolve, 100));
 const nameOf = entry => entry.name || entry.file?.name || entry.handle?.name || 'Untitled';

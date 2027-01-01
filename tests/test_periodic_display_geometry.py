@@ -35,13 +35,15 @@ assert(Math.abs(short.delta.length() - expectedMic) < 1e-12);
 assert.deepEqual(short.imageOffset, [0,-1,0]);
 assert(Math.abs(view.bondDistanceSquared(0, 1, null, true) - expectedMic ** 2) < 1e-12);
 assert(Math.abs(view.bondDeltaInto(new Vector3(), 0, 1).length() - expectedMic) < 1e-12);
-assert.deepEqual(view.inferBondPairs(true), [[0,1]]);
+// Both distances are below 0.6 Å, even though only one is shortest.
+assert.deepEqual(view.inferBondPairs(true), [[0,1,[-1,0,0]],[0,1,[0,-1,0]]]);
 assert.deepEqual(view.inferBondPairs(false), []);
 for(let i=2;i<386;i++) {
     positions.push([0, 0, i * 10]);
     view.atomsData.symbols.push('Cu');
 }
-assert.deepEqual(view.inferBondPairs(true), [[0,1]]);
+// Both distances are below 0.6 Å, even though only one is shortest.
+assert.deepEqual(view.inferBondPairs(true), [[0,1,[-1,0,0]],[0,1,[0,-1,0]]]);
 assert.deepEqual(view.inferBondPairs(false), []);
 
 view.atomMeshByIndex.set(0, {position: new Vector3(...positions[0])});

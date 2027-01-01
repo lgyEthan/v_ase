@@ -2,6 +2,7 @@ from fastapi.responses import FileResponse, Response
 from typing import Dict, Any, Callable
 from ase.io import write
 from ase.calculators.singlepoint import SinglePointCalculator
+from .constraint_projection import set_projected_positions
 from .label_pairs import bond_pair_value, pair_key_labels
 from .neighbors import find_mic
 from .results import cached_calculator_results, discard_stored_results, stored_results_current
@@ -480,8 +481,8 @@ def _export_atoms_snapshot(session, payload: Dict[str, Any]):
         if positions.shape != source.positions.shape or not np.all(np.isfinite(positions)):
             raise ValueError("Export coordinates must contain one finite xyz row per atom.")
         atoms = source.copy()
-        atoms.set_positions(
-            positions,
+        set_projected_positions(
+            atoms, positions,
             apply_constraint=bool(payload.get("apply_constraint", True)),
         )
         if not np.array_equal(atoms.positions, source.positions):
@@ -491,14 +492,49 @@ def _export_atoms_snapshot(session, payload: Dict[str, Any]):
 
 
 def _atoms_for_vasp_export(atoms):
-    if atoms.cell.rank == 3:
-        return atoms
-
-    export_atoms = atoms.copy()
-    export_atoms.calc = None
-    export_atoms.center(vacuum=8.0)
-    export_atoms.set_pbc([False, False, False])
-    return export_atoms
+    """Encode the intersection of allowed displacement spaces in Direct axes."""
+    from ase.constraints import FixAtoms, FixCartesian, FixScaled, FixedLine, FixedPlane
+    out = atoms.copy()
+    if out.cell.rank != 3:
+        out.center(vacuum=8.0)
+        out.set_pbc([False, False, False])
+    cell = out.cell.array
+    # For a row displacement ds, dr = ds @ cell. Each constraint adds
+    # homogeneous equations on ds. A VASP mask must give exactly their kernel.
+    equations = {}
+    for c in out.constraints:
+        if isinstance(c, FixAtoms):
+            matrix = np.eye(3)
+        elif isinstance(c, FixScaled):
+            matrix = np.eye(3)[c.mask]
+        elif isinstance(c, FixCartesian):
+            matrix = np.eye(3)[c.mask] @ cell.T
+        elif isinstance(c, FixedLine):
+            matrix = (np.eye(3) - np.outer(c.dir, c.dir)) @ cell.T
+        elif isinstance(c, FixedPlane):
+            matrix = np.atleast_2d(c.dir) @ cell.T
+        else:
+            raise ValueError(f"POSCAR cannot represent constraint {type(c).__name__}. Save a .vase project.")
+        for i in c.get_indices():
+            equations.setdefault(int(i), []).append(matrix)
+    fixed, partial = [], []
+    for i, rows in equations.items():
+        a = np.vstack(rows)
+        if not len(a):
+            continue
+        norms = np.linalg.norm(a, axis=1)
+        a = a[norms > 1e-13] / norms[norms > 1e-13, None]
+        if not len(a):
+            continue
+        mask = np.max(np.abs(a), axis=0) > 1e-10
+        if np.linalg.matrix_rank(a, tol=1e-10) != mask.sum():
+            raise ValueError(f"Atom {i}: constraint is not a Direct-coordinate subspace.")
+        if mask.all():
+            fixed.append(i)
+        elif mask.any():
+            partial.append(FixScaled(i, mask=mask))
+    out.set_constraint(([FixAtoms(indices=fixed)] if fixed else []) + partial)
+    return out
 
 
 def export_poscar_response(session, payload: Dict[str, Any]):
@@ -1403,8 +1439,17 @@ def _display_bonds(data: Dict[str, Any], display: Dict[str, Any], explicit_pairs
             if not isinstance(pair, (list, tuple)) or len(pair) < 2:
                 continue
             i, j = int(pair[0]), int(pair[1])
-            if 0 <= i < len(symbols) and 0 <= j < len(symbols) and i != j:
-                pairs.append((min(i, j), max(i, j)))
+            if not (0 <= i < len(symbols) and 0 <= j < len(symbols)):
+                continue
+            if include_periodic_images and len(pair) == 3 and isinstance(pair[2], (list, tuple)):
+                shift = np.asarray(pair[2], dtype=float)
+                if (shift.shape != (3,) or not np.isfinite(shift).all()
+                        or np.any(shift != np.rint(shift)) or np.any(shift[~np.asarray(pbc, bool)])):
+                    raise ValueError("Invalid periodic bond image.")
+                if i != j or shift.any():
+                    pairs.append((i, j, tuple(map(int, shift))))
+            elif i != j:
+                pairs.append((min(i, j), max(i, j), None))
     else:
         if bond_mode == "pairwise":
             candidates = []
@@ -1423,7 +1468,7 @@ def _display_bonds(data: Dict[str, Any], display: Dict[str, Any], explicit_pairs
             search_radius = (2.0 * max(covalent, default=0.75) + 0.50) * scale
 
         candidate_pairs = []
-        if search_radius > 0 and len(symbols) > 1:
+        if search_radius > 0 and len(symbols) > 0:
             from ase import Atoms
 
             from .neighbors import neighbour_list
@@ -1434,33 +1479,31 @@ def _display_bonds(data: Dict[str, Any], display: Dict[str, Any], explicit_pairs
                 cell=cell,
                 pbc=pbc if include_periodic_images else False,
             )
-            first, second = neighbour_list(
-                "ij",
-                probe,
-                search_radius,
-                self_interaction=False,
+            first, second, shifts = neighbour_list(
+                "ijS", probe, np.nextafter(search_radius, np.inf), self_interaction=False,
             )
             candidate_pairs = sorted({
-                (min(int(i), int(j)), max(int(i), int(j)))
-                for i, j in zip(first, second)
-                if int(i) != int(j)
+                (int(i), int(j), tuple(map(int, shift)))
+                for i, j, shift in zip(first, second, shifts)
+                if i < j or (i == j and tuple(shift) > (0, 0, 0))
             })
-        for i, j in candidate_pairs:
-            i, j = int(i), int(j)
-            delta = bond_delta(i, j)
+        for i, j, shift in candidate_pairs:
+            delta = positions[j] - positions[i]
+            if any(shift):
+                delta = delta + np.asarray(shift) @ cell
             distance = float(np.linalg.norm(delta))
             minimum, maximum = bond_range(i, j)
-            if maximum > 0 and minimum <= distance <= maximum:
-                pairs.append((i, j))
+            if distance > 0.15 and minimum <= distance <= maximum:
+                pairs.append((i, j, shift))
 
-    seen = set()
     bonds = []
-    for i, j in pairs:
-        key = (i, j)
-        if key in seen:
-            continue
-        seen.add(key)
-        delta = bond_delta(i, j)
+    for i, j, shift in dict.fromkeys(pairs):
+        if shift is None:
+            delta = bond_delta(i, j)
+        else:
+            delta = positions[j] - positions[i]
+            if any(shift):
+                delta = delta + np.asarray(shift) @ cell
         bonds.append({
             "i": i,
             "j": j,

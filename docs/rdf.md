@@ -24,6 +24,8 @@ pairs are available for the host.
 | No periodic axes | Finite pair probability density, Å⁻¹ | Probability of an unordered pair distance in each radial interval |
 | One or two periodic axes | Periodic pair distribution, neighbors per atom per Å | Radial neighbor density including images along the periodic axes |
 
+The dotted line on a bulk plot marks `g(r) = 1`, the uniform-density limit.
+
 Vacuum in a fully periodic slab still contributes to the cell volume. Enabling
 all PBC flags for a slab makes its bulk `g(r)` normalization depend on that
 vacuum. **Use periodic boundaries (PBC)** is on by default and honors the
@@ -35,7 +37,13 @@ as a finite structure.
 1. Select the intended frame. The plot uses the full physical structure, even
    when only some atoms are selected or a display supercell is visible.
 2. Set a positive **Cutoff / Å** and an integer number of **Bins** from 8 to 5000.
-3. Choose **Total only**, **All label pairs**, or the active/selected bond-pair filter.
+3. Under **Pair curves**, choose which partial curves accompany the total:
+   - **Active bond pairs**: label pairs enabled in **Style → Bonds**.
+   - **Selected active bond pairs**: label pairs bonded between the atoms you
+     selected. Select at least two.
+   - **All label pairs** or **Total only**.
+
+   This choice only filters the curves. Each partial still counts the full structure.
 4. Click **Calculate & Plot** to use the last placement. A new plot opens in
    the results drawer. Verify the title, units, cutoff, and frame.
 5. Export CSV to save the actual plotted total and partial curves.
@@ -53,9 +61,13 @@ tick-label visibility and number format apply to the whole graph. The four
 also apply after recalculation. Commensurate plots remember separate limits
 for their 3D and 2D views.
 
-Renaming a label to a new name updates the affected curve names and keeps the
-calculated distances, series styles, and graph placement. A saved style preset
-can be applied to another graph of the same type.
+A one-to-one trajectory label change updates the names on curves, frame
+counts and warnings. Distances, series styles and graph placement stay fixed.
+In a label pair `A|B`, CN counts B neighbors per A center. The `reverse`
+column counts A neighbors per B center. If you rename A to Z, the pair becomes
+`B|Z` and the original A-centered values move to `reverse B|Z`. Element and
+atom-type groups keep their original names. A saved style preset can be
+applied to another graph of the same type.
 
 A floating distribution appears in image renders. In HTML export, select
 **Include graph** to include it in the preview, poster, and offline viewer.
@@ -87,7 +99,7 @@ Download {download}`cuzr-rdf.extxyz <assets/examples/cuzr-rdf.extxyz>` and open 
 v_ase gui cuzr-rdf.extxyz
 ```
 
-1. Open **Analyze > Distributions**.
+1. Open **Analyze → Distributions**.
 2. Set cutoff **11 Å**, bins **180**, and **All label pairs**.
 3. Click **Calculate & Plot**. Compare the total with the three partials for
    `Cu_glass` and `Zr_glass`. The Extended XYZ file stores these labels.
@@ -101,7 +113,7 @@ from an appropriate simulation or experiment.
 
 ## Pair counts
 
-[한국어](rdf-ko.md) · [Set up a LAMMPS trajectory](lammps.md) · [Illustrated example](tutorials/lammps.md)
+[Set up a LAMMPS trajectory](lammps.md) · [Illustrated example](tutorials/lammps.md)
 
 Take the bin with edges $a,b$ and width $\Delta r=b-a$. The point on the plot is at $(a+b)/2$. A distance on a bin edge goes into the bin on its right, except at the final endpoint, which is included. For periodic axes, count a neighbor once for each image inside the cutoff. Skip the central atom in its own cell. A pair $i,j$ contributes both $i\to j$ and $j\to i$ to the total count $H$. A small cell can put several images of the same atom in the sphere.
 
@@ -112,7 +124,7 @@ s=\frac{4\pi}{3}(b^3-a^3),\qquad
 g=\frac{VH}{N(N-\delta)s}.
 $$
 
-* **Density** uses $\delta=0$. The reference is $N/V$. With random independent points below the first self-image distance the expected baseline is $1-1/N$.
+* **Number density** uses $\delta=0$. The reference is $N/V$. With random independent points below the first self-image distance the expected baseline is $1-1/N$.
 * **LAMMPS · finite N** uses $\delta=1$. For a given center, one fewer atom is available. Use this for comparison with [LAMMPS compute rdf](https://docs.lammps.org/compute_rdf.html) on the same frames, groups and neighbor list. Check `special_bonds` exclusions and the cutoff. v_ase counts geometric pairs, including bonded neighbors.
 
 ### What a partial curve measures
@@ -132,14 +144,14 @@ Z_{A\to B}=\frac{S_{AB}}{2N_A},\qquad
 Z_{B\to A}=\frac{S_{AB}}{2N_B}.
 $$
 
-Read the reverse direction separately if the populations differ. To estimate first-shell coordination, use the first minimum after the first peak, then move the boundary by one or two bins and report the sensitivity. A zero denominator yields a zero plotted curve. A singleton cannot establish a same-species bulk reference under finite-$N$ normalization.
+Read the reverse direction separately if the populations differ. To estimate first-shell coordination, use the first minimum after the first peak, then move the boundary by one or two bins and report the sensitivity. Under finite-$N$ normalization, a single A contributes to $Z_{AA}$ but has no defined $g_{AA}$. Under density normalization the same frame contributes to both.
 
 ### Trajectories, slabs and clusters
 
-**All frames** or **Frame range** computes each curve separately, then uses $\bar g=F^{-1}\sum_{f=1}^{F}g_f$ for $F$ sampled frames. The UI counts from 1 and includes the end when reached by the stride. This is an equal-frame mean. For uneven save times it differs from a time integral. NPT and NPH use each frame's own $V_f,N_f$ and populations. A partial and its CN use only frames containing both groups, with a warning if any are missing. A larger stride saves work but can miss a transient. Compare consecutive blocks before reporting precision.
+**All frames** or **Frame range** computes each curve separately, then uses $\bar g=F^{-1}\sum_{f=1}^{F}g_f$ for $F$ sampled frames. The UI counts from 1 and includes the end when reached by the stride. This is an equal-frame mean. For uneven save times it differs from a time integral. NPT and NPH use each frame's own $V_f,N_f$ and populations. For each partial and CN, restrict $F$ to frames containing both groups with a positive denominator for that observable. An empty set yields a warning and no curve. If sample sizes differ, CSV includes `frames total`, `frames <pair>` and, when requested, `frames CN <pair>`. A finite-$N$ total requires at least two atoms in every frame. A larger stride saves work but can miss a transient. Compare consecutive blocks before reporting precision.
 
-* With one or two periodic axes, $H/(N\Delta r)$ gives neighbors per atom per unit distance. Partial counts use the same denominator and add up to the total. A large vacuum gap in a **three**-periodic cell instead raises the bulk normalization through $V$.
-* Without PBC, count each unordered pair once and divide by $\binom{N}{2}\Delta r$. For partials replace the pair count by $\binom{N_A}{2}$ or $N_AN_B$. The total integrates to one if every distance fits inside the cutoff.
+* With one or two periodic axes, $H/(N\Delta r)$ gives neighbors per atom per unit distance. All pair contributions sum to the total within a frame. Their means sum to the mean total only when they use the same frames. An explicitly requested pair that never coexists has zero valid samples in CSV and no curve. A large vacuum gap in a **three**-periodic cell instead raises the bulk normalization through $V$.
+* Without PBC, count each unordered pair once and divide by $\binom{N}{2}\Delta r$. For partials replace the pair count by $\binom{N_A}{2}$ or $N_AN_B$. The total integrates to one if every distance fits inside the cutoff. A singleton supplies no same-group unordered pair, so its partial is undefined and is excluded from that average.
 * For reduced **lj** coordinates choose the three-periodic reduced RDF. Its distance is $r/\sigma$. For unknown units, open **LAMMPS…** on the timeline and check the unit style against your simulation input.
 
 Start with a cutoff beyond the first minimum and a bin width that gives several points across the peak. Halve the width to check resolution. If the peak breaks into isolated spikes, average more frames before interpreting the split. Correlated periodic images limit how much independent information a larger cutoff can add.

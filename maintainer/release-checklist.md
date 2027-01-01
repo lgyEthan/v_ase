@@ -33,8 +33,9 @@ and rendered examples in sync.
    ```
 
    Open the generated home, quick start, one long workflow page, API/CLI
-   reference, troubleshooting, and developer navigation at desktop and narrow
-   widths. Confirm the feature-group sidebar, search, code blocks, tables,
+   reference, and troubleshooting in English and Korean at desktop and narrow
+   widths. Switch the language on a page deep in the manual and open an old
+   address such as `rdf-ko.html`. Confirm the feature-group sidebar, search, code blocks, tables,
    code-copy buttons, version label, and Edit-on-GitHub target. Exercise the
    home-page logo and its exact +Z, zero-roll initial camera. Confirm that all
    scientific examples—including isosurfaces, analysis plots, constraints,
@@ -102,7 +103,8 @@ and rendered examples in sync.
     verify every native component plus Gatekeeper. Publish checksums computed
     after stapling, public signing evidence, matching desktop source, and clear
     Mac/Windows installation instructions. Re-download and verify the actual
-    public assets. Update the installer and ZIP links in `docs/desktop.md`
+    public assets. Update the installer and ZIP links in `README.md`,
+    `docs/desktop.md` and `docs/ko/desktop.md`
     when the corresponding binaries are available. For an offline
     HTML manual, pass `-D desktop_bundle_dir=/path/to/release` to Sphinx and
     write its HTML inside that release directory so that download links travel

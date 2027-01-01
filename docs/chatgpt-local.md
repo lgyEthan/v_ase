@@ -4,7 +4,7 @@ Control the v_ase document on your computer from a **ChatGPT Chat conversation**
 You can inspect the scene, change a figure and render an image while the same
 GUI stays available for your own edits.
 
-**Personal connection · macOS/Linux**
+**Personal connection · local launcher on macOS and Linux, local check on Windows**
 
 ```{figure} assets/chatgpt-local.*
 :alt: ChatGPT connects through a private tunnel to the local v_ase MCP adapter and shared GUI.
@@ -74,8 +74,10 @@ tunnel-client --version
 
 On **Linux**, use the appropriate client installation from the
 [official Secure MCP Tunnel guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels).
-The integrated v_ase foreground launcher currently supports macOS/Linux;
-these commands are not a native Windows setup.
+On Windows, run `v_ase chatgpt start --local-only` from a terminal in the Python
+environment where you installed v_ase. Ctrl+C stops the owned processes. This checks local MCP only.
+A remote connection requires a compatible official `tunnel-client` on PATH.
+The shell examples on this page use macOS/Linux syntax.
 
 ## 3. Create and associate your tunnel
 
@@ -152,7 +154,7 @@ alone is not proof that a scene can render.
 
 ## 6. Add the connection in ChatGPT
 
-1. In ChatGPT, open **Settings > Security and login > Developer mode**.
+1. In ChatGPT, open **Settings → Security and login → Developer mode**.
 2. Open [ChatGPT Plugins](https://chatgpt.com/plugins) and choose the plus button.
 3. Enter a name such as `v_ase Local` and a short description.
 4. Under **Connection**, select **Tunnel**, then choose or enter your tunnel ID.

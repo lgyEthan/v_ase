@@ -18,6 +18,7 @@ from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 from typing import Dict, Any, List, Literal
 from ase.io.formats import UnknownFileTypeError
+from .constraint_projection import set_projected_positions
 from .session import (
     append_session_frames,
     copy_atoms_with_calc,
@@ -42,6 +43,8 @@ from .project_files import (
 from .websocket_manager import ws_manager
 from .io import (
     FastLammpsDumpTrajectory,
+    IndexedAseTrajectory,
+    same_label_storage,
     atom_labels,
     base_symbol_for_atom_type,
     infer_input_format,
@@ -162,7 +165,7 @@ from ase import Atom, Atoms
 from ase.build import make_supercell
 from ase.build.supercells import lattice_points_in_supercell
 from ase.calculators.singlepoint import SinglePointCalculator
-from ase.geometry import find_mic as ase_find_mic, wrap_positions
+from ase.geometry import wrap_positions
 
 from ase.constraints import FixAtoms, FixCartesian, FixedLine, FixedPlane, FixScaled, Hookean
 from ase.data import atomic_numbers
@@ -237,6 +240,11 @@ async def app_lifespan(_app):
 
 
 app = FastAPI(lifespan=app_lifespan) if FASTAPI_AVAILABLE else _MissingFastAPIApp()
+
+if FASTAPI_AVAILABLE:
+    from .local_access import LocalAccess
+    app.add_middleware(LocalAccess, sessions=sessions, workspaces=workspaces)
+
 _SESSION_AUTOCLOSE_GRACE_SECONDS = 1.2
 _session_autoclose_timers: Dict[str, threading.Timer] = {}
 _session_autoclose_lock = threading.Lock()
@@ -244,6 +252,9 @@ _workspace_autoclose_timers: Dict[str, threading.Timer] = {}
 _workspace_autoclose_lock = threading.Lock()
 _workspace_closing_clients: Dict[str, set[str]] = {}
 _AI_COMMAND_MAX_TIMEOUT_SECONDS = 1800.0
+# The adapter waits five seconds longer than the time limit of its command.
+_AI_COMMAND_CANCEL_SECONDS = 2.5
+_AI_READING_METHODS = {"schema", "query", "describe", "capabilities", "ready", "documents"}
 _AI_COMMAND_CONNECT_TIMEOUT_SECONDS = 15.0
 _ai_command_waiters: Dict[str, asyncio.Future] = {}
 LOGGER = logging.getLogger(__name__)
@@ -426,7 +437,7 @@ def trajectory_layout_compatible(session: EditorSession) -> bool:
         session._trajectory_layout_compatible = compatible
         return compatible
     natoms = len(session.working_atoms)
-    base_labels = atom_labels(session.working_atoms)
+    base_labels = None
     base_numbers = session.working_atoms.numbers
     base_molecules = molecule_id_payload(session.working_atoms).get("molecule_ids")
     base_appearance = session.working_atoms.arrays.get(LABEL_APPEARANCE_ARRAY)
@@ -447,12 +458,15 @@ def trajectory_layout_compatible(session: EditorSession) -> bool:
         if not np.array_equal(frame.arrays.get(LABEL_APPEARANCE_ARRAY), base_appearance):
             session._trajectory_layout_compatible = False
             return False
-        if atom_labels(frame) != base_labels:
-            session._trajectory_layout_compatible = False
-            return False
         if not np.array_equal(frame.numbers, base_numbers):
             session._trajectory_layout_compatible = False
             return False
+        if not same_label_storage(frame, session.working_atoms):
+            if base_labels is None:
+                base_labels = atom_labels(session.working_atoms)
+            if atom_labels(frame) != base_labels:
+                session._trajectory_layout_compatible = False
+                return False
         if not np.array_equal(np.asarray(frame.pbc, dtype=bool), base_pbc):
             session._trajectory_layout_compatible = False
             return False
@@ -480,10 +494,10 @@ def trajectory_identity_compatible(session: EditorSession) -> bool:
         return compatible
 
     atom_count = len(session.working_atoms)
-    elements = session.working_atoms.get_chemical_symbols()
+    numbers = session.working_atoms.numbers
     compatible = all(
         len(frame) == atom_count
-        and frame.get_chemical_symbols() == elements
+        and np.array_equal(frame.numbers, numbers)
         for frame in session.trajectory_frames
     )
     session._trajectory_identity_compatible = bool(compatible)
@@ -508,7 +522,7 @@ def trajectory_position_cache(
         # Virtual trajectories stay off the initial JSON path. The browser
         # requests their compact float32 cache in the background instead.
         return None
-    return [frame.get_positions().tolist() for frame in session.trajectory_frames]
+    return [frame.positions.tolist() for frame in session.trajectory_frames]
 
 
 def trajectory_position_array(
@@ -527,15 +541,16 @@ def trajectory_position_array(
         layout_compatible = trajectory_layout_compatible(session)
     if not layout_compatible:
         return None
-    if session.trajectory_source is not None:
+    source = session.trajectory_source
+    if source is not None:
         array = np.empty((session.frame_count, natoms, 3), dtype=dtype)
+        # Custom sources and XDATCAR retain their original one-argument API.
+        options = {"dtype": dtype} if isinstance(source, (FastLammpsDumpTrajectory, IndexedAseTrajectory)) else {}
         for frame_index in range(session.frame_count):
-            array[frame_index] = session.trajectory_source.read_positions(frame_index)
+            array[frame_index] = source.read_positions(frame_index, **options)
         return array
-    return np.asarray(
-        [frame.get_positions() for frame in session.trajectory_frames],
-        dtype=dtype,
-    )
+    # np.asarray builds an independent dense array directly from frame views.
+    return np.asarray([frame.positions for frame in session.trajectory_frames], dtype=dtype)
 
 
 def scientific_content_changed(
@@ -566,6 +581,9 @@ def session_atoms_to_json(session: EditorSession, include_inline_trajectory: boo
         "active": bool(session.relaxation_mode_active),
         "is_relaxing": bool(session.is_relaxing),
         "run_id": session.relax_run_id,
+        "status": session.relax_params.get("status"),
+        "message": session.relax_params.get("message"),
+        "warning": session.relax_params.get("warning"),
     }
     if addition and addition["temporary_fixed_indices"]:
         fixed = set(data["constraints"].get("fixed_indices") or [])
@@ -964,7 +982,7 @@ def _repeat_supercell_constraints(atoms, matrix, images, *, wrap):
         if constraint._type == "two atoms":
             first, second = constraint.indices
             delta = atoms.positions[second] - atoms.positions[first]
-            nearest, _ = ase_find_mic(delta, cell, pbc=atoms.pbc)
+            nearest, _ = find_mic(delta, cell, pbc=atoms.pbc)
             image_shift = np.zeros(3, dtype=int)
             periodic = atoms.pbc
             if periodic.any():
@@ -986,7 +1004,7 @@ def _repeat_supercell_constraints(atoms, matrix, images, *, wrap):
         shifts = images @ cell
         if constraint._type == "point":
             delta = constraint.origin - atoms.positions[index]
-            nearest, _ = ase_find_mic(delta, cell, pbc=atoms.pbc)
+            nearest, _ = find_mic(delta, cell, pbc=atoms.pbc)
             anchor = atoms.positions[index] + nearest
             for offset, shift in zip(offsets, shifts):
                 repeated.append(Hookean(
@@ -1239,7 +1257,10 @@ def materialize_commensurate_atoms(
     transformed.set_positions(np.asarray([geometry["positions"][row] for row in core_rows], dtype=float))
     transformed.set_cell(np.asarray(geometry["cell"], dtype=float), scale_atoms=False)
     transformed.set_pbc(atoms.pbc)
-    transformed.wrap(eps=1e-9)
+    origin = np.asarray(transformed.get_celldisp()).reshape(3)
+    transformed.positions[:] = origin + wrap_positions(
+        transformed.positions - origin, transformed.cell, pbc=transformed.pbc, eps=1e-9
+    )
 
     row_metadata = [
         (
@@ -1688,10 +1709,7 @@ def translate_atoms(atoms, vector, coordinate_mode="cartesian", indices=None):
 def set_current_payload_positions(session: EditorSession, payload: Dict[str, Any]):
     sync_session_frame_from_payload(session, payload)
     if payload and payload.get("positions") is not None:
-        session.working_atoms.set_positions(
-            np.array(payload["positions"]),
-            apply_constraint=payload_apply_constraint(payload),
-        )
+        set_projected_positions(session.working_atoms, np.array(payload["positions"]), apply_constraint=payload_apply_constraint(payload))
         session.sync_current_frame()
 
 
@@ -1910,6 +1928,16 @@ def update_atom_identity_on_atoms(atoms, indices, label, base_symbol=None):
             symbols[idx] = base_symbol
         type_labels[idx] = normalized
     updated.set_chemical_symbols(symbols)
+    if "masses" in atoms.arrays and base_symbol:
+        from ase.data import atomic_masses
+        masses = atoms.get_masses()
+        for idx in indices:
+            old = atoms.numbers[idx]
+            # Preserve explicit isotope / simulation masses. Only migrate a
+            # standard mass when changing the underlying chemical identity.
+            if old != updated.numbers[idx] and np.isclose(masses[idx], atomic_masses[old], rtol=0, atol=1e-8):
+                masses[idx] = atomic_masses[updated.numbers[idx]]
+        updated.set_masses(masses)
     set_atom_labels(updated, type_labels)
     if atoms.calc:
         updated.calc = copy_calculator(atoms.calc)
@@ -2424,7 +2452,8 @@ def normalize_ai_command(payload: Dict[str, Any]) -> tuple[str, Any, float]:
             detail=f"Unsupported AI command method '{method}'. Supported methods: {supported}.",
         )
     params = payload.get("params", {})
-    if method in {"schema", "query", "describe", "capabilities", "apply", "render", "export", "activate"} \
+    if method in {"schema", "query", "describe", "capabilities", "apply", "render", "export", "activate",
+                  "ui", "closeDocument"} \
             and not isinstance(params, dict):
         raise HTTPException(
             status_code=400,
@@ -2509,15 +2538,28 @@ async def dispatch_ai_browser_command(
             "command_id": command_id, "method": method, "params": params,
             "result_url": result_url,
         })
-        browser_result = await asyncio.wait_for(waiter, timeout=timeout)
-    except asyncio.TimeoutError:
-        raise HTTPException(
-            status_code=504,
-            detail=(
-                f"The live browser did not complete AI method '{method}' "
-                f"within {timeout:g} seconds."
-            ),
-        )
+        await asyncio.wait({waiter}, timeout=timeout)
+        if not waiter.done():
+            # The page gives up a command that still waits in line, and says so.
+            # One that is nearly done may still answer.
+            try:
+                await connection.send_json({"type": "ai_command_cancel", "command_id": command_id})
+            except Exception:
+                pass  # The page is gone.
+            await asyncio.wait({waiter}, timeout=_AI_COMMAND_CANCEL_SECONDS)
+        if not waiter.done():
+            reading = method in _AI_READING_METHODS
+            raise HTTPException(
+                status_code=504,
+                detail=(
+                    f"The live browser did not complete AI method '{method}' "
+                    f"within {timeout:g} seconds."
+                    + ("" if reading else " It may still be at work, and the document can change until it ends. "
+                       "Describe the document before you repeat anything; that waits for the end of this command.")
+                ),
+                headers={"X-VAse-Code": "timeout", "X-VAse-Outcome": "not_applied" if reading else "unknown"},
+            )
+        browser_result = waiter.result()
     finally:
         _ai_command_waiters.pop(command_id, None)
 
@@ -2530,6 +2572,10 @@ async def dispatch_ai_browser_command(
             if isinstance(error, dict)
             else error
         ).strip() or f"AI method '{method}' failed in the live browser."
+        if isinstance(error, dict) and error.get("plain"):
+            # Callers of the HTTP bridge read a sentence here, as in earlier versions.
+            raise HTTPException(status_code=422, detail=message, headers={
+                "X-VAse-Code": str(error["code"]), "X-VAse-Outcome": str(error.get("outcome", "unknown"))})
         if isinstance(error, dict) and error.get("code"):
             raise HTTPException(status_code=422, detail={"message": message,
                 "code": error["code"], "outcome": error.get("outcome", "unknown")})
@@ -2824,6 +2870,20 @@ async def update_session_mode(session_id: str, payload: Dict[str, Any]):
     return await asyncio.to_thread(switch)
 
 
+def _packed_response(array: np.ndarray, headers: dict[str, str]) -> Response:
+    """Expose an owned contiguous snapshot without an additional bytes copy."""
+    # A byte view makes Content-Length independent of the array's shape and
+    # element size. Zero-length dimensions cannot be cast by memoryview.
+    payload = memoryview(array).cast("B").toreadonly() if array.size else b""
+    try:
+        return Response(content=payload, media_type="application/octet-stream", headers=headers)
+    except AttributeError:
+        # Older Starlette tries to encode memoryviews as text.
+        if not isinstance(payload, memoryview):
+            raise
+        return Response(content=bytes(payload), media_type="application/octet-stream", headers=headers)
+
+
 @app.get("/api/trajectory/positions/{session_id}")
 async def get_trajectory_positions(session_id: str, precision: str = "float32"):
     session = get_session(session_id)
@@ -2832,9 +2892,8 @@ async def get_trajectory_positions(session_id: str, precision: str = "float32"):
     array = await asyncio.to_thread(trajectory_position_array, session, dtype=np.dtype(precision))
     if array is None:
         raise HTTPException(status_code=404, detail="Trajectory position cache is not available for this session.")
-    return Response(
-        content=array.tobytes(order="C"),
-        media_type="application/octet-stream",
+    return _packed_response(
+        array,
         headers={
             "X-V-Ase-Frames": str(array.shape[0]),
             "X-V-Ase-Atoms": str(array.shape[1]),
@@ -2915,7 +2974,6 @@ async def duplicate_trajectory_frame(session_id: str, payload: Dict[str, Any]):
     if not len(session.working_atoms):
         raise HTTPException(status_code=400, detail="Load or build a structure before adding a frame.")
     copy = session._copy_atoms(session.working_atoms)
-    copy.info.pop("v_ase_interpolated", None)
     if payload.get("positions") is not None:
         try:
             displayed_positions = np.asarray(payload["positions"], dtype=float)
@@ -2934,8 +2992,9 @@ async def duplicate_trajectory_frame(session_id: str, payload: Dict[str, Any]):
         from .relax import exit_relaxation
         await exit_relaxation(session, keep=True)
     index = session.frame_count if placement == "end" else session.current_frame + 1
-    session.push_history(include_trajectory=True, include_original=True)
+    session.push_history(include_trajectory=True, include_original=True, include_volumetric=True)
     session.sync_current_frame()
+    _rebind_fields(session, {i: i + int(i >= index) for i in range(session.frame_count)})
     overlays.reindex(session, index, insert=True)
     session.trajectory_frames.insert(index, copy)
     session.original_frames.insert(index, session._copy_atoms(copy))
@@ -2963,11 +3022,36 @@ def _frame_edit_range(session, payload, action):
     return start, end
 
 
+def _rebind_fields(session, mapping):
+    # Preserve original source_frame provenance. Global fields stay global.
+    def remap(fields):
+        updated = []
+        for field in fields:
+            old = bindings.get(field.dataset_id)
+            if old is None:
+                updated.append(field)
+            elif old in mapping:
+                updated.append(replace_dataclass(field, metadata={
+                    **field.metadata, "trajectory_frame": mapping[old]
+                }))
+        return updated
+    all_fields = session.volumetric_datasets + session.original_volumetric_datasets
+    bindings = dict(zip((d.dataset_id for d in all_fields),
+                        volumetric_frame_assignments([d.metadata for d in all_fields])))
+    session.volumetric_datasets = remap(session.volumetric_datasets)
+    session.original_volumetric_datasets = remap(session.original_volumetric_datasets)
+
+
 def _commit_frame_edit(session, frames, originals, indices, active):
     # Every generated image inherits the left endpoint's overlay assignment.
     previous = session.structure_overlays
     assignments = {str(j): previous[str(i)] for j, i in enumerate(indices) if str(i) in previous}
-    session.push_history(include_trajectory=True, include_original=True)
+    session.push_history(include_trajectory=True, include_original=True, include_volumetric=True)
+    # The first occurrence is the original frame, followed by any new images.
+    mapping = {}
+    for j, i in enumerate(indices):
+        mapping.setdefault(i, j)
+    _rebind_fields(session, mapping)
     session.structure_overlays = assignments
     session.trajectory_frames = frames
     session.original_frames = originals
@@ -3150,7 +3234,7 @@ async def get_frame_positions(session_id: str, frame_index: int, precision: str 
         frame_atoms = await asyncio.to_thread(session.set_frame, frame_index)
     except (IndexError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    positions = frame_atoms.get_positions()
+    positions = frame_atoms.positions
     cell = np.asarray(frame_atoms.cell.array, dtype=float)
     pbc = np.asarray(frame_atoms.pbc, dtype=bool)
     return Response(
@@ -3167,13 +3251,6 @@ async def get_frame_positions(session_id: str, frame_index: int, precision: str 
             "X-V-Ase-Length-Unit": json.dumps(frame_atoms.info.get("v_ase_position_unit", "angstrom")),
         },
     )
-
-
-@app.get("/api/session/active")
-async def active_session():
-    if len(sessions) != 1:
-        return {"session_id": None, "count": len(sessions)}
-    return {"session_id": next(iter(sessions.keys())), "count": 1}
 
 
 def _uploaded_format_hint(filename: str, explicit_format: str | None) -> str | None:
@@ -3202,6 +3279,15 @@ def _validated_uploaded_filename(filename: str) -> str:
 
 def _session_launch_directory(session: EditorSession) -> Path:
     configured = (session.config or {}).get("launch_directory") or os.getcwd()
+    # Only the desktop's native directory picker writes this setting.
+    choice = os.environ.get("V_ASE_FOLDER_FILE")
+    if choice:
+        try:
+            configured = json.loads(Path(choice).read_text(encoding="utf-8"))
+            if not isinstance(configured, str) or not Path(configured).is_absolute():
+                raise ValueError
+        except (ValueError, OSError) as exc:
+            raise HTTPException(status_code=409, detail="Choose Help > Choose AI files folder… in the app.") from exc
     try:
         root = Path(configured).expanduser().resolve(strict=True)
     except (OSError, RuntimeError) as exc:
@@ -3233,9 +3319,13 @@ def _resolve_launch_path(
             detail="Choose a file or folder from the listing and use its path relative to the terminal launch directory.",
         )
     try:
-        candidate = (root / candidate_path).resolve(strict=True)
+        candidate = (root / candidate_path).resolve()
         candidate.relative_to(root)
-    except (FileNotFoundError, OSError, RuntimeError, ValueError) as exc:
+        if not candidate.exists():
+            raise HTTPException(status_code=404, detail="File not found.")
+        candidate = candidate.resolve(strict=True)
+        candidate.relative_to(root)
+    except (OSError, RuntimeError, ValueError) as exc:
         raise HTTPException(
             status_code=403,
             detail="The requested path is unavailable or outside the terminal launch directory.",
@@ -3259,6 +3349,11 @@ def _validate_launch_file_size(source_path: Path) -> None:
         raise HTTPException(status_code=413, detail="The selected structure file is too large.")
     if size == 0:
         raise HTTPException(status_code=400, detail="The selected structure file is empty.")
+
+
+if FASTAPI_AVAILABLE:
+    from .agent_files import install as install_agent_files
+    install_agent_files(app, _resolve_launch_path, MAX_UPLOADED_VIDEO_BYTES)
 
 
 @app.get("/api/files/{session_id}")
@@ -4113,7 +4208,7 @@ async def constrain_positions(session_id: str, payload: Dict[str, Any]):
     
     # Validation step: Apply constraints on a copy
     temp_atoms = session.working_atoms.copy()
-    temp_atoms.set_positions(positions, apply_constraint=payload_apply_constraint(payload))
+    set_projected_positions(temp_atoms, positions, apply_constraint=payload_apply_constraint(payload))
     
     return {"positions": temp_atoms.get_positions().tolist()}
 
@@ -4530,7 +4625,7 @@ async def apply_positions(session_id: str, payload: Dict[str, Any]):
 
     session.push_history()
     # Enforcement: Final coordinates MUST respect ASE constraints
-    session.working_atoms.set_positions(positions, apply_constraint=payload_apply_constraint(payload))
+    set_projected_positions(session.working_atoms, positions, apply_constraint=payload_apply_constraint(payload))
     session.sync_current_frame()
     if session.is_relaxing:
         from .relax import request_relax_restart
@@ -4924,13 +5019,22 @@ async def change_structure_overlay(session_id: str, payload: Dict[str, Any]):
     return {"rows": rows, "scientific_content_identity": session.scientific_content_identity()}
 
 
+def _validate_save_snapshot(session, payload):
+    """A save cannot transition frames or commit a stale client preview."""
+    if payload.get("frame_index", session.current_frame) != session.current_frame:
+        raise HTTPException(409, "Frame changed before saving. Refresh the document.")
+    if payload.get("positions") is not None and not is_viz_only(session):
+        actual = session.working_atoms.positions
+        supplied = np.asarray(payload["positions"], dtype=float)
+        if supplied.shape != actual.shape or not np.allclose(supplied, actual, atol=1e-8, rtol=0):
+            raise HTTPException(409, "Coordinates changed before saving. Commit edits and refresh.")
+
+
 @app.post("/api/project/save/{session_id}")
 async def save_project(session_id: str, payload: Dict[str, Any]):
     session = get_session(session_id)
-    sync_session_frame_from_payload(session, payload)
+    _validate_save_snapshot(session, payload)
     viz_only = is_viz_only(session)
-    if not viz_only:
-        set_current_payload_positions(session, payload)
     settings = payload.get("settings") or {}
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".vase")
     tmp.close()
@@ -4967,9 +5071,7 @@ async def write_current_project(session_id: str, payload: Dict[str, Any]):
     with session.mode_transition_lock:
         if session.is_relaxing or session.atom_addition or session.registry_relaxation:
             raise HTTPException(status_code=409, detail="Finish the active job before saving this project.")
-        sync_session_frame_from_payload(session, payload)
-        if not is_viz_only(session):
-            set_current_payload_positions(session, payload)
+        _validate_save_snapshot(session, payload)
         settings = payload.get("settings") or {}
         artifact_path = None
         try:
@@ -5040,7 +5142,10 @@ async def wrap(session_id: str, payload: Dict[str, Any] | None = None):
 
     def wrap_frame(atoms):
         wrapped = atoms.copy()
-        wrapped.wrap()
+        origin = np.asarray(atoms.get_celldisp()).reshape(3)
+        wrapped.positions[:] = origin + wrap_positions(
+            atoms.positions - origin, atoms.cell, pbc=atoms.pbc
+        )
         if atoms.calc:
             wrapped.calc = copy_calculator(atoms.calc)
         return wrapped
@@ -5814,10 +5919,11 @@ async def per_atom_scalar_values(session_id: str, payload: Dict[str, Any]):
         start_frame, values = await asyncio.to_thread(_session_atom_scalar_values, session, payload)
     except (IndexError, TypeError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    packed = np.asarray(values, dtype=np.float32, order="C")
-    return Response(
-        content=packed.tobytes(order="C"),
-        media_type="application/octet-stream",
+    # Frame scalars may alias editable arrays. A trajectory already owns its data.
+    packed = (np.array(values, dtype=np.float32, order="C", copy=True)
+              if len(values) == 1 else values)
+    return _packed_response(
+        packed,
         headers={
             "X-V-Ase-Frames": str(packed.shape[0]),
             "X-V-Ase-Atoms": str(packed.shape[1]),
@@ -5875,9 +5981,8 @@ async def per_atom_force_vectors(session_id: str, payload: Dict[str, Any]):
     except (IndexError, TypeError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     packed = np.asarray(values, dtype=np.float32, order="C")
-    return Response(
-        content=packed.tobytes(order="C"),
-        media_type="application/octet-stream",
+    return _packed_response(
+        packed,
         headers={
             "X-V-Ase-Frames": str(packed.shape[0]),
             "X-V-Ase-Atoms": str(packed.shape[1]),
@@ -6373,7 +6478,7 @@ async def done(session_id: str, payload: Dict[str, Any]):
     sync_session_frame_from_payload(session, payload)
     if not is_viz_only(session):
         positions = np.array(payload["positions"])
-        session.working_atoms.set_positions(positions, apply_constraint=payload_apply_constraint(payload))
+        set_projected_positions(session.working_atoms, positions, apply_constraint=payload_apply_constraint(payload))
         session.sync_current_frame()
     session.result_atoms = session.working_atoms.copy()
     if session.working_atoms.calc:
@@ -6405,10 +6510,7 @@ def _commit_supercell_frames(session, payload, transform):
     # whole trajectory before updating the working coordinates or undo stack.
     current = copy_atoms_with_calc(session.working_atoms, attach_default=False)
     if payload.get("positions") is not None:
-        current.set_positions(
-            np.array(payload["positions"]),
-            apply_constraint=payload_apply_constraint(payload),
-        )
+        set_projected_positions(current, np.array(payload["positions"]), apply_constraint=payload_apply_constraint(payload))
     frames = [
         transform(current if index == session.current_frame else frame)
         for index, frame in enumerate(session.trajectory_frames)
@@ -6559,15 +6661,31 @@ async def set_unit_cell(session_id: str, payload: Dict[str, Any]):
     scale_atoms = bool(payload.get("scale_atoms", False))
 
     def transform(atoms):
-        updated = atoms.copy()
-        updated.set_cell(cell, scale_atoms=scale_atoms)
+        if scale_atoms and not np.array_equal(atoms.cell.array, cell):
+            from .cell_transform import _affine_cell_change
+            try:
+                updated = _affine_cell_change(atoms, cell)
+            except (ValueError, np.linalg.LinAlgError) as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+        else:
+            updated = atoms.copy()
+            updated.set_cell(cell, scale_atoms=False)
         updated.set_pbc(pbc)
         if atoms.calc:
             updated.calc = copy_calculator(atoms.calc)
         return updated
 
-    session.push_history(include_trajectory=True)
-    apply_all_frames(session, transform)
+    # Validate every frame before changing either the history or the session.
+    if session.trajectory_frames:
+        frames = [transform(frame) for frame in session.trajectory_frames]
+        session.push_history(include_trajectory=True)
+        session.trajectory_frames = frames
+        refresh_working_frame(session)
+    else:
+        updated = transform(session.working_atoms)
+        session.push_history(include_trajectory=True)
+        session.working_atoms = updated
+        session.sync_current_frame()
     session.config["empty_workspace"] = False
     session.invalidate_trajectory_layout()
     return session_update_to_json(session)
@@ -6603,7 +6721,7 @@ async def apply_to_new_cell(session_id: str, payload: Dict[str, Any]):
                 coordinates = np.asarray(payload["positions"], dtype=float)
                 if coordinates.shape != current.positions.shape or not np.all(np.isfinite(coordinates)):
                     raise ValueError("Displayed positions must be a finite N × 3 array for the active frame.")
-                current.set_positions(coordinates, apply_constraint=payload_apply_constraint(payload))
+                set_projected_positions(current, coordinates, apply_constraint=payload_apply_constraint(payload))
                 frames[index] = current
             except (TypeError, ValueError, OverflowError) as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -6679,8 +6797,7 @@ async def apply_translation(session_id: str, payload: Dict[str, Any]):
     current = session.working_atoms.copy()
     current.calc = session.working_atoms.calc
     if payload.get("positions") is not None:
-        current.set_positions(np.asarray(payload["positions"], dtype=float),
-                              apply_constraint=payload_apply_constraint(payload))
+        set_projected_positions(current, np.asarray(payload["positions"], dtype=float), apply_constraint=payload_apply_constraint(payload))
     if scope == "all" and session.trajectory_frames:
         frames = [current if i == session.current_frame else frame
                   for i, frame in enumerate(session.trajectory_frames)]

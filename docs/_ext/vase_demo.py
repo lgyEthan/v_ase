@@ -52,7 +52,7 @@ class VaseDemoDirective(Directive):
             raise self.error(f"Invalid v_ase demo scene id: {scene_id!r}")
 
         env = self.state.document.settings.env
-        source_root = Path(env.srcdir)
+        source_root = Path(env.app.confdir)
         scene_path = source_root / "_interactive" / "scenes" / f"{scene_id}.json"
         if not scene_path.is_file():
             raise self.error(f"Missing interactive v_ase scene: {scene_path}")
@@ -60,7 +60,8 @@ class VaseDemoDirective(Directive):
         fallback = self.options.get("fallback")
         if not fallback:
             raise self.error("The vase-demo directive requires :fallback: for PDF/ePub output.")
-        fallback_path = source_root / fallback
+        # Korean sources sit one folder deeper than the assets they share.
+        fallback_path = Path(env.srcdir) / fallback
         if not fallback_path.is_file():
             raise self.error(f"Missing v_ase demo fallback image: {fallback_path}")
 
@@ -92,7 +93,7 @@ class VaseDemoDirective(Directive):
   </div>
   <figcaption>
     {html.escape(caption)}
-    <a href="{viewer}" target="_blank" rel="noopener">Open full screen</a>
+    <a href="{viewer}" target="_blank" rel="noopener">{"전체 화면으로 보기" if env.config.language == "ko" else "Open full screen"}</a>
   </figcaption>
 </figure>
 """
@@ -172,7 +173,9 @@ class VaseAnimationDirective(Directive):
         figure += nodes.image(uri=target, alt=self.options.get("alt", "Atomic structure example"))
         caption = " ".join(self.content)
         if not use_animation:
-            caption += " Static preview; the online manual includes the original animation."
+            caption += (" 정지 화면입니다. 온라인 문서에서는 움직이는 그림으로 볼 수 있습니다."
+                        if env.config.language == "ko" else
+                        " Static preview; the online manual includes the original animation.")
         if caption.strip():
             figure += nodes.caption(text=caption.strip())
         return [figure]

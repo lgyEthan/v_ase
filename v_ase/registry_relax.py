@@ -12,7 +12,7 @@ import numpy as np
 from ase.constraints import FixAtoms, FixCartesian, FixedLine, FixedPlane, FixScaled, Hookean
 from scipy.optimize import minimize
 
-from .repulsion import VAseRepulsionCalculator, ensure_default_calculator
+from .repulsion import VAseRepulsionCalculator, prepare_relaxation_calculator
 from .registry import lattice_plane, validated_registry_indices
 from .session import copy_atoms_with_calc
 from .websocket_manager import ws_manager
@@ -40,12 +40,15 @@ class RegistryRelaxationSession:
     current_coordinates: np.ndarray = field(default_factory=lambda: np.zeros(2))
     trials: list[dict[str, Any]] = field(default_factory=list)
     status: str = "ready"
+    message: str | None = None
+    warning: str | None = None
     is_relaxing: bool = False
     stop_requested: bool = False
     run_id: int = 0
     step: int = 0
     max_steps: int = 0
     energy: float | None = None
+    calculator: str | None = None
     projected_force: float | None = None
     generalized_gradient: float | None = None
     lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
@@ -70,6 +73,8 @@ class RegistryRelaxationSession:
                 "schema": "v_ase.rigid-translation-relaxation.v2",
                 "session_id": self.session_id,
                 "status": self.status,
+                "message": self.message,
+                "warning": self.warning,
                 "is_relaxing": self.is_relaxing,
                 "run_id": self.run_id,
                 "selected_indices": list(self.selected_indices),
@@ -101,6 +106,7 @@ class RegistryRelaxationSession:
                 "step": int(self.step),
                 "max_steps": int(self.max_steps),
                 "energy": self.energy,
+                "calculator": self.calculator,
                 "projected_force": self.projected_force,
                 # Keep the unreleased field as an alias while callers migrate to
                 # the physically explicit projected-force name.
@@ -283,6 +289,7 @@ def _publish_step(
         mode.current_coordinates = np.asarray(coordinates, dtype=float).copy()
         mode.step += 1
         mode.energy = float(energy)
+        mode.calculator = type(atoms.calc).__name__
         mode.projected_force = float(projected_force)
         mode.generalized_gradient = float(generalized_gradient)
         mode.trials.append({
@@ -290,6 +297,7 @@ def _publish_step(
             "coordinates": mode.current_coordinates.tolist(),
             "translation_cartesian": mode.translation_vector().tolist(),
             "energy": float(energy),
+            "calculator": mode.calculator,
             "projected_force": float(projected_force),
         })
         if len(mode.trials) > MAX_RETAINED_TRIALS:
@@ -313,11 +321,10 @@ def _run_registry_relaxation(
     run_id: int,
     fmax: float,
     steps: int,
+    calculator_settings: dict[str, Any],
 ) -> None:
     status = "error"
     message = None
-    atoms = copy_atoms_with_calc(mode.baseline_atoms)
-    ensure_default_calculator(atoms)
     cache: dict[str, Any] = {}
 
     def evaluate(coordinates: np.ndarray) -> tuple[float, np.ndarray]:
@@ -363,6 +370,18 @@ def _run_registry_relaxation(
         )
 
     try:
+        atoms = copy_atoms_with_calc(mode.baseline_atoms)
+        warning = prepare_relaxation_calculator(atoms)
+        with mode.lock:
+            if mode.run_id != run_id:
+                return
+            mode.warning = warning
+            mode.calculator = type(atoms.calc).__name__
+        if warning:
+            atoms.calc.configure(**{key: calculator_settings[key] for key in (
+                "device", "cpu_threads", "cutoff_mode", "cutoff_basis", "cutoff_distance",
+                "cutoff_scale", "pair_cutoffs", "k_repulsion",
+            ) if key in calculator_settings})
         initial = np.asarray(mode.current_coordinates, dtype=float).copy()
         energy, gradient = evaluate(initial)
         _publish_step(
@@ -440,11 +459,11 @@ def _run_registry_relaxation(
                 mode.is_relaxing = False
                 mode.stop_requested = False
                 mode.status = status
+                mode.message = message
                 payload = {
                     "type": "registry_relax_finished",
                     "session_id": session.session_id,
                     **mode.summary(),
-                    "message": message,
                     "positions": session.working_atoms.positions.astype(float).tolist(),
                 }
                 ws_manager.broadcast_sync(payload, session.session_id)
@@ -462,6 +481,8 @@ def run_registry_relaxation(session: Any, payload: dict[str, Any]) -> dict[str, 
         raise ValueError("fmax must be greater than 0.")
     if steps < 1 or steps > 100_000:
         raise ValueError("steps must be from 1 through 100000.")
+    mode.message = mode.warning = None
+    mode.energy = mode.projected_force = mode.generalized_gradient = None
     mode.status = "relaxing"
     mode.is_relaxing = True
     mode.stop_requested = False
@@ -474,6 +495,7 @@ def run_registry_relaxation(session: Any, payload: dict[str, Any]) -> dict[str, 
         kwargs={
             "session": session,
             "mode": mode,
+            "calculator_settings": payload.get("calculator") or {},
             "run_id": mode.run_id,
             "fmax": fmax,
             "steps": steps,
@@ -542,6 +564,7 @@ def set_registry_translation(session: Any, coordinates: Sequence[float]) -> dict
             )
         mode.current_coordinates = values.copy()
         mode.status = "preview"
+        mode.message = mode.warning = None
         atoms = copy_atoms_with_calc(mode.baseline_atoms)
         atoms.set_positions(_coordinates_for(mode, values), apply_constraint=False)
         session.working_atoms = atoms

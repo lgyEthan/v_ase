@@ -27,7 +27,7 @@ class LammpsFrames:
         properties=("types", "masses"),
         confirm=False,
     ):
-        if edit:
+        if edit or str(path).lower().endswith(".gz"):
             frames = read_custom_lammps_dump(path, units=units)
             source, initial = None, frames[0]
         else:
@@ -109,7 +109,7 @@ def main(argv=None):
     p.add_argument("--dt-fs", type=float)
     p.add_argument("--fit", type=int, nargs=2)
     p.add_argument("--unwrapped", action="store_true")
-    p.add_argument("--k", type=int, default=7)
+    p.add_argument("--k", type=int, default=12)
     args = p.parse_args(argv)
     if args.path.suffix.lower() == ".traj":
         if any([args.units, args.data, args.mapping, args.edit, args.atom_style]):

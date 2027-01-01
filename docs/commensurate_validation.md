@@ -14,13 +14,15 @@ determinants of M and N are the area multipliers. **Maximum area ratio**
 limits each multiplier independently.
 
 The search enumerates Hermite normal forms, Gauss-reduces the bases and tests a
-finite set of oriented bases. A proper in-plane Procrustes rotation Q aligns G
-with H. The algorithm retains distinct rotations even when the lattice lines
+finite set of oriented bases. For the row map $F=G^{-1}H=U\Sigma V^T$ the proper
+polar rotation is $Q=UV^T$. The signed angle is
+$\operatorname{atan2}(Q_{12},Q_{11})$ in degrees. Changing both boundary
+bases by the same unimodular matrix leaves F unchanged. The algorithm retains distinct rotations even when the lattice lines
 coincide. For example, rotating a primitive h-BN layer by 60° changes where B
 and N sit relative to the layer below it.
 
 The common boundary C is H for **Guest**, G Q for **Host**, or (H + G Q)/2
-for **Both · midpoint**. For row vectors, solve H Dₕ = C and (G Q) Dᵍ = C.
+for **Both · midpoint**. For row vectors, solve $H D_h = C$ and $(G Q) D_g = C$.
 Midpoint sharing gives equal weight to corresponding boundary vectors. The
 two materials can still have different strains. A mechanical equilibrium
 calculation would also need their elastic properties.
@@ -40,7 +42,7 @@ The CSV stores dimensionless fractions. A positive signed strain means extension
 | Mean absolute | Average absolute xx, yy and xy components of (D + Dᵀ)/2 − I. This small-strain measure depends on the axes. |
 | CellMatch | Frobenius norm of (D Dᵀ − I)/2 divided by three. This reproduces the sample values below using the row-vector convention. |
 
-For the component average and **Paper strain projection**, see Stradi et al.,
+The component mean uses a fixed Cartesian plane and omits the extra first-edge alignment. When comparing numbers, recompute them in the frame of the paper. For background see Stradi et al.,
 [*J. Phys. Condens. Matter* **29**, 185901 (2017)](https://doi.org/10.1088/1361-648X/aa66f3). The CellMatch expression is a reconstruction checked against the
 published examples. Each score uses the larger of the two layer values.
 None of these quantities predicts adhesion energy.
@@ -71,11 +73,20 @@ checks the lattice even when the drawn edges point in different directions.
 
 ## Equal hexagonal layers
 
-For integers m and n, the area multiplier is m² + mn + n² and
+For coprime integers 1 ≤ m < n, write p = m² + mn + n². The primitive
+area multiplier is p/3 when 3 divides n − m and p otherwise. The angle obeys
 cos θ = (m² + 4mn + n²) / (2(m² + mn + n²)). With m = 1 and n = 2 the
 area ratio is 7, the twist is 21.786789° and the boundary strain is zero.
+The 60° companion at 38.213211° has the same area. Keep both when the
+atomic basis can distinguish them. Distinct integer boundaries can also
+represent symmetry-related structures. Candidate count alone cannot
+determine the number of physically distinct interfaces.
 See Lopes dos Santos et al., [*Phys. Rev. B* **86**, 155449 (2012)](https://doi.org/10.1103/PhysRevB.86.155449), and Bistritzer and MacDonald, [*Proc. Natl. Acad. Sci. U.S.A.* **108**, 12233 (2011)](https://doi.org/10.1073/pnas.1108174108).
 
-For a second independent check, [graphene on Cu(111)](periodic-interfaces.md)
-gives multipliers 13 and 12 at 16.102114° with 0.166582% maximum principal
-guest strain. Use a 1% limit and a maximum area ratio of 16.
+For [graphene and Cu(111)](commensurate.md#run-a-bounded-match), use a 1% limit,
+maximum area ratio 16 and deform the guest. With graphene as host
+($a_g=2.46$ Å) and Cu as guest ($a_c=3.615/\sqrt{2}$ Å), the 13/12 pair
+requires $s=\sqrt{13}a_g/(\sqrt{12}a_c)-1=0.166582\%$ extension.
+Reversing the roles gives $1/(1+s)-1=-0.166305\%$, using $s$ as a
+fraction. The absolute twist in either direction is
+$30^\circ-\arctan(\sqrt{3}/7)=16.102114^\circ$ with the arctangent in degrees.

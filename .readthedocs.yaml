@@ -7,6 +7,10 @@ build:
     - texlive-lang-korean
   tools:
     python: "3.12"
+  jobs:
+    post_build:
+      # The Korean edition lives beside the English one at …/latest/ko/.
+      - python -m sphinx -W --keep-going -b html -c docs -t ko docs/ko $READTHEDOCS_OUTPUT/html/ko
 
 sphinx:
   configuration: docs/conf.py

@@ -421,7 +421,7 @@ def test_cad_and_blender_exports_stage_coordinates_without_overwriting_working_t
 def test_failed_poscar_export_does_not_apply_posted_coordinates():
     cell = [[10, 0, 0], [1, 9, 0], [.5, .8, 8]]
     atoms = Atoms("H", positions=[[1, 2, 3]], cell=cell, pbc=True)
-    atoms.set_constraint(FixedPlane([0], [0, 0, 1]))
+    atoms.set_constraint(FixedPlane([0], [1, 0, 0]))
     session = EditorSession("failed-poscar", atoms.copy(), atoms.copy())
     with pytest.raises(ValueError, match="No constraints were discarded"):
         export_poscar_response(session, {"positions": [[2., 3., 4.]]})

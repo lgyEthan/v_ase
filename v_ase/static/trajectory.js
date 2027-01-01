@@ -23,13 +23,16 @@ function positionCount(positions) {
         ? positions.length : 0;
 }
 
-function positionComponent(positions, index, axis) {
-    const value = ArrayBuffer.isView(positions)
-        ? positions[index * 3 + axis] : positions?.[index]?.[axis];
-    if (typeof value !== 'number' || !Number.isFinite(value)) {
-        throw new Error('Frame interpolation requires finite XYZ positions.');
+function readPosition(positions, flat, index, out) {
+    const row = flat ? positions : positions[index];
+    const offset = flat ? index * 3 : 0;
+    for (let axis = 0; axis < 3; axis++) {
+        const value = row[offset + axis];
+        if (!Number.isFinite(value)) {
+            throw new Error('Frame interpolation requires finite XYZ positions.');
+        }
+        out[axis] = value;
     }
-    return value;
 }
 
 function normalizedCell(cell) {
@@ -87,12 +90,10 @@ function inverse3(matrix) {
     ];
 }
 
-function multiplyRowVector(vector, matrix) {
-    return [
-        vector[0] * matrix[0][0] + vector[1] * matrix[1][0] + vector[2] * matrix[2][0],
-        vector[0] * matrix[0][1] + vector[1] * matrix[1][1] + vector[2] * matrix[2][1],
-        vector[0] * matrix[0][2] + vector[1] * matrix[1][2] + vector[2] * matrix[2][2]
-    ];
+function multiplyRowVector(vector, matrix, out) {
+    for (let axis = 0; axis < 3; axis++) {
+        out[axis] = vector[0] * matrix[0][axis] + vector[1] * matrix[1][axis] + vector[2] * matrix[2][axis];
+    }
 }
 
 function interpolatedCell(first, second, amount) {
@@ -315,36 +316,46 @@ export function interpolateTrajectoryFrames(
     }
     const positions = new Float64Array(count * 3);
 
+    // Scratch vectors belong to this interpolation only. Avoid creating
+    // coordinate arrays and map callbacks for every atom on every frame.
+    const flatFirst = ArrayBuffer.isView(firstPositions);
+    const flatSecond = ArrayBuffer.isView(secondPositions);
+    const first = [0, 0, 0], second = [0, 0, 0], interpolated = [0, 0, 0];
+    const start = [0, 0, 0], end = [0, 0, 0], delta = [0, 0, 0], cartesian = [0, 0, 0];
     for (let index = 0; index < count; index++) {
-        const first = [0, 1, 2].map(axis => positionComponent(firstPositions, index, axis));
-        const second = [0, 1, 2].map(axis => positionComponent(secondPositions, index, axis));
-        let interpolated;
-
+        readPosition(firstPositions, flatFirst, index, first);
+        readPosition(secondPositions, flatSecond, index, second);
         if (micApplied) {
-            const firstFractional = multiplyRowVector(hasOrigin ? first.map((value, axis) => value - firstOrigin[axis]) : first, firstInverse);
-            const secondFractional = multiplyRowVector(hasOrigin ? second.map((value, axis) => value - secondOrigin[axis]) : second, secondInverse);
-            const delta = secondFractional.map((value, axis) => value - firstFractional[axis]);
-            const shift = closestImage(multiplyRowVector(delta, referenceCell));
-            const fractional = [0, 1, 2].map(axis => {
-                const value = firstFractional[axis] + (delta[axis] - shift[axis]) * t;
-                return pbc[axis] ? wrapFractional(value) : value;
-            });
-            interpolated = multiplyRowVector(fractional, cell);
-            if (hasOrigin) interpolated = interpolated.map((value, axis) => value + cellOrigin[axis]);
+            if (hasOrigin) {
+                for (let axis = 0; axis < 3; axis++) {
+                    first[axis] -= firstOrigin[axis];
+                    second[axis] -= secondOrigin[axis];
+                }
+            }
+            multiplyRowVector(first, firstInverse, start);
+            multiplyRowVector(second, secondInverse, end);
+            for (let axis = 0; axis < 3; axis++) delta[axis] = end[axis] - start[axis];
+            multiplyRowVector(delta, referenceCell, cartesian);
+            const shift = closestImage(cartesian);
+            for (let axis = 0; axis < 3; axis++) {
+                const value = start[axis] + (delta[axis] - shift[axis]) * t;
+                start[axis] = pbc[axis] ? wrapFractional(value) : value;
+            }
+            multiplyRowVector(start, cell, interpolated);
+            if (hasOrigin) {
+                for (let axis = 0; axis < 3; axis++) interpolated[axis] += cellOrigin[axis];
+            }
         } else {
-            interpolated = [0, 1, 2].map(
-                axis => first[axis] + (second[axis] - first[axis]) * t
-            );
+            for (let axis = 0; axis < 3; axis++) {
+                interpolated[axis] = first[axis] + (second[axis] - first[axis]) * t;
+            }
         }
-
-        if (!interpolated.every(Number.isFinite)) {
-            throw new Error('Frame interpolation produced nonfinite XYZ positions.');
+        for (let axis = 0; axis < 3; axis++) {
+            if (!Number.isFinite(interpolated[axis])) {
+                throw new Error('Frame interpolation produced nonfinite XYZ positions.');
+            }
+            positions[index * 3 + axis] = interpolated[axis];
         }
-
-        const offset = index * 3;
-        positions[offset] = interpolated[0];
-        positions[offset + 1] = interpolated[1];
-        positions[offset + 2] = interpolated[2];
     }
 
     return { positions, count, cell, pbc, cell_origin: cellOrigin, micApplied };

@@ -83,7 +83,7 @@ export function syncLammps(app,meta) {
         try {
             const preview=await app.api.jsonPost('/api/lammps/preview/{session_id}',{units:unit});
             if (preview.warnings.length) return settings(app,null,unit);
-            await apply(app,{units:unit,identity:preview.identity});
+            await applyLammps(app,{units:unit,identity:preview.identity});
             await app.calculateRdf();
         } catch(e){app.toast(e.message,'error');}
     }
@@ -112,7 +112,7 @@ export function syncLammps(app,meta) {
     }
 }
 
-async function apply(app,body) {
+export async function applyLammps(app,body) {
     await app.settleScientificMutations();
     const resume=!!app.state.trajectoryTimer;
     await app.stopPlayback();
@@ -246,7 +246,7 @@ export async function settings(app,file=null,chosen=null) {
         if(!el('lm-ack').hidden && !ack.checked) {ack.focus();return;}
         if(app.sessionId!==original) return close();
         save.disabled=true;
-        try {await apply(app,{...request,confirm:ack.checked});close();}
+        try {await applyLammps(app,{...request,confirm:ack.checked});close();}
         catch(e){report(e);save.disabled=false;}
     };
     if(file) await attach(file).catch(report);else await refresh();

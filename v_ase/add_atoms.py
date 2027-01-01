@@ -16,6 +16,7 @@ import threading
 import traceback
 import uuid
 import copy
+import warnings
 from dataclasses import dataclass, field, fields
 from functools import lru_cache
 from typing import Any, Iterable, Sequence
@@ -31,6 +32,7 @@ from ase.geometry.minkowski_reduction import minkowski_reduce
 from ase.optimize import FIRE
 from scipy.constants import Avogadro
 
+from .neighbors import find_mic
 from .io import (
     atom_labels,
     base_symbol_for_atom_type,
@@ -1104,6 +1106,12 @@ def resolve_molecule_density(
     }
 
 
+def _added_mass_density(addition, volume):
+    # Report the mass of every inserted batch, excluding the host structure.
+    mass = sum(atomic_masses[atomic_numbers[s]] for s in addition.elements)
+    return float(mass / (Avogadro * volume * 1e-24))
+
+
 def actual_molecule_density(
     entries: Sequence[dict[str, Any]],
     accessible_volume_angstrom3: float,
@@ -1221,7 +1229,13 @@ class RigidMoleculeConstraint(FixConstraint):
             raise ValueError("Rigid molecule groups and references must have the same length.")
         self.groups = [np.asarray(group, dtype=int) for group in groups]
         self.references = [np.asarray(reference, dtype=float).copy() for reference in references]
+        seen = set()
         for group, reference in zip(self.groups, self.references):
+            if group.ndim != 1 or not len(group) or (group < 0).any() or not np.isfinite(reference).all():
+                raise ValueError("Rigid groups need nonnegative indices and finite coordinates.")
+            if seen.intersection(group):
+                raise ValueError("Rigid molecule groups must not overlap.")
+            seen.update(group)
             if reference.shape != (len(group), 3):
                 raise ValueError("Each rigid reference must be an N x 3 array matching its group.")
             if len(set(map(int, group))) != len(group):
@@ -1302,12 +1316,16 @@ class RigidMoleculeConstraint(FixConstraint):
             inertia = np.zeros((3, 3), dtype=float)
             for vector in relative:
                 inertia += float(vector @ vector) * identity - np.outer(vector, vector)
-            rigid_dof = min(3 * count, 3 + int(np.linalg.matrix_rank(inertia, tol=1e-10)))
+            singular = np.linalg.svd(inertia, compute_uv=False)
+            rigid_dof = min(3 * count, 3 + int(np.sum(singular > singular[0] * 1e-12)))
             removed += 3 * count - rigid_dof
         return int(removed)
 
     def index_shuffle(self, atoms: Atoms, ind: Sequence[int]) -> None:
-        reverse = {int(old): new for new, old in enumerate(np.asarray(ind, dtype=int))}
+        selected = np.arange(len(atoms))[ind]
+        reverse = {int(old): new for new, old in enumerate(selected)}
+        if len(reverse) != len(selected):
+            raise ValueError("A rigid group cannot be reindexed with repeated atoms.")
         next_groups: list[np.ndarray] = []
         next_references: list[np.ndarray] = []
         for group, reference in zip(self.groups, self.references):
@@ -1585,6 +1603,8 @@ class AdditionRepulsionCalculator(VAseRepulsionCalculator):
         cell_region: bool = False,
         insertion_domain: InsertionDomain | None = None,
         rigid_groups: Sequence[Sequence[int]] | None = None,
+        molecule_groups: Sequence[Sequence[int]] | None = None,
+        molecules_unwrapped: bool = False,
         rigid_references: Sequence[np.ndarray] | None = None,
         **kwargs,
     ):
@@ -1595,9 +1615,12 @@ class AdditionRepulsionCalculator(VAseRepulsionCalculator):
         self.rigid_references = [np.asarray(item, dtype=float) for item in (rigid_references or [])]
         if len(self.rigid_groups) != len(self.rigid_references):
             raise ValueError("Rigid molecule groups and references must have the same length.")
-        self._rigid_group_by_atom = {
+        self._molecule_groups = [list(group) for group in (molecule_groups or self.rigid_groups)]
+        self._molecules_unwrapped = molecules_unwrapped or bool(self.rigid_groups)
+        self._initial_offsets = None
+        self._molecule_by_atom = {
             atom_index: group_index
-            for group_index, group in enumerate(self.rigid_groups)
+            for group_index, group in enumerate(self._molecule_groups)
             for atom_index in group
         }
 
@@ -1617,19 +1640,36 @@ class AdditionRepulsionCalculator(VAseRepulsionCalculator):
 
     def _neighbor_pairs(self, atoms: Atoms, min_bondinfo):
         pairs = super()._neighbor_pairs(atoms, min_bondinfo)
-        if not self._rigid_group_by_atom:
+        if not self._molecule_by_atom:
             return pairs
-        return [
-            pair for pair in pairs
-            if self._rigid_group_by_atom.get(int(pair[0]), -1)
-            != self._rigid_group_by_atom.get(int(pair[1]), -2)
-            # Only the reference molecule's internal pairs are excluded.
-            # Its periodic copies are distinct molecules and must repel.
-            or not np.allclose(
-                pair[2], atoms.positions[pair[1]] - atoms.positions[pair[0]],
-                rtol=0, atol=1e-10,
-            )
-        ]
+        # The optimizer retains the actual unwrapped molecule. Only its own
+        # zero-shift pair is internal, even if a replica is much closer.
+        internal = [k for k, (i, j, *_) in enumerate(pairs) if i != j
+                    and i in self._molecule_by_atom
+                    and self._molecule_by_atom[i] == self._molecule_by_atom.get(j)]
+        if not internal:
+            return pairs
+        xyz = atoms.positions
+        if self.mic and not self._molecules_unwrapped and atoms.pbc.any():
+            # Compatibility for direct calculator calls without placement
+            # history. Infer one consistent initial image per site, never
+            # independent pairwise MICs. The editor always supplies history.
+            if self._initial_offsets is None:
+                warnings.warn("No molecule images supplied. Assuming each site is nearest "
+                              "to its group's first atom. Supply whole molecules with "
+                              "molecules_unwrapped=True for extended groups.", stacklevel=2)
+                self._initial_offsets = np.zeros_like(xyz)
+                for group in self._molecule_groups:
+                    if len(group) > 1:
+                        relative = xyz[group] - xyz[group[0]]
+                        nearest, _ = find_mic(relative, atoms.cell, atoms.pbc)
+                        self._initial_offsets[group] = nearest - relative
+            xyz = xyz + self._initial_offsets
+        delta = np.array([xyz[pairs[k][1]] - xyz[pairs[k][0]] for k in internal])
+        vectors = np.array([pairs[k][2] for k in internal])
+        excluded = {k for k, match in zip(internal, np.max(abs(vectors - delta), axis=1) <= 1e-10)
+                    if match}
+        return [pair for k, pair in enumerate(pairs) if k not in excluded]
 
     def _boundary_energy_forces(self, atoms: Atoms):
         energy = 0.0
@@ -1780,6 +1820,8 @@ class AtomAdditionSession:
     rigid_molecules: bool = True
     molecule_groups: list[list[int]] = field(default_factory=list)
     molecule_references: list[np.ndarray] = field(default_factory=list, repr=False)
+    # Sparse [atom index, na, nb, nc] rows for the displayed coordinates.
+    molecule_images: list[list[int]] | None = field(default=None, repr=False)
     molecule_names: list[str] = field(default_factory=list)
     molecule_group_ids: list[int] = field(default_factory=list)
     density: dict[str, Any] | None = None
@@ -1789,6 +1831,7 @@ class AtomAdditionSession:
     stop_requested: bool = False
     run_id: int = 0
     status: str = "scattered"
+    last_fmax: float | None = None
     step: int = 0
     max_steps: int = 0
     requested_device: str = "cpu"
@@ -1828,6 +1871,7 @@ class AtomAdditionSession:
             "id": self.session_id,
             "active": True,
             "status": self.status,
+            "last_fmax": self.last_fmax,
             "region_mode": self.region_mode,
             "bounds": list(self.bounds),
             "bounds_basis": self.domain.basis,
@@ -1861,6 +1905,7 @@ class AtomAdditionSession:
             "rigid_molecules": self.rigid_molecules,
             "molecule_count": len(self.molecule_groups),
             "molecule_groups": [list(group) for group in self.molecule_groups],
+            "molecule_images": self.molecule_images,
             "molecule_names": list(self.molecule_names),
             "density": dict(self.density) if self.density else None,
             "freeze_existing": self.freeze_existing,
@@ -2236,10 +2281,13 @@ def start_atom_addition(session: Any, payload: dict[str, Any]) -> dict[str, Any]
             addition.random_orientation = random_orientation
             addition.rigid_molecules = rigid_molecules
             addition.density = density
+            if density is not None:
+                density["actual_g_cm3"] = _added_mass_density(addition, domain.volume)
             addition.freeze_existing = bool(
                 payload.get("freeze_existing", addition.freeze_existing)
             )
             addition.status = "scattered"
+            addition.last_fmax = None
             addition.step = 0
             addition.max_steps = 0
     session.atom_addition = addition
@@ -2299,10 +2347,7 @@ def update_atom_addition_region(session: Any, payload: dict[str, Any]) -> dict[s
         addition.domain = domain
         if addition.density:
             addition.density["accessible_volume_angstrom3"] = domain.volume
-            addition.density["actual_g_cm3"] = actual_molecule_density(
-                addition.entries,
-                domain.volume,
-            )
+            addition.density["actual_g_cm3"] = _added_mass_density(addition, domain.volume)
         if "constrain_to_domain" in payload:
             addition.allow_escape = not bool(payload.get("constrain_to_domain"))
         elif "allow_escape" in payload:
@@ -2427,20 +2472,12 @@ def apply_atom_addition_positions(
                 indices = np.asarray(group, dtype=int)
                 if len(indices) <= 1:
                     continue
-                reference_distances = np.linalg.norm(
-                    reference[:, None, :] - reference[None, :, :],
-                    axis=2,
-                )
                 proposed_group = proposed[indices]
-                proposed_distances = np.linalg.norm(
-                    proposed_group[:, None, :] - proposed_group[None, :, :],
-                    axis=2,
-                )
+                # Distances alone admit improper rotations of chiral molecules.
+                rotation = RigidMoleculeConstraint._proper_rotation(reference, proposed_group)
+                expected = (reference - reference.mean(axis=0)) @ rotation
                 if not np.allclose(
-                    proposed_distances,
-                    reference_distances,
-                    rtol=1e-7,
-                    atol=1e-7,
+                    proposed_group - proposed_group.mean(axis=0), expected, rtol=1e-7, atol=1e-7
                 ):
                     raise ValueError(
                         "Preserve molecular geometry is active. Move or rotate each "
@@ -2450,6 +2487,8 @@ def apply_atom_addition_positions(
         updated = np.asarray(current.positions, dtype=float).copy()
         updated[addition.new_indices] = proposed[addition.new_indices]
         current.set_positions(updated, apply_constraint=False)
+        addition.last_fmax = None
+        addition.status = "scattered"
         session.sync_current_frame()
         return addition.summary()
 
@@ -2473,6 +2512,34 @@ def _validate_rigid_constraint_compatibility(atoms: Atoms, addition: AtomAdditio
             )
 
 
+def _restore_molecule_images(temporary, addition):
+    """Restore the continuous coordinates used by FIRE across publications."""
+    if not temporary.pbc.any() or addition.rigid_molecules:
+        return
+    cell = temporary.cell.array
+    if addition.molecule_images is not None:
+        if addition.molecule_images:
+            rows = np.asarray(addition.molecule_images, dtype=np.int64)
+            temporary.positions[rows[:, 0]] += rows[:, 1:] @ cell
+        return
+    for group, reference in zip(addition.molecule_groups, addition.molecule_references):
+        if len(group) < 2:
+            continue
+        # Newly inserted templates are whole, including templates wider
+        # than half a box. Accept already wrapped input only when recovering
+        # it reconstructs the template by a proper rotation and translation.
+        xyz = temporary.positions[group]
+        relative = xyz - xyz[0]
+        ref = reference - reference[0]
+        if np.allclose(np.linalg.norm(relative, axis=1), np.linalg.norm(ref, axis=1),
+                       rtol=1e-9, atol=1e-9):
+            continue
+        nearest, _ = find_mic(relative, cell, temporary.pbc)
+        rotation = RigidMoleculeConstraint._proper_rotation(reference, nearest)
+        if np.allclose(nearest, ref @ rotation, rtol=1e-9, atol=1e-9):
+            temporary.positions[group] = xyz[0] + nearest
+
+
 def _temporary_optimizer_atoms(
     session: Any,
     addition: AtomAdditionSession,
@@ -2489,6 +2556,7 @@ def _temporary_optimizer_atoms(
 ) -> Atoms:
     _validate_rigid_constraint_compatibility(session.working_atoms, addition)
     temporary = session.working_atoms.copy()
+    _restore_molecule_images(temporary, addition)
     tags = temporary.get_tags()
     tags[:] = 1
     tags[addition.new_indices] = 3
@@ -2520,6 +2588,8 @@ def _temporary_optimizer_atoms(
         cell_region=False,
         insertion_domain=addition.domain if not addition.allow_escape else None,
         rigid_groups=rigid_groups,
+        molecule_groups=addition.molecule_groups,
+        molecules_unwrapped=True,
         rigid_references=rigid_references,
         device=device,
         cpu_threads=cpu_threads,
@@ -2564,6 +2634,11 @@ def _publish_addition_positions(
                 ):
                     committed_positions[np.asarray(group, dtype=int)] += projected - origin
                 grouped = {index for group in addition.molecule_groups for index in group}
+            elif addition.molecule_groups:
+                grouped = {index for group in addition.molecule_groups for index in group}
+                sites = sorted(grouped)
+                committed_positions[sites] = addition.domain.project_points(
+                    committed_positions[sites], wrap=False)
             ungrouped = [index for index in addition.new_indices if index not in grouped]
             if ungrouped:
                 committed_positions[ungrouped] = addition.domain.project_points(
@@ -2578,9 +2653,26 @@ def _publish_addition_positions(
         current = session.working_atoms
         if len(current) != len(temporary):
             raise RuntimeError(_STOP_SIGNAL)
-        current.set_positions(temporary.positions, apply_constraint=False)
+        published = temporary.positions.copy()
+        if addition.molecule_groups and not addition.rigid_molecules:
+            # Wrap only the displayed copy. Retain exact integer translations
+            # for a restart or Undo, including in a skew, partially periodic cell.
+            images = []
+            domain = addition.domain
+            if (not addition.allow_escape and domain.cell is not None
+                    and domain.pbc_aware and np.any(domain.pbc)):
+                sites = [i for group in addition.molecule_groups for i in group]
+                fractional = published[sites] @ np.linalg.inv(domain.cell)
+                shifts = np.zeros_like(fractional, dtype=np.int64)
+                shifts[:, domain.pbc] = np.floor(fractional[:, domain.pbc]).astype(np.int64)
+                published[sites] -= shifts @ domain.cell
+                changed = np.flatnonzero(np.any(shifts, axis=1))
+                images = np.column_stack((np.asarray(sites)[changed], shifts[changed])).tolist()
+            addition.molecule_images = images
+        current.set_positions(published, apply_constraint=False)
         session.sync_current_frame()
         addition.step = int(step)
+        addition.last_fmax = fmax
         ws_manager.broadcast_sync(
             {
                 "type": "add_atoms_relax_step",
@@ -2591,7 +2683,8 @@ def _publish_addition_positions(
                 "max_steps": int(max_steps),
                 "energy": float(energy),
                 "fmax": float(fmax),
-                "positions": temporary.positions.astype(float).tolist(),
+                "positions": published.tolist(),
+                "molecule_images": addition.molecule_images,
             },
             session.session_id,
         )
@@ -2677,9 +2770,10 @@ def _run_addition_relaxation(
             if getattr(session, "atom_addition", None) is addition and run_id == addition.run_id:
                 addition.is_relaxing = False
                 addition.stop_requested = False
-                addition.status = "relaxed" if status in {"converged", "steps"} else status
+                addition.status = status
                 payload = {
                     "type": "add_atoms_relax_finished",
+                    "last_fmax": addition.last_fmax,
                     "session_id": session.session_id,
                     "addition_id": addition.session_id,
                     "run_id": run_id,
@@ -2687,8 +2781,9 @@ def _run_addition_relaxation(
                     "step": int(optimizer.nsteps if optimizer is not None else addition.step),
                     "max_steps": int(steps),
                     "message": error_message,
+                    "molecule_images": addition.molecule_images,
                     "positions": (
-                        temporary.positions.astype(float).tolist()
+                        session.working_atoms.positions.tolist()
                         if temporary is not None and status != "error"
                         else None
                     ),
@@ -2765,6 +2860,7 @@ def start_atom_addition_relaxation(
         else bool(payload.get("allow_escape", addition.allow_escape))
     )
     addition.status = "relaxing"
+    addition.last_fmax = None
     addition.is_relaxing = True
     addition.stop_requested = False
     addition.step = 0

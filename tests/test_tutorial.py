@@ -237,7 +237,7 @@ def test_tutorial_requires_correct_charge_density_inputs(tutorial_page):
     page.evaluate("guide.start('cdd.calculate')")
     page.wait_for_function("guide.state === 'step' && guide.stepId() === 'cdd.calculate'")
     assert not page.evaluate("guide.stepDone || guide.step.done(guide.ctx)")
-    # Swap the total and substrate. A new difference grid alone must not pass.
+    # Swapping total and substrate must fail before producing a difference grid.
     page.evaluate('''() => {
         const ctx = guide.ctx;
         const rows = [...ctx.doc.querySelectorAll('#volume-difference-terms select')];
@@ -245,7 +245,8 @@ def test_tutorial_requires_correct_charge_density_inputs(tutorial_page):
         ctx.setValue(rows[1], 'add');
         ctx.click('#btn-volume-difference');
     }''')
-    page.wait_for_function("guide.ctx.app.volumetricDatasets().length === 4")
+    page.wait_for_function("""guide.ctx.doc.body.innerText.includes('Frozen fragments')""")
+    assert page.evaluate("guide.ctx.app.volumetricDatasets().length") == 3
     assert not page.evaluate("guide.stepDone || guide.step.done(guide.ctx)")
     page.locator('[data-vg="showme"]').click()
     page.wait_for_function("guide.stepDone")
@@ -487,11 +488,16 @@ def test_plot_reference_uses_entire_plot_and_exports_with_its_plane(tutorial_pag
     assert (min(rim)+max(rim)) / 2 == pytest.approx(d)
     # A vacuum window is optional and independent of a pinned section.
     assert page.evaluate("guide.ctx.$('#vac-legend').hidden")
-    page.evaluate("guide.ctx.setValue('#vac-region', 1)")
+    editor.locator('#density-settings').click()
+    if not editor.locator('#vac-region').is_visible():
+        editor.locator('#density-vacuum > summary').click()
+    editor.locator('#vac-region').select_option('0')
     page.wait_for_function("""!guide.ctx.$('#vac-legend').hidden &&
         graph.plot.layout.shapes.some(s=>s.type==='rect') && graph.pinMeshes.length===1""")
-    band = page.evaluate("graph.plot.layout.shapes.find(s=>s.type==='rect')")
-    assert [band["x0"], band["x1"]] == pytest.approx([25.621731, 34.367281], abs=1e-5)
+    band, other = page.evaluate("graph.plot.layout.shapes.filter(s=>s.type==='rect')")
+    assert [band["x0"], band["x1"]] == pytest.approx([26.646600, 34.435606], abs=1e-5)
+    assert [other["x0"], other["x1"]] == pytest.approx([0, 7.789006], abs=1e-5)
+    assert "n=229" in editor.locator("#vac-result").inner_text()
     assert band["fillcolor"] == "rgba(239,163,36,.24)"
     assert page.evaluate("graph.plot.layout.shapes.find(s=>s.type==='line').x0") == pytest.approx(d)
     page.evaluate("guide.ctx.setValue('#vac-region', -1)")
@@ -620,10 +626,16 @@ def _open_exercise(page, step):
         "id => guide.state === 'step' && guide.stepId() === id", arg=step, timeout=45000)
 
 
-@pytest.mark.parametrize('width,height', [(1100,672),(1366,850),(2352,1300)])
-def test_molten_salt_tutorial_curve_and_optional_fit(tutorial_page,width,height):
+@pytest.mark.parametrize('width,height,language', [
+    (1100, 672, 'en'), (1366, 850, 'en'), (2352, 1300, 'en'), (1366, 850, 'ko'),
+])
+def test_molten_salt_tutorial_curve_and_optional_fit(tutorial_page, width, height, language):
+    import csv
+
     page = tutorial_page
-    page.set_viewport_size(dict(width=width,height=height))
+    page.set_viewport_size(dict(width=width, height=height))
+    page.evaluate("lang => guide.ws.applyWorkspaceLanguage(lang)", language)
+    page.locator('.vg-card select[data-vg-lang]').select_option('ko')
     page.evaluate("void guide.start('msd.ions')")
     page.locator("[data-vg=start]").click()
     page.wait_for_function("guide.state==='step' && guide.stepId()==='msd.ions'")
@@ -634,11 +646,15 @@ def test_molten_salt_tutorial_curve_and_optional_fit(tutorial_page,width,height)
         const gap=scope.x+frame.x-card.right;
         return gap>=0 && gap<300 && Math.abs(card.y+card.height/2-scope.y-frame.y)<140;
     }""", timeout=5000)
+    body = page.locator(".vg-card-body")
+    label = editor.locator('#msd-scope option[value=label]').text_content().strip()
+    assert label in body.inner_text() and "고르세요" in body.inner_text()
     editor.locator("#msd-scope").select_option("label")
     editor.locator("#msd-label").select_option("Cl")
     page.wait_for_function("guide.stepDone")
     page.locator('[data-vg="next"]').click()
     page.wait_for_function("guide.state==='step' && guide.stepId()==='msd.curve'")
+    assert editor.locator("#msd-open").inner_text() in body.inner_text()
     editor.locator("#msd-open").click()
     page.wait_for_function("guide.stepDone && guide.ctx.app.msdInspector.data?.atom_count===256")
     _assert_plot_clear(page, '#msd-plot')
@@ -654,6 +670,7 @@ def test_molten_salt_tutorial_curve_and_optional_fit(tutorial_page,width,height)
     page.locator('[data-vg="next"]').click()
     page.wait_for_function("guide.state==='step' && guide.stepId()==='msd.fit'")
     checkbox = editor.locator("#msd-enable-fit")
+    assert checkbox.locator("..").inner_text().strip() in body.inner_text()
     assert not checkbox.is_checked()
     checkbox.check()
     page.wait_for_function("guide.ctx.app.msdInspector.data?.fit?.end===41")
@@ -669,6 +686,22 @@ def test_molten_salt_tutorial_curve_and_optional_fit(tutorial_page,width,height)
     }""")
     _assert_plot_clear(page, "#msd-plot")
     assert page.evaluate("guide.ctx.app.msdInspector.data.fit.d_cm2_s") == pytest.approx(7.70986236e-5)
+    exported = page.evaluate("""async () => {
+        const app = guide.ctx.app, save = app.downloadBlob;
+        let data;
+        try {
+            app.downloadBlob = blob => { data = blob.text(); };
+            guide.ctx.$('#msd-csv').click();
+            return await data;
+        } finally { app.downloadBlob = save; }
+    }""")
+    rows = list(csv.DictReader(exported.splitlines()))
+    assert len(rows) == 41 and float(rows[-1]["lag_ps"]) == 20.
+    assert [int(r["frame"]) for r in rows if r["in_fit"] == "1"] == list(range(3, 22))
+    assert float(rows[2]["D_cm2_s"]) == pytest.approx(7.70986236e-5)
+    page.locator('[data-vg="prev"]').click()
+    page.wait_for_function("guide.state==='step' && guide.stepId()==='msd.curve'")
+    assert editor.locator("#msd-open").inner_text() in body.inner_text()
 
 
 def test_hidden_inspector_waits_for_escape_on_transform(tutorial_page):
@@ -832,6 +865,27 @@ def test_tutorial_repeat_supercell_does_not_multiply_a_second_time(tutorial_page
     page.locator('[data-vg="next"]').click()
     page.wait_for_function("guide.state === 'step' && guide.stepId() === 'supercell.make-real'")
     assert page.evaluate("guide.mem.baseCount") == base
+
+
+def test_card_keeps_a_small_structure_and_its_text_in_view(tutorial_page):
+    page = tutorial_page
+    _open_exercise(page, 'cdd.calculate')
+    covered = """() => {
+        const atoms = [...guide.ctx.app.state.atoms.positions.keys()];
+        const card = guide.card.getBoundingClientRect();
+        const [r] = guide.resolve({atoms});
+        const w = Math.min(r.x + r.w, card.right) - Math.max(r.x, card.x);
+        const h = Math.min(r.y + r.h, card.bottom) - Math.max(r.y, card.y);
+        return Math.max(0, w) * Math.max(0, h) / (r.w * r.h);
+    }"""
+    page.wait_for_timeout(400)
+    assert page.evaluate(covered) < .15
+    page.locator('[data-vg=showme]').click()
+    page.wait_for_function("guide.stepDone", timeout=60000)
+    page.wait_for_timeout(400)
+    assert page.evaluate(covered) < .15
+    body = page.locator('.vg-card-body')
+    assert body.evaluate("el => el.scrollHeight <= el.clientHeight + 1")
 
 
 def _begin_oxygen_batch(page):

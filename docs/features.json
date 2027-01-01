@@ -1,0 +1,80 @@
+[
+["Open and inspect", "파일 열고 살펴보기", [
+  ["Open a structure, trajectory or project", "구조, 트래젝토리, 프로젝트 열기", ["File", "Open…"], "⌘O / Ctrl+O", "data-input", ["vase_load_structure"], "file import drag drop cif poscar xyz traj 파일 불러오기"],
+  ["Combine several files into one trajectory", "여러 파일을 한 트래젝토리로 묶기", ["File", "Open…", "One trajectory"], "", "data-input", ["vase_append_structure"], "append frames multiple 이어 붙이기 프레임"],
+  ["Compare structures in one view", "두 구조를 겹쳐 비교하기", ["File", "Open…", "Add as Overlay"], "", "data-input", ["vase_add_structure_overlay"], "overlay superimpose 오버레이"],
+  ["Check which file formats are supported", "지원하는 파일 형식 확인", [], "", "formats", ["vase_files"], "format vasp lammps cube extxyz 포맷"],
+  ["Read a LAMMPS dump with its data file", "LAMMPS dump와 data 파일 연결", ["LAMMPS…"], "", "lammps", ["vase_lammps_settings", "vase_configure_lammps"], "units mass type element 단위 질량 원소"],
+  ["Select atoms", "원자 선택", ["Scene", "Atoms"], "⌘A / Ctrl+A · Shift+A", "selection", ["vase_set_selection"], "pick box label invert 반전 레이블"],
+  ["Measure distances, angles and dihedrals", "거리, 결합각, 이면각 재기", ["Analyze", "Measure"], "", "selection", ["vase_measure"], "bond length torsion 길이"],
+  ["Read one atom's stored properties", "원자 하나에 저장된 값 읽기", ["Analyze", "Measure", "Properties"], "", "vectors", ["vase_atom_properties"], "charge magmom force energy 전하 자기모멘트"],
+  ["Play a trajectory", "트래젝토리 재생", ["Timeline"], "Space · Alt+← / →", "trajectories", ["vase_set_playback", "vase_set_frame"], "animation frame movie 프레임 타임라인"],
+  ["Match atoms whose order changes between frames", "프레임마다 순서가 바뀐 원자 맞추기", ["Edit", "Match trajectory atom indices…"], "", "data-input", [], "reorder index permutation 인덱스 순서"]
+]],
+["Change how it looks", "모양 바꾸기", [
+  ["Atom size, color and material", "원자 크기, 색, 재질", ["Style", "Atoms"], "⌘⇧P / Ctrl+Shift+P", "appearance", ["vase_style_atoms"], "radius opacity label vdw 반지름 투명도"],
+  ["Color atoms by a property", "물성 값으로 원자 색 입히기", ["Style", "Atoms", "Property mapping"], "", "scalar-colors", ["vase_set_atom_colorscale"], "colormap force charge viridis 컬러맵 힘 전하"],
+  ["Size atoms by a property", "물성 값으로 원자 크기 바꾸기", ["Style", "Atoms", "Property mapping"], "", "property-radius", ["vase_set_atom_radius_mapping"], "radius mapping 반지름"],
+  ["Bonds and cutoffs", "결합선과 거리 기준", ["Style", "Bonds"], "⌘B / Ctrl+B", "bonds", ["vase_configure_bonds"], "pair topology cutoff 결합 컷오프"],
+  ["Coordination polyhedra", "배위 다면체", ["Style", "Polyhedra"], "", "polyhedra", ["vase_configure_polyhedra", "vase_style_polyhedra"], "octahedra tetrahedra perovskite 팔면체"],
+  ["Water surface", "물 표면", ["Style", "Water"], "", "water-surface", ["vase_set_display"], "solvent h2o liquid 용매"],
+  ["Force and displacement arrows", "힘과 변위 화살표", ["Style", "Vector layers"], "", "vectors", ["vase_force_vectors"], "vector arrow 벡터"],
+  ["Camera, projection and lighting", "카메라, 투영, 조명", ["Camera"], "X · Y · Z · A · B · C · F", "camera", ["vase_set_camera"], "view orthographic perspective sun 시점 원근 정사영"],
+  ["Save a style and reuse it", "스타일 저장하고 다시 쓰기", ["Style", "Visual presets"], "", "appearance", ["vase_export_settings", "vase_load_settings"], "preset template 프리셋"]
+]],
+["Build and edit", "만들고 고치기", [
+  ["Add an atom", "원자 추가", ["Build", "Add atoms", "Single"], "", "build-atoms", ["vase_add_atom"], "insert new 삽입"],
+  ["Build a bulk crystal", "벌크 결정 만들기", ["Build", "Add atoms", "Build with ASE"], "", "build-atoms", ["vase_build_bulk"], "fcc bcc rocksalt ase 결정 구조"],
+  ["Fill a cell with atoms", "셀에 여러 원자 채우기", ["Build", "Add atoms", "Batch"], "", "atomic-distributions", ["vase_scatter_atoms"], "amorphous random grid density 비정질 무작위"],
+  ["Insert molecules at a chosen density", "밀도를 정해 분자 넣기", ["Build", "Add atoms", "Batch", "Molecules"], "", "molecules", ["vase_scatter_molecules"], "solvent water packing 용매 물"],
+  ["Limit where atoms can go", "원자를 놓을 영역 정하기", ["Build", "Add atoms", "Batch", "Allow"], "", "insertion-regions", ["vase_insertion_domain"], "region allow reject box 허용 제외"],
+  ["Move atoms", "원자 이동", ["Build", "Transform"], "G", "move", ["vase_move_selection"], "translate shift 평행 이동"],
+  ["Rotate atoms or molecules", "원자와 분자 회전", ["Build", "Transform"], "R", "rotate", ["vase_rotate_selection"], "pivot axis twist 회전축"],
+  ["Scale atom spacing", "원자 간격 늘리고 줄이기", ["Build", "Transform"], "S", "scale", ["vase_scale_selection"], "expand compress 간격"],
+  ["Copy, paste and delete atoms", "원자 복사, 붙여넣기, 삭제", ["Edit structure"], "⌘C · ⌘V · Delete", "build-atoms", ["vase_duplicate_selection", "vase_delete_selection"], "duplicate remove 복제"],
+  ["Fix atoms or limit their motion", "원자 고정과 이동 방향 제한", ["Build", "Constraints"], "", "constraints", ["vase_set_constraints"], "fixatoms plane line hookean 구속 selective dynamics"],
+  ["Relax a structure", "구조 최적화", ["Build", "Relax"], "", "relaxation", ["vase_start_relaxation", "vase_configure_calculator"], "optimize calculator fire bfgs 완화 계산기"],
+  ["Interpolate frames or build a path", "프레임 보간과 경로 만들기", ["Timeline", "Interpolate frames"], "", "data-input", ["vase_interpolate_frames"], "neb path images 경로"]
+]],
+["Cells and interfaces", "셀과 계면", [
+  ["Set the cell and periodic directions", "셀과 주기 방향 설정", ["Style", "Cell"], "", "cell-tools", ["vase_set_unit_cell"], "pbc lattice vacuum wrap 격자 진공"],
+  ["Repeat a cell or make a supercell", "셀 반복과 슈퍼셀", ["Style", "Cell", "Supercell"], "⌘⇧B / Ctrl+Shift+B", "cell-tools", ["vase_set_supercell", "vase_make_supercell"], "replicate repeat 반복"],
+  ["Align cell vectors with x and y", "셀 벡터를 x, y축에 맞추기", ["Build", "Cell matrix"], "⌘E / Ctrl+E", "cell-tools", ["vase_to_new_cell"], "orient transform matrix 정렬 행렬"],
+  ["Find a common cell for two lattices", "두 격자의 공통 셀 찾기", ["Build", "Match cells"], "", "commensurate", ["vase_calculate_commensurate"], "moire twist strain heterostructure 모아레 비틀림 변형률"],
+  ["Slide one layer over another", "층을 평행 이동하며 비교", ["Analyze", "Registry"], "", "registry", ["vase_calculate_registry_map"], "stacking map bilayer 적층"]
+]],
+["Analyze", "분석하기", [
+  ["Radial distribution and coordination numbers", "RDF와 배위수", ["Analyze", "Distributions"], "", "rdf", ["vase_calculate_rdf"], "pair distribution g(r) cn 쌍 분포 동경 분포"],
+  ["Mean-squared displacement and diffusivity", "MSD와 확산계수", ["Analyze", "Displacements", "Open MSD plot"], "", "diffusion", ["vase_calculate_msd"], "diffusion coefficient ion 확산 이온"],
+  ["Displacement between frames", "프레임 사이의 변위", ["Analyze", "Displacements"], "", "vectors", ["vase_refresh_displacements"], "reference frame 기준"],
+  ["Local crystallinity", "국소 결정성", ["Analyze", "Local crystallinity"], "", "crystallinity", ["vase_calculate_crystallinity"], "steinhardt q6 ptm melting order 배향 질서 용융"],
+  ["Energy graph and NEB profile", "에너지 그래프와 NEB", ["Analyze", "Energy graph"], "", "data-input", ["vase_frame_properties"], "barrier minimum energy path 장벽"],
+  ["Coordination at each site", "자리별 배위 환경", ["Style", "Polyhedra", "Site analysis"], "", "polyhedra", ["vase_configure_polyhedra"], "bond angle volume distortion 왜곡 부피"]
+]],
+["Volumetric data", "볼륨 데이터", [
+  ["Import charge density or potential", "전하 밀도와 퍼텐셜 불러오기", ["Analyze", "Volumetric data", "Import volumetric data…"], "", "field-processing", ["vase_load_volumetric"], "chgcar locpot cube parchg xsf 전자 밀도"],
+  ["Add or subtract datasets", "데이터셋 더하고 빼기", ["Analyze", "Volumetric data", "Combine"], "", "field-processing", ["vase_combine_volumetric"], "difference sum spin 차이 합"],
+  ["Charge density difference", "전하 밀도 차이", ["Analyze", "Volumetric data", "Combine"], "", "charge-density-difference", ["vase_combine_volumetric"], "cdd delta rho adsorption 흡착"],
+  ["Isosurfaces", "등가면(Isosurface)", ["Style", "Volumetric data"], "", "isosurfaces", ["vase_show_volumetric"], "orbital level contour 오비탈"],
+  ["2D slices through atoms", "원자를 지나는 2D 단면", ["Analyze", "Volumetric data", "2D slices"], "", "field-planes", ["vase_add_volumetric_plane", "vase_update_volumetric_planes"], "plane hkl miller cross section 면 밀러 지수"],
+  ["Planar average and vacuum level", "평면 평균과 진공 준위", ["Analyze", "Volumetric data", "2D slices", "Planar average"], "", "work-function", [], "locpot potential profile 퍼텐셜"],
+  ["Work function", "일함수", ["Analyze", "Volumetric data", "2D slices", "Planar average"], "", "work-function", [], "fermi vacuum slab 페르미"]
+]],
+["Save and export", "저장하고 내보내기", [
+  ["Save an editable project", "편집 가능한 프로젝트 저장", ["Save"], "⌘S / Ctrl+S", "save-projects", ["vase_save_document", "vase_export_project"], ".vase 저장"],
+  ["Share an interactive HTML file", "대화형 HTML로 공유", ["Render", "Interactive HTML"], "", "save-projects", ["vase_export_html"], "share web offline 웹 공유"],
+  ["Export a figure", "그림 저장", ["Render", "Image"], "", "render-images", ["vase_export_image", "vase_render"], "png publication resolution transparent cycles 논문 해상도 투명 배경"],
+  ["Export a movie or GIF", "동영상과 GIF 저장", ["Render", "Video"], "", "export-video", ["vase_export_video"], "mp4 animation 애니메이션"],
+  ["Export POSCAR or ASE data", "POSCAR, ASE 파일로 내보내기", ["File", "Export POSCAR…"], "", "export-structures", ["vase_export_poscar", "vase_export_pickle"], "vasp structure file 구조 파일"],
+  ["Continue in Blender or Rhino", "Blender, Rhino로 이어서 작업", ["Render", "Geometry"], "", "export-structures", ["vase_export_blender", "vase_export_3dm", "vase_export_obj"], "3d obj mesh"],
+  ["Render on a compute node", "계산 노드에서 렌더링", [], "", "server-rendering", [], "slurm pbs gpu hpc cycles 서버 슈퍼컴퓨터"]
+]],
+["Automate", "자동화", [
+  ["Use v_ase from Python", "Python에서 사용", [], "`from v_ase import view`", "python-api", [], "ase atoms script 스크립트"],
+  ["Use v_ase in Jupyter", "Jupyter에서 사용", [], "`%v_ase auto`", "notebooks-remote", [], "notebook inline 노트북"],
+  ["Open files on a remote computer", "원격 컴퓨터의 파일 열기", [], "`v_ase gui host:path`", "notebooks-remote", [], "ssh server cluster 서버"],
+  ["Run commands from a terminal", "터미널에서 명령 실행", [], "`v_ase gui` · `v_ase api`", "cli-reference", [], "command line cli 명령줄"],
+  ["Connect an AI agent with MCP", "MCP로 AI 에이전트 연결", [], "`v_ase mcp`", "ai-tools", [], "claude cursor agent 에이전트"],
+  ["Connect ChatGPT", "ChatGPT 연결", [], "", "chatgpt-local", [], "openai tunnel 터널"]
+]]
+]

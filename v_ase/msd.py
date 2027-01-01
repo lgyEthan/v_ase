@@ -54,13 +54,25 @@ def _time_grid(times, supplied):
         ("timestep", None),
     ):
         values = [t.get(key) for t in times]
-        if all(v is None for v in values):
+        if not any(key in t for t in times):
             continue
         if any(isinstance(v, bool) or not isinstance(v, Real) for v in values):
-            if scale is not None:
-                raise ValueError(f"Incomplete or nonnumeric {key} timestamps.")
-            continue
-        delta = np.diff(np.asarray(values, dtype=float))
+            raise ValueError(f"Incomplete or nonnumeric {key} timestamps.")
+        # Preserve the exact counter origin, even beyond binary64's integer
+        # range. Subtract Python integers to avoid unsigned wraparound.
+        integral = all(isinstance(v, Integral) for v in values)
+        if integral:
+            differences = [int(b) - int(a) for a, b in zip(values, values[1:])]
+            if key in {"step", "timestep"} and any(d != differences[0] for d in differences):
+                raise ValueError(f"{key} must increase uniformly. Split restarts or resample first.")
+            try:
+                delta = np.asarray(differences, dtype=float)
+            except OverflowError as exc:
+                raise ValueError(f"{key} interval is out of range.") from exc
+        else:
+            if any(isinstance(v, Integral) and abs(int(v)) >= 2**53 for v in values):
+                raise ValueError(f"Mixed {key} timestamps would lose integer precision.")
+            delta = np.diff(np.asarray(values, dtype=float))
         if (
             not np.all(np.isfinite(delta))
             or delta.min() <= 0
@@ -152,8 +164,8 @@ def compute_msd(
     """Follow a fixed cohort, resolving identifiers relative to selection_frame.
 
     frames is a random-access sequence of ASE Atoms. get_labels, if supplied,
-    returns the effective labels for the selection frame. Drift is removed
-    from unwrapped *steps*, before any projections or squaring.
+    returns the effective labels for the selection frame. Laboratory-frame displacements include drift.
+    Explicit LAMMPS paths take precedence over nearest-image inference.
     """
     n = len(frames)
     if n < 2:
@@ -189,7 +201,20 @@ def compute_msd(
     keep = np.flatnonzero(chosen)
     pbc = np.asarray(ref.pbc, dtype=bool)
     periodic = pbc.any()
-    use_mic = bool(mic and periodic)
+    def path_kind(frame):
+        if not frame.info.get("lammps_dump"):
+            return "positions"
+        if frame.info.get("lammps_unwrapped"):
+            return "unwrapped"
+        flags = [k in frame.arrays for k in ("ix", "iy", "iz")]
+        if any(flags):
+            if not all(flags):
+                raise ValueError("Incomplete LAMMPS image flags. Supply ix, iy and iz.")
+            return "images"
+        return "positions"
+
+    kind = path_kind(ref)
+    use_mic = bool(mic and periodic and kind == "positions")
     if n * len(keep) > 12_000_000 or n > 250_000:
         raise ValueError(
             "This trajectory exceeds the interactive MSD limit. Select fewer atoms or frames."
@@ -209,6 +234,10 @@ def compute_msd(
     variable = False
     for t in range(n):
         frame = ref if t == ref_index else frames[t]
+        if path_kind(frame) != kind:
+            raise ValueError("Trajectory mixes wrapped and unwrapped coordinate conventions.")
+        if frame.info.get("v_ase_geometric_match"):
+            raise ValueError("Geometric matching can exchange particle identities. Use the original MD trajectory.")
         if frame.info.get("v_ase_interpolated"):
             raise ValueError(
                 "Interpolated structures are not MD samples. Use the saved MD frames."
@@ -239,6 +268,22 @@ def compute_msd(
         order = np.empty(len(ref), dtype=np.intp)
         order[base] = cur
         pos = np.asarray(frame.positions[order[keep]], dtype=float)
+        if kind == "images":
+            flags = [frame.arrays["i" + k] for k in "xyz"]
+            if any(f.shape != (len(frame),) or f.dtype.kind not in "iuf"
+                   or np.any(f > 2**53 - 1) or np.any(f < -(2**53 - 1)) for f in flags):
+                raise ValueError("Invalid or out-of-range LAMMPS image flags.")
+            images = np.column_stack(flags)[order[keep]].astype(float, copy=False)
+            if not np.isfinite(images).all() or np.any(images != np.rint(images)) or np.any(images[:, ~pbc]):
+                raise ValueError("Invalid LAMMPS image flags for periodic axes.")
+            # Subtract a constant image offset per particle before adding
+            # Cartesian positions. Retain its affine drift for changing cells.
+            if t == 0:
+                base_images = images
+                base_cell = frame.cell.array.copy()
+            pos += (images - base_images) @ frame.cell.array
+            if not np.array_equal(frame.cell.array, base_cell):
+                pos += base_images @ (frame.cell.array - base_cell)
         if not np.all(np.isfinite(pos)):
             raise ValueError(f"Nonfinite coordinates at frame {t + 1}.")
         times.append(
@@ -272,6 +317,18 @@ def compute_msd(
             path[t] = path[t - 1] + delta
         previous = pos
     interval = _time_grid(times, frame_interval_fs)
+    if frame_interval_fs is not None:
+        for key in ("timestep", "step"):
+            steps = [t.get(key) for t in times]
+            if all(isinstance(t, Real) and not isinstance(t, bool) for t in steps):
+                stride = (int(steps[1]) - int(steps[0]) if all(isinstance(t, Integral) for t in steps)
+                          else steps[1] - steps[0])
+                if stride > 1:
+                    notes.append(
+                        f"Saved every {stride:g} steps. Check that {interval:g} fs is "
+                        "the MD time step multiplied by this stride."
+                    )
+                    break
     if interval is not None and (
         interval / 1000 == 0 or not np.isfinite(interval * ((n - 1) / 1000))
     ):
@@ -284,7 +341,10 @@ def compute_msd(
         notes.append(
             "Some steps approach the minimum-image boundary. Check the sampling interval."
         )
-    if periodic and not use_mic:
+    if kind != "positions":
+        notes.append("Using LAMMPS unwrapped coordinates." if kind == "unwrapped" else
+                     "Reconstructed LAMMPS positions from image flags and cell vectors.")
+    elif periodic and not use_mic:
         notes.append("MIC off. Periodic crossings must already be unwrapped.")
     if variable:
         notes.append("Cell changes contribute to laboratory-frame Cartesian motion.")
@@ -306,6 +366,7 @@ def compute_msd(
         element=element,
         mic=bool(mic),
         mic_applied=use_mic,
+        coordinate_source=kind,
         near_boundary=near,
         origins=origins,
         frame_interval_fs=interval,
@@ -380,6 +441,15 @@ def fit_msd(series, *, axes="xyz", fit_start=None, fit_end=None):
         notes.append(
             "The log–log slope departs from 1. Inspect the local slope before interpreting D."
         )
+    if d is not None:
+        notes.append("D is a finite-window estimate. Fit precision is not uncertainty. "
+                     "Check independent time blocks, trajectories and system sizes.")
+        # A return well below the fitted segment is evidence against sustained
+        # growth. This diagnostic does not prove diffusion when it is absent.
+        tail = np.asarray(result["msd"][end:], float)
+        if len(tail) and np.max(y) > 0 and np.min(tail) < 0.5 * np.max(y):
+            result["flags"].append("msd_reversal")
+            notes.append("MSD later falls below half the fitted peak. Check for bounded or oscillatory motion.")
     result["fit"] = dict(
         start=start,
         end=end,

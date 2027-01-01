@@ -337,7 +337,15 @@ export function installPolyhedra(App) {
         }
         runtime.wasEnabled=true;
         if(runtime.key===signature(this)&&runtime.data){
-            if(this.renderer.polyhedraData!==runtime.data||!this.renderer.polyhedraDataValid)this.renderer.setPolyhedraData(runtime.data);
+            // Drawing follows an edit that is already made. Its limit is reported, not thrown.
+            try {
+                if(this.renderer.polyhedraData!==runtime.data||!this.renderer.polyhedraDataValid)this.renderer.setPolyhedraData(runtime.data);
+                runtime.error=null;
+            } catch(error) {
+                runtime.error=error.message;
+                this.renderer.clearPolyhedra();
+                if(input('status'))input('status').textContent=error.message;
+            }
             return;
         }
         if(this.renderer.polyhedraGroup)this.renderer.polyhedraGroup.visible=false;
@@ -383,6 +391,12 @@ export function installPolyhedra(App) {
         } catch(error){runtime.error=error.message;throw error;}
         finally{runtime.pending=null;if(key!==signature(this))this.schedulePolyhedra();}
     };
+    // A setting of the polyhedra that cannot be drawn is refused and taken back.
+    proto.showPolyhedraOptions = function (display) {
+        this.polyhedraRuntime.error=null;
+        this.renderer.setDisplayOptions(display);
+        if(this.polyhedraRuntime.error)throw new Error(this.polyhedraRuntime.error);
+    };
     proto.stylePolyhedra = function (options={}, {syncEditor=true}={}) {
         this.ensurePolyhedra();
         const ids=new Set(options.ruleIds || []);
@@ -395,7 +409,7 @@ export function installPolyhedra(App) {
         try {
             this.state.display.polyhedraRules=nextRules;
             if(ids.has(this.polyhedraDraft?.id))Object.assign(this.polyhedraDraft,patch);
-            this.renderer.setDisplayOptions(this.state.display);
+            this.showPolyhedraOptions(this.state.display);
         } catch(error) {
             this.state.display.polyhedraRules=rules;this.polyhedraDraft=draft;
             this.renderer.setDisplayOptions(this.state.display);throw error;
@@ -444,7 +458,7 @@ export function installPolyhedra(App) {
             if(options.rules!==undefined||options.automatic===true)this.polyhedraDraft=clone(next.polyhedraRules.find(r=>r.id===this.polyhedraDraft?.id)||next.polyhedraRules[0]||null);
             this.polyhedraRuntime.data=result;this.polyhedraRuntime.key=signature(this);this.polyhedraRuntime.error=null;
             this.renderer.polyhedraDataValid=false;
-            this.renderer.setDisplayOptions(d);
+            this.showPolyhedraOptions(d);
             if(this.renderer.polyhedraData!==result||!this.renderer.polyhedraDataValid)this.renderer.setPolyhedraData(result);
         } catch(error) {
             for(const key of Object.keys(d))if(!(key in previous.display))delete d[key];

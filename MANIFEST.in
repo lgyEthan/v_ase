@@ -18,6 +18,8 @@ include v_ase/skills_v_ase.md
 recursive-include v_ase/skills *.md *.yaml
 recursive-include docs *.md *.html
 recursive-include docs/_ext *.py
+recursive-include docs/_templates *.html
+include docs/features.json
 recursive-include docs/_interactive *.html *.json
 recursive-include docs/_static *
 prune docs/_build

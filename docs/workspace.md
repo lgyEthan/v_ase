@@ -7,7 +7,7 @@ choose what you see and the panel on the right to adjust the active tool.
 
 Each document has its own structure, trajectory, selection, camera, appearance
 and undo history. Use **+** beside the tabs for a new document. Open files with
-**File → Open** in the native desktop menu bar, or **… → File → Open** in a
+**File → Open** in the native desktop menu bar, or **⋯ → File → Open** in a
 browser. Native desktop tabs reorder horizontally; drag below the strip to move
 a document into a new window. A destination preview appears before release;
 Escape/pointer cancellation commits neither action.
@@ -27,7 +27,7 @@ Scene leaves the top tabs and v_ase logo available.
 | Area | Use it for |
 | --- | --- |
 | Document tabs | Switch, close, reorder and create documents; inspect unsaved state. |
-| Native menu / browser **…** | File, Edit, View, Preferences and Help commands; the desktop avoids a duplicate in-app menu. |
+| Native menu / browser **⋯** | File, Edit, View, Preferences and Help commands; the desktop avoids a duplicate in-app menu. |
 | Canvas palette | Select, measure, move, rotate, scale, orbit and add. |
 | Scene sidebar | Actual scene objects, visibility, guides and optional overlays. |
 | **Style** | Atoms, Bonds, Cell, Polyhedra, Water, Isosurfaces, Vector layers, Display & guides, and Visual presets. |
@@ -81,26 +81,28 @@ On short windows, use **Back to viewport** to return from a plot to the structur
 
 ### View mode
 
-Use **View** to navigate, select, measure, play trajectories, change appearance,
+Use **View only** to navigate, select, measure, play trajectories, change appearance,
 run analysis and export results without editing atomic coordinates.
 Structure files normally open in this mode.
 
 ### Edit mode
 
-Switch to **Edit** to move, rotate, add or delete atoms, change a cell, set
+Switch to **Edit structure** to move, rotate, add or delete atoms, change a cell, set
 constraints or run relaxation. A large trajectory may take time to become
-editable; wait for its loading indication to finish.
+editable; wait for its loading indication to finish. To open a file directly
+in Edit, run `v_ase gui structure.extxyz --interactive`.
 
 ### Empty launch behavior
 
-A new empty document starts in **Edit**. To build a periodic structure,
+A new empty document starts in **Edit structure**. To build a periodic structure,
 set a cell under **Style → Cell**, then use **Build → Add atoms**.
 A saved project reopens in the mode it had when saved.
 
 ## Original, working, and displayed state
 
 Changing camera position, atom size, colors or render composition affects the
-presentation, not the physical structure. Moving atoms with **G**, rotating
+presentation, not the physical structure. The same applies to displayed cell
+replication and visual translation. Moving atoms with **G**, rotating
 them with **R**, or scaling their spacing with **S** in Edit changes coordinates.
 The original input file changes only when you explicitly save or export to it.
 
@@ -132,22 +134,16 @@ editing coordinates, switching modes, and stepping between compatible frames.
 
 Opening a project restores its saved structure and presentation. Adding its
 frames to an existing trajectory keeps the receiving document's visual settings.
-Closing an unsaved document offers **Save**, **Discard** or **Cancel**.
+Closing an unsaved document offers **Save**, **Discard changes** or **Cancel**.
 
 Closing the last document leaves an empty tab. In the desktop app, press
 **Command/Ctrl+W** again from that empty tab to close the window.
 [Opening files](data-input.md) · [Saving projects](save-projects.md).
 
-## Agent-created tabs in a controlled browser
+## When an agent's new tab stays blank
 
-Creating a document through the agent API waits for its editor to become ready.
-In one extension-controlled Chrome profile, the new child stayed at
-`about:blank` and reported a readiness timeout even though its HTML request
-succeeded. The same external command worked in a clean Chrome profile and the
-in-app browser. If this occurs, return to the last ready tab, use the visible
-**+** button, then query readiness and the active document ID before resuming
-agent control. Keep existing documents; do not repeatedly create empty tabs or
-change browser security settings. The visible New control remains available.
-
-Command/Ctrl+F opens command search across all workspaces. Escape returns to
-the actual search opener.
+Some browser profiles controlled by an extension leave a new tab at
+`about:blank`, and the agent reports a readiness timeout. Return to the last
+working tab and press **+** yourself. Ask the agent to check that the document is
+ready and to read the active document ID before it goes on. Keep the open
+documents and your browser security settings as they are.

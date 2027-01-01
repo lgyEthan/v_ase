@@ -44,17 +44,18 @@ document.addEventListener('DOMContentLoaded', () => {
   probe();
 
   const practice = document.querySelector('.vase-practice');
-  practice.innerHTML = `<label>${ko ? '진공 구간' : 'Vacuum interval'}
-      <select><option value="4.526339">${ko ? '위' : 'Upper'} · 4.526339 eV</option>
-      <option value="4.526314">${ko ? '아래' : 'Lower'} · 4.526314 eV</option></select></label>
+  // Follow the Cu plateau through the periodic origin.
+  const region = data.slice(390).concat(data.slice(0, 115));
+  const mean = region.reduce((sum, [, v]) => sum + v, 0) / region.length;
+  practice.innerHTML = `<span>${ko ? '공유 구간' : 'Shared plateau'} · ${mean.toFixed(6)} eV</span>
     <label>${ko ? '연습용' : 'Practice'} E<sub>F</sub> (eV)
       <input type="number" step="any" value="-0.40"></label><output aria-live="polite"></output>`;
   const field = practice.querySelector('input');
-  const face = practice.querySelector('select');
+
   function compute() {
-    const value = Number(face.value) - field.valueAsNumber;
+    const value = mean - field.valueAsNumber;
     practice.querySelector('output').textContent = Number.isFinite(value) ? 'Φ ≈ '+value.toFixed(2)+' eV' : 'Φ = —';
   }
-  face.onchange = field.oninput = compute;
+  field.oninput = compute;
   compute();
 });

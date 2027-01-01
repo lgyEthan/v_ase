@@ -12,7 +12,7 @@ For a complete feature walkthrough, including distribution choice, mixing,
 repulsion equations, and a runnable Python example, see
 [Atomic and molecular distributions](atomic-distributions.md).
 
-Open **+ Add atoms > Batch**. Choose **Atoms** or **Molecules**, add one or more
+Open **+ Add atoms → Batch**. Choose **Atoms** or **Molecules**, add one or more
 composition rows, then define placement and domain settings before selecting
 **Place atoms** or **Place molecules**.
 
@@ -80,9 +80,9 @@ interval respectively. Use **Enter** to apply or **Esc** to cancel.
 In the tutorial, start with **Batch → Molecules**, select H₂O and set the
 count to 20. Scroll down the right panel to **Place molecules**. Some may
 land inside the slab because the full cell includes Cu layers. Cancel the
-trial. In the four-layer Cu(111) example, place an Allow layer above the
+trial. For the five-layer Cu(111) slab, place an Allow layer above the
 surface and cut out a central Reject region. Start with 100 O atoms, adjust
-the contact distance, and try up to 150 Repulsion steps. Choose the thread
+the contact distance, and try up to 150 **steps** of Repulsion. Choose the thread
 count that suits your computer. Use the [relaxation timeline](trajectories.md#read-the-timeline)
 to inspect the movement before keeping the result.
 
@@ -93,7 +93,7 @@ their native ASE template origin.
 
 ### Molecules and density
 
-**Batch > Molecules** reads the installed ASE G2 molecule catalog. It supports:
+**Batch → Molecules** reads the installed ASE G2 molecule catalog. It supports:
 
 - several molecule species in one placement;
 - integer **Count** mode;
@@ -139,8 +139,8 @@ When placement relaxation stops, you can do any of the following.
   coordinate, constraint, array, and calculator state; or
 - choose **Cancel** to restore the complete pre-session baseline.
 
-See [Constraints and relaxation](constraints.md) for the calculator
-and optimizer contract.
+See [Relax structures](relaxation.md#batch-placement-relaxation) for the
+calculator and optimizer settings.
 
 ![Batch insertion and relaxation](assets/readme_add_atoms.png)
 
@@ -160,7 +160,7 @@ before adding the Allow region. Enter these bounds.
 The {download}`exact settings <assets/examples/oxygen-insertion.json>` record
 unrounded bounds and seed. A reproducible staging workflow is:
 
-1. Open **+ Add atoms > Batch > Atoms**.
+1. Open **+ Add atoms → Batch → Atoms**.
 2. Add 18 atoms with TYPE `O`, LABEL `O_subsurface`, and seed `2021`.
 3. Create an Allow region spanning the three bulk-like interior layers.
 4. Leave host freezing enabled so all pre-existing Cu coordinates, arrays,
@@ -186,4 +186,4 @@ sampling unless confinement is explicitly enabled.
 Oxygen placement in an allowed interior region, followed by staged repulsion.
 ```
 
-[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)
+[Equations and parameter choices](methods.md)

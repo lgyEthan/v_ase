@@ -1,4 +1,8 @@
-"""Sphinx configuration for the v_ase user guide."""
+"""Sphinx configuration for the v_ase user guide.
+
+English:  sphinx-build -b html docs OUT
+Korean:   sphinx-build -b html -c docs -t ko docs/ko OUT/ko
+"""
 
 from __future__ import annotations
 
@@ -13,6 +17,7 @@ REPOSITORY_ROOT = DOCS_DIR.parent
 sys.path.insert(0, str(DOCS_DIR / "_ext"))
 release = runpy.run_path(REPOSITORY_ROOT / "v_ase" / "_version.py")["__version__"]
 
+korean = tags.has("ko")  # noqa: F821 (Sphinx defines tags)
 project = "v_ase"
 author = "v_ase contributors"
 copyright = "2026, v_ase contributors"
@@ -21,6 +26,7 @@ version = release
 extensions = [
     "myst_parser",
     "sphinx_rtd_theme",
+    "bilingual",
     "vase_demo",
     "hands_on",
     "desktop_downloads",
@@ -35,6 +41,7 @@ exclude_patterns = [
     "_build",
     "_interactive",
     "design",
+    "ko",
     "Thumbs.db",
     ".DS_Store",
 ]
@@ -48,16 +55,18 @@ myst_enable_extensions = [
 ]
 myst_heading_anchors = 4
 
-language = "en"
+language = "ko" if korean else "en"
+templates_path = ["_templates"]
 nitpicky = True
 
 html_theme = "sphinx_rtd_theme"
-html_title = f"v_ase {release} documentation"
+html_title = f"v_ase {release} 사용 설명서" if korean else f"v_ase {release} documentation"
 html_logo = "assets/v_ase-logo.png"
 html_favicon = "assets/v_ase-logo.png"
 html_static_path = ["_static"]
+html_show_sphinx = not korean
 html_css_files = ["custom.css"]
-html_js_files = ["copy-code.js"]
+html_js_files = ["copy-code.js", "language.js", "features.js"]
 html_theme_options = {
     "collapse_navigation": True,
     "navigation_depth": 3,
@@ -70,7 +79,7 @@ html_context = {
     "github_user": "lgyEthan",
     "github_repo": "v_ase",
     "github_version": os.environ.get("READTHEDOCS_GIT_IDENTIFIER", "main"),
-    "conf_py_path": "/docs/",
+    "conf_py_path": "/docs/ko/" if korean else "/docs/",
 }
 
 pygments_style = "sphinx"

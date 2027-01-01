@@ -16,7 +16,7 @@ remove that group. The footer shows the total while the rows stay in place.
 | LABEL row | Persistent groups such as substrate, surface oxide or fixed layer |
 | Selected atoms | Immediately split and style the selected group |
 | Numeric colorscale | A continuous stored property; see [Scalar colors](scalar-colors.md) |
-| Property radius mapping | A separate multiplicative size factor from an actual numeric field |
+| Radius mapping | A separate multiplicative size factor from an actual numeric field |
 
 TYPE is the chemical element. LABEL is a visual grouping. Changing a Cu LABEL
 to `Cu_substrate` keeps the atom Cu. The visualizer does not decide which atoms
@@ -24,7 +24,7 @@ are a step, substrate or active site: supply those indices or labels.
 
 ## Example: distinguish Cu surface oxide from substrate
 
-Download {download}`cu5o4-labeled.extxyz <assets/examples/cu5o4-labeled.extxyz>`. Open it with **File > Open**, or run this in the folder containing the download:
+Download {download}`cu5o4-labeled.extxyz <assets/examples/cu5o4-labeled.extxyz>`. Open it with **File → Open**, or run this in the folder containing the download:
 
 ```bash
 v_ase gui cu5o4-labeled.extxyz
@@ -85,13 +85,13 @@ atoms…**. **Element + Index** defaults to **Per element**, which counts
 each chemical element from 0. Use **Numbering** to override either default.
 In **Color mapping**, **Atom index** uses ASE order.
 
-## Property radius mapping
+## Radius mapping
 
 For a step-by-step setup, presets, scope and range semantics, see
 [Size atoms from a numeric property](property-radius.md).
 
 Under **Style → Atoms**, the global-size slider has an editable number.
-Enable **Property radius mapping** and choose a field from the live scalar
+Under **Property mapping**, enable **Radius mapping** and choose a field from the live scalar
 catalog. Coordinate fields, numeric ASE arrays and already stored calculator
 results are distinct sources; a serialized initial charge is not a substitute
 for a calculator charge descriptor. Choose identity or absolute magnitude,

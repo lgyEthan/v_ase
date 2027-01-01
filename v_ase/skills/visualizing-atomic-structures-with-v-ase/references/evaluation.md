@@ -318,7 +318,7 @@ Run all scenarios, not only static document checks:
      readable axis titles rather than a flat collection of disconnected lines;
      require dotted symmetry periods only for an exact detected lattice
      symmetry and never infer them for a generic oblique host/guest pair;
-   - switch to Paper strain projection and verify mean absolute strain, actual
+   - switch to **Strain × atom count** and verify mean absolute strain, actual
      common-cell atom count, angle color, and an unchanged accepted candidate;
    - reconstruct the six published Stradi Table 3 mean-strain values from its
      printed tensor components within one final-table rounding unit;

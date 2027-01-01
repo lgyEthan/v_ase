@@ -30,7 +30,8 @@ def _toctree_entries(text: str) -> list[str]:
         for raw_line in match.group("body").splitlines():
             line = raw_line.strip()
             if line and not line.startswith((":", "#")):
-                entries.append(line)
+                titled = re.fullmatch(r".+?\s*<([^<>]+)>", line)
+                entries.append(titled.group(1) if titled else line)
     return entries
 
 
@@ -51,7 +52,7 @@ def test_sidebar_exposes_independent_features_without_workflow_parent():
 def test_only_logo_is_live_and_scientific_captures_are_static():
     demo_blocks = []
     direct_images: list[tuple[Path, str, str]] = []
-    for path in sorted(DOCS.glob("*.md")):
+    for path in (*sorted(DOCS.glob("*.md")), *sorted((DOCS / "ko").glob("*.md"))):
         text = path.read_text(encoding="utf-8")
         for line in text.splitlines():
             image = re.fullmatch(r"!\[(.+)]\(([^)]+)\)", line)
@@ -59,29 +60,28 @@ def test_only_logo_is_live_and_scientific_captures_are_static():
                 direct_images.append((path, image.group(1), image.group(2)))
         demo_blocks.extend((path, match) for match in DEMO_BLOCK.finditer(text))
 
-    assert [(page.name, match.group("scene")) for page, match in demo_blocks] == [
-        ("index.md", "logo")
+    assert [(page.relative_to(DOCS).as_posix(), match.group("scene")) for page, match in demo_blocks] == [
+        ("index.md", "logo"), ("ko/index.md", "logo")
     ]
     assert len(direct_images) >= 18
 
     for page, alt, target in direct_images:
         assert alt.strip(), f"{page.name} has an image without alt text"
-        assert target.startswith("assets/"), f"{page.name} uses a non-versioned image"
-        assert (DOCS / target).is_file(), f"{page.name} references missing {target}"
+        assert target.removeprefix("../").startswith("assets/"), f"{page.name} uses a non-versioned image"
+        assert (page.parent / target).is_file(), f"{page.name} references missing {target}"
 
     scientific_pages = {
         "camera.md": "readme_cu5o4_view_appearance.png",
-        "editing.md": "readme_add_atoms.png",
-        "constraints-relaxation.md": "readme_constraints.png",
-        "trajectories-analysis.md": "readme_atom_colorscale.png",
-        "volumetric-guide.md": "readme_volumetric.png",
-        "periodic-interfaces.md": "readme_registry_map.png",
+        "insertion-regions.md": "readme_add_atoms.png",
+        "constraints.md": "readme_constraints.png",
+        "scalar-colors.md": "readme_atom_colorscale.png",
+        "isosurfaces.md": "readme_volumetric.png",
+        "registry.md": "readme_registry_map.png",
         "worked-examples.md": "readme_measurement.png",
     }
     for filename, asset in scientific_pages.items():
-        text = (DOCS / filename).read_text(encoding="utf-8")
-        assert f"assets/{asset}" in text
-        assert "```{vase-demo}" not in text or filename == "index.md"
+        for folder in (DOCS, DOCS / "ko"):
+            assert f"assets/{asset}" in (folder / filename).read_text(encoding="utf-8")
 
     scene_dir = DOCS / "_interactive" / "scenes"
     scene_files = {path.stem for path in scene_dir.glob("*.json")}
@@ -164,8 +164,9 @@ def test_public_docs_links_use_latest_until_stable_exists():
     assert project["project"]["urls"]["Changelog"].endswith("/CHANGELOG.md")
 
 
-def test_desktop_download_table_links_to_the_version_shown():
-    guide = (DOCS / "desktop.md").read_text(encoding="utf-8")
+@pytest.mark.parametrize("folder", [DOCS, DOCS / "ko"], ids=["en", "ko"])
+def test_desktop_download_table_links_to_the_version_shown(folder):
+    guide = (folder / "desktop.md").read_text(encoding="utf-8")
     links = dict(re.findall(r"^\[([^\]]+)\]: (https://github.com/[^\s]+)$", guide, re.M))
     required = {"mac-arm64.dmg", "mac-arm64.zip", "win-x64.exe", "win-x64.zip"}
     intel = {"mac-x64.dmg", "mac-x64.zip"}
@@ -244,7 +245,7 @@ def test_published_markdown_animations_require_offline_fallbacks():
     # A raw GIF bypasses vase-animation and can leave a truncated PDF even
     # while Read the Docs marks the overall HTML/ePub build successful.
     raw_gif = re.compile(r"!\[[^\]]*\]\([^)]*\.gif(?:[?#][^)]*)?\)")
-    for page in DOCS.glob('*.md'):
+    for page in DOCS.rglob('*.md'):
         assert not raw_gif.search(page.read_text()), page.name
     guide = (DOCS / 'water-surface.md').read_text()
     assert ':fallback: assets/water-surface-experiment.png' in guide
@@ -258,12 +259,12 @@ def test_published_markdown_animations_require_offline_fallbacks():
 def test_bilingual_lessons_cover_the_native_tutorial_tree():
     from PIL import Image
 
-    tree = _toctree_entries((DOCS / 'index.md').read_text())
-    assert tree[tree.index('desktop') + 1:tree.index('quickstart')] == ['tutorial']
-    chapters = _toctree_entries((DOCS / 'tutorial.md').read_text())
-    assert len(set(chapters)) == len(chapters) == 18
-    for number, name in enumerate(chapters, 1):
-        assert f'```{{vase-lesson}} {number}\n' in (DOCS / f'{name}.md').read_text()
+    for folder in (DOCS, DOCS / 'ko'):
+        assert 'tutorial' in _toctree_entries((folder / 'index.md').read_text())
+        chapters = _toctree_entries((folder / 'tutorial.md').read_text())
+        assert len(set(chapters)) == len(chapters) == 18
+        for number, name in enumerate(chapters, 1):
+            assert f'```{{vase-lesson}} {number}\n' in (folder / f'{name}.md').read_text()
     tracks = []
     captions = json.loads((DOCS / "assets/tutorial/captions.json").read_text(encoding="utf-8"))
     for lang in ('en', 'ko'):
@@ -286,7 +287,7 @@ def test_bilingual_lessons_cover_the_native_tutorial_tree():
             assert not step['overflow'] and step['phases'] and step['result']
             assert not step['result'].startswith(('Done', '완료 ·')) and step['result'] != '완료'
             if step['id'] == 'cdd.slice':
-                assert '3.19524' in ''.join(step['phases'])
+                assert 'Fit offset to selected atoms' in ''.join(step['phases']) or '선택한 원자에 오프셋 맞추기' in ''.join(step['phases'])
             for suffix in ('.png', '-result.png'):
                 with Image.open(root / (step['id'] + suffix)) as image:
                     assert image.size == (1440, 940)
@@ -305,9 +306,9 @@ def test_surface_walkthroughs_use_the_same_local_inputs_in_both_languages():
             assert archive.getinfo(directory + '/CHGCAR').file_size > 0
     with (assets / 'cu111-potential.csv').open() as f:
         assert len(list(csv.DictReader(f))) == 504
-    for suffix in ('', '-ko'):
-        cdd = (DOCS / f'charge-density-difference{suffix}.md').read_text()
-        work = (DOCS / f'work-function{suffix}.md').read_text()
+    for folder in (DOCS, DOCS / 'ko'):
+        cdd = (folder / 'charge-density-difference.md').read_text()
+        work = (folder / 'work-function.md').read_text()
         assert 'CO-Cu-inputs.zip>' in cdd and '3.19524' in cdd
         assert 'Cu111-LOCPOT.zip>' in work and 'cu111-potential.csv>' in work
         assert 'hands-on/' not in cdd + work

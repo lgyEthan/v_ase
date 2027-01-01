@@ -1,6 +1,6 @@
 # From a dump to an interpretable trajectory
 
-[한국어](lammps-ko.md) · [Eight illustrated steps](tutorials/lammps.md) · [RDF equations](rdf.md#pair-counts)
+[Eight illustrated steps](tutorials/lammps.md) · [RDF equations](rdf.md#pair-counts)
 
 A file with numeric types and no units is enough for playback. For a quantitative comparison you also need the simulation's length scale. For element-resolved curves, you need to know which types represent which elements.
 
@@ -69,3 +69,7 @@ python -m v_ase.trajectory_analysis rdf sample.lammpstrj --data system.data --un
 ```
 
 The 11-frame check in `tests/test_lammps_metadata.py` compares each of 58 bins for the total and all six distinct type pairs, including the running coordination numbers. The largest absolute difference was $4.98\times10^{-14}$ or less. This tests counting, normalization and changing volume on this fixture. LAMMPS neighbor-list exclusions and a different set of dump frames can change the comparison.
+
+## Coordinate provenance
+
+For LAMMPS the order is explicit unwrapped Cartesian or scaled coordinates, then complete integer image flags with wrapped positions for MSD, then optional nearest-image accumulation. Explicit paths take precedence even with MIC enabled. Spatial atom matching cannot establish particle identity. Retain the source files and record any reordering. A plain XDATCAR cannot retain the interpolation history. Never use an interpolated path as time data.

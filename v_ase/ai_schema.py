@@ -131,7 +131,7 @@ AI_CONTROL_SCHEMA = {
             "properties": {
                 "clear": {"type": "boolean"},
                 "intent": {"enum": ["bulk", "measure"], "default": "bulk",
-                           "description": "Only explicit ordered indices/references (2–4) can arm geometry; ordinary semantic selection is bulk."},
+                           "description": "Only explicit ordered indices/references (2–32) can arm geometry; ordinary semantic selection is bulk."},
                 "indices": {
                     "type": "array",
                     "items": {"type": "integer", "minimum": 0},
@@ -966,6 +966,11 @@ AI_CONTROL_SCHEMA = {
                                         "maxItems": 3,
                                     },
                                     "offsetAngstrom": {"type": "number"},
+                                    "throughIndices": {
+                                        "type": "array", "items": {"type": "integer", "minimum": 0},
+                                        "minItems": 1, "uniqueItems": True,
+                                        "description": "Atoms for the plane to pass through. hkl stays fixed and the offset is fitted by least squares. Use instead of offsetAngstrom.",
+                                    },
                                     "resolution": {"enum": [128, 256, 512, 1024]},
                                     "colormap": {"type": "string", "minLength": 1},
                                     "reverse": {"type": "boolean"},
@@ -1004,6 +1009,11 @@ AI_CONTROL_SCHEMA = {
                                         "maxItems": 3,
                                     },
                                     "offsetAngstrom": {"type": "number"},
+                                    "throughIndices": {
+                                        "type": "array", "items": {"type": "integer", "minimum": 0},
+                                        "minItems": 1, "uniqueItems": True,
+                                        "description": "Atoms for the plane to pass through. hkl stays fixed and the offset is fitted by least squares. Use instead of offsetAngstrom.",
+                                    },
                                     "resolution": {"enum": [128, 256, 512, 1024]},
                                     "colormap": {"type": "string", "minLength": 1},
                                     "reverse": {"type": "boolean"},
@@ -1097,6 +1107,7 @@ AI_CONTROL_SCHEMA = {
                                     "mode": {"enum": ["same-lattice", "host-guest"]},
                                     "strainTarget": {"enum": ["host", "guest", "shared"]},
                                     "strainTolerance": {
+                                        "description": "Maximum absolute principal strain as a fraction (0.01 means 1%).",
                                         "type": "number", "minimum": 0, "maximum": 0.25
                                     },
                                     "maxIndex": {
@@ -1749,7 +1760,7 @@ AI_OPERATION_PARAMETERS = {
         "required": ["angleDeg", "selection-or-indices"],
         "optional": ["indices", "axis", "pivot", "mic", "applyConstraints"],
         "notes": (
-            "axis defaults to [0,0,1]. pivot is com, centroid, active, origin, cell, "
+            "axis defaults to [0,0,1]. pivot is centroid (default), com, active, origin, cell, "
             "or an explicit three-number position. mic (default false) uses each "
             "selected atom's minimum-image offset from the pivot in a periodic cell, "
             "so a group split by the cell boundary turns as one piece."
@@ -1762,7 +1773,7 @@ AI_OPERATION_PARAMETERS = {
         "notes": (
             "Scales physical Cartesian atom coordinates about the pivot without changing "
             "atom or bond radii. axis is X, Y, Z, or ALL and defaults to ALL. pivot is "
-            "com, centroid, active, origin, cell, or an explicit three-number position. mic "
+            "centroid (default), com, active, origin, cell, or an explicit three-number position. mic "
             "(default false) scales minimum-image offsets from the pivot."
         ),
     },
@@ -1890,7 +1901,8 @@ AI_OPERATION_PARAMETERS = {
             "Optimizes the active two-coordinate plane or three-coordinate Cartesian "
             "rigid translation with the "
             "attached calculator or the default pairwise repulsion calculator. Consume "
-            "registry_relax_step events until is_relaxing is false. calculator may "
+            "registry_relax_step events until is_relaxing is false. Check status, message "
+            "and warning. Stored single points use repulsion for overlap removal only. calculator may "
             "configure absolute pair_cutoffs as independent onset distances in "
             "Angstrom, or cutoff_mode=scaled with reference pair distances and "
             "cutoff_scale; neither cutoff is a hard constraint."
@@ -1931,7 +1943,8 @@ AI_OPERATION_PARAMETERS = {
             "When Add Atoms is active, this common operation routes the same calculator, "
             "cutoff, device, fmax, and step contract through placement relaxation while "
             "preserving the immutable pre-session host. Otherwise an ASE calculator must "
-            "be attached to the structure. "
+            "be attached to the structure. Stored single points use repulsion for overlap "
+            "removal only. Check relaxation.status, message and warning after completion. "
             "For the built-in repulsion calculator, calculator accepts device, "
             "cpu_threads, k_repulsion, cutoff_basis, and independent label-pair "
             "pair_cutoffs. Absolute mode interprets each enabled pair value directly "
@@ -2006,28 +2019,30 @@ AI_OPERATION_PARAMETERS = {
         "mode": "view-or-edit",
         "required": ["datasetId", "hkl"],
         "optional": [
-            "planeName", "offsetAngstrom", "resolution", "colormap",
+            "planeName", "offsetAngstrom", "throughIndices", "resolution", "colormap",
             "reverse", "autoRange", "vmin", "vmax", "opacity", "visible",
         ],
         "notes": (
             "Creates one cell-clipped scalar-field plane. hkl is a non-zero "
             "three-number reciprocal-space normal; offsetAngstrom is the signed "
-            "distance from the origin along its Cartesian unit normal. If the "
-            "offset is omitted, the plane is centered in the displayed supercell."
+            "distance from the origin along its Cartesian unit normal. Give "
+            "throughIndices instead to put the plane through one or more atoms: "
+            "hkl stays fixed and the offset is fitted by least squares. If both are "
+            "omitted, the plane is centered in the displayed supercell."
         ),
     },
     "update-volumetric-planes": {
         "mode": "view-or-edit",
         "required": ["planeIds"],
         "optional": [
-            "datasetId", "planeName", "hkl", "offsetAngstrom", "resolution",
+            "datasetId", "planeName", "hkl", "offsetAngstrom", "throughIndices", "resolution",
             "colormap", "reverse", "autoRange", "vmin", "vmax", "opacity",
             "visible",
         ],
         "notes": (
             "Applies every supplied field to all planeIds as one visual edit. "
             "resolution is 128, 256, 512, or 1024. vmin/vmax are used when "
-            "autoRange is false. Invalid IDs or values reject the whole edit."
+            "autoRange is false. throughIndices fits each offset to those atoms. Invalid IDs or values reject the whole edit."
         ),
     },
     "remove-volumetric-planes": {
@@ -2059,14 +2074,17 @@ AI_OPERATION_PARAMETERS = {
     "calculate-rdf": {
         "mode": "view-or-edit",
         "required": [],
-        "optional": ["cutoff", "bins", "pairMode", "activePairs", "usePbc"],
+        "optional": ["cutoff", "bins", "pairMode", "activePairs", "usePbc", "convention",
+                     "includeCoordination", "groupBy", "frames", "start", "end", "stride"],
         "notes": (
             "pairMode is active, selected, all, or none. selected filters partial "
             "curves to active bonds whose endpoints are both selected in the GUI; "
             "activePairs can provide the label-pair filter explicitly. usePbc "
             "defaults to true. Bulk uses g(r), partial PBC uses neighbor density "
             "per atom, and finite Cartesian distances use pair probability density. "
-            "Periodic results count every image inside the requested cutoff."
+            "Periodic results count every image inside the requested cutoff. "
+            "Use density or lammps normalization. For element/type grouping choose all or none. "
+            "Frames range uses one-based inclusive start/end and a positive stride."
         ),
     },
 }
@@ -2114,9 +2132,10 @@ AI_EXPORT_PARAMETERS = {
         "notes": "Saves visual settings with their document and scientific identity. The same unchanged document restores its full visual state; other documents apply the portable preset.",
     },
     "rdf-csv": {
-        "optional": ["cutoff", "bins", "pairMode", "activePairs"],
+        "optional": ["cutoff", "bins", "pairMode", "activePairs", "usePbc", "convention",
+                     "includeCoordination", "groupBy", "frames", "start", "end", "stride"],
         "notes": (
-            "Exports the total RDF and currently requested partial curves. "
+            "Export the GUI RDF with optional overrides. Range bounds are one-based and inclusive. "
             "pairMode accepts active, selected, all, or none; selected requires "
             "the browser-derived selected active label pairs or explicit activePairs."
         ),
@@ -2254,8 +2273,15 @@ INDICES = {"type": "array", "items": INDEX, "uniqueItems": True}
 PIVOT = {"anyOf": [{"enum": ["com", "centroid", "active", "origin", "cell"]}, VECTOR]}
 PAIR_CUTOFFS = {"type": "object", "additionalProperties": {"type": "number", "minimum": 0}}
 RDF_PROPERTIES = {
+    "convention": {"enum": ["density", "lammps"]},
+    "includeCoordination": {"type": "boolean"},
+    "groupBy": {"enum": ["label", "element", "type"]},
+    "frames": {"enum": ["current", "all", "range"]},
+    "start": {"type": "integer", "minimum": 1, "description": "First saved frame (one-based)."},
+    "end": {"type": "integer", "minimum": 1, "description": "Last saved frame (inclusive)."},
+    "stride": {"type": "integer", "minimum": 1},
     "cutoff": {"type": ["number", "null"], "exclusiveMinimum": 0},
-    "bins": {"type": "integer", "minimum": 1},
+    "bins": {"type": "integer", "minimum": 8, "maximum": 5000},
     "pairMode": {"enum": ["active", "selected", "all", "none"]},
     "usePbc": {"type": "boolean", "default": True},
     "activePairs": {"type": "array", "items": {
@@ -2269,6 +2295,15 @@ def _complete_operation_contracts():
     operation = AI_CONTROL_SCHEMA["properties"]["operation"]["oneOf"][1]
 
     new = {
+        "interpolate-frames": ({
+            "startFrame": INDEX, "endFrame": INDEX,
+            "images": {"type": "integer", "minimum": 3, "maximum": 10002},
+            "mic": BOOLEAN, "applyConstraints": BOOLEAN,
+        }, ["startFrame", "endFrame", "images"],
+            "Insert images between consecutive loaded source frames. Zero-based inclusive bounds. "
+            "Images per pair includes both endpoints. Match atom order and fixed cells first. "
+            "MIC defaults off. Omit applyConstraints to check conflicts. Undo restores the original trajectory. "
+            "Generated images are not MD samples."),
         "load-settings": ({"path": STRING, "sameDocument": BOOLEAN}, ["path"], "Load visual settings from a relative JSON path below the GUI launch directory. A matching document snapshot restores full visual state. Other files apply as portable presets. For a legacy file without origin metadata, set sameDocument only after verifying its original document and atom order."),
         "load-structure": ({"path": STRING, "format": STRING, "index": STRING, "runtimeMode": {"enum": ["view", "edit"]}, "confirmReplace": BOOLEAN}, ["path"], "Open a structure, trajectory, volumetric file, .vase project, or project HTML using a relative path below the GUI launch directory. Use the files query to discover paths. Replaces this tab; a nonempty document requires confirmReplace=true and user intent. Project appearance is restored. ASE index defaults to ':'."),
         "append-structure": ({"path": STRING, "format": STRING, "index": STRING, "runtimeMode": {"enum": ["view", "edit"]}}, ["path"], "Append structures as trajectory frames or scalar grids as fields, using a relative path below the GUI launch directory. Project visual settings are ignored when appending."),
@@ -2291,7 +2326,7 @@ def _complete_operation_contracts():
         }, [], "Set property-based atom size using an actual scalar catalog ID. For current or trajectory rangeMode, fit=true (default) atomically scans that source and locks finite limits. Manual mode requires valid minimum/maximum. scope=indices freezes base atom indices. Factors multiply manual appearance, not physical radii or bond cutoffs."),
     }
     for name, (props, required, notes) in new.items():
-        AI_OPERATION_PARAMETERS[name] = {"mode": "edit" if name in {"duplicate-selection", "configure-calculator"} else "view-or-edit", "required": required, "optional": [k for k in props if k not in required], "notes": notes}
+        AI_OPERATION_PARAMETERS[name] = {"mode": "edit" if name in {"duplicate-selection", "configure-calculator", "interpolate-frames"} else "view-or-edit", "required": required, "optional": [k for k in props if k not in required], "notes": notes}
         operation["properties"]["name"]["enum"].append(name)
         operation["allOf"].append({"if": {"required": ["name"], "properties": {"name": {"const": name}}}, "then": {"properties": deepcopy(props), "required": required}})
     extras = {
@@ -2423,7 +2458,7 @@ DISPLAY_PROPERTIES["volumetricPlanes"] = {
     "items": {
         "type": "object",
         "properties": {
-            **{k: v for k, v in deepcopy(_plane).items() if k != "planeName"},
+            **{k: v for k, v in deepcopy(_plane).items() if k not in ("planeName", "throughIndices")},
             "id": STRING,
             "name": STRING,
             **{key: {"type": ["number", "null"]} for key in (
@@ -2444,6 +2479,33 @@ for _branch in AI_CONTROL_SCHEMA["properties"]["operation"]["oneOf"][1]["allOf"]
 
 # Read and preview tools share browser API methods with their GUI panels.
 AI_QUERY_SCHEMAS = {
+    "calculate-msd": {
+        "description": "Read tracer MSD (Å²) for all stored MD frames. frame selects a zero-based cohort reference. "
+                       "Use stored labels, element or atom indices. MIC and all origins default on. "
+                       "Optional fitStart/fitEnd are one-based inclusive lag points. Physical D needs saved spacing in fs.",
+        "properties": {
+            "frame": INDEX, "indices": INDICES, "element": STRING, "label": STRING,
+            "mic": BOOLEAN, "origins": {"enum": ["first", "all"]},
+            "axes": {"enum": ["x", "y", "z", "xy", "xz", "yz", "xyz"]},
+            "frameIntervalFs": {"type": "number", "exclusiveMinimum": 0},
+            "fitStart": {"type": "integer", "minimum": 1},
+            "fitEnd": {"type": "integer", "minimum": 3},
+        },
+    },
+    "calculate-crystallinity": {
+        "description": "Read local order statistics for the current frame or explicit zero-based frames "
+                       "(up to 32, or 16 with per-site detail). Default averaged q6, nearest k=12 including ties. "
+                       "Cutoff in Å. Voronoi and PTM require optional backends.",
+        "properties": {
+            "frames": {"type": "array", "items": INDEX, "minItems": 1, "maxItems": 32},
+            "detail": BOOLEAN,
+            "method": {"enum": ["averaged", "steinhardt", "coherence", "ptm"]},
+            "neighbors": {"enum": ["nearest", "cutoff", "voronoi", "area"]},
+            "degree": {"type": "integer", "minimum": 1, "maximum": 12},
+            "k": {"type": "integer", "minimum": 1, "maximum": 64},
+            "cutoff": {"type": "number", "exclusiveMinimum": 0, "maximum": 50},
+        },
+    },
     "files": {"description": "List files below the GUI launch directory. Use returned relative paths for load/append/guest/volumetric operations; absolute and escaping paths are rejected.", "properties": {"directory": STRING}},
     "bulk-catalog": {"description": "Installed ASE bulk materials and supported crystal/cell choices.", "properties": {}},
     "molecule-catalog": {"description": "Installed ASE molecule names, formulas, and native geometries.", "properties": {}},
@@ -2462,11 +2524,14 @@ _build_properties = next(b["then"]["properties"] for b in AI_CONTROL_SCHEMA["pro
 _molecule_properties = next(b["then"]["properties"] for b in AI_CONTROL_SCHEMA["properties"]["operation"]["oneOf"][1]["allOf"] if b["if"]["properties"]["name"].get("const") == "scatter-molecules")
 AI_QUERY_SCHEMAS["bulk-preview"] = {"description": "Preview ASE bulk geometry, cell and atom count without replacing the live structure.", "properties": {k: deepcopy(v) for k, v in _build_properties.items() if k != "confirmReplace"}, "required": ["formula"]}
 AI_QUERY_SCHEMAS["insertion-domain"] = {"description": "Preview exact accessible insertion volume and optional realized molecular density without adding atoms.", "properties": {k: deepcopy(_molecule_properties[k]) for k in ["regions", "regionMode", "bounds", "regionMic", "regionRole", "molecules", "quantityMode", "targetDensityGcm3"]}}
-_AI_COMMAND_METHODS = _AI_COMMAND_METHODS | {"query"}
+_AI_COMMAND_METHODS = _AI_COMMAND_METHODS | {"query", "ui"}
 
 from .ai_scene_schema import install_scene_contracts
 install_scene_contracts(AI_CONTROL_SCHEMA, AI_OPERATION_PARAMETERS,
                         AI_QUERY_SCHEMAS, AI_RENDER_PARAMETERS)
+from .ai_app_schema import install_app_contracts
+install_app_contracts(AI_CONTROL_SCHEMA, AI_OPERATION_PARAMETERS,
+                      AI_QUERY_SCHEMAS, AI_EXPORT_PARAMETERS)
 
 
 def _ai_operation_schema(name: str) -> Dict[str, Any]:

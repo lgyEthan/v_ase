@@ -16,7 +16,7 @@ display ASE Hookean restraints. Markers leave the atom colors visible.
 
 ## Constraint enforcement
 
-Open **Build > Constraints** in Edit. **Respect constraints** is enabled by
+Open **Build → Constraints** in Edit. **Respect constraints** is enabled by
 default. A viewport transform is previewed interactively, then the proposed
 coordinates are committed through ASE and the backend returns the constrained
 result.
@@ -40,7 +40,7 @@ The lower Cu layer already has `FixAtoms`; Li already has
 
 ### 1. Inspect or set the plane
 
-Open **Constraints**, choose **FixedPlane**, set normal `(0, 0, 1)` and press
+Open **Constraints**, set **Direction** to **Within a plane**, enter normal `(0, 0, 1)` and press
 **Apply Direction** if creating it yourself. Keep **Respect constraints** enabled.
 The normal is perpendicular to the allowed plane: z is blocked, x/y are free.
 
@@ -115,7 +115,7 @@ FixAtoms prevents all Cartesian motion for its atom indices. Fixed atoms keep
 their element color but use a distinct constrained surface treatment. In the
 scene-wide **2D flat** rendering mode they also receive an X marker.
 
-To change selected atoms, use the **FixAtoms** control and apply the change.
+To change selected atoms, tick or clear **Fix atoms**.
 Recheck the selected indices afterward, especially if topology was edited.
 
 ### FixedLine
@@ -128,10 +128,10 @@ used for a line constraint.
 To create it:
 
 1. Select the intended atoms in Edit.
-2. Choose **Directional > FixedLine**.
-3. enter a nonzero three-component **Vector**;
-4. select **Apply Direction**; and
-5. move the atom and verify that only the vector-parallel displacement
+2. Set **Direction** to **Along a line**.
+3. Enter a nonzero **Direction vector**.
+4. Select **Apply Direction**.
+5. Move the atom and verify that only the vector-parallel displacement
    survives the backend commit.
 
 ![Constraint direction and plane guides](assets/readme_constraints.png)
@@ -145,8 +145,8 @@ normal as dashes with X endpoints. The yellow selection outline is unchanged.
 All marks use actual scene depth in 3D and flat 2D. During `G`, each ring follows
 its atom; no filled sheet or shared center-of-mass plane is added.
 
-Create it by selecting **Directional > FixedPlane**, supplying a nonzero
-normal vector, and choosing **Apply Direction**. Confirm a test move with both
+To create it, set **Direction** to **Within a plane**, enter a nonzero normal as
+the **Direction vector**, and choose **Apply Direction**. Confirm a test move with both
 in-plane and normal components and verify that the normal component was
 removed.
 

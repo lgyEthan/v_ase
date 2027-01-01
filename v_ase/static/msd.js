@@ -26,7 +26,7 @@ function csv(data) {
         'in_fit','fit_MSD_A2','D_A2_ps','D_cm2_s','D_m2_s','intercept_A2','R2','log_slope',
         'origin_mode','mic_requested','mic_applied','mapping','selection_frame',
         'indices_zero_based_first_row_only',
-        'interval_fs','slope_A2_per_ps','slope_A2_per_frame','fit_flags'];
+        'interval_fs','slope_A2_per_ps','slope_A2_per_frame','fit_flags','coordinate_source'];
     const rows = data.msd.map((v, i) => {
         const inside = !!f && i >= f.start - 1 && i < f.end;
         return [i+1, i, data.frame_interval_fs == null ? null : i*timeScale(data), data.n_origins[i],
@@ -36,7 +36,7 @@ function csv(data) {
             data.origins, +data.mic, +data.mic_applied, data.mapping, data.selection_frame+1,
             i === 0 ? data.indices.join(' ') : null,
             data.frame_interval_fs, data.frame_interval_fs == null ? null : f?.slope,
-            data.frame_interval_fs == null ? f?.slope : null, data.flags.join(' ')].join(',');
+            data.frame_interval_fs == null ? f?.slope : null, data.flags.join(' '),data.coordinate_source].join(',');
     });
     return [columns.join(','), ...rows, ''].join('\n');
 }
@@ -227,7 +227,8 @@ export class MsdInspector {
             el('open').textContent = 'Update MSD from current frame';
             const dt = data.frame_interval_fs;
             el('cohort').textContent = [data.label, data.atom_count + ' atoms', 'selected at frame ' + (data.selection_frame+1),
-                dt == null ? 'frame units' : number(dt) + ' fs/frame', data.mic_applied ? 'MIC' : 'Cartesian']
+                dt == null ? 'frame units' : number(dt) + ' fs/frame', data.mic_applied ? 'MIC'
+                    : ({images:'Image flags',unwrapped:'Unwrapped'})[data.coordinate_source] || 'Cartesian']
                 .filter(Boolean).join(' · ');
             if ((start == null) !== (end == null)) data.warnings.unshift('Set both ends of the fit interval.');
             if (data.origins === 'all') {
@@ -258,10 +259,11 @@ export class MsdInspector {
         if (f) {
             const unit = data.frame_interval_fs == null ? 'frames' : 'ps';
             if (f.d_cm2_s != null) {
-                add('D (fit) = ' + f.d_cm2_s.toExponential(4) + ' cm²/s', 'strong');
-                add(f.d_m2_s.toExponential(4) + ' m²/s · ' + number(f.d_A2_ps) + ' Å²/ps');
+                add('D (fit) = ' + f.d_cm2_s.toExponential(2) + ' cm²/s', 'strong');
+                add(f.d_m2_s.toExponential(2) + ' m²/s · ' + Number(f.d_A2_ps.toPrecision(3)) + ' Å²/ps');
                 const flags = data.flags;
-                const caution = flags.includes('near_mic_boundary') ? 'Check the saved interval for missed cell crossings.'
+                const caution = flags.includes('msd_reversal') ? 'Later MSD reversal. Check for oscillatory motion.'
+                    : flags.includes('near_mic_boundary') ? 'Check the saved interval for missed cell crossings.'
                     : flags.includes('nonlinear_log_slope') ? 'Check the local slope. This window may not be diffusive.'
                     : flags.length ? 'Check the fit limits before using D.' : '';
                 if (caution) {

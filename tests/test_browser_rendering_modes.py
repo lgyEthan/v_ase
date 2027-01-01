@@ -4538,12 +4538,16 @@ def test_rotate_direction_commensurate_snap_and_panel_focus_workflow():
             assert 'strain' in candidate_status
             assert 'N=' in candidate_status
 
+            # The expanded coincidence family now has a closer solution to
+            # 21.2 degrees. Request the index-seven example explicitly below.
+            assert page.evaluate("""window.__ASE_APP__.nearestCommensurateCandidate(
+                21.2 * Math.PI / 180).targetAngleDeg""") == pytest.approx(21.1317522, abs=1e-5)
             snapped = page.evaluate("""() => {
                 const app = window.__ASE_APP__;
-                app.transform.buffer = '21.2';
+                app.transform.buffer = '21.79';
                 app.transform.rotationAngle = app.renderer.THREE
-                    ? app.renderer.THREE.MathUtils.degToRad(21.2)
-                    : 21.2 * Math.PI / 180;
+                    ? app.renderer.THREE.MathUtils.degToRad(21.79)
+                    : 21.79 * Math.PI / 180;
                 app.applyTransformPreview();
                 return {
                     candidate: app.state.commensurateSnappedCandidate,
@@ -4819,7 +4823,7 @@ def test_commensurate_common_cell_preview_has_core_halo_boundary_bonds_and_can_b
             page.keyboard.press('r')
             page.keyboard.press('z')
             page.wait_for_function("window.__ASE_APP__.state.commensurateCandidates.length >= 60")
-            page.keyboard.type('21.2')
+            page.keyboard.type('21.79')
             page.wait_for_function("Math.abs(window.__ASE_APP__.state.commensurateSnappedCandidate?.targetAngleDeg - 21.78678931) < 1e-5")
             page.keyboard.press('Enter')
             page.evaluate("async () => await window.__ASE_APP__.pendingApply")

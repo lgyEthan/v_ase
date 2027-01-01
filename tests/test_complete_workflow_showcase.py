@@ -2,6 +2,7 @@ import asyncio
 from pathlib import Path
 
 import numpy as np
+import pytest
 from ase import Atoms
 from ase.constraints import FixAtoms, FixedLine, FixedPlane, Hookean
 from ase.data import atomic_numbers, covalent_radii
@@ -122,7 +123,13 @@ def test_complete_user_requested_workflow_showcase():
     assert "ATOM_COLORS = VISUAL.get(\"colors\", [])" in blender_script
     assert "get_atom_radius(idx)" in blender_script
 
-    poscar = export_poscar_response(export_session, {
+    # Springs cannot be silently discarded when exporting a VASP mask.
+    with pytest.raises(ValueError, match="Hookean"):
+        export_poscar_response(export_session, {"positions": atoms.positions.tolist()})
+    masked = atoms.copy()
+    masked.set_constraint([c for c in masked.constraints if not isinstance(c, Hookean)])
+    mask_session = register_session("showcase-vasp", masked)
+    poscar = export_poscar_response(mask_session, {
         "positions": atoms.positions.tolist(),
         "apply_constraint": False,
     })

@@ -61,10 +61,11 @@ from transport syntax.
 
 Use [tools by feature](ai-tools-reference.md) to find the relevant operation.
 For interpretation, follow the dedicated [distribution](atomic-distributions.md),
-[constraint](constraints-relaxation.md), [trajectory](trajectories-analysis.md),
-[RDF](rdf.md), [volumetric](volumetric-guide.md),
-[interface matching](periodic-interfaces.md), or
-[render/export](projects-export.md) guide.
+[constraint](constraints.md), [relaxation](relaxation.md), [trajectory](trajectories.md),
+[RDF](rdf.md), [volumetric](field-processing.md),
+[interface matching](commensurate.md), or
+[image](render-images.md), [video](export-video.md),
+[project](save-projects.md), or [structure export](export-structures.md) guide.
 
 ## Verify the result
 

@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.6.9
+
+This release includes everything prepared for 0.6.8, which was not published.
+
+### Check earlier results
+
+Some inputs gave wrong values in 0.6.7 and earlier. Open the original files again if your work used any of these.
+
+- **LAMMPS velocities and forces.** View and Edit now convert every quantity with the same unit rules. Velocities in a data file follow the atom IDs, whatever the order of the rows. Compressed dumps use the same reader as plain ones.
+- **Diffusion from sparsely saved trajectories.** MSD uses unwrapped coordinates or image flags when the file has them, before it falls back to the minimum image between frames. Uneven or missing times stop the calculation.
+- **Vacuum levels of asymmetric slabs.** The two sides are read separately. A plateau that crosses the cell boundary counts as one interval.
+- **Constraints written to POSCAR.** Overlapping constraints keep their allowed directions. Export stops when selective dynamics cannot express them.
+- **CIF files with partial or mixed occupancy.** v_ase asks for an ordered model instead of choosing a composition.
+- **Partial RDFs when the composition changes between frames.** Each curve is averaged over the frames in which it is defined.
+- **Noncollinear CHG files with several structures.** Each structure keeps its own total and magnetic grids.
+
+### Planes and tutorial
+
+- Put a plane through atoms at a fixed (h k l). Select the atoms and choose **Fit offset to selected atoms**.
+- Selecting atoms keeps the plane you are editing. In the plane list the highlight marks what **Remove selected** removes, and an eye shows or hides each plane.
+- The tutorial card stays clear of the button it asks you to click and of a small structure beside it.
+
+### AI agents
+
+- Keep working in another app while an agent uses v_ase. Commands run in a minimized or covered window and take neither your keyboard and mouse nor the front of your screen.
+- Agents can read and edit tutorial documents, trace measurements through up to 32 points, set RDF normalization and frame ranges, and calculate MSD and local order.
+- An error says whether the document changed. A command that ran out of time while waiting never runs later.
+- Stopping a relaxation no longer ends in a revision conflict.
+- Choose a folder that agents may read with **Help → Choose AI files folder…**.
+- Each document has its own access key, and the local server rejects requests from other sites.
+
+### Analysis and editing
+
+- Local order uses twelve nearest neighbors by default. Pass seven to repeat an older analysis.
+- Rotation and scaling turn about the average position of the selected atoms. Scripts that need the center of mass can pass `pivot="com"`.
+- Commensurate search lists hexagonal cells and same-lattice rotations that it used to skip.
+- Coordination polyhedra merge nearly flat faces at any length scale.
+- Repulsion counts contacts between a molecule and its own periodic images, and ignores bonds cut by the cell boundary.
+- Interpolated or geometry-matched frames are marked. MSD rejects them because they do not follow real particles.
+- Files with NaN or infinite coordinates are rejected before they replace the open document.
+
+### Documentation
+
+- Read the whole manual in English or Korean and switch on any page. **Find a feature** lists every task with its place in the app.
+- [Calculation conventions](https://v-ase.readthedocs.io/en/latest/calculation-conventions.html) gives the units, signs and tolerances behind each number.
+
+### Fixed
+
+- Transparent polyhedra with nearly flat faces no longer block builds, Undo, loading or the end of a relaxation.
+- The Python backend stops when the desktop app crashes.
+- On Windows, MCP guides and structure files with non-ASCII text open correctly.
+
 ## 0.6.7
 
 - Attach LAMMPS data to an open dump, review units and simulation masses, and export frame-averaged partial RDFs and coordination numbers.

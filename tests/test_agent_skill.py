@@ -131,9 +131,13 @@ def test_skill_covers_every_live_operation_and_export():
 
     assert operations
     assert exports
-    assert operations == operation_handlers
+    app = (ROOT / "v_ase/static/ai_app.js").read_text(encoding="utf-8")
+    handlers = app.split("const OPERATIONS={", 1)[1].split("\n};", 1)[0]
+    app_operations = set(re.findall(r"^    async '([a-z-]+)'\(", handlers, re.MULTILINE))
+    assert app_operations and not operation_handlers & app_operations
+    assert operations == operation_handlers | app_operations
     assert exports == export_handlers
-    assert operations == _javascript_array_values(main_js, "fallbackOperations")
+    assert operations == _javascript_array_values(main_js, "fallbackOperations") | app_operations
     assert exports == _javascript_array_values(main_js, "fallbackExports")
     assert "Object.keys(operationParameters)" in main_js
     assert "Object.keys(exportParameters)" in main_js
@@ -494,7 +498,7 @@ def test_skill_documents_offline_html_handoff_contract():
     assert "a nonzero `.vase` download" in workflows
     assert "Export HTML View" in readme
     assert "save-projects.html#html-view" in readme
-    export_guide = (ROOT / "docs/projects-export.md").read_text(encoding="utf-8")
+    export_guide = (ROOT / "docs/save-projects.md").read_text(encoding="utf-8")
     assert "self-contained\noffline, view-only document" in export_guide
 
 
@@ -911,6 +915,7 @@ def test_agent_endpoints_serve_the_canonical_skill_and_schema():
         "bins",
         "pairMode",
         "activePairs",
+        "usePbc", "convention", "includeCoordination", "groupBy", "frames", "start", "end", "stride",
     ]
     assert "maxAreaRatio" in schema["export_parameters"]["commensurate-csv"]["optional"]
     assert schema["export_parameters"]["registry-csv"]["optional"] == [
@@ -982,7 +987,7 @@ def test_skill_documents_commensurate_and_registry_end_to_end_contracts():
         "`registry-csv`",
         "maxAreaRatio",
         "default `maxAreaRatio` of 16",
-        "Paper strain projection",
+        "Strain × atom count",
         "max principal strain",
         "mean absolute strain",
         "actual host-plus-guest atom count",

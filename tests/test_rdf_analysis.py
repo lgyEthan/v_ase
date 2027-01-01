@@ -459,7 +459,10 @@ def test_delimited_rdf_pairs_are_independent_and_ambiguous_legacy_input_is_rejec
     set_atom_labels(atoms, ["A|B", "C", "A", "B|C"])
     result = calculate_rdf(atoms, cutoff=8., bins=80, pair_mode="all")
     key_ab_c, key_a_bc = '["A|B","C"]', '["A","B|C"]'
-    assert len(result.partial) == 10
+    # Six distinct cross pairs and four undefined like pairs, all unambiguous.
+    assert len(result.partial_counts) == 10
+    assert len(result.partial) == 6
+    assert set(result.partial) == {k for k, n in result.partial_counts.items() if n}
     assert result.radius[np.argmax(result.partial[key_ab_c])] == pytest.approx(1.05)
     assert result.radius[np.argmax(result.partial[key_a_bc])] == pytest.approx(2.05)
     assert np.sum(result.total) * .1 == pytest.approx(1.)

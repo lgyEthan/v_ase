@@ -73,6 +73,19 @@ applied atomically to every selected ID. An unknown ID, zero normal,
 unsupported resolution/colormap, opacity outside its range, or manual
 `vmin >= vmax` rejects the complete edit.
 
+The highlighted rows are the selected planes. **Remove selected** removes those
+rows. The eye beside a row only shows or hides its plane, as in the Scene list.
+
+### Fit the offset to atoms
+
+Choose the plane and set its `(h k l)`. Then select one or more atoms in the
+viewport and choose **Fit offset to selected atoms**. The direction stays fixed and the plane
+moves to the mean height of the atoms along its normal, which minimizes the sum
+of their squared distances to the plane. The message reports the RMS distance.
+Selecting atoms keeps the plane highlighted in the panel. With several planes
+selected, each one is fitted along its own normal. To fit the direction as well,
+use **Slice through selected atoms** with three or more atoms.
+
 Use **Fit Selected** to resolve the range from the selected plane data. Use a
 fixed manual range when several planes must remain directly comparable.
 
@@ -94,4 +107,4 @@ immediately even if an older high-resolution request is still pending.
 
 When the same field's isosurface is visible, its positive and negative levels appear as colored lines where they cross the plotted section. Drag the isovalue slider to move these lines and the 3D surfaces together. With Gaussian smearing enabled for that field, the section samples the same smoothed field as the isosurface. Planar averages and integrated charge still use the source data.
 
-[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)
+[Equations and parameter choices](methods.md)

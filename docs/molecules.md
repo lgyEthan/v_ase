@@ -10,7 +10,7 @@ molecules are inserted; rigid placement can preserve their internal geometry.
 2. Define [Allow/Reject regions](insertion-regions.md) for the solvent volume.
 3. Choose random or homogeneous anchor placement and enter a seed.
 4. Enable **Randomize molecular orientation** for uniform 3D orientations.
-5. Enable **Preserve molecular geometry** to keep intramolecular distances.
+5. Enable **Preserve molecular geometry during placement** to keep intramolecular distances.
 6. Place, inspect realized density, relax if needed, then **Finish** or **Cancel**.
 
 The density denominator is the geometric volume left by the cell and
@@ -19,6 +19,21 @@ with regions. The program rounds the requested mass to a whole composition
 batch. Small chambers can have a substantial difference between target and
 realized density. An insertion
 anchor uses the molecule's native origin and is not necessarily its mass center.
+
+## Contacts across a periodic boundary
+
+The placement optimizer follows each flexible molecule in continuous
+Cartesian coordinates. With domain confinement the displayed atoms may
+wrap individually. Restarting restores their recorded lattice shifts. When you clear the
+placement trajectory, the starting, displayed or final frame keeps its
+own image choices.
+Only the internal pair in the same molecule is excluded. A closer image
+in a neighboring cell still repels. For example, in a 2 Å repeat a water
+H–H separation of 1.526478 Å leaves 0.473522 Å to a replica. With a
+0.62 Å cutoff and a 5 eV/Å² spring, that contact contributes 0.05364 eV.
+Check the resolved pair cutoffs before running. Overlap removal supplies no molecular bond or angle potential, so
+external contacts can distort a flexible molecule.
+
 ## Fill two solvent chambers with rigid water
 
 ```bash
@@ -40,10 +55,10 @@ Select **Cartesian (Å)** before adding the two **Reject** regions. Set y max to
 The {download}`exact molecule settings <assets/examples/water-insertion.json>`
 include these bounds, density and seed.
 
-1. Open **+ Add atoms > Batch > Molecules** and choose water from the ASE G2
+1. Open **+ Add atoms → Batch → Molecules** and choose water from the ASE G2
    catalog. Set Random placement and seed **1207**.
 2. Enable density mode with a target of 1.00 g/cm³.
-3. Keep **Randomize molecular orientation** and **Preserve molecular geometry**
+3. Keep **Randomize molecular orientation** and **Preserve molecular geometry during placement**
    enabled.
 4. Place the nearest realizable complete composition: 64 rigid H2O molecules.
 5. Inspect the reported realized density (**0.9936947024 g/cm³**) and both

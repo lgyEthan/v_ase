@@ -1,8 +1,10 @@
 # Chloride diffusion in molten NaCl
 
-[한국어](diffusion-ko.md) · [Follow the tutorial](tutorials/msd.md) · [Download the trajectory](assets/examples/molten-NaCl.traj)
+[Follow the tutorial](tutorials/msd.md) · [Download the trajectory](assets/examples/molten-NaCl.traj)
 
 How far does a chloride ion move in 20 ps? In this simulation the root mean square displacement is 9.85 Å. To estimate the self-diffusion coefficient, measure how the **mean squared displacement (MSD)** grows with time.
+
+The supplied input sets the velocity seed to 20271215. The two fits below use the same trajectory. See [example provenance](example-inputs.md) for the sampling limits.
 
 ## 1. Track the same ions
 
@@ -25,6 +27,15 @@ The continuous path is $\mathbf R_i(t+1)=\mathbf R_i(t)+\Delta\mathbf r_i(t)$. A
 
 Leave **Saved interval** blank. The file contains 41 frames at 500 fs intervals, including both ends of a 20 ps run. The integration step was 1 fs. For a file without timestamps, multiply the integration step by the number of steps **between saved frames**. Here that gives $1\times500=500$ fs. Doubling the entered interval halves the inferred diffusivity. If the interval is unknown, read the plot in frames and leave the fit off.
 
+A recorded `step`, `timestep`, `time` or `Time` series must be complete,
+numeric, increasing and uniformly spaced even when you supply a duration.
+Those keys alone establish no physical unit. The same checks apply to
+`time_fs`, `time_ps` and `time_ns`, which must also agree in physical units.
+Integer step and timestep differences must agree exactly. Physical
+intervals use a relative tolerance of $10^{-6}$. Each dump frame needs
+its own TIME record if any frame has one. Split restarts and
+recover missing times from the simulation log before analysis.
+
 ## 3. Average by lag
 
 Keep **xyz** and **All available**. Press **Open MSD plot**. Let $N$ be the tracked count, $T$ the number of saved frames, $A$ the set of selected axes, and $k$ the lag in frames. The physical lag is $\tau=k\Delta t_{\rm saved}$.
@@ -36,7 +47,7 @@ $$
 
 Each pair of frames separated by the same lag gets a vote. **First frame only** fixes $t=0$ and divides by $N$. For one ion at 0, 1, 3 and 6 Å along x, the first-origin values are 0, 1, 9 and 36 Å². The all-origin values are 0, 14/3, 17 and 36 Å². The long-lag tail has fewer origins, and overlapping intervals are correlated. The timeline cursor marks a lag. It represents one particular displacement only in first-origin mode.
 
-The CSV also gives $\mathrm{TMSD}=N M_A$ and $\mathrm{RMSD}=\sqrt{M_A}$. This RMSD is a displacement length without structural alignment. For long trajectories a zero-padded autocorrelation evaluates the cross term in $(x-y)^2=x^2+y^2-2xy$. Short paths and numerically sensitive components use direct differences. Plan for storage of the tracked paths even in indexed View mode.
+In the CSV, `coordinate_source` reports positions, LAMMPS images or unwrapped coordinates. `mic_applied` records whether the analysis used the minimum-image step. The CSV also gives $\mathrm{TMSD}=N M_A$ and $\mathrm{RMSD}=\sqrt{M_A}$. This RMSD is a displacement length without structural alignment. For long trajectories a zero-padded autocorrelation evaluates the cross term in $(x-y)^2=x^2+y^2-2xy$. Short paths and numerically sensitive components use direct differences. Plan for storage of the tracked paths even in indexed View mode.
 
 ### Read the curve
 
@@ -56,6 +67,8 @@ D_A=\frac{m}{2d}.
 $$
 
 Divide the slope by 2 for x, 4 for xy and 6 for xyz. The 3D result averages the three diagonal components. This tracer estimate does not give conductivity, a collective diffusion coefficient or an off-diagonal tensor. One Å²/ps is $10^{-8}$ m²/s or $10^{-4}$ cm²/s. A nonpositive slope has no reported positive $D$.
+
+The extra digits below support numerical comparisons between programs. The panel shows $D$ to three significant figures. Display precision does not measure statistical uncertainty. For publication, estimate the standard error across independent runs or sufficiently long independent blocks and check sensitivity to system size and pressure. The 20 ps example alone cannot establish an ambient-pressure bulk value.
 
 | Cl⁻ fit window | Slope (Å²/ps) | Linear $R^2$ | $D$ (cm²/s) |
 | --- | ---: | ---: | ---: |
@@ -105,3 +118,15 @@ The all-origin Cl⁻ MSD increased over all 1,000 intervals in the 20 fs output,
 - Rigid-ion model — Tosi and Fumi, [*J. Phys. Chem. Solids* **25**, 45 (1964)](https://doi.org/10.1016/0022-3697%2864%2990160-X).
 - NaCl coefficients — [Table 1](https://arxiv.org/pdf/0906.5274#page=4) of Valeriani et al., [*J. Chem. Phys.* **122**, 194501 (2005)](https://doi.org/10.1063/1.1896348). We generated the trajectory for this tutorial.
 - Molecular dynamics engine — Thompson et al., [*Comput. Phys. Commun.* **271**, 108171 (2022)](https://doi.org/10.1016/j.cpc.2021.108171).
+
+## Coordinate provenance
+
+For wrapped dumps, supply either all three image flags or none. The supported
+range is ±(2⁵³ − 1) with zeros on finite axes. The calculation subtracts
+each particle's initial image translation before accumulating motion.
+With row-vector cells H and image counts n, the retained image contribution
+is `(n_t − n_0) H_t + n_0 (H_t − H_0)`. This preserves cell deformation
+and resolves small steps after many crossings. Reject conflicting IDs and
+inspect ambiguous nearest-image steps before fitting.
+
+For LAMMPS the order is explicit unwrapped Cartesian or scaled coordinates, then complete integer image flags with wrapped positions for MSD, then optional nearest-image accumulation. Explicit paths take precedence even with MIC enabled. Spatial atom matching cannot establish particle identity. Retain the source files and record any reordering. A plain XDATCAR cannot retain the interpolation history. Never use an interpolated path as time data.

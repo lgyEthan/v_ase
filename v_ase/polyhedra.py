@@ -296,6 +296,40 @@ def _choose_neighbors(atoms, centers, ligands, rule):
     return lookup, info
 
 
+def _polygon_boundaries(triangles, groups):
+    """Cancel internal half-edges and trace one outward boundary per patch."""
+    patches = {}
+    for triangle, group in zip(triangles, groups):
+        boundary = patches.setdefault(group, set())
+        for a, b in zip(triangle, triangle[1:] + triangle[:1]):
+            if (b, a) in boundary:
+                boundary.remove((b, a))
+            else:
+                boundary.add((a, b))
+    faces = []
+    edges = set()
+    vertices = set()
+    for boundary in patches.values():
+        successor = dict(boundary)
+        # A pinched patch, a hole or a second loop cannot be represented by
+        # one polygon. Keep the original closed triangulation in that case.
+        if (len(boundary) < 3 or len(successor) != len(boundary)
+                or set(successor) != set(successor.values())):
+            return None
+        start = min(successor)
+        face = [start]
+        while successor[face[-1]] != start:
+            face.append(successor[face[-1]])
+        if len(face) != len(boundary):
+            return None
+        faces.append(face)
+        vertices.update(face)
+        edges.update(tuple(sorted(edge)) for edge in boundary)
+    if len(vertices) - len(edges) + len(faces) != 2:
+        return None
+    return faces, [list(edge) for edge in sorted(edges)], len(vertices)
+
+
 def _hull(points):
     """Return outward triangles and true polygon edges, without facet diagonals."""
     points = np.asarray(points, dtype=float)
@@ -324,37 +358,42 @@ def _hull(points):
     except QhullError:
         return {'rank': rank, 'status': 'numerically-degenerate', 'toleranceAngstrom': tolerance}
     triangles = []
-    facet_groups = []
-    planes = []
-    groups = []
+    # Grow connected patches only. Compare every new facet to the seed
+    # plane so a succession of small bends cannot join a curved surface.
+    normalized = centered / scale
+    max_tilt = math.cos(math.radians(.5))
+    max_residual = .005
+    facet_groups = np.full(len(hull.simplices), -1, dtype=int)
+    for seed, equation in enumerate(hull.equations):
+        if facet_groups[seed] >= 0:
+            continue
+        pending = [seed]
+        while pending:
+            facet = pending.pop()
+            if facet < 0 or facet_groups[facet] >= 0:
+                continue
+            indices = hull.simplices[facet]
+            if (hull.equations[facet, :3] @ equation[:3] < max_tilt
+                    or np.max(abs(normalized[indices] @ equation[:3] + equation[3])) > max_residual):
+                continue
+            facet_groups[facet] = seed
+            pending.extend(hull.neighbors[facet])
     for simplex, equation in zip(hull.simplices, hull.equations):
         triangle = list(map(int, simplex))
         a, b, c = points[triangle]
         if np.dot(np.cross(b-a, c-a), equation[:3]) < 0:
             triangle[1], triangle[2] = triangle[2], triangle[1]
         triangles.append(triangle)
-        group = next((i for i, plane in enumerate(planes)
-                      if np.linalg.norm(plane[:3] - equation[:3]) < 1e-8 and abs(plane[3]-equation[3]) < 1e-9), None)
-        if group is None:
-            group = len(planes); planes.append(equation); groups.append(set())
-        groups[group].update(triangle); facet_groups.append(group)
-    owners = {}
-    for triangle, group in zip(triangles, facet_groups):
-        for a, b in zip(triangle, triangle[1:] + triangle[:1]):
-            owners.setdefault(tuple(sorted((a, b))), set()).add(group)
-    edges = [list(edge) for edge, groups_ in sorted(owners.items()) if len(groups_) > 1]
-    faces = []
-    for vertices, plane in zip(groups, planes):
-        vertices = sorted(vertices)
-        center = points[vertices].mean(axis=0)
-        first = points[vertices[0]] - center; first /= np.linalg.norm(first)
-        second = np.cross(plane[:3], first)
-        vertices.sort(key=lambda i: math.atan2(np.dot(points[i]-center, second), np.dot(points[i]-center, first)))
-        faces.append(vertices)
+    polygons = _polygon_boundaries(triangles, facet_groups)
+    if polygons is None:
+        polygons = _polygon_boundaries(triangles, range(len(triangles)))
+    if polygons is None:
+        return {'rank': rank, 'status': 'numerically-degenerate', 'toleranceAngstrom': tolerance}
+    faces, edges, vertex_count = polygons
     inside = np.all(hull.equations[:, :3] @ (-mean / scale) + hull.equations[:, 3] <= 1e-9)
     return {'rank': 3, 'status': 'solid', 'triangles': triangles, 'edges': edges, 'faces': faces,
             'volume': float(hull.volume * scale**3), 'area': float(hull.area * scale**2),
-            'centerInside': bool(inside), 'hullVertexCount': len(hull.vertices), 'toleranceAngstrom': tolerance}
+            'centerInside': bool(inside), 'hullVertexCount': vertex_count, 'toleranceAngstrom': tolerance}
 
 
 def calculate_polyhedra(atoms, rules, *, labels=None, bond_settings=None):

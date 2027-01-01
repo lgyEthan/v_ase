@@ -1,11 +1,12 @@
 # Tools by feature
 
-This reference describes the v_ase 0.6.7 tool catalog.
+This reference describes the v_ase 0.6.9 tool catalog.
 See [scene workflows](ai-scene.md) for compact inspection and visual edits.
 
 The catalog below is generated from the same schemas used by MCP and native
-function tools. Inputs use snake_case. Scientific units are Angstrom and
-degrees; atom and frame indices are zero-based. Tool discovery provides
+function tools. Inputs use snake_case. Lengths default to Å and angles to
+degrees. Atom and frame indices start at zero. RDF frame ranges and MSD
+fit points start at one and include both endpoints. Tool discovery provides
 complete nested types, bounds and conditions.
 
 ```{contents} On this page
@@ -80,22 +81,6 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
   - Poll human/agent collaboration events. Keep the returned cursor; after an event or gap, describe the live document before editing.
 ```
 
-## Trajectory playback
-
-```{list-table}
-:header-rows: 1
-:widths: 45 55
-
-* - Tool
-  - Purpose
-* - `vase_set_frame`
-  - Set frame in the same live document.  Review changedPaths in the result.
-* - `vase_set_playback`
-  - Start or stop the selected trajectory timeline. Playback stops on the last frame unless loop is true, which repeats from the first frame. Pause before scientific reads or edits; playback advances revisions and frames.
-* - `vase_pause_playback`
-  - Pause the active movie and synchronize its displayed frame. Requires document identity; revision is optional because playback keeps advancing it.
-```
-
 ## Structure editing and construction
 
 ```{list-table}
@@ -104,14 +89,30 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
 
 * - Tool
   - Purpose
+* - `vase_ui_snapshot`
+  - Read the interface as the person sees it: every visible control with its name, state, value and choices, plus the open panel, dialog and messages. Use it only when no dedicated tool does the task, and then act with vase_ui_act.
+* - `vase_ui_act`
+  - Use the interface like the person: click, type, choose, press keys, drag and scroll. The steps run in order and stop at the first one that is not possible. Prefer a dedicated tool: it checks units and revisions. All keys are checked…
+* - `vase_ui_picture`
+  - Picture of the whole interface with its panels, as an image artifact. For figures use vase_render.
 * - `vase_set_mode`
   - Set mode in the same live document.  Review changedPaths in the result.
 * - `vase_set_selection`
   - Set selection in the same live document.  Review changedPaths in the result.
+* - `vase_calculate_msd`
+  - Read tracer MSD (Å²) for all stored MD frames. frame selects a zero-based cohort reference. Use stored labels, element or atom indices. MIC and all origins default on. Optional fitStart/fitEnd are one-based inclusive lag points.…
+* - `vase_calculate_crystallinity`
+  - Read local order statistics for the current frame or explicit zero-based frames (up to 32, or 16 with per-site detail). Default averaged q6, nearest k=12 including ties. Cutoff in Å. Voronoi and PTM require optional backends.
 * - `vase_bulk_catalog`
   - Installed ASE bulk materials and supported crystal/cell choices.
 * - `vase_bulk_preview`
   - Preview ASE bulk geometry, cell and atom count without replacing the live structure.
+* - `vase_app_state`
+  - What the person sees now: document file and unsaved changes, open panel and dialog, recent messages, language, theme, running work, lessons.
+* - `vase_measure`
+  - Distance, bond angle and torsion (dihedral) between atoms of the current frame, direct and with the minimum image. Lengths in Angstrom, angles in degrees. Changes nothing, not even the selection.
+* - `vase_lammps_settings`
+  - Preview of LAMMPS types, elements, masses, units and warnings for the given choices. Nothing is applied.
 * - `vase_wrap`
   - Requires a usable cell. View mode wraps the displayed atoms only; Edit mode wraps ASE positions with the requested constraint handling.
 * - `vase_translate_all`
@@ -135,9 +136,9 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
 * - `vase_move_selection`
   - Prerequisites: selection-or-indices.
 * - `vase_rotate_selection`
-  - axis defaults to [0,0,1]. pivot is com, centroid, active, origin, cell, or an explicit three-number position. mic (default false) uses each selected atom's minimum-image offset from the pivot in a periodic cell, so a group split by…
+  - axis defaults to [0,0,1]. pivot is centroid (default), com, active, origin, cell, or an explicit three-number position. mic (default false) uses each selected atom's minimum-image offset from the pivot in a periodic cell, so a group…
 * - `vase_scale_selection`
-  - Scales physical Cartesian atom coordinates about the pivot without changing atom or bond radii. axis is X, Y, Z, or ALL and defaults to ALL. pivot is com, centroid, active, origin, cell, or an explicit three-number position. mic…
+  - Scales physical Cartesian atom coordinates about the pivot without changing atom or bond radii. axis is X, Y, Z, or ALL and defaults to ALL. pivot is centroid (default), com, active, origin, cell, or an explicit three-number position.…
 * - `vase_center_selection_at_origin`
   - Sets visual translation so the selected atom, or the mass-weighted center of mass of multiple selected atoms, lies at Cartesian origin. ASE positions and the unit cell are unchanged. Prerequisites: selection-or-indices.
 * - `vase_undo`
@@ -146,14 +147,48 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
   - Reapplies the latest undone visual or physical edit in the shared GUI history. Describe afterward to verify the affected state.
 * - `vase_reset_coordinates`
   - Restores all frames from the document's stored reset baseline as one undoable physical edit.
+* - `vase_interpolate_frames`
+  - Insert images between consecutive loaded source frames. Zero-based inclusive bounds. Images per pair includes both endpoints. Match atom order and fixed cells first. MIC defaults off. Omit applyConstraints to check conflicts. Undo…
 * - `vase_load_settings`
   - Load visual settings from a relative JSON path below the GUI launch directory. A matching document snapshot restores full visual state. Other files apply as portable presets. For a legacy file without origin metadata, set sameDocument…
 * - `vase_duplicate_selection`
   - Duplicate selected base atoms in Edit mode, preserving per-atom arrays, constraints, and appearance. Newly inserted atoms become selected.
 * - `vase_set_atom_radius_mapping`
   - Set property-based atom size using an actual scalar catalog ID. For current or trajectory rangeMode, fit=true (default) atomically scans that source and locks finite limits. Manual mode requires valid minimum/maximum. scope=indices…
+* - `vase_save_document`
+  - Save the editable project like Save and Save As. Afterwards the document has no unsaved changes and later saves, also by the person, go to that file. Use vase_export_project for a separate copy.
+* - `vase_open_panel`
+  - Open a tool panel for the person, for example to show where a setting is. It changes no data.
+* - `vase_set_language`
+  - Language of the interface, for every tab.
+* - `vase_set_full_screen`
+  - Full screen of the v_ase window on or off. Only when the person asks for it, because it covers their screen. While they use another app it waits until they come back to v_ase. A browser allows it only to the person.
+* - `vase_start_tutorial`
+  - Open the guided tutorial in its own window with practice documents, when the person wants a tutorial, or go to another lesson there. Then screen tutorial shows and uses it, step by step with the person.
+* - `vase_duplicate_frame`
+  - Copy a frame after itself or to the end of the trajectory.
+* - `vase_delete_frames`
+  - Delete an inclusive range of source frames. At least one frame stays. Undo restores them.
+* - `vase_configure_lammps`
+  - Set units, elements, masses and data of a LAMMPS dump for every frame. Preview the same fields with vase_lammps_settings first.
 * - `vase_configure_polyhedra`
   - Configure coordination hulls without changing atoms or bonds. Choose distance, covalent, crystalnn, voronoi or exact neighbors per rule. Check CN, hull vertices, warnings and distortion. Read scene-snapshot section polyhedra to verify…
+```
+
+## Trajectory playback
+
+```{list-table}
+:header-rows: 1
+:widths: 45 55
+
+* - Tool
+  - Purpose
+* - `vase_set_frame`
+  - Set frame in the same live document.  Review changedPaths in the result.
+* - `vase_set_playback`
+  - Start or stop the selected trajectory timeline. Playback stops on the last frame unless loop is true, which repeats from the first frame. Pause before scientific reads or edits; playback advances revisions and frames.
+* - `vase_pause_playback`
+  - Pause the active movie and synchronize its displayed frame. Requires document identity; revision is optional because playback keeps advancing it.
 ```
 
 ## Constraints and relaxation
@@ -178,6 +213,8 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
   - Stops an active optimizer if needed, closes the dedicated movie timeline, and either keeps current coordinates (default) or restores the exact pre-relaxation structure when keep=false.
 * - `vase_configure_calculator`
   - Configure the attached default repulsion calculator without starting optimization. Visual bond cutoffs are independent. Requires Edit mode.
+* - `vase_seek_relaxation_frame`
+  - Show one step of the kept relaxation movie.
 ```
 
 ## Camera and framing
@@ -236,10 +273,18 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
   - Purpose
 * - `vase_files`
   - List files below the GUI launch directory. Use returned relative paths for load/append/guest/volumetric operations; absolute and escaping paths are rejected.
+* - `vase_structure_overlays`
+  - Further structures shown in the current frame with offsets, repeats and visibility.
 * - `vase_load_structure`
   - Open a structure, trajectory, volumetric file, .vase project, or project HTML using a relative path below the GUI launch directory. Use the files query to discover paths. Replaces this tab; a nonempty document requires…
 * - `vase_append_structure`
   - Append structures as trajectory frames or scalar grids as fields, using a relative path below the GUI launch directory. Project visual settings are ignored when appending.
+* - `vase_add_structure_overlay`
+  - Show a second, independent structure in the same view. It takes no part in edits or exports of the host.
+* - `vase_change_structure_overlay`
+  - Move, show, hide or repeat an overlay.
+* - `vase_remove_structure_overlay`
+  - Remove an overlay and its nested structures. Undo restores it.
 ```
 
 ## Atomic and molecular distributions
@@ -302,6 +347,8 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
   - Optionally updates display settings, then recomputes displacement analysis for the current frame and configured reference/mapping.
 * - `vase_calculate_rdf`
   - pairMode is active, selected, all, or none. selected filters partial curves to active bonds whose endpoints are both selected in the GUI; activePairs can provide the label-pair filter explicitly. usePbc defaults to true. Bulk uses…
+* - `vase_calculate_overlay_rdf`
+  - Radial distribution of an overlay, with its graph in the view.
 ```
 
 ## Periodic interfaces
@@ -331,7 +378,7 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
 * - `vase_set_registry_translation`
   - Sets two unwrapped plane-lattice coefficients in plane mode or three Cartesian Angstrom components in 3D mode, without moving the cell or changing selected internal coordinates. Prerequisites: active-registry-relaxation.
 * - `vase_run_registry_relaxation`
-  - Optimizes the active two-coordinate plane or three-coordinate Cartesian rigid translation with the attached calculator or the default pairwise repulsion calculator. Consume registry_relax_step events until is_relaxing is false.…
+  - Optimizes the active two-coordinate plane or three-coordinate Cartesian rigid translation with the attached calculator or the default pairwise repulsion calculator. Consume registry_relax_step events until is_relaxing is false. Check…
 * - `vase_stop_registry_relaxation`
   - Prerequisites: active-registry-relaxation.
 * - `vase_finish_registry_relaxation`
@@ -353,9 +400,9 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
 * - `vase_show_volumetric`
   - surfaceMode is single or signed; stepSize is 1, 2, or 4. Signed mode renders +abs(level) and -abs(level), requires a non-zero level, and may return only the sign that still crosses the displayed field range after smearing. opacity is…
 * - `vase_add_volumetric_plane`
-  - Creates one cell-clipped scalar-field plane. hkl is a non-zero three-number reciprocal-space normal; offsetAngstrom is the signed distance from the origin along its Cartesian unit normal. If the offset is omitted, the plane is…
+  - Creates one cell-clipped scalar-field plane. hkl is a non-zero three-number reciprocal-space normal; offsetAngstrom is the signed distance from the origin along its Cartesian unit normal. Give throughIndices instead to put the plane…
 * - `vase_update_volumetric_planes`
-  - Applies every supplied field to all planeIds as one visual edit. resolution is 128, 256, 512, or 1024. vmin/vmax are used when autoRange is false. Invalid IDs or values reject the whole edit.
+  - Applies every supplied field to all planeIds as one visual edit. resolution is 128, 256, 512, or 1024. vmin/vmax are used when autoRange is false. throughIndices fits each offset to those atoms. Invalid IDs or values reject the whole edit.
 * - `vase_remove_volumetric_planes`
   - Removes all requested planar sections as one visual edit.
 * - `vase_combine_volumetric`
@@ -395,7 +442,7 @@ revision. See [connection and recovery](ai-tools.md#read-edit-verify).
 * - `vase_export_settings`
   - Export settings from the shared GUI to a unique local artifact. Saves visual settings with their document and scientific identity. The same unchanged document restores its full visual state; other documents apply the portable preset.
 * - `vase_export_rdf_csv`
-  - Export rdf-csv from the shared GUI to a unique local artifact. Exports the total RDF and currently requested partial curves. pairMode accepts active, selected, all, or none; selected requires the browser-derived selected active label…
+  - Export rdf-csv from the shared GUI to a unique local artifact. Export the GUI RDF with optional overrides. Range bounds are one-based and inclusive. pairMode accepts active, selected, all, or none; selected requires the…
 * - `vase_export_commensurate_csv`
   - Export commensurate-csv from the shared GUI to a unique local artifact. Exports angle, host/guest integer matrices, area ratios, residual strains, and the scientific references used by the bounded search.
 * - `vase_export_registry_csv`

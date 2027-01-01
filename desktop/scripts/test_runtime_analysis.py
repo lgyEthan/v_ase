@@ -3,7 +3,28 @@ from pathlib import Path
 import tempfile
 
 
+async def check_mcp_guides():
+    import mcp
+    from v_ase.ai import ai_skill_path
+    from v_ase.ai_tools import FunctionTools
+    from v_ase.mcp_server import create_mcp_server
+
+    skill = Path(ai_skill_path())
+    files = [skill, *(skill.parent / "references").glob("*.md")]
+    with FunctionTools("http://127.0.0.1:9999/api/ai/command/session/test") as tools:
+        async with mcp.Client(create_mcp_server(tools)) as client:
+            resources = (await client.list_resources()).resources
+            found = {}
+            for item in resources:
+                if str(item.uri).startswith("vase://skill"):
+                    result = await client.read_resource(item.uri)
+                    found[item.name] = result.contents[0].text
+            assert found == {path.name: path.read_text(encoding="utf-8") for path in files}
+
+
 def main():
+    import asyncio
+    asyncio.run(check_mcp_guides())
     import numpy as np
     from ase.build import bulk
     from ase.io import read
@@ -19,7 +40,7 @@ def main():
     data = Path(v_ase.__file__).parent / "data/tutorial"
     frames = read_custom_lammps_dump(data / "sample.lammpstrj")
     session = EditorSession("smoke", frames[0].copy(), frames[0].copy(), trajectory_frames=frames)
-    configure(session, dict(data=(data / "system.data").read_text(), name="system.data",
+    configure(session, dict(data=(data / "system.data").read_text(encoding="utf-8"), name="system.data",
                             units="metal", mapping={"2": {"label": "O_light"},
                                                     "3": {"label": "O_heavy"}}), commit=True)
     assert session.frame_count == 11
@@ -44,7 +65,10 @@ def main():
     copper = read(data / "Cu_EMT_interface.traj", index=":")
     assert len(copper) == 41
     means = [describe_frame(copper[i], i, {}, detail=False)["mean"] for i in (0, 10, 32, 40)]
-    np.testing.assert_allclose(means, [0.427961187, 0.276198708, 0.226454543, 0.227240290], atol=1e-7)
+    np.testing.assert_allclose(means, [0.398127095, 0.211444985, 0.151400265, 0.152130766], atol=1e-7, rtol=0)
+    # Reproduce the legacy seven-neighbor preset independently of the current default.
+    legacy = [describe_frame(copper[i], i, {"k": 7}, detail=False)["mean"] for i in (0, 10, 32, 40)]
+    np.testing.assert_allclose(legacy, [0.427961187, 0.276198708, 0.226454543, 0.227240290], atol=1e-7)
 
     ideal = bulk("Cu", "fcc", a=3.61, cubic=True) * (3, 3, 3)
     for neighbors in ("nearest", "area", "voronoi"):

@@ -10,9 +10,12 @@ pivot to spread the atoms apart, or toward it to bring them closer together.
 2. Press `S` and move the pointer away from the pivot to expand or toward it to contract.
 3. Optionally press `X`, `Y` or `Z` to scale only that Cartesian component.
 4. Click to commit or press `Esc` to cancel. Check the final coordinates when
-   **Apply constraints** is on.
+   **Respect constraints** is on.
 
-`S` changes atom spacing. **Atom radius** changes sphere appearance.
+For a fragment split by a periodic boundary, turn on **Minimum image (MIC) for
+R and S** below the pivot. [How it works](rotate.md#choose-the-pivot).
+
+`S` changes atom spacing. **Style → Atoms → Atom size** changes how large the spheres look.
 [Cell tools](cell-tools.md) change the unit cell. These controls are independent.
 
 ## Example: expand the upper ferrocene ring
@@ -24,6 +27,7 @@ Undo to restore the original geometry.
 
 :::{tip}
 `S → 1.1 → Enter` increases unconstrained distances from the pivot by exactly 10%.
+A typed factor must be greater than zero.
 :::
 
 ```{figure} assets/steps/rotate-start.png

@@ -141,7 +141,8 @@ def test_all_finite_orientations_agree_with_independent_svd_near_half_turn():
             singular = np.linalg.svd(direct, compute_uv=False)
             assert guest_strains[variant, pair] == pytest.approx(max(abs(singular - 1)), abs=1e-11)
             assert host_strains[variant, pair] == pytest.approx(max(abs(1 / singular - 1)), abs=1e-11)
-            left, _, right = np.linalg.svd((transform @ g).T @ h)
+            # Independent polar reference for the basis-invariant angle.
+            left, _, right = np.linalg.svd(direct)
             if np.linalg.det(left @ right) < 0:
                 left[:, -1] *= -1
             rotation = left @ right
@@ -237,3 +238,20 @@ def test_host_guest_preview_preserves_each_atom_identity_for_every_quotient():
 def test_invalid_guest_geometry_fails_with_an_explicit_value_error(guest, pbc):
     with pytest.raises(ValueError, match="finite|PBC"):
         find_lattice_matches(np.eye(3), [1, 1, 0], guest, pbc)
+
+
+def test_twist_angle_reconstructs_sigma7_before_display_rounding():
+    import csv
+    import json
+    from v_ase.commensurate import commensurate_csv
+    cell = hexagonal_cell()
+    rows = find_commensurate_angles(cell, [1, 1, 0], "Z", max_index=2)["candidates"]
+    row = min(json.loads(json.dumps(rows)), key=lambda r: abs(r["angle_deg"] - 21.786789))
+    assert row["angle_deg"] == pytest.approx(math.degrees(math.acos(13 / 14)), abs=1e-12, rel=0)
+    lines = commensurate_csv({"candidates": [row]}).decode().splitlines()
+    exported = next(csv.DictReader(line for line in lines if not line.startswith("#")))
+    assert float(exported["angle_deg"]) == row["angle_deg"]
+    source = np.asarray(row["source_matrix_3d"]) @ cell
+    actual = source @ row_rotation_matrix([0, 0, 1], row["angle_deg"])
+    np.testing.assert_allclose(actual[:2], np.asarray(row["suggested_cell"])[:2],
+                               atol=1e-12, rtol=0)

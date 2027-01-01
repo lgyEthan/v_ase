@@ -6,6 +6,12 @@ Geometry** and choose a scene format.
 
 ## Structure and data output
 
+For POSCAR, selective dynamics fixes **Direct** components even when
+coordinates are written in Cartesian form. The exporter tests the allowed
+displacements in the actual cell. It stops if a direction or restraint
+cannot be represented. Check the reloaded degrees of freedom before
+restarting a constrained calculation.
+
 | Output | Contents and intended use |
 | --- | --- |
 | POSCAR | Current physical ASE structure in VASP format |

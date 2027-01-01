@@ -113,7 +113,7 @@ as `command` and put `-m`, `v_ase.cli` before `mcp` in the argument list:
   "mcpServers": {
     "v_ase": {
       "command": "/Applications/v_ase.app/Contents/Resources/python/bin/python3",
-      "args": ["-I", "-B", "-m", "v_ase.cli", "mcp", "--connect", "COMMAND_URL", "--discovery", "all"]
+      "args": ["-I", "-B", "-X", "utf8", "-m", "v_ase.cli", "mcp", "--connect", "COMMAND_URL", "--discovery", "all"]
     }
   }
 }

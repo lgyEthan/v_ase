@@ -22,6 +22,7 @@ and its format where write access is available.
 A `.vase` project keeps your structures and trajectory, labels, constraints,
 stored atom properties, fields, camera, appearance and render settings.
 It is self-contained: the original input file is not needed to reopen it.
+It also keeps the cell origin of each frame, which ASE `.traj` does not store.
 Projects retain cached energy and forces for the geometry that produced them,
 along with supported metadata such as CIF occupancy and ASE Spacegroup.
 Recompute energies and forces after editing coordinates. Keep the source CIF
@@ -58,12 +59,16 @@ reduces the embedded viewer or curve data. The HTML includes an offline fallback
 decoder and retains the full-resolution PNG for Finder and Quick Look.
 Save an older editable HTML project again to update its Finder thumbnail.
 
-Choose **Render → Interactive HTML → HTML View** for an offline viewing copy with orbit, pan,
-zoom and trajectory playback. The default does not include editable project data.
-Enable project embedding if the recipient also needs to reopen it for editing.
+Choose **Render → Interactive HTML → HTML View** to create a self-contained
+offline, view-only document with orbit, pan, zoom and trajectory playback.
+The default does not include editable project data. Enable project embedding if
+the recipient also needs to reopen it for editing.
 
 An HTML View without that data cannot restore a full editing session.
 Keep a `.vase` project of your own when exporting a viewing copy.
+Isosurfaces and section planes of a scalar field appear in the poster only.
+**Include graph** also keeps field plots placed in the viewport. To share a field
+that can be adjusted, embed the project or send a `.vase` file.
 
 ## Save As and existing files
 
@@ -101,8 +106,12 @@ Use a project when you need to preserve the whole scene.
 ## Save lifecycle and progress
 
 Tabs indicate unsaved changes. Closing or replacing a changed document offers
-**Save**, **Discard** and **Cancel**. Canceling the save picker leaves your work
+**Save**, **Discard changes** and **Cancel**. Canceling the save picker leaves your work
 open. Wait for saving to finish before closing the app.
+
+Where a system save picker is available, image and video export asks for the
+destination before rendering starts. Canceling the picker cancels the export.
+Progress reaches 100% only after the file is written or the browser download starts.
 
 If saving reports an invalid input, correct that value and save again. If it
 reports that a file changed externally, use **Save As** to preserve your work.

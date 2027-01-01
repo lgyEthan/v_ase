@@ -49,7 +49,11 @@ def ai_handshake(url: str) -> dict[str, object]:
         "session_id": session_id,
         "workspace_id": workspace_id,
         "typed_tools": {
-            "mcp": {"command": "v_ase", "args": ["mcp", "--connect", command_url]},
+            "mcp": {
+                "command": sys.executable,
+                "args": [*(["-I"] if sys.flags.isolated else []), "-B", "-X", "utf8",
+                         "-m", "v_ase.cli", "mcp", "--connect", command_url],
+            },
             "python": "v_ase.ai_tools.FunctionTools",
             "documentation": "https://v-ase.readthedocs.io/en/latest/ai-tools.html",
         },

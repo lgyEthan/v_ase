@@ -3,7 +3,7 @@
 Use this workflow to prepare a mixed structure with reproducible positions and
 remove short contacts before a simulation. The output is a starting geometry;
 its density, chemistry, and thermodynamic state still need a suitable physical
-model. Start with **Edit > + Add atoms > Batch**.
+model. Start with **Edit → + Add atoms → Batch**.
 
 ```{contents} On this page
 :local:
@@ -33,12 +33,12 @@ spacing uses a reduced-lattice minimum-image search.
 
 ## Example: reproduce the Ga insertion animation
 
-1. Run `v_ase gui`. Under **Style > Cell**, set a diagonal
+1. Run `v_ase gui`. Under **Style → Cell**, set a diagonal
    9.2 Å cell and enable all three periodic axes.
-2. Open **+ Add atoms > Batch > Atoms**. Add one row: TYPE `Ga`, LABEL `Ga_amorphous`, count **54**.
+2. Open **+ Add atoms → Batch → Atoms**. Add one row: TYPE `Ga`, LABEL `Ga_amorphous`, count **54**.
 3. Choose **Random** and seed **20260813**.
 4. Scatter the batch. Verify 54 staged Ga atoms in the primary cell.
-5. Open **Build > Relaxation**, inspect the independent repulsion pair
+5. Open **Build → Relaxation**, inspect the independent repulsion pair
    distances, and use absolute onset **2.55 Å**, strength **2.8 eV/Å²**,
    `fmax = 0.025 eV/Å` and **180 steps**. Run placement relaxation. The host-freezing option
    matters when inserting into an existing structure.
@@ -70,8 +70,8 @@ Use **Cell fractions** for regions parallel to the lattice faces or
 **Cartesian (Å)** for lab-axis bounds. The bounds are independent of the
 spacing basis. **Wrap regions and use periodic repulsion** periodically maps
 regions; **Account for periodic boundaries** controls the placement spacing
-metric. These are different settings. **Constrain to domain** controls subsequent
-relaxation: an insertion region alone does not confine later motion.
+metric. These are different settings. **Enforce Allow and Reject regions during
+relaxation** controls later motion: an insertion region alone does not confine it.
 
 For **Regular grid**, an explicit spacing is never silently reduced. If too few
 sites fit, reduce the count, enlarge the domain, or choose another spacing.
@@ -136,12 +136,12 @@ The cell is fixed. `cutoff_distance` changes the onset of repulsion;
 
 ## Insert rigid molecules
 
-Choose **Batch > Molecules**, then counts or target density. The density uses
+Choose **Batch → Molecules**, then counts or target density. The density uses
 the accessible domain volume and the nearest complete composition batch, so
 inspect both target and realized density. Random orientation is uniform in 3D.
 An anchor uses the ASE molecule's native origin, not necessarily its center of mass.
 
-**Preserve molecular geometry** keeps intramolecular distances fixed. Internal
+**Preserve molecular geometry during placement** keeps intramolecular distances fixed. Internal
 repulsion is excluded within the reference molecule; its periodic copies are
 separate molecules and still interact. Choose a cell large enough for the
 whole molecule and inspect contacts after relaxation.

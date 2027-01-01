@@ -376,7 +376,12 @@ def test_match_rejects_mixed_units_and_incompatible_periodic_cells():
     moving.cell[0, 0] = 9
     with pytest.raises(ValueError, match="different periodic cell vectors"):
         match_trajectory_indices([reference, moving], "mic")
-    assert match_trajectory_indices([reference, moving], "cartesian")[1] is moving
+    aligned = match_trajectory_indices([reference, moving], "cartesian")[1]
+    assert aligned is not moving
+    assert aligned.info["v_ase_geometric_match"]
+    assert "v_ase_geometric_match" not in moving.info
+    np.testing.assert_array_equal(aligned.positions, moving.positions)
+    np.testing.assert_array_equal(aligned.cell.array, moving.cell.array)
 
 
 def test_displacement_rejects_cross_element_rows_without_ids(registered_trajectory):
@@ -433,3 +438,48 @@ def test_interpolate_skew_partial_and_invalid_ranges(registered_trajectory):
     asyncio.run(undo(sid))
     asyncio.run(interpolate_trajectory_frames(sid,dict(start=0,end=1,images=3,mic=True)))
     assert s.trajectory_frames[1].positions[0] == pytest.approx([2,4,4.5])
+
+
+@pytest.mark.parametrize("kind,expected", [("interpolate", 5), ("delete", 1), ("duplicate", 3)])
+def test_frame_edit_tracks_fields_and_preserves_provenance(registered_trajectory, kind, expected):
+    from v_ase.server import (delete_trajectory_frame, duplicate_trajectory_frame,
+                              interpolate_trajectory_frames)
+    from v_ase.volumetric import VolumetricData
+    frames = [Atoms("H", positions=[[i, 0., 0.]], cell=[10]*3) for i in range(4)]
+    s = registered_trajectory(frames)
+    grid = VolumetricData(name="field", values=np.ones((2, 2, 2)),
+                          cell=frames[2].cell.array, atoms=frames[2],
+                          metadata={"trajectory_frame": 2, "source_frame": 2})
+    s.original_volumetric_datasets = [grid]
+    s.volumetric_datasets = [grid]
+    if kind == "interpolate":
+        asyncio.run(interpolate_trajectory_frames(s.session_id, dict(start=0, end=1, images=5)))
+    elif kind == "delete":
+        asyncio.run(delete_trajectory_frame(s.session_id, dict(start=1, end=1)))
+    else:
+        asyncio.run(duplicate_trajectory_frame(s.session_id, {}))
+    for field in (s.volumetric_datasets[0], s.original_volumetric_datasets[0]):
+        assert field.metadata["trajectory_frame"] == expected
+        assert field.metadata["source_frame"] == 2
+        np.testing.assert_array_equal(field.atoms.positions, s.trajectory_frames[expected].positions)
+    asyncio.run(undo(s.session_id))
+    assert s.volumetric_datasets[0].metadata["trajectory_frame"] == 2
+    assert s.original_volumetric_datasets[0].metadata["trajectory_frame"] == 2
+
+
+def test_interpolation_drops_dynamic_arrays_and_clock_even_after_duplication(registered_trajectory):
+    from v_ase.server import duplicate_trajectory_frame, interpolate_trajectory_frames
+    frames = [Atoms("O", positions=[[i, 0., 0.]], info={"time_fs": i}, charges=[1.],
+                    magmoms=[2.], velocities=[[1., 0., 0.]]) for i in range(2)]
+    frames[0].new_array("c_pe", np.array([3.]))
+    frames[0].new_array("vx", np.array([1.]))
+    s = registered_trajectory(frames)
+    asyncio.run(interpolate_trajectory_frames(s.session_id, dict(start=0, end=1, images=3)))
+    s.set_frame(1)
+    asyncio.run(duplicate_trajectory_frame(s.session_id, {}))
+    for f in s.trajectory_frames[1:3]:
+        assert "time_fs" not in f.info
+        assert f.info["v_ase_interpolated"]
+        assert not {"initial_charges", "initial_magmoms", "c_pe", "vx", "momenta"} & set(f.arrays)
+    assert s.trajectory_frames[0].info["time_fs"] == 0
+    assert "initial_charges" in s.trajectory_frames[0].arrays

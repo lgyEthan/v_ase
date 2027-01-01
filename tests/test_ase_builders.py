@@ -503,3 +503,11 @@ def test_browser_ase_bulk_builder_uses_unified_readable_design_tokens():
                 browser.close()
     finally:
         editor.close()
+
+
+def test_wurtzite_preview_identifies_ideal_default_only_when_inferred():
+    request = {"formula": "ZnO", "crystalstructure": "wurtzite", "a": 3.25}
+    preview = bulk_preview_payload(request)
+    assert "ideal" in preview["axial_ratio_source"]
+    assert preview["cell_parameters"]["c"] == pytest.approx(3.25 * (8/3)**0.5)
+    assert bulk_preview_payload({**request, "c": 5.2})["axial_ratio_source"] is None

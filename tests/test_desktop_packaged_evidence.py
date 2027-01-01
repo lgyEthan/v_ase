@@ -68,7 +68,11 @@ def test_packaged_runner_requires_complete_evidence(tmp_path, monkeypatch, evide
     runtime_checks = []
 
     def process_exit_zero(command, **kwargs):
-        if Path(command[-1]).name in ("test_packaged_video.py", "test_runtime_analysis.py"):
+        if command[-1] == "--version":
+            assert Path(command[0]) == tmp_path / "resources/python/Scripts/v_ase.exe"
+            assert kwargs["check"] is True
+            runtime_checks.append("launcher")
+        elif Path(command[-1]).name in ("test_packaged_video.py", "test_runtime_analysis.py"):
             runtime_checks.append(Path(command[-1]).name)
             assert command[1:3] == ["-I", "-B"]
             assert Path(command[0]) == tmp_path / "resources/python/python.exe"
@@ -88,4 +92,4 @@ def test_packaged_runner_requires_complete_evidence(tmp_path, monkeypatch, evide
     else:
         with pytest.raises(SystemExit, match="evidence|required regression check|native selection/constraint|canvas Z shaft"):
             runpy.run_path(str(root / "scripts/test_packaged.py"), run_name="__main__")
-    assert runtime_checks == ["test_packaged_video.py", "test_runtime_analysis.py"]
+    assert runtime_checks == ["launcher", "test_packaged_video.py", "test_runtime_analysis.py"]

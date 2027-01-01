@@ -197,7 +197,7 @@ def test_repulsion_is_invariant_to_periodic_lattice_translation():
     np.testing.assert_allclose(translated_forces, baseline_forces, rtol=0, atol=3e-12)
 
 
-def test_export_bond_uses_exact_ase_mic_for_strongly_skewed_cell():
+def test_export_bonds_include_all_images_and_exact_mic_for_strongly_skewed_cell():
     cell = np.asarray([
         [3.0, 0.0, 0.0],
         [2.6158972002528644, 1.1486959245499533, 0.0],
@@ -222,6 +222,16 @@ def test_export_bond_uses_exact_ase_mic_for_strongly_skewed_cell():
     bonds = _display_bonds(data, display)
     expected_vector, expected_distance = find_mic(direct, cell, pbc=True)
 
-    assert len(bonds) == 1
-    np.testing.assert_allclose(bonds[0]["end"], expected_vector, rtol=0, atol=2e-12)
-    np.testing.assert_allclose(bonds[0]["length"], expected_distance, rtol=0, atol=2e-12)
+    # Enumerate every image whose distance could be within the cutoff.
+    # |n_i| <= (1 + |direct|) ||column_i(cell^-1)|| by Cauchy-Schwarz.
+    bounds = np.ceil((1 + np.linalg.norm(direct)) *
+                     np.linalg.norm(np.linalg.inv(cell), axis=0)).astype(int)
+    candidates = (direct + (np.asarray(i) - bounds) @ cell
+                  for i in np.ndindex(*list(2*bounds+1)))
+    expected = [v for v in candidates if 0.15 < np.linalg.norm(v) <= 1.]
+    assert len(bonds) == len(expected) == 2
+    ordered = sorted(bonds, key=lambda b: b["length"])
+    np.testing.assert_allclose([b["end"] for b in ordered],
+                               sorted(expected, key=np.linalg.norm), rtol=0, atol=2e-12)
+    np.testing.assert_allclose(ordered[0]["end"], expected_vector, rtol=0, atol=2e-12)
+    np.testing.assert_allclose(ordered[0]["length"], expected_distance, rtol=0, atol=2e-12)

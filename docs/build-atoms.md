@@ -9,7 +9,7 @@ place a molecule as a unit, see [Molecule insertion](molecules.md).
 Download {download}`Cu(111) host <assets/examples/cu111_oxygen_add_atoms.extxyz>`.
 
 1. Open in Edit and inspect the initial **210 Cu atoms**.
-2. Use **+ Add atoms > Batch > Atoms** to add **18 O** with LABEL `O_subsurface`.
+2. Use **+ Add atoms → Batch → Atoms** to add **18 O** with LABEL `O_subsurface`.
 3. Follow the [insertion-region example](insertion-regions.md) for its exact
    bounds, seed and relaxation settings.
 4. Finish the staging session. The structure now contains **228 atoms**;
@@ -29,7 +29,7 @@ v_ase gui
 
 The empty document starts in Edit. A typical periodic workflow is:
 
-1. Open **Style > Cell**.
+1. Open **Style → Cell**.
 2. Enter the Cartesian `3 x 3` cell matrix and choose the three PBC axes.
 3. Select **Set Unit Cell**. This defines the ASE cell without scaling or
    moving any atom.
@@ -42,13 +42,13 @@ domain has no finite sampling volume.
 
 ## Add one atom
 
-Open **+ Add atoms > Single** in Edit:
+Open **+ Add atoms → Single** in Edit:
 
-1. Choose the chemical **Type**.
+1. Choose the **Element**.
 2. Enter a visual **Label**.
-3. Enter Cartesian **Position / Å**, or initialize it from **View Center** or
-   **Selection**.
-4. Select **Add** and verify the new index and element.
+3. Enter Cartesian **Position / Å**, or initialize it with **Use view center** or
+   **Use selection**.
+4. Select **Add atom** and verify the new index and element.
 
 Typing a valid element symbol as the label also selects that type in the GUI,
 but a later explicit Type choice is authoritative. Automation should always
@@ -57,7 +57,7 @@ from an arbitrary label.
 
 ## Build a periodic bulk crystal with ASE
 
-Use **+ Add atoms > Build with ASE**. The panel executes the installed
+Use **+ Add atoms → Build with ASE**. The panel executes the installed
 `ase.build.bulk` rather than a copied structure table.
 
 1. Enter a formula.
@@ -73,6 +73,10 @@ Use **+ Add atoms > Build with ASE**. The panel executes the installed
 Automatic reference data is available only where the installed ASE version
 provides it. A custom compound such as CuO needs an explicit compatible
 prototype and lattice parameter. `c` and `c/a` are mutually exclusive.
+When both are omitted for hcp or wurtzite, check the ASE default in the
+preview. For the ZnO example, $a=3.25$ Å and the ideal
+$c/a=\sqrt{8/3}$ give $c=5.3072$ Å. Supply a measured or relaxed ratio
+for a material-specific calculation.
 
 Building creates one fully periodic frame and clears the previous trajectory.
 A nonempty document is replaced only after confirmation, and the whole change
@@ -80,8 +84,9 @@ is one Undo entry.
 
 ## Copy, paste, duplicate, and delete
 
-`Ctrl+C` and `Ctrl+V` copy selected atoms and paste an exact-coordinate
-duplicate near the selected center. A duplicate preserves:
+`Ctrl+C` and `Ctrl+V` copy selected atoms and paste a
+duplicate at exactly the same coordinates. Press `G` next to move it off the
+original atoms. A duplicate preserves:
 
 - ASE element and complete visual label;
 - position, tag, charge, magnetic moment, and portable per-atom arrays;

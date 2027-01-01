@@ -36,7 +36,7 @@ to `v_ase` if the host does not inherit your terminal's environment:
 }
 ```
 
-The MCP process opens an empty editable GUI. Its stderr reports the human URL;
+The MCP process starts an empty editable GUI and opens its page behind your windows when the AI first uses it. Its stderr reports the human URL;
 stdout contains only MCP messages. Keep the MCP connection open while using its
 GUI. Stopping an owned MCP server stops that GUI process; exported files remain.
 Add `--file STRUCTURE` to open a file, and `--interactive` to open it in Edit.
@@ -55,6 +55,32 @@ adapter does not close the existing GUI. Workspace-only actions are advertised
 only for workspace connections; a document endpoint controls that document.
 The GUI and adapter must have the
 same tool contract; a mismatch is rejected before an edit.
+
+### Files an agent can read
+
+An agent connected to the desktop app reads files only from the folder you
+choose. Pick it with **Help → Choose AI files folder…** before you connect. The
+choice stays after a restart, and **Stop sharing AI folder** takes it back. Give
+the agent paths relative to that folder.
+
+Use the command and arguments under `typed_tools.mcp` in the
+[connection handshake](ai-cli.md) as they are, including the Python path.
+
+Exports return the path they were written to. If the default folder is not
+writable, v_ase uses `~/v_ase-artifacts`. Set `--artifact-dir PATH` to insist on
+one folder.
+
+## Keep working in another app
+
+The AI needs neither your keyboard and mouse nor the front of your screen. It works
+through the document, also while the v_ase window is minimized or covered, and it
+clicks and types only inside the v_ase page.
+
+- Windows that a command opens, such as the tutorial, stay below the app you use.
+  When v_ase is minimized, they open minimized.
+- Full screen waits until you come back to v_ase.
+- An MCP server that opens its own page in your browser does so in the background, when
+  the AI first uses it.
 
 ## Discover only the tools needed
 
@@ -114,10 +140,18 @@ re-plan. Never remove a revision guard to force an ordinary edit through.
 
 Stopping playback or optimization is an interruption: these controls require
 the document ID but allow the revision to be omitted because the running
-process keeps advancing it. Use `vase_pause_playback` before analyzing a movie.
+process keeps advancing it. The same holds for `vase_exit_relaxation_mode`; with
+`keep=false` after the last step it checks a given revision, so that later work of the
+person is not taken back. Use `vase_pause_playback` before analyzing a movie.
 This exception does not allow a stale coordinate or appearance edit.
 
-A timeout can have an unknown outcome. Optional `request_id` values allow an
+An error names its outcome. `not_applied` means that nothing changed. `unknown` means
+that the document changed before the error, or that a command may still be at work
+after its time limit (`code` is `timeout`); describe the document before you repeat it.
+Describing waits for the end of the running command. A command that still waited in
+line at its time limit is given up, answers `not_applied` and never runs later.
+
+Optional `request_id` values allow an
 identical mutation to replay its retained receipt. The live-document cache is
 bounded to 128 entries / 8 MiB; reload, restart or eviction ends retention. A
 different payload/revision gets a new ID. Inspect current state before new work
@@ -213,6 +247,22 @@ providers that accept the complete JSON Schema directly. Both modes perform
 local validation. Unknown fields, wrong vector lengths, non-finite numbers,
 missing parameters and invalid cross-field combinations fail before dispatch.
 
+## Trajectory analysis and interpolation
+
+Pause playback and inspect the current document before choosing indices.
+Use `response_profile="analysis"` for RDF data and check the returned units.
+
+| Tool | Range and interpretation |
+| --- | --- |
+| `vase_calculate_rdf` and `vase_export_rdf_csv` | Set `convention`, `include_coordination`, `group_by` and `frames`. With `frames="range"`, `start` and `end` are one-based and inclusive. Set `stride` explicitly. Compare valid counts for each partial and CN. An empty export request preserves the current range, group and pair mode, including total-only `none`. |
+| `vase_calculate_msd` | Reads the stored trajectory. `frame` selects the cohort from a zero-based frame. Fit bounds are one-based lag points with zero lag at 1. Omit both for the curve alone. |
+| `vase_calculate_crystallinity` | Pass up to 32 zero-based frame indices, or 16 with `detail=true`. Compare revisions across batches. The default is averaged degree 6 with 12 nearest neighbors including ties. |
+| `vase_interpolate_frames` | In Edit mode supply current `expected_document_id` and `expected_revision`. Use inclusive zero-based `start_frame` and `end_frame`. `images` counts both endpoints for each adjacent pair. Check atom correspondence and choose `mic` explicitly. |
+
+Interpolation changes the trajectory. Undo restores the source frames. Keep
+interpolated images out of transport analysis. Local order statistics do not
+identify a phase without independent calibration.
+
 ## Scientific interpretation
 
 Typed arguments prevent syntax and type mistakes; they do not establish a
@@ -222,10 +272,40 @@ Commensurate matching is a bounded geometric search; a common cell is not an
 energy minimum. RDF normalization and scalar-grid integration retain the
 assumptions explained in their feature guides.
 
-`rotate-selection(pivot="com")` and physical scaling use the mass-weighted
-center of mass, including for mixed elements. The explicit `origin`,
+Rotation and physical scaling default to the arithmetic centroid of the
+editable selection. To reproduce earlier mass-weighted scripts, explicitly
+pass `pivot="com"` to either operation. The explicit `origin`,
 `cell`, `active`, and Cartesian pivot choices remain available.
 
 The design follows the official [MCP tool contract](https://modelcontextprotocol.io/specification/2025-11-25/server/tools),
 [official Python SDK](https://py.sdk.modelcontextprotocol.io/), and
 [OpenAI function-calling contract](https://developers.openai.com/api/docs/guides/function-calling).
+
+## MCP tutorial practice
+
+Use `vase_app_state` to find lesson IDs. Start a lesson with `vase_start_tutorial`
+using the main document ID and revision. Read `vase_ui_snapshot(screen="tutorial")`
+and click Start with `vase_ui_act`. For the exercise, call `vase_describe(practice=true)`.
+Pass `practice=true` to each document tool and use the practice ID and revision
+for edits. Refresh them after Next, a tab change or a conflict. Omitting the flag
+targets the main document. For controls use `screen="tutorial-editor"` with the
+main document guards. For a dialog save, give `save_path` relative to the shared
+folder. Existing files require explicit overwrite permission. Check `savedTo` or
+the returned artifact. For image, project and RDF saving, check `step.output`. A dialog review alone leaves the MCP task open.
+Use `vase_render` and `vase_export_project` for actual files.
+For a planar average, wait for the plot and hover over `#density-graph-plot`
+on the editor screen. Check the tutorial step after the graph has loaded.
+
+`vase_measure(atoms=[1,2,3,4,5])` returns four distances, three angles and two
+torsions. Use `vase_set_selection` with `intent="measure"` inside `selection` to
+show an ordered path of 2–32 visible points. For a LAMMPS dump, preview the known
+unit style and relative `data_path` with `vase_lammps_settings`, then apply the
+same choices with `vase_configure_lammps` before computing partial RDFs.
+
+The [HTTP and JavaScript interface](ai-cli.md) has operations for the same work.
+Use `start-tutorial`, `open-panel`, `set-language` and `set-full-screen` for the
+interface. `save-document` binds a file. `duplicate-frame` and `delete-frames`
+edit a trajectory in Edit mode. `seek-relaxation-frame` selects a stored step.
+Use `add-structure-overlay`, `change-structure-overlay`, `calculate-overlay-rdf`
+and `remove-structure-overlay` with IDs from `vase_structure_overlays`.
+`configure-lammps` applies settings across the trajectory.

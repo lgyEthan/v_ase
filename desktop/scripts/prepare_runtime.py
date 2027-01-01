@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -74,6 +75,21 @@ def install_ptm(interpreter: Path, runtime: Path, key, environment):
         "--target", str(destination), "--no-compile", *options,
         "mdapy==2.2.1", "numpy==2.3.5", "polars==2.2.0", "polars-runtime-32==2.2.0",
     ], check=True, env=environment)
+
+
+def relocate_windows_scripts(python_root: Path) -> None:
+    """Point distlib launchers at the interpreter next to Scripts after relocation."""
+    prefix = "<launcher_dir>\\"
+    for path in (python_root / "Scripts").glob("*.exe"):
+        data = path.read_bytes()
+        # pip appends a shebang and a ZIP containing __main__.py to the PE stub.
+        match = re.search(rb'#![^\r\n]*?(pythonw?\.exe)"?(\r?\n)(?=PK\x03\x04)', data, re.I)
+        if not match:
+            continue
+        if prefix.encode("utf-16le") not in data[:match.start()]:
+            raise ValueError(f"Launcher does not support relative paths: {path.name}")
+        line = b"#!" + prefix.encode("ascii") + b"..\\" + match[1] + match[2]
+        path.write_bytes(data[:match.start()] + line + data[match.end():])
 
 
 def main():
@@ -151,6 +167,8 @@ def main():
     package = Path(subprocess.check_output([str(interpreter), "-I", "-B", "-X", "utf8", "-c",
         "import pathlib,v_ase; print(pathlib.Path(v_ase.__file__).parent)"], text=True).strip())
     verify_package_files(package, wheel_files)
+    if key[0] == "Windows":
+        relocate_windows_scripts(interpreter.parent)
     install_ptm(interpreter, runtime, key, environment)
     subprocess.run([
         str(interpreter), "-I", "-B", str(ROOT / "scripts" / "runtime_licenses.py"),

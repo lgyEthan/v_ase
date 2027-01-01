@@ -366,6 +366,8 @@ body.editor-shell .viewport-tools button:disabled:hover { background: transparen
 .viewport-transform-context { position: absolute; z-index: 330; top: 58px; left: 68px; display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding: 7px 10px; max-width: calc(100% - 90px); background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow-control); font-size: 12px; pointer-events: auto; }
 .viewport-transform-context.hidden { display: none; }
 .viewport-transform-context span { color: var(--muted); }
+body:not(.inspector-collapsed) #viewport-pivot-control { display: none; }
+#viewport-pivot { max-width: 100%; }
 .viewport-transform-context button { display: grid; place-items: center; width: 27px; height: 27px; padding: 0; border: 0; background: var(--panel-raised); color: var(--text); border-radius: 3px; }
 body.editor-shell #inspector #btn-bond-reset-specifications { min-width: 0; width: calc(100% - 16px); }
 

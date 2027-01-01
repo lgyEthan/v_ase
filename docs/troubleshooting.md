@@ -144,7 +144,7 @@ The original visible filename controls automatic inference, including browser
 uploads. Names such as `POSCAR_1`, `CONTCAR-final`, and `XDATCAR.02` are
 recognized. See [Supported formats](formats.md) for aliases.
 
-## Open or Add to trajectory reports a reader error
+## Opening or adding a file reports a reader error
 
 The dialog presents the final useful reader message; the terminal retains the
 complete traceback. Check the specific class of failure:
@@ -155,7 +155,7 @@ complete traceback. Check the specific class of failure:
 - check that text input is complete rather than truncated; and
 - try a single frame if a trajectory may contain one malformed frame.
 
-A failed Replace operation leaves the current document intact. Use
+A failed **Replace this tab** leaves the current document intact. Use
 [Data input and documents](data-input.md) for the replacement/append/new-tab
 boundaries.
 
@@ -204,7 +204,7 @@ operations on one SSH connection.
 
 ## A large trajectory opens or plays slowly
 
-- Stay in **View** unless physical editing is required. Switching to Edit can
+- Stay in **View only** unless physical editing is required. Switching to Edit can
   materialize lazy frames.
 - XDATCAR and native ASE `.traj` inputs use indexed access automatically in
   View. Compatible numeric LAMMPS dumps use a byte-offset path.
@@ -220,11 +220,11 @@ See [Working with large structures and grids](performance.md) for settings that 
 
 ## Replicated atoms behave unexpectedly
 
-In **View**, each displayed periodic replica is a separate visual reference.
+In **View only**, each displayed periodic replica is a separate visual reference.
 It can be selected, measured, styled or hidden without changing the ASE unit
 cell. Hidden atoms still exist in backend analysis.
 
-In **Edit**, every replica resolves to its unique base atom. Selection is
+In **Edit structure**, every replica resolves to its unique base atom. Selection is
 deduplicated across images and physical deletion removes that base atom. Use
 **Set Supercell as Cell** only when the displayed copies should become real
 ASE atoms in a larger physical cell.
@@ -232,7 +232,7 @@ ASE atoms in a larger physical cell.
 ## A transform ignores or changes the preview
 
 The browser shows an unconstrained interaction preview, then commits through
-the backend. With **Apply constraints** enabled, ASE constraints remain
+the backend. With **Respect constraints** enabled, ASE constraints remain
 authoritative and can project the confirmed coordinates back to an allowed
 line, plane, scaled direction, or fixed position.
 

@@ -61,7 +61,6 @@
 .density-plane-actions { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0; }
 .density-plane-actions button { flex: 1 0 auto; padding-inline: 5px; }
 #density-plane-graph-toggle { margin-block: 4px 7px; }
-#app-viewport.density-pick-atom canvas { cursor: crosshair !important; }
 @media (max-width: 640px) { .density-graph { width: calc(100% - 24px); } }
 
 @media (min-width: 1080px) {
@@ -135,7 +134,6 @@ body.editor-shell #inspector #volume-summary {
 #inspector #volume-controls .volume-difference-term { grid-template-columns:minmax(0,1fr) 102px 54px; gap:6px; }
 #inspector #volume-controls .volume-difference-term select { width:100%; min-width:0; }
 #inspector #volume-controls .density-plane-actions { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap:6px; margin:0; }
-#density-plane-pick-atom { grid-column: 1 / -1; }
 #inspector #volume-controls .volume-plane-list-hkl { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; max-width:58%; }
 #inspector #volume-controls :is(.volume-plane-list, .volume-plane-list-item) { min-width:0; max-width:100%; }
 #inspector #volume-controls .volume-plane-list-item[aria-selected=true] { background:var(--ui-accent-wash); border-color:var(--ui-accent); }
@@ -177,10 +175,14 @@ body.editor-shell #inspector #volume-controls .volume-level-head label {
     max-width:none; white-space:normal; word-break:normal; overflow-wrap:normal;
 }
 body.editor-shell #inspector #volume-controls .volume-plane-list-item {
-    display:grid; grid-template-columns:17px minmax(0,1fr) auto; gap:8px; align-items:center; padding:8px;
+    display:grid; grid-template-columns:minmax(0,1fr) auto 28px; gap:8px; align-items:center; padding:3px 4px 3px 10px; cursor:pointer;
 }
 #inspector #volume-controls .volume-plane-list-hkl { max-width:120px; }
-#inspector #volume-controls .volume-plane-list-item input { margin:0; }
+#inspector #volume-controls .volume-plane-list-item .scene-visibility { width:28px; max-width:none; margin:0; }
+#inspector #volume-controls .volume-plane-list-item:hover:not([aria-selected=true]) { background:var(--ui-hover); }
+#inspector #volume-controls .volume-plane-list-item:focus-visible { outline:2px solid var(--ui-ring); outline-offset:-2px; }
+#inspector #volume-controls .volume-plane-list-item:has(.scene-visibility input:not(:checked)) .volume-plane-list-name { opacity:.6; }
+#inspector #volume-controls #volume-plane-fit-offset { width:100%; }
 #inspector :is(.volume-quick, .density-plane-actions, #volume-import) button {
     color:var(--ui-ink); background:var(--ui-field, var(--panel-raised)); border:1px solid var(--ui-line);
     border-radius:6px; font:inherit; cursor:pointer;

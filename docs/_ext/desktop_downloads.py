@@ -47,7 +47,7 @@ def desktop_downloads(app, tree):
     if len(versions) != 1:
         raise ConfigError("The desktop download table must reference one published release")
     version = app.config.release if local else versions.pop()
-    caption = nodes.paragraph("", "", nodes.strong(text=f"v_ase {version} downloads"))
+    caption = nodes.paragraph("", "", nodes.strong(text=f"v_ase {version} " + ("내려받기" if app.config.language == "ko" else "downloads")))
     table.parent.insert(table.parent.index(table), caption)
 
 

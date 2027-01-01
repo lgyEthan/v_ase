@@ -12,8 +12,8 @@
  * own state differs from what a step expects, the card says so and offers a
  * one-click fix instead of resetting it.
  */
-import { createExplorer } from './explorer.js?v=0.6.7-11';
-import { tutorialLanguage, tutorialLanguagePreference, storeTutorialLanguagePreference, currentLanguage } from '../i18n.js?v=0.6.7-5';
+import { createExplorer } from './explorer.js?v=0.6.9-11';
+import { tutorialLanguage, tutorialLanguagePreference, storeTutorialLanguagePreference, currentLanguage } from '../i18n.js?v=0.6.9-5';
 
 const VERSION_TAG = 'guide-0.6.6-11';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -282,7 +282,7 @@ export class TutorialEngine {
     }
     async save(update) {
         try {
-            await fetch('/api/tutorial/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(update) });
+            await fetch('/api/tutorial/progress', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vase-Capability': new URLSearchParams(location.search).get('workspace_id') || new URLSearchParams(location.search).get('session_id') }, body: JSON.stringify(update) });
         } catch {}
         try { window.opener?.postMessage({ type: 'v_ase:tutorial-progress' }, location.origin); } catch {}
     }
@@ -876,6 +876,9 @@ export class TutorialEngine {
                 if (row && row.offsetHeight < 95) focus.push(...this.resolve(row));
             }
         }
+        // A tool is found by its place in the toolbar. Keep the whole bar in view.
+        const tools = this.state === 'step' ? this.resolve('#viewport-tools') : [];
+        focus.push(...tools.filter(bar => targets.some(rect => overlap(bar, rect) > rect.w*rect.h*.9)));
         // Keep playback and both rails accessible when feedback expands.
         if (this.state === 'step') focus.push(...this.resolve('#trajectory-panel'));
         const controls = [...targets, ...soft].filter(r => r.w*r.h < vw*vh*.21);
@@ -943,9 +946,16 @@ export class TutorialEngine {
         // A completion changes feedback, never the anchor of the instruction.
         const anchor = this.cardPos;
         if (this.stepDone && anchor?.step === this.stepId() && anchor.vw === innerWidth && anchor.vh === innerHeight) {
-            card.style.maxHeight = `${innerHeight - this.dockHeight() - Math.round(anchor.y) - 8}px`;
-            const expanded = { ...anchor, h: card.offsetHeight };
-            if (![...critical, ...obstacles].some(rect => overlap(expanded, rect))) return expanded;
+            // Feedback adds a few lines. Near the bottom edge the card grows
+            // upwards, so the instruction above it stays readable.
+            const bottom = innerHeight - this.dockHeight() - 8;
+            card.style.maxHeight = `${bottom - 12}px`;
+            const h = card.offsetHeight, y = Math.max(12, Math.min(anchor.y, bottom - h));
+            const expanded = { ...anchor, y, h };
+            if (![...critical, ...obstacles].some(rect => overlap(expanded, rect))) {
+                card.style.top = `${Math.round(y)}px`;
+                return expanded;
+            }
         }
         card.style.maxHeight = `${Math.max(160,innerHeight-this.dockHeight()-24)}px`;
         // A large dialog leaves no free space: the card turns compact (title,
@@ -992,6 +1002,7 @@ export class TutorialEngine {
         // Covering the thing to click is far worse than covering open space,
         // and an open popover or dialog is part of what the user is doing.
         const hits = (r, rects) => rects.reduce((n, rect) => n + overlap(r, rect), 0);
+        let subject = [], inspector = [];
         const score = r => {
             const obstruction = critical.reduce((sum, rect) => {
                 const area = overlap(r, rect);
@@ -999,7 +1010,7 @@ export class TutorialEngine {
             }, 0);
             const distance = primary && step.place !== 'corner' ? Math.hypot(
                 r.x + w/2 - primary.x - primary.w/2, r.y + h/2 - primary.y - primary.h/2) : 0;
-            return obstruction * vw * vh * 20 + hits(r, holes) + 4*hits(r, obstacles) + distance;
+            return obstruction * vw * vh * 20 + hits(r, holes) + 4*hits(r, obstacles) + hits(r, subject)/20 + hits(r, inspector)/5 + distance;
         };
         const previous = this.cardPos?.step === this.stepId() && anchor.vw === vw && anchor.vh === vh
             ? candidates.find(c => c.key === this.cardPos.key) : null;
@@ -1033,6 +1044,14 @@ export class TutorialEngine {
         const anchored = !primary || anchor?.hadTarget;
         let best = anchored && clear(fixed) ? fixed : clear(preferred) ? preferred : null;
         if (!best) {
+            // Stay near the control, but beside a structure small enough to
+            // be kept in view. Over one that fills the canvas, nearness wins.
+            const area = rects => rects.reduce((n, rect) => n + rect.w*rect.h, 0);
+            const atoms = this.ctx.app?.state?.atoms?.positions;
+            if (atoms?.length && atoms.length <= 5000) subject = this.resolve({ atoms: [...atoms.keys()], pad: 4 });
+            const canvas = this.ctx.app?.renderer?.domElement;
+            if (canvas && area(subject) > canvas.clientWidth*canvas.clientHeight/4) subject = [];
+            inspector = this.resolve('#inspector-pane');
             let bestScore = Infinity;
             for (const c of candidates) {
                 if (!fits(c)) continue;
@@ -1066,6 +1085,8 @@ export class TutorialEngine {
         const target = owner && this.ctx.doc?.elementFromPoint(
             primary.x+primary.w/2-owner.x,primary.y+primary.h/2-owner.y);
         if (target?.closest('.frame-rail')) side = 'top';
+        // Point at a tool from the open side of the vertical toolbar.
+        if (target?.closest('#viewport-tools')) side = 'right';
         let x, y, rot;
         if (side === 'right') { x = primary.x + primary.w + pad; y = primary.y + primary.h / 2 - size / 2; rot = 180; }
         else if (side === 'left') { x = primary.x - pad - size; y = primary.y + primary.h / 2 - size / 2; rot = 0; }

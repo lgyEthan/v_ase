@@ -29,7 +29,7 @@ import numpy as np
 
 from ._version import __version__
 from .atom_radius import normalize_atom_radius_mapping
-from .io import atom_labels, set_atom_labels
+from .io import atom_labels, set_atom_labels, validate_geometry
 from .repulsion import (VAseRepulsionCalculator, copy_calculator,
                         is_vase_repulsion_calculator, portable_repulsion_config)
 from .results import (cached_calculator_results, discard_stored_results,
@@ -773,6 +773,8 @@ def read_project_archive(path: str | Path) -> VaseProject:
                 frames = loaded if isinstance(loaded, list) else [loaded]
                 _restore_array_sidecar(frames, arrays_path, manifest.get("atom_arrays"))
                 _restore_cell_origins(frames, (manifest.get("structure") or {}).get("cell_origins"))
+                for i, atoms in enumerate(frames):
+                    validate_geometry(atoms, i)
                 if "labels.json" in archive.namelist():
                     labels = json.loads(archive.read("labels.json").decode("utf-8"))
                     _restore_labels(frames, labels)
@@ -873,6 +875,7 @@ def read_project_archive(path: str | Path) -> VaseProject:
                     if guest_labels_path in archive.namelist():
                         guest_labels = json.loads(archive.read(guest_labels_path).decode("utf-8"))
                         _restore_labels([loaded_guest], guest_labels)
+                    validate_geometry(loaded_guest, 0)
                     guest_atoms = loaded_guest
                     guest_name = str(guest_manifest.get("name") or "Guest structure")
             info_payload = json.loads(archive.read("frame_info.json").decode("utf-8")) if "frame_info.json" in archive.namelist() else None

@@ -245,6 +245,44 @@ def test_cleared_trajectory_rejects_queued_optimizer_events(live_document, kind)
         page.evaluate('window.__ASE_APP__.state.atoms.positions'), backend.working_atoms.positions, atol=1e-12)
 
 
+@pytest.mark.parametrize("retain", ["initial", "displayed", "final"])
+def test_flexible_placement_retains_image_of_selected_frame(live_document, retain):
+    page, backend = live_document
+    water = molecule("H2O")
+    positions = water.positions - water.positions[0] + [6., .1, 8.]
+    page.evaluate("""async positions => {
+        const app = window.__ASE_APP__;
+        const data = await app.api.startAtomAddition({
+            content_kind: 'molecules', molecules: [{name: 'H2O', count: 1}],
+            placement_mode: 'random', seed: 42, rigid_molecules: false,
+            constrain_to_domain: true
+        });
+        app.setAtomsData(data);
+        const xyz = [...data.positions.slice(0, -3), ...positions];
+        app.setAtomsData(await app.api.applyPositions(xyz));
+        app.startModeTrajectory('add-atoms', 'Add Atoms placement');
+        await app.api.relaxAtomAddition({steps: 2, k_repulsion: 5, constrain_to_domain: true,
+                                        pair_cutoffs: {'H-O': 2.2, 'H-H': 2.2}});
+    }""", positions.tolist())
+    page.wait_for_function("window.__ASE_APP__.state.relaxTrajectory.finished === true")
+    np.testing.assert_allclose(page.evaluate("window.__ASE_APP__.state.atoms.positions"),
+                               backend.working_atoms.positions, atol=1e-12)
+    assert backend.atom_addition.molecule_images == [[6, 0, -1, 0]]
+    page.evaluate("""async retain => {
+        const app = window.__ASE_APP__;
+        if (retain === 'displayed') await app.loadRelaxFrame(1);
+        await app.clearRelaxationTrajectoryUsing(retain);
+    }""", retain)
+    from v_ase.add_atoms import _restore_molecule_images
+    a = backend.working_atoms.copy()
+    _restore_molecule_images(a, backend.atom_addition)
+    np.testing.assert_allclose(a.positions[-3:], positions, atol=1e-10)
+    if retain == "initial":
+        assert backend.atom_addition.molecule_images is None
+    else:
+        assert backend.atom_addition.molecule_images == [[6, 0, -1, 0]]
+
+
 @pytest.mark.parametrize("mode,tool,number", [("r", "rotate", "30"), ("s", "scale", "1.5")])
 @pytest.mark.parametrize("collapsed,toolbar", [(True, False), (False, True)])
 def test_change_pivot_during_transform(live_document, mode, tool, number, collapsed, toolbar):
@@ -264,14 +302,21 @@ def test_change_pivot_during_transform(live_document, mode, tool, number, collap
     else:
         page.keyboard.press(mode)
     assert page.evaluate("a.editorRoute === 'transform' && document.activeElement === a.renderer.domElement")
-    assert page.locator('#rotate-pivot').is_visible()
+    pivot = page.locator('#viewport-pivot' if collapsed else '#rotate-pivot')
+    assert pivot.is_visible()
+    if collapsed:
+        assert page.evaluate("document.getElementById('inspector-pane').inert")
+        assert pivot.bounding_box()['x'] + pivot.bounding_box()['width'] <= page.viewport_size['width']
     page.keyboard.press('z')
     page.keyboard.type(number)
     before = page.evaluate("a.currentPositionsFromScene()")
-    page.select_option('#rotate-pivot', 'origin')
+    pivot.click(trial=True)
+    pivot.select_option('origin')
+    assert page.locator('#rotate-pivot').input_value() == 'origin'
+    assert page.evaluate("document.activeElement === a.renderer.domElement")
     origin = page.evaluate("a.currentPositionsFromScene()")
     assert not np.allclose(before, origin)
-    page.select_option('#rotate-pivot', 'selection')
+    pivot.select_option('selection')
     np.testing.assert_allclose(page.evaluate('a.currentPositionsFromScene()'), before, atol=1e-7)
     assert page.evaluate('a.transform.axis') == 'Z'
     assert page.evaluate('a.transform.buffer') == number
@@ -283,3 +328,84 @@ def test_change_pivot_during_transform(live_document, mode, tool, number, collap
     if not collapsed:
         page.keyboard.press('Control+z')
         page.wait_for_function('start => JSON.stringify(a.currentPositionsFromScene()) === JSON.stringify(start)', arg=start.tolist(), timeout=4000)
+
+
+@pytest.mark.parametrize("end", ["more-digits", "cancel-restart", "rotate"])
+def test_late_constraint_reply_never_overwrites_a_new_transform(live_document, end):
+    page, backend = live_document
+    original = backend.working_atoms.positions.copy()
+    page.evaluate("""async () => {
+        const a = window.a = window.__ASE_APP__;
+        await window.v_aseAI.apply({selection:{indices:[1,2,3]}});
+        a.state.applyConstraints = true;
+        a.enterTransformMode('MOVE');
+        a.transform.setAxis('X', a.renderer.camera);
+        a.transform.buffer = '0';
+        a.applyTransformPreview();
+        clearTimeout(a.constraintTimeout);
+        const saved = a.api.getConstrainedPositions;
+        a.api.getConstrainedPositions = positions => new Promise(resolve => {
+            window.finishOld = () => resolve({positions});
+        });
+        window.oldReply = a.previewConstraints();
+        a.api.getConstrainedPositions = saved;
+    }""")
+    before, after = page.evaluate("""async end => {
+        if (end !== 'more-digits') {
+            a.cancelTransform();
+            a.enterTransformMode(end === 'rotate' ? 'ROTATE' : 'MOVE');
+            a.transform.setAxis('X', a.renderer.camera);
+        }
+        a.transform.buffer = end === 'rotate' ? '31' : '0.34';
+        a.applyTransformPreview();
+        const planned = a.currentPositionsFromScene();
+        window.finishOld();
+        await window.oldReply;
+        return [planned, a.currentPositionsFromScene()];
+    }""", end)
+    assert not np.allclose(before, original)
+    np.testing.assert_allclose(after, before, atol=1e-8)
+    page.evaluate('async () => { a.commitTransform(); await a.pendingApply; }')
+    np.testing.assert_allclose(backend.working_atoms.positions, before, atol=1e-8)
+
+
+@pytest.mark.parametrize("kind", ["rotate-selection", "scale-selection"])
+def test_semantic_omitted_pivot_is_selection_centroid(live_document, kind):
+    page, backend = live_document
+    start = backend.working_atoms.positions.copy()
+    coords = start[1:]
+    center = coords.mean(axis=0)
+    expected = start.copy()
+    if kind == "rotate-selection":
+        expected[1:, 1:] = 2 * center[1:] - coords[:, 1:]
+        extra = dict(axis=[1, 0, 0], angleDeg=180)
+    else:
+        expected[1:] = center + (coords - center) * 1.25
+        extra = dict(factor=1.25)
+    page.evaluate("""async op => {
+        await window.v_aseAI.apply({operation:op});
+    }""", dict(name=kind, indices=[1, 2, 3], **extra))
+    np.testing.assert_allclose(backend.working_atoms.positions, expected, atol=1e-8)
+
+
+@pytest.mark.parametrize("registry", [False, True])
+def test_optimizer_error_survives_in_gui_and_agent_state(live_document, registry):
+    page, session = live_document
+
+    class FailedCalculator(Calculator):
+        implemented_properties = ["energy", "forces"]
+
+        def calculate(self, *args, **kwargs):
+            raise RuntimeError("unavailable potential")
+
+    session.working_atoms.calc = FailedCalculator()
+    if registry:
+        page.evaluate("""() => window.v_aseAI.apply({operation:{
+            name:'start-registry-relaxation',indices:[1,2,3],hkl:[0,0,1]}})""")
+    operation = "run-registry-relaxation" if registry else "start-relaxation"
+    page.evaluate("name => window.v_aseAI.apply({operation:{name,steps:3}})", operation)
+    page.wait_for_function("window.__ASE_APP__.state.relaxTrajectory.finished")
+    summary = page.evaluate("() => window.v_aseAI.describe({profile:'summary'})")
+    assert summary["relaxation"]["status"] == "error"
+    assert "unavailable potential" in summary["relaxation"]["message"]
+    assert "unavailable potential" in page.locator("#toast-container").inner_text()

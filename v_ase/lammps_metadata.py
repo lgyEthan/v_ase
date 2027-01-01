@@ -38,13 +38,19 @@ def _key(value):
 
 def parse_data(text, atom_style=None):
     """Read only literal data sections. Six fields alone do not identify the style."""
-    sections = {k: [] for k in ("Atoms", "Masses", "Bonds", "Atom Type Labels")}
+    sections = {k: [] for k in ("Atoms", "Masses", "Bonds", "Atom Type Labels", "Velocities")}
+    origin = [0.0] * 3
     current = header = count = None
     for line in text.splitlines()[1:]:
         line, _, note = line.partition("#")
         line = line.strip()
         if not line:
             continue
+        fields = line.split()
+        if len(fields) == 4 and fields[2] in ("xlo", "ylo", "zlo"):
+            origin["xyz".index(fields[2][0])] = _number(fields[0])
+        if len(fields) == 5 and fields[-2:] == ["abc", "origin"]:
+            origin = list(map(_number, fields[:3]))
         if re.fullmatch(r"[0-9]+\s+atoms", line):
             count = int(line.split()[0])
         elif re.match(r"^[a-zA-Z]", line):
@@ -105,7 +111,16 @@ def parse_data(text, atom_style=None):
             raise ValueError("Invalid bond ID or endpoint in LAMMPS data.")
         seen.add(bond_id)
         bonds.append([kind, a, b])
+    velocities = {}
+    for fields, _ in sections["Velocities"]:
+        key = _key(fields[0])
+        if key not in rows or key in velocities or len(fields) != 4:
+            raise ValueError("Invalid or duplicate velocity row in LAMMPS data.")
+        velocities[key] = list(map(_number, fields[1:]))
+    if velocities and velocities.keys() != rows.keys():
+        raise ValueError("Velocities must cover every LAMMPS atom ID.")
     return dict(
+        origin=origin, velocities=velocities,
         style=style,
         rows=rows,
         labels=types,
@@ -198,21 +213,26 @@ def _derived(a, u):
     a.info["v_ase_position_unit"] = "A" if u.known else u.native_unit
 
 
+def scalar_factor(name, u):
+    if not u.known:
+        return 1.0
+    if name in ("vx", "vy", "vz"):
+        return u.factor("velocity") * fs
+    return u.factor("energy") if name in ("energy", "ke", "pe") else 1.0
+
+
 def annotate_dump(a, columns, u, elapsed, header):
+    # Fast frames inherit the template's metadata, but TIME is per frame.
+    a.info.pop("lammps_time", None)
+    a.info.pop("time_fs", None)
     a.info.update(lammps_dump=True, lammps_header=header, lammps_columns=columns)
-    a.info["lammps_unwrapped"] = "x" not in columns and (
-        "xu" in columns or ("xs" not in columns and "xsu" in columns)
-    )
+    a.info["lammps_unwrapped"] = any(all(k + suffix in columns for k in "xyz")
+                                     for suffix in ("u", "su"))
     if elapsed is not None:
         a.info["lammps_time"] = _number(elapsed)
     for k in ("vx", "vy", "vz", "energy", "ke", "pe"):
         if k in columns:
-            factor = (
-                u.factor("velocity") * fs
-                if k.startswith("v") and u.known
-                else u.factor("energy") if not k.startswith("v") else 1
-            )
-            _array(a, k, a.arrays[k] * factor)
+            _array(a, k, a.arrays[k] * scalar_factor(k, u))
     _derived(a, u)
 
 
@@ -262,7 +282,14 @@ def standalone(a, data, style):
     f = u.factor("distance")
     a.positions[:] *= f
     a.set_cell(a.cell.array * f)
-    a.set_celldisp(a.get_celldisp() * f)
+    a.set_celldisp(np.asarray(data["origin"]) * f)
+    # ASE has already used its default metal style. Rebuild from the original
+    # rows after resolving units and masses, including file-native velocities.
+    a.set_array("momenta", None)
+    if data["velocities"]:
+        native = np.array([data["velocities"][i] for i in ids])
+        for axis, values in zip("xyz", native.T):
+            _array(a, "v" + axis, values * scalar_factor("v" + axis, u))
     _derived(a, u)
 
 
@@ -319,6 +346,10 @@ def apply_plan(frame, plan):
     a = frame.copy()
     old = _lammps_dump_units(a.info.get("lammps_units"))
     u = _lammps_dump_units(plan["units"])
+    from .results import stored_results_current
+    # Unit conversion alone preserves the validity of a fresh imported result.
+    if old != u and stored_results_current(frame):
+        a.info.pop("v_ase_stored_result_state", None)
     _rescale(a, old, u)
     data = plan.get("data") or {}
     props = set(plan["properties"])

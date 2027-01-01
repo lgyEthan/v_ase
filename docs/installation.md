@@ -20,7 +20,7 @@ v_ase gui POSCAR
 ```
 
 To install from a downloaded wheel, pass the path to the `.whl` file to
-`python -m pip install`. See [Contributing](development.md) to run from source.
+`python -m pip install`. See [Contributing](https://github.com/lgyEthan/v_ase/blob/main/CONTRIBUTING.md) to run from source.
 
 `v_ase gui` without a filename opens an empty workspace. Keep the terminal open
 while using the browser editor. Required scientific packages, including ASE,
@@ -105,4 +105,4 @@ Desktop updates are described in [Update or uninstall](desktop.md#update-or-unin
 
 ## Next step
 
-Open a structure and follow [First steps](quickstart.md). For a source checkout and development dependencies, see [Contributing](development.md).
+Open a structure and follow [First steps](quickstart.md). For a source checkout and development dependencies, see [Contributing](https://github.com/lgyEthan/v_ase/blob/main/CONTRIBUTING.md).

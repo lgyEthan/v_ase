@@ -37,6 +37,12 @@ if platform.system() == "Darwin":
         assert (contents / 'Resources' / icon).is_file(), icon
 runtime = (candidates[0].parents[1] / "Resources/python/bin/python3" if platform.system() == "Darwin"
            else candidates[0].parent / "resources/python/python.exe")
+if platform.system() == "Windows":
+    with tempfile.TemporaryDirectory() as cwd:
+        subprocess.run([str(runtime.parent / "Scripts/v_ase.exe"), "--version"],
+                       check=True, timeout=60, cwd=cwd,
+                       # The bundle is compared with the wheel afterwards.
+                       env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
 subprocess.run([str(runtime), "-I", "-B", str(root / "scripts/test_packaged_video.py")], check=True, timeout=120)
 subprocess.run([str(runtime), "-I", "-B", str(root / "scripts/test_runtime_analysis.py")], check=True, timeout=180)
 output = Path(os.environ.get("V_ASE_SMOKE_DIR", root / "smoke-output" / "packaged")).resolve()

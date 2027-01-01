@@ -6,8 +6,22 @@ supercell. You can also set which cell directions are periodic.
 
 ## Cell and periodic boundary conditions
 
-Under **Style → Cell**, inspect the six lattice parameters, style the drawn cell
-and set replication. In Edit, enter all three cell vectors and PBC flags. Setting a cell does not scale Cartesian atom coordinates. Wrap
+With the API option `scale_atoms=true`, an affine map
+$D=H_{old}^{-1}H_{new}$ preserves fractional coordinates relative to the
+stored box origin. It maps row-vector momenta and line directions by $D$
+and plane normals by $D^{-T}$. This is a geometric change of the trajectory.
+Do not interpret the result as a newly equilibrated state. Unsupported
+restraints prevent this operation.
+
+For an orthogonal cell map $Q$, initial vector magnetic moments transform
+as axial row vectors $\mathbf m'=\det(Q)\mathbf m Q$. A scalar moment is
+unchanged. Scaling with vector moments stops for a nonorthogonal map
+because the spin response to strain requires a physical model. When
+alignment wraps an atom by a lattice vector, its point restraint receives
+the same shift after rotation.
+
+Under **Style → Cell**, inspect the six lattice parameters, set the drawn
+cell’s color, thickness in Å and material, and set replication. In Edit, enter all three cell vectors and PBC flags. Setting a cell does not scale Cartesian atom coordinates. Wrap
 maps atoms into periodic directions of their own current frame.
 
 Wrap, repetition and fractional translation use each affected frame’s own cell.
@@ -53,7 +67,7 @@ or the exported physical structure.
 
 Use the physical replication/commit action when the ASE object must contain the
 repeated atoms. Diagonal repetitions and general integer 3×3 supercell matrices
-are validated against cell rank, atom-count limits, arrays, labels, and
+require a positive determinant and are checked against cell rank, atom-count limits, arrays, labels, and
 supported constraints. This is a topology-changing Edit operation and is added
 to history. Check directional and cross-boundary restraints after materializing
 the new cell. [Constraint behavior](constraints.md#constraint-safe-topology-operations).
@@ -93,7 +107,7 @@ require an explicit interpolation choice.
 
 ## Example: compare displayed and physical repeats
 
-Download {download}`graphene_hbn_commensurate.traj <assets/examples/graphene_hbn_commensurate.traj>`. Open it with **File > Open**, or run this in the folder containing the download:
+Download {download}`graphene_hbn_commensurate.traj <assets/examples/graphene_hbn_commensurate.traj>`. Open it with **File → Open**, or run this in the folder containing the download:
 
 ```bash
 v_ase gui graphene_hbn_commensurate.traj

@@ -13,7 +13,7 @@
  * - Text is bilingual: L(English, 한국어). UI names go through ui()/tr(), so
  *   they match the interface language exactly.
  */
-import { mouseSvg, L } from './engine.js?v=0.6.7-11';
+import { mouseSvg, L } from './engine.js?v=0.6.9-11';
 
 const SAMPLES = {
     ferrocene: 'ferrocene.traj',
@@ -126,7 +126,7 @@ async function useMovie(ctx) {
     if (hasMovie(tabApp(ctx, ctx.lmem.movieTab))) {
         ctx.ws.activateDocument(ctx.lmem.movieTab);
     } else {
-        const { importFileBatch } = await import('../file_open_batch.js?v=0.6.7&ui=20261111.2');
+        const { importFileBatch } = await import('../file_open_batch.js?v=0.6.9&ui=20261111.2');
         const entries = await Promise.all(MOVIE.map(async name => ({ file: await ctx.fetchSample(name) })));
         const app = await ctx.ready();
         const [id] = await importFileBatch(ctx.ws, app, entries, 'trajectory');
@@ -426,6 +426,8 @@ const carbonOffset = ctx => {
     return atoms.positions[atoms.chemical_symbols.indexOf('C')]?.[0];
 };
 const is100 = plane => plane?.hkl?.join(',') === '1,0,0';
+const adsorbate = ctx => ['C','O'].map(symbol => ctx.app.state.atoms.chemical_symbols.indexOf(symbol));
+const adsorbateSelected = ctx => ctx.selected().slice().sort((a,b) => a-b).join() === adsorbate(ctx).sort((a,b) => a-b).join();
 const atCarbon = (ctx, offset) => Math.abs(offset - carbonOffset(ctx)) < 0.0005;
 function throughCO(ctx) {
     const plane = ctx.app.densityGraph.selectedPlane();
@@ -1037,6 +1039,13 @@ async function lmRdf(ctx){
 }
 const lmExport=ctx=>ctx.visible('#btn-analysis-floating-export')?'#btn-analysis-floating-export':'#btn-analysis-export';
 const ionData=ctx=>ctx.app?.msdInspector?.data;
+// The plot can stay open while the fit is being recomputed on Back.
+const msdActionKey = ctx => {
+    const label = ctx.$('#msd-open')?.textContent.trim();
+    const update = 'Update MSD from current frame';
+    return label === update || label === tr(update) ? update : 'Open MSD plot';
+};
+const msdAction = (ctx, particle = '') => controlName(msdActionKey(ctx), particle);
 const chlorideCurve=ctx=>ionData(ctx)?.label==='Cl' && ionData(ctx)?.atom_count===256;
 async function moltenSalt(ctx){
     await ctx.sample('molten-NaCl.traj',{mode:'view'});
@@ -1822,7 +1831,7 @@ export const LESSONS = [
                 doneText: L('Reopen Image to make another render from the same camera.', '같은 구도로 다시 렌더링하려면 이미지 메뉴를 여세요.'),
                 done: ctx => {
                     if (ctx.modalOpen() && ctx.$('#modal-export-image')) ctx.mem.saw = true;
-                    return ctx.mem.saw && !ctx.modalOpen();
+                    return (ctx.mem.saw || !!ctx.mem.exported) && !ctx.modalOpen();
                 },
                 showMe: async ctx => {
                     if (!ctx.modalOpen()) {
@@ -1851,7 +1860,7 @@ export const LESSONS = [
                 setup: async ctx => { await cu2oStyled(ctx); ctx.mem.saw = false; },
                 done: ctx => {
                     if (ctx.visible('#html-export-confirm')) ctx.mem.saw = true;
-                    return ctx.mem.saw && !ctx.modalOpen();
+                    return (ctx.mem.saw || !!ctx.mem.exported) && !ctx.modalOpen();
                 },
                 waiting: L('Open Save, look at the .vase / .html switch, then Save or Cancel.', '저장을 열고 .vase / .html 스위치를 확인한 뒤 저장하거나 취소하세요.'),
                 doneText: L('Use a .vase file to resume editing, or share an interactive .html file.', '나중에 편집할 프로젝트는 .vase로, 브라우저에서 돌려 볼 자료는 .html로 저장하세요.'),
@@ -2238,7 +2247,7 @@ export const LESSONS = [
                 body:L('<p>Click the download icon on the graph to save the curves as CSV. Show me prepares the CSV in memory so you can inspect it before saving.</p>','<p>그래프의 다운로드 아이콘을 누르면 곡선별 데이터를 CSV로 저장할 수 있습니다. 시연에서는 파일을 쓰기 전에 CSV 내용을 미리 보여 줍니다.</p>'),
                 setup:async ctx=>{await lmAttached(ctx);if(!partial(ctx))await lmRdf(ctx);ctx.mem.before=ctx.app.lastRdfExport;},
                 target:lmExport,allow:['#btn-analysis-export','#btn-analysis-floating-export','#analysis-floating'],
-                done:ctx=>!!ctx.mem.csv||ctx.app?.lastRdfExport!==ctx.mem.before,
+                done:ctx=>!!ctx.mem.exported||!!ctx.mem.csv||ctx.app?.lastRdfExport!==ctx.mem.before,
                 doneText:L('The first column is the bin center. Read coordination at the outer edge of that bin.','첫 열은 각 구간의 중심 거리입니다. 배위수는 그 구간의 바깥쪽 경계까지 센 값입니다.'),
                 showMe:async ctx=>{
                     const blob=await ctx.app.api.exportRdfCsv(ctx.app.rdfOptions());
@@ -2271,8 +2280,8 @@ export const LESSONS = [
                     : profilePhase(ctx)==='axis'
                         ? L(() => `<p>Set ${controlName('Normal')} to <b>c* · (001)</b> to average over planes parallel to the surface.</p>`,
                             () => `<p>표면과 평행한 평면에서 평균을 구하려면 ${controlName('Normal', '을')} <b>c* · (001)</b>로 바꾸세요.</p>`)
-                        : L(() => `<p>Move across the graph. The black line and the turquoise plane show the same height above the slab.</p><p>To average the vacuum potential, choose a side in ${controlName('Vacuum level → Region')}. The amber band marks the full interval used for the mean.</p>`,
-                            () => `<p>그래프에서 마우스를 좌우로 움직여 보세요. 검은 세로선과 셀의 청록색 단면이 같은 높이를 가리킵니다.</p><p>진공 준위를 보려면 ${controlName('Vacuum level → Region')}에서 위쪽이나 아래쪽을 선택하세요. 황색 띠는 평균을 낸 구간 전체입니다.</p>`),
+                        : L(() => `<p>Move across the graph. The black line and the turquoise plane show the same height above the slab.</p><p>To average the vacuum potential, choose the shared interval in ${controlName('Vacuum level → Region')}. The two amber bands form one interval across the periodic boundary.</p>`,
+                            () => `<p>그래프에서 마우스를 좌우로 움직여 보세요. 검은 세로선과 셀의 청록색 단면이 같은 높이를 가리킵니다.</p><p>진공 준위를 보려면 ${controlName('Vacuum level → Region')}에서 공유 구간을 선택하세요. 두 황색 띠는 주기 경계를 넘어 하나로 이어집니다.</p>`),
                 setup:async ctx=>{
                     await ctx.sample(SAMPLES.locpot,{mode:'view',fresh:true});
                     makeProfileRoom(ctx);
@@ -2395,11 +2404,11 @@ export const LESSONS = [
                     ctx.route('volumetric');
                     ctx.$('#slice-category').open=true;
                 },
-                body: L(() => `<p>Click ${controlName('Add Plane')} and select <b>(100)</b>. Enter <b>3.19524</b> in ${controlName('Offset / Å')} and press Enter. If necessary, click ${controlName('Open 2D slice plot')}.</p><p>This offset puts both C and O in the section. Positive and negative contours show where adsorption increased or reduced the electron density.</p>`,
-                    () => `<p>${controlName('Add Plane', '을')} 누르고 <b>(100)</b>을 고르세요. ${controlName('Offset / Å')}에 <b>3.19524</b>를 입력한 뒤 Enter를 누릅니다. 그래프가 닫혀 있으면 ${controlName('Open 2D slice plot', '을')} 누르세요.</p><p>이 예제에서는 그 위치에 C와 O가 모두 있습니다. 등고선의 부호를 보고 흡착한 뒤 전자 밀도가 늘어난 곳과 줄어든 곳을 구분하세요.</p>`),
+                body: L(() => `<p>Click ${controlName('Add Plane')} and select <b>(100)</b>. In the structure, click <b>C</b> and ${kbd('Shift')}-click <b>O</b>, then click ${controlName('Fit offset to selected atoms')}. If necessary, click ${controlName('Open 2D slice plot')}.</p><p>The plane keeps its (100) direction and moves to the two atoms. Positive and negative contours show where adsorption increased or reduced the electron density.</p>`,
+                    () => `<p>${controlName('Add Plane', '을')} 누르고 <b>(100)</b>을 고르세요. 구조에서 <b>C</b>를 클릭하고 ${kbd('Shift')}를 누른 채 <b>O</b>를 클릭한 뒤 ${controlName('Fit offset to selected atoms', '을')} 누릅니다. 그래프가 닫혀 있으면 ${controlName('Open 2D slice plot', '을')} 누르세요.</p><p>(100) 방향은 그대로 두고 평면만 두 원자가 있는 곳으로 옮겨집니다. 등고선의 부호를 보고 흡착한 뒤 전자 밀도가 늘어난 곳과 줄어든 곳을 구분하세요.</p>`),
                 target:ctx=>!ctx.visible('#volume-plane-editor')?'#btn-volume-plane-add':
                     !is100(ctx.app.densityGraph.selectedPlane())?'[data-density-plane-axis="0"]':
-                    !atCarbon(ctx,ctx.app.densityGraph.selectedPlane().offsetAngstrom)?'#volume-plane-offset':
+                    !atCarbon(ctx,ctx.app.densityGraph.selectedPlane().offsetAngstrom)?(adsorbateSelected(ctx)?'#volume-plane-fit-offset':{atoms:adsorbate(ctx),pad:8}):
                     ctx.$('#volume-open-section').getAttribute('aria-pressed')!=='true'?'#volume-open-section':null,
                 allow:['#inspector-pane',{viewport:true}],scrim:'light',
                 doneText: L('Compare the region between Cu and C with the region along the C–O bond.', 'Cu와 C 사이에서 보이는 색을 C–O 결합을 따라 나타나는 색과 비교해 보세요.'),
@@ -2407,7 +2416,12 @@ export const LESSONS = [
                 showMe:async ctx=>{
                     if(!ctx.visible('#volume-plane-editor'))await ctx.click('#btn-volume-plane-add');
                     await ctx.click('[data-density-plane-axis="0"]');
-                    await ctx.setValue('#volume-plane-offset',carbonOffset(ctx).toFixed(5));
+                    const atoms=adsorbate(ctx);
+                    await ctx.point({atoms:atoms.slice(0,1),pad:5});
+                    await ctx.select(atoms.slice(0,1));
+                    await ctx.point({atoms:atoms.slice(1),pad:5});
+                    await ctx.select(atoms);
+                    await ctx.click('#volume-plane-fit-offset');
                     if(ctx.$('#volume-open-section').getAttribute('aria-pressed')!=='true')await ctx.click('#volume-open-section');
                     await ctx.until(()=>throughCO(ctx),30000);
                 },
@@ -2628,21 +2642,24 @@ export const LESSONS = [
         steps:[
             {
                 id:'ions',title:L('Follow the chloride ions','염화 이온만 추적하기'),
-                body:L('<p>Under <b>MSD &amp; diffusivity</b>, set Atoms to <b>By label</b> and choose <b>Cl</b>. Keep Direction at XYZ to include motion along all three axes.</p>','<p><b>MSD와 확산계수</b>에서 원자 선택 방식을 <b>Label별(By label)</b>로 바꾸고 <b>Cl</b>을 고르세요. 세 방향의 이동을 모두 보려면 방향은 XYZ로 두세요.</p>'),
+                body:L(() => `<p>Under ${controlName('MSD & diffusivity')}, set ${controlName('Atoms')} to ${controlName('By label')} and choose <b>Cl</b>. Keep ${controlName('Direction')} at XYZ for all three axes.</p>`,
+                    () => `<p>${controlName('MSD & diffusivity')}에서 ${controlName('Atoms','를')} ${controlName('By label','로')} 바꾸고 <b>Cl</b>을 고르세요. 세 방향을 모두 보려면 ${controlName('Direction','은')} XYZ로 두세요.</p>`),
                 setup:moltenSalt,allow:ionAllow,target:ctx=>ctx.$('#msd-scope')?.value!=='label'?'#msd-scope':'#msd-label',
                 done:ctx=>ctx.$('#msd-scope')?.value==='label'&&ctx.$('#msd-label')?.value==='Cl',showMe:chloride,
                 doneText:L('The average will include the same 256 chloride ions at every lag.','각 시간차에서 같은 염화 이온 256개의 변위를 평균합니다.')
             },
             {
                 id:'curve',title:L('Read the rise in MSD','시간차에 따라 커지는 MSD 보기'),
-                body:L('<p>Keep <b>All available</b> and <b>Unwrap steps (MIC)</b>. Click <b>Open MSD plot</b>. Follow the curve from 0 to 20 ps. Each point is 0.5 ps farther along the time axis.</p>','<p><b>모든 시작점 평균</b>과 <b>프레임별 MIC</b>를 유지한 채 <b>MSD 그래프 열기</b>를 누르세요. 시간차가 0.5 ps씩 늘어날 때마다 MSD가 어떻게 변하는지 살펴보세요.</p>'),
+                body:L(ctx => `<p>Keep ${controlName('All available')} and ${controlName('Unwrap steps (MIC)')}. Click ${msdAction(ctx)}. Follow the curve from 0 to 20 ps in 0.5 ps steps.</p>`,
+                    ctx => `<p>${controlName('All available','과')} ${controlName('Unwrap steps (MIC)','를')} 유지한 채 ${msdAction(ctx,'를')} 누르세요. 시간차가 0.5 ps씩 늘어날 때마다 MSD가 어떻게 변하는지 살펴보세요.</p>`),
                 setup:async ctx=>{await moltenSalt(ctx);await chloride(ctx);},allow:ionAllow,target:'#msd-open',
-                done:chlorideCurve,showMe:ionPlot,
+                phase:msdActionKey,done:chlorideCurve,showMe:ionPlot,
                 doneText:L('The MSD grows from 0 to about 97 Å². MIC reconnects paths across the periodic boundaries.','20 ps에서 MSD는 약 97 Å²입니다. MIC는 주기 경계를 넘어간 원자의 이동을 이어 줍니다.')
             },
             {
                 id:'fit',title:L('Estimate the diffusion coefficient','기울기로 확산계수 구하기'),
-                body:L('<p>Turn on <b>Fit diffusivity</b>. The fit starts with all 41 points. Try frames <b>3</b> through <b>21</b> for 1–10 ps. In 3D, divide the fitted slope by six to get D.</p>','<p><b>확산계수 피팅</b>을 켜면 41개 점이 모두 선택됩니다. 예를 들어 시작을 <b>3</b>, 끝을 <b>21</b>로 바꾸면 1–10 ps 구간입니다. 3차원에서는 기울기를 6으로 나누면 확산계수 D가 됩니다.</p>'),
+                body:L(() => `<p>Turn on ${controlName('Fit diffusivity')}. The fit starts with all 41 points. Try frames <b>3</b> through <b>21</b> for 1–10 ps. In 3D, divide the fitted slope by six to get D.</p>`,
+                    () => `<p>${controlName('Fit diffusivity','를')} 켜면 41개 점이 모두 선택됩니다. ${controlName('From frame','을')} <b>3</b>, ${controlName('Through frame','을')} <b>21</b>로 바꾸면 1–10 ps 구간입니다. 3차원에서는 기울기를 6으로 나누면 확산계수 D가 됩니다.</p>`),
                 setup:ionReady,allow:ionAllow,target:ctx=>ctx.$('#msd-enable-fit')?.checked?'#msd-start':'#msd-enable-fit',
                 done:ctx=>!!ionData(ctx)?.fit,showMe:fitIons,
                 doneText:L('Compare D across intervals. Save MSD as CSV includes the curve and fit.','피팅 구간을 옮겨 D를 비교해 보세요. CSV로 저장하면 MSD와 피팅 결과가 함께 담깁니다.')

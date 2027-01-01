@@ -366,3 +366,33 @@ def test_trajectory_layout_cache_is_invalidated_explicitly():
     replace_session_frames(session, [first, changed])
     assert session._trajectory_layout_compatible is None
     assert trajectory_layout_compatible(session) is False
+
+
+def test_binary_cache_keeps_requested_lammps_precision(tmp_path):
+    from v_ase.server import get_trajectory_positions
+
+    path = tmp_path / "precision.lammpstrj"
+    path.write_text("".join(
+        f"ITEM: TIMESTEP\n{i}\nITEM: NUMBER OF ATOMS\n2\n"
+        "ITEM: BOX BOUNDS pp pp pp\n0 10\n0 10\n0 10\n"
+        f"ITEM: ATOMS id type x y z\n{rows}\n"
+        for i, rows in enumerate([
+            "1 1 100000000.125 0 0\n2 1 2 1 1",
+            "2 1 3 1 1\n1 1 100000000.25 0 0",
+        ])
+    ))
+    result = read_fast_lammps_dump(path, units="metal")
+    session = EditorSession(
+        "precision-test", result.atoms.copy(), result.atoms.copy(),
+        trajectory_source=result.trajectory, config={"viz_only": True},
+    )
+    sessions[session.session_id] = session
+    try:
+        for precision in ("float32", "float64"):
+            response = asyncio.run(get_trajectory_positions(session.session_id, precision))
+            assert response.headers["X-V-Ase-Dtype"] == precision
+            xyz = np.frombuffer(response.body, dtype=precision).reshape(2, 2, 3)
+            expected = np.array([[100000000.125, 2], [100000000.25, 3]], dtype=precision)
+            np.testing.assert_array_equal(xyz[:, :, 0], expected)
+    finally:
+        sessions.pop(session.session_id, None)

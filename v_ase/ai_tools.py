@@ -25,6 +25,7 @@ from jsonschema import Draft202012Validator
 from .ai_discovery import (SEARCH_PROPERTIES, TOOL_SCHEMA_PROPERTIES, GUIDE_PROPERTIES, CORE_TOOL_NAMES,
                            GROUP_DESCRIPTIONS, tool_group, search_catalog, read_guide)
 
+from .ai_app_schema import UI_ACTIONS
 from .ai_schema import (
     AI_CONTROL_SCHEMA, AI_DESCRIBE_PROFILES, AI_EXPORT_PARAMETERS, AI_QUERY_SCHEMAS,
     AI_OPERATION_PARAMETERS, AI_RENDER_PARAMETERS, BOOLEAN, INDEX, INDICES,
@@ -83,8 +84,10 @@ def _tool_schema(schema):
 
 
 def _backend_arguments(value, schema):
+    options = [branch for key in ("anyOf", "oneOf") for branch in schema.get(key, []) if isinstance(branch, dict)]
     if isinstance(value, dict):
-        props = schema.get("properties", {})
+        props = {k: v for branch in options for k, v in (branch.get("properties") or {}).items()}
+        props.update(schema.get("properties", {}))
         for branch in schema.get("allOf", []):
             props = {**props, **branch.get("properties", {})}
         names = {_snake(k): k for k in props}
@@ -92,8 +95,8 @@ def _backend_arguments(value, schema):
         return {names.get(k, k): _backend_arguments(v, props.get(names.get(k, k), extra if isinstance(extra, dict) else {}))
                 for k, v in value.items()}
     if isinstance(value, list):
-        return [_backend_arguments(v, schema.get("items", {})) for v in value]
-    # Find object alternatives (e.g. image options and explicit pivots).
+        items = schema.get("items") or next((branch["items"] for branch in options if isinstance(branch.get("items"), dict)), {})
+        return [_backend_arguments(v, items) for v in value]
     return value
 
 
@@ -105,7 +108,7 @@ DESTRUCTIVE_OPERATIONS = {
     "start-relaxation", "relax-added-atoms", "run-registry-relaxation",
     "set-registry-translation", "cancel-registry-relaxation", "cancel-add-atoms",
     "clear-relaxation-trajectory", "exit-relaxation-mode", "load-structure",
-    "remove-volumetric", "restore-app-visual-defaults",
+    "delete-frames", "save-document", "remove-structure-overlay", "remove-volumetric", "restore-app-visual-defaults", "interpolate-frames",
 }
 
 
@@ -129,7 +132,7 @@ class ToolSpec:
         return {"name": self.name, "description": self.description,
                 "inputSchema": self.input_schema,
                 "annotations": {"readOnlyHint": not writes,
-                                "destructiveHint": self.operation in DESTRUCTIVE_OPERATIONS,
+                                "destructiveHint": self.operation in DESTRUCTIVE_OPERATIONS or self.name == "vase_ui_act",
                                 "idempotentHint": not writes,
                                 "openWorldHint": False}}
 
@@ -143,7 +146,7 @@ GUARDS = {
     "requestId": AI_CONTROL_SCHEMA["properties"]["requestId"],
 }
 GUARD_REQUIRED = ["expectedRevision", "expectedDocumentId"]
-INTERRUPT_OPERATIONS = {"stop-relaxation", "stop-added-atoms", "stop-registry-relaxation"}
+INTERRUPT_OPERATIONS = {"stop-relaxation", "exit-relaxation-mode", "stop-added-atoms", "stop-registry-relaxation"}
 CAMERA_SCHEMA = AI_CONTROL_SCHEMA["properties"]["renderArea"]["properties"]["camera"]
 RENDER_OPTIONS = _object({
     **{k: BOOLEAN for k in ("transparentBackground", "includeGrid", "includeAxes", "includeCell", "includePlaneBorders", "includeGraph")},
@@ -172,6 +175,11 @@ def tool_catalog() -> dict[str, ToolSpec]:
     def add(spec):
         if spec.name in result:
             raise ValueError(f"Duplicate tool {spec.name}")
+        if spec.method in {"describe", "query", "apply", "render", "export"} and spec.operation != "start-tutorial":
+            spec.schema["properties"]["practice"] = {
+                "type": "boolean",
+                "description": "Target the active tutorial practice document. Use its own ID and revision from vase_describe(practice=true).",
+            }
         Draft202012Validator.check_schema(spec.input_schema)
         result[spec.name] = spec
 
@@ -197,6 +205,8 @@ def tool_catalog() -> dict[str, ToolSpec]:
         add(ToolSpec("vase_" + _snake(name), {"ready": "Check that the shared human GUI is connected.", "documents": "List document tabs in the connected workspace.", "newDocument": "Create and activate an empty editable document tab in the shared workspace."}[name], _object(), name, mutates=name == "newDocument"))
     add(ToolSpec("vase_activate", "Activate the requested human GUI tab. Describe again before any edit.", _object({"sessionId": STRING}, ["sessionId"]), "activate", mutates=True))
     add(ToolSpec("vase_capabilities", "Read the compact live feature catalog, including installed scientific capabilities.", _object({"profile": {"enum": ["summary", "full"]}}), "capabilities"))
+    for action, (fields, required, text) in UI_ACTIONS.items():
+        add(ToolSpec("vase_ui_" + action, text, _object(fields, required), "ui", operation=action, mutates=action == "act"))
     for field, schema in AI_CONTROL_SCHEMA["properties"].items():
         if field in GUARDS or field == "operation":
             continue
@@ -270,7 +280,7 @@ class FunctionTools:
     No model calls or API key are involved. Close the client after handoff;
     closing it does not close the human's GUI or delete exported artifacts.
     """
-    def __init__(self, command_url: str, *, artifact_dir: str | Path = "v_ase-artifacts", timeout: float = 300):
+    def __init__(self, command_url: str, *, artifact_dir: str | Path | None = None, timeout: float = 300, show=None):
         parsed = urlsplit(command_url)
         match = re.fullmatch(r"/api/ai/command/(session|workspace)/([A-Za-z0-9_-]+)", parsed.path)
         if (parsed.scheme not in {"http", "https"} or parsed.hostname not in {"localhost", "127.0.0.1", "::1"}
@@ -283,6 +293,10 @@ class FunctionTools:
         identifier = "workspace_id" if match[1] == "workspace" else "session_id"
         self.human_url = f"{parsed.scheme}://{parsed.netloc}/{route}?{identifier}={match[2]}"
         self.event_url = f"{parsed.scheme}://{parsed.netloc}/api/ai/{'workspace-events' if match[1] == 'workspace' else 'events'}/{match[2]}"
+        self._automatic_artifacts = artifact_dir is None
+        if artifact_dir is None:
+            base = Path.cwd().resolve()
+            artifact_dir = (Path.home() if base == base.parent else base) / "v_ase-artifacts"
         self.artifact_dir = Path(artifact_dir).expanduser().resolve()
         self.artifacts: dict[str, dict] = {}
         self.scope = match[1]
@@ -291,6 +305,8 @@ class FunctionTools:
         self.http = requests.Session()
         self.http.trust_env = False  # Local documents must never go through a proxy.
         self._contract_verified = False
+        # Opens the page of an owned GUI once an AI really uses it.
+        self._show = show
         self.metrics = {"calls": 0, "request_bytes": 0, "response_bytes": 0, "elapsed_seconds": 0.0}
 
     def close(self):
@@ -381,13 +397,16 @@ class FunctionTools:
         if self._contract_verified:
             return
         try:
-            response = self.http.post(self.command_url, json={"method": "schema", "params": {"scope": "summary"}}, timeout=10, allow_redirects=False)
+            response = self.http.post(self.command_url, json={"method": "schema", "params": {"scope": "summary"}}, timeout=45, allow_redirects=False)
             fingerprint = response.json().get("result", {}).get("tool_catalog_fingerprint")
         except (requests.RequestException, ValueError) as exc:
             raise ToolError("Cannot read the live tool contract. Check that the GUI server is running.", code="connection_error") from exc
         if not response.ok or fingerprint != catalog_fingerprint():
             raise ToolError("The live GUI and typed adapter have different tool contracts. Restart them with the same v_ase version.", code="contract_mismatch")
         self._contract_verified = True
+        if self._show is not None:
+            show, self._show = self._show, None
+            show(self.human_url)
 
     def call(self, name: str, arguments: dict | None = None) -> Any:
         spec = self.catalog.get(name)
@@ -429,6 +448,7 @@ class FunctionTools:
         self._verify_contract()
         started = time.perf_counter()
         params = _backend_arguments(arguments, spec.schema)
+        practice = params.pop("practice", False)
         if spec.method == "apply":
             if spec.operation:
                 if spec.name == "vase_pause_playback":
@@ -442,6 +462,8 @@ class FunctionTools:
             params.setdefault("responseProfile", "summary")
         elif spec.method == "query":
             params = {"name": spec.operation, **params}
+        elif spec.method == "ui":
+            params = {"action": spec.operation, **params}
         elif spec.method in {"describe", "capabilities"}:
             params.setdefault("profile", "summary")
         elif spec.export_format:
@@ -452,7 +474,12 @@ class FunctionTools:
                 params.setdefault("after", 0)
                 response = self.http.get(self.event_url, params=params, timeout=params.get("timeout", 0) + 5, allow_redirects=False)
             else:
-                response = self.http.post(self.command_url, json={"method": spec.method, "params": params, "timeout_seconds": self.timeout}, timeout=self.timeout + 5, allow_redirects=False)
+                method = spec.method
+                if practice:
+                    params = {"action": "practice", "screen": "tutorial-editor",
+                              "method": method, "request": params}
+                    method = "ui"
+                response = self.http.post(self.command_url, json={"method": method, "params": params, "timeout_seconds": self.timeout}, timeout=self.timeout + 5, allow_redirects=False)
         except requests.RequestException as exc:
             raise ToolError("The live bridge request failed. Describe before retrying; a timed-out edit may have completed.", code="transport_error", outcome="unknown") from exc
         self.metrics["calls"] += 1
@@ -470,11 +497,28 @@ class FunctionTools:
                 raise ToolError(str(structured.get("message", "Scene command failed."))[:2000],
                                 code=structured["code"], outcome=structured.get("outcome", "unknown"))
             detail = str(payload.get("detail", response.reason))[:2000]
+            if response.headers.get("X-VAse-Code"):
+                raise ToolError(detail, code=response.headers["X-VAse-Code"], outcome=response.headers.get("X-VAse-Outcome", "unknown"))
             conflict = "revision conflict" in detail.lower() or "active document changed" in detail.lower()
             ambiguous = "multiple live browsers" in detail.lower()
             raise ToolError(detail, code="conflict" if conflict else "ambiguous_browser" if ambiguous else "bridge_error", outcome="not_applied" if conflict or ambiguous else "unknown")
         result = payload if spec.method == "events" else payload.get("result")
-        return self._save_artifact(result)
+        if isinstance(result, dict) and spec.method == "ui" and result.get("artifacts"):
+            result = {**result, "artifacts": [self._save_artifact(item)["artifact"] for item in result["artifacts"]]}
+        else:
+            result = self._save_artifact(result)
+        if isinstance(result, dict) and (token := result.pop("practiceReceipt", None)):
+            # Only acknowledge a completed local write. A notification failure
+            # must not turn a successful export into a request to repeat it.
+            params = {"action": "practice-saved", "screen": "tutorial-editor", "token": token}
+            try:
+                ack = self.http.post(self.command_url, json={"method": "ui", "params": params,
+                                     "timeout_seconds": 15}, timeout=20, allow_redirects=False)
+                ack.raise_for_status()
+                result["tutorial"] = ack.json()["result"]["tutorial"]
+            except (requests.RequestException, ValueError, KeyError, TypeError):
+                result["tutorialNotice"] = "File saved. Check the tutorial step again with vase_ui_snapshot."
+        return result
 
     def _save_artifact(self, result):
         if not isinstance(result, dict) or "dataUrl" not in result:
@@ -486,15 +530,35 @@ class FunctionTools:
             data = base64.b64decode(encoded, validate=True) if header.endswith(";base64") else unquote_to_bytes(encoded)
         except ValueError as exc:
             raise ToolError("Invalid artifact encoding.", code="invalid_artifact", outcome="unknown") from exc
-        self.artifact_dir.mkdir(parents=True, exist_ok=True)
         filename = re.sub(r"[^A-Za-z0-9._-]", "_", Path(str(result.get("filename", "artifact.bin"))).name)
-        path = self.artifact_dir / f"{uuid.uuid4().hex}-{filename}"
-        with path.open("xb") as stream:
-            stream.write(data)
+
+        def write(directory):
+            directory.mkdir(parents=True, exist_ok=True)
+            path = directory / f"{uuid.uuid4().hex}-{filename}"
+            stream = path.open("xb")
+            try:
+                with stream:
+                    stream.write(data)
+            except OSError:
+                path.unlink(missing_ok=True)
+                raise
+            return path
+
+        # Windows directory ACLs are not reflected by os.access(W_OK).
+        try:
+            path = write(self.artifact_dir)
+        except OSError:
+            if not self._automatic_artifacts:
+                raise
+            fallback = (Path.home() / "v_ase-artifacts").resolve()
+            if fallback == self.artifact_dir:
+                raise
+            path = write(fallback)
+            self.artifact_dir = fallback
         metadata = {"uri": path.as_uri(), "path": str(path), "name": filename,
                     "mimeType": result.get("mimeType", "application/octet-stream"),
                     "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
-        self.artifacts[metadata["uri"]] = metadata
+        self.artifacts[metadata["uri"]] = metadata.copy()
         return {**{k: v for k, v in result.items() if k != "dataUrl"}, "artifact": metadata}
 
     def read_artifact(self, uri: str) -> tuple[dict, bytes]:
@@ -502,9 +566,9 @@ class FunctionTools:
         if metadata is None:
             raise ToolError("Resource is not an artifact produced by this connection.", code="unknown_resource")
         path = Path(metadata["path"])
-        if path.is_symlink() or path.resolve().parent != self.artifact_dir:
+        if path.is_symlink() or path.resolve() != path or path.as_uri() != uri:
             raise ToolError("Artifact path changed after export.", code="invalid_artifact")
         data = path.read_bytes()
         if len(data) != metadata["size"] or hashlib.sha256(data).hexdigest() != metadata["sha256"]:
             raise ToolError("Artifact content changed after export. Request a new export.", code="invalid_artifact")
-        return metadata, data
+        return metadata.copy(), data

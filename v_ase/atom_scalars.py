@@ -104,11 +104,13 @@ def _calculator_results(atoms) -> Mapping:
     }
 
 
-def atom_force_vectors(atoms) -> np.ndarray | None:
+def atom_force_vectors(atoms, *, calculator_results=None) -> np.ndarray | None:
     """Return raw stored Cartesian per-atom forces without applying constraints."""
     array = _numeric_per_atom_array(stored_result_array(atoms, "forces"), len(atoms))
     if array is None or array.shape != (len(atoms), 3):
-        array = _numeric_per_atom_array(cached_calculator_results(atoms).get("forces"), len(atoms))
+        if calculator_results is None:
+            calculator_results = cached_calculator_results(atoms)
+        array = _numeric_per_atom_array(calculator_results.get("forces"), len(atoms))
     if array is not None and array.shape == (len(atoms), 3):
         return np.asarray(array, dtype=np.float64)
     return None
@@ -173,18 +175,20 @@ def atom_property_snapshot(atoms, atom_index: int) -> list[dict]:
     if index < 0 or index >= natoms:
         raise IndexError(f"Atom index {index} is out of range for {natoms} atoms.")
 
+    # ASE Atom reads just this row, including default masses and vector spins.
+    atom = atoms[index]
     standard = [
         _atom_property_entry(atoms, "ase", "atomic_number", atoms.numbers[index]),
         *([] if "lammps_units" in atoms.info and not atoms.has("masses") else [
-            _atom_property_entry(atoms, "ase", "mass", atoms.get_masses()[index], unit=_field_unit("masses", "array", atoms))
+            _atom_property_entry(atoms, "ase", "mass", atom.mass, unit=_field_unit("masses", "array", atoms))
         ]),
-        _atom_property_entry(atoms, "ase", "tag", atoms.get_tags()[index]),
-        _atom_property_entry(atoms, "ase", "initial_charge", atoms.get_initial_charges()[index], unit=_field_unit("initial_charges", "array", atoms)),
+        _atom_property_entry(atoms, "ase", "tag", atom.tag),
+        _atom_property_entry(atoms, "ase", "initial_charge", atom.charge, unit=_field_unit("initial_charges", "array", atoms)),
         _atom_property_entry(
             atoms,
             "ase",
             "initial_magmom",
-            atoms.get_initial_magnetic_moments()[index],
+            atom.magmom,
             unit="mu_B",
         ),
     ]

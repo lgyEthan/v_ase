@@ -70,7 +70,7 @@ def _load(directory):
     path = Path(directory).expanduser() / "connection.json"
     if path.is_symlink():
         raise ValueError("The connection file must not be a symbolic link.")
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     allowed = {"schema", "tunnel_id", "app_id", "port", "file", "connect", "interactive", "working_directory"}
     if not isinstance(data, dict) or data.get("schema") != SCHEMA or set(data) - allowed:
         raise ValueError("This is not a v_ase ChatGPT connection configuration.")
@@ -95,7 +95,7 @@ def _load(directory):
 def _binary(value=None):
     path = value or shutil.which("tunnel-client")
     if not path or not Path(path).is_file() or not os.access(path, os.X_OK):
-        raise ValueError("Install the official client first: brew install openai/tools/tunnel-client (macOS).")
+        raise ValueError("Install the official tunnel-client on PATH or use start --local-only for a local check.")
     return str(Path(path).resolve())
 
 
@@ -275,8 +275,17 @@ def _termination_signals():
 
 @contextmanager
 def _run_lock(directory):
-    if os.name != "posix":
-        raise ValueError("The integrated foreground launcher currently supports macOS and Linux.")
+    if os.name == "nt":
+        import msvcrt
+        # The Windows byte-range lock is released on closing the handle.
+        with open(directory / "run.lock", "a+b") as stream:
+            stream.seek(0)
+            try:
+                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            except OSError as exc:
+                raise ValueError("This v_ase ChatGPT runtime is already running.") from exc
+            yield
+        return
     import fcntl
     with open(directory / "run.lock", "a") as stream:
         try:
@@ -286,8 +295,24 @@ def _run_lock(directory):
         yield
 
 
+def _child_group():
+    if os.name == "nt":
+        return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+    return {"start_new_session": True}
+
+
 def _stop(process):
     if process is None:
+        return
+    if os.name == "nt":
+        if process.poll() is None:
+            # Only the owned process tree. A GUI supplied via --connect is independent.
+            command = Path(os.environ["SystemRoot"]) / "System32" / "taskkill.exe"
+            subprocess.run([str(command), "/PID", str(process.pid), "/T", "/F"],
+                           capture_output=True, timeout=10)
+            if process.poll() is None:
+                process.terminate()
+            process.wait(timeout=5)
         return
     # Each child starts its own session; this also closes an owned GUI spawned
     # by the MCP adapter, while an explicitly connected existing GUI survives.
@@ -333,7 +358,7 @@ def start(args):
         mcp_url = f"http://127.0.0.1:{config['port']}/mcp"
         # Scientific files may live beside another checkout or a file named
         # v_ase.py. Run the installed package, never Python code from that folder.
-        command = [sys.executable, "-I", "-m", "v_ase.cli", "mcp", "--transport", "streamable-http",
+        command = [sys.executable, "-I", "-B", "-X", "utf8", "-m", "v_ase.cli", "mcp", "--transport", "streamable-http",
                    "--port", str(config["port"]), "--discovery", "all", "--artifact-dir", str(directory / "artifacts")]
         if config.get("connect"):
             command += ["--connect", config["connect"]]
@@ -350,7 +375,7 @@ def start(args):
         try:
             with open(directory / "mcp.log", "w", encoding="utf-8") as mcp_log, open(directory / "tunnel.log", "w", encoding="utf-8") as tunnel_log:
                 mcp_process = subprocess.Popen(command, cwd=config["working_directory"], env=_environment(),
-                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", **_child_group())
                 gui_urls = []
                 def drain():
                     for line in mcp_process.stdout:
@@ -385,7 +410,7 @@ def start(args):
                     tunnel_process = subprocess.Popen([binary, "run", "--profile-file", str(profile),
                         "--health.listen-addr", "127.0.0.1:0", "--health.url-file", str(health_file)],
                         env=_environment(runtime_key=key), stdout=tunnel_log, stderr=subprocess.STDOUT,
-                        start_new_session=True)
+                        **_child_group())
                     deadline = time.monotonic() + args.startup_timeout
                     while True:
                         if tunnel_process.poll() is not None:

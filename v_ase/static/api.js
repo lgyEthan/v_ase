@@ -308,9 +308,6 @@ export class ASEApi {
     }
 
     async handleMockRequest(path, options = {}, { expect = 'json' } = {}) {
-        if (path.includes('/api/session/active')) {
-            return { session_id: 'mock-session', count: 1 };
-        }
         if (path.includes('/api/analysis/atom-scalars/catalog/')) {
             return {
                 frame_index: 0,
@@ -1030,14 +1027,6 @@ export class ASEApi {
         return { frame, frames, atoms, values, cell, pbc, cell_origin, units };
     }
 
-    async fetchActiveSession() {
-        const data = await this.request('/api/session/active', {}, { needsSession: false });
-        if (!data.session_id) {
-            throw new Error(`No active v_ase session (${data.count || 0} sessions found).`);
-        }
-        return data;
-    }
-
     async applyPositions(positions, applyConstraint = true) {
         return await this.jsonPost(
             `/api/apply/{session_id}`,
@@ -1566,10 +1555,11 @@ export class ASEApi {
         return await this.post(`/api/relax/stop/{session_id}`);
     }
 
-    async clearRelaxTrajectory(kind, positions, retain = 'final') {
+    async clearRelaxTrajectory(kind, positions, retain = 'final', moleculeImages = undefined) {
         return await this.jsonPost(`/api/relax/trajectory/clear/{session_id}`, {
             kind,
             positions,
+            molecule_images: moleculeImages,
             retain: retain === true ? 'final' : retain === false ? 'displayed' : retain
         });
     }

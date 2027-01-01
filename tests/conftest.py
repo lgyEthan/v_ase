@@ -24,7 +24,7 @@ def public_desktop_version():
     published = re.search(r"^## (\d+\.\d+\.\d+)$", log, re.MULTILINE)
     assert published and published[1] != __version__
     readme = (root / "README.md").read_text(encoding="utf-8")
-    assert f"{__version__} is a local Apple silicon preview" in readme
+    assert f"{__version__} is a local test build for Windows x64 and Python" in readme
     assert f"Public downloads below are for {published[1]}" in readme
     assert f"/releases/download/v{__version__}/" not in readme
     assert "repository-artifact:" not in (root / "CITATION.cff").read_text(encoding="utf-8")

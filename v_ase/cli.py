@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import sys
+import threading
 import time
 from pathlib import Path
 from urllib.parse import unquote_to_bytes, urlsplit
@@ -55,7 +57,7 @@ def build_parser() -> argparse.ArgumentParser:
     mcp.add_argument("--transport", choices=("stdio", "streamable-http"), default="stdio")
     mcp.add_argument("--port", type=int, default=8766, help="loopback MCP HTTP port (default: 8766)")
     mcp.add_argument("--discovery", choices=("all", "progressive"), default="all")
-    mcp.add_argument("--artifact-dir", type=Path, default=Path("v_ase-artifacts"))
+    mcp.add_argument("--artifact-dir", type=Path, help="export folder (defaults to v_ase-artifacts here, then in your home folder)")
     mcp.add_argument("--timeout", type=float, default=300)
     mcp.set_defaults(func=run_mcp)
 
@@ -584,7 +586,41 @@ def run_remote_remove(args: argparse.Namespace) -> int:
     return 0
 
 
+def end_with_desktop_app() -> None:
+    """End this backend when the desktop app that owns it is gone.
+
+    The app stops its backend when it quits. After a crash nothing would, and an
+    AI would go on talking to a window that no longer exists.
+    """
+    owner = os.environ.pop("V_ASE_DESKTOP_PID", "")
+    if not owner.isdigit():
+        return
+
+    def wait():
+        if sys.platform == "win32":
+            import ctypes
+            from ctypes import wintypes
+
+            system = ctypes.WinDLL("kernel32", use_last_error=True)
+            system.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+            system.OpenProcess.restype = wintypes.HANDLE
+            system.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+            app = system.OpenProcess(0x00100000, False, int(owner))  # SYNCHRONIZE
+            if app:
+                if system.WaitForSingleObject(app, 0xFFFFFFFF) != 0:
+                    return
+            elif ctypes.get_last_error() != 87:  # Anything but "no such process"
+                return
+        else:
+            while os.getppid() == int(owner):
+                time.sleep(0.5)
+        os._exit(0)
+
+    threading.Thread(target=wait, daemon=True, name="v_ase-desktop-owner").start()
+
+
 def run_gui(args: argparse.Namespace) -> int:
+    end_with_desktop_app()
     if args.file:
         from v_ase.remote import (
             RemoteLaunchError,

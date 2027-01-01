@@ -66,6 +66,51 @@ def _canonical_basis(cell: np.ndarray, pbc: np.ndarray) -> tuple[np.ndarray, np.
     return target, transform, reflected
 
 
+def _affine_cell_change(atoms, cell):
+    """Preserve fractional coordinates relative to the box origin, including velocities."""
+    if atoms.cell.rank != 3 or np.linalg.matrix_rank(atoms.cell.array) != 3:
+        raise ValueError("Scaling positions needs a nonsingular source cell.")
+    transform = np.linalg.solve(atoms.cell.array, cell)
+    normals = np.linalg.inv(transform).T
+    constraints = []
+    for c in atoms.constraints:
+        if isinstance(c, (FixAtoms, FixScaled, FixCom)):
+            constraints.append(deepcopy(c))
+        elif isinstance(c, FixedLine):
+            constraints.append(FixedLine(c.index, c.dir @ transform))
+        elif isinstance(c, FixedPlane):
+            constraints.append(FixedPlane(c.index, c.dir @ normals))
+        elif isinstance(c, FixCartesian):
+            free = np.flatnonzero(~c.mask)
+            if len(free) == 1:
+                constraints.append(FixedLine(c.index, transform[free[0]]))
+            elif len(free) == 2:
+                constraints.append(FixedPlane(c.index, normals[np.flatnonzero(c.mask)[0]]))
+            else:
+                constraints.append(deepcopy(c))
+        else:
+            raise ValueError(f"Cannot safely scale {type(c).__name__} with a changed cell.")
+    updated = atoms.copy()
+    origin = np.asarray(atoms.get_celldisp()).reshape(3)
+    updated.set_cell(cell, scale_atoms=False)
+    updated.positions[:] = origin + (atoms.positions - origin) @ transform
+    updated.set_constraint(constraints)
+    moments = atoms.arrays.get("initial_magmoms")
+    if moments is not None and moments.shape == (len(atoms), 3):
+        # A spatial isometry acts on axial vectors by det(Q) Q. General
+        # strain supplies no rule for reorienting noncollinear spins.
+        if not np.allclose(transform.T @ transform, np.eye(3), rtol=0, atol=1e-10):
+            raise ValueError("Cannot infer vector magnetic moments under strain. "
+                             "Remove them before scaling and supply the new moments explicitly.")
+        updated.set_initial_magnetic_moments(np.sign(np.linalg.det(transform)) * moments @ transform)
+    if atoms.has("momenta"):
+        updated.set_momenta(atoms.get_momenta() @ transform, apply_constraint=False)
+    if not np.isfinite(updated.positions).all() or not np.isfinite(updated.get_momenta()).all():
+        raise ValueError("Cell scaling exceeds floating-point range.")
+    discard_stored_results(updated)
+    return updated
+
+
 def _aligned_constraints(atoms, transform, shifts):
     updated = []
     axes_changed = not np.array_equal(transform, np.eye(3))
@@ -90,7 +135,8 @@ def _aligned_constraints(atoms, transform, shifts):
             if constraint._type == "two atoms":
                 updated.append(Hookean(*map(int, constraint.indices), **options))
             elif constraint._type == "point":
-                updated.append(Hookean(int(constraint.index), constraint.origin @ transform, **options))
+                anchor = constraint.origin @ transform + shifts[constraint.index]
+                updated.append(Hookean(int(constraint.index), anchor, **options))
             elif constraint._type == "plane":
                 normal = np.asarray(constraint.plane[:3]) @ transform
                 # A Hookean plane does not use MIC. Follow the constrained
@@ -141,8 +187,10 @@ def _align_cell(model: Atoms, decimals: int | None) -> tuple[Atoms, bool]:
         raise ValueError("The aligned cell lost a lattice dimension. Use decimals=None to avoid rounding.")
 
     try:
-        scaled = model.get_scaled_positions()
-        unwrapped = model.get_scaled_positions(wrap=False)
+        unwrapped = model.cell.scaled_positions(model.positions - origin)
+        scaled = unwrapped.copy()
+        scaled[:, model.pbc] %= 1.
+        scaled[:, model.pbc] %= 1.
     except np.linalg.LinAlgError as exc:
         raise ValueError("The cell cannot define unique scaled coordinates.") from exc
     if not np.all(np.isfinite(scaled)):
@@ -161,6 +209,7 @@ def _align_cell(model: Atoms, decimals: int | None) -> tuple[Atoms, bool]:
     # retaining a zero lattice row and the original PBC in the stored cell.
     updated.set_scaled_positions(scaled)
     rotated_origin = origin @ transform
+    updated.positions[:] += rotated_origin
     if not all(np.all(np.isfinite(value)) for value in (updated.positions, rotated_origin)):
         raise ValueError("The aligned positions or cell origin exceeded floating-point range.")
     updated.set_celldisp(rotated_origin)

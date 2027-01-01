@@ -13,9 +13,16 @@ work as an editable project, a figure, or an interactive HTML file.
 [![Documentation](https://readthedocs.org/projects/v-ase/badge/?version=latest)](https://v-ase.readthedocs.io/en/latest/)
 [![License: AGPL v3+](https://img.shields.io/badge/license-AGPL--3.0--or--later-2f855a.svg)](LICENSE)
 
+**Documentation** · [English](https://v-ase.readthedocs.io/en/latest/) · [한국어](https://v-ase.readthedocs.io/en/latest/ko/)
+
+[Find a feature](https://v-ase.readthedocs.io/en/latest/features.html) ·
+[First steps](https://v-ase.readthedocs.io/en/latest/quickstart.html) ·
+[Equations and units](docs/methods.md) ·
+[Large structures and grids](docs/performance.md)
+
 ## Learn with the tutorial
 
-**v_ase 0.6.7** includes 18 lessons with 76 steps in English and Korean. Open **Tutorial**
+**v_ase 0.6.9** includes 18 lessons with 76 steps in English and Korean. Open **Tutorial**
 and choose a lesson from the timeline. The examples work offline.
 
 * [LAMMPS](docs/lammps.md) uses a changing box and two types of oxygen.
@@ -36,18 +43,18 @@ and current distribution together in the viewport. Drag across the curve
 to scrub the same frames as the timeline. Move or resize the window or
 choose **Dock in panel** to return both plots to the inspector. Try the [Cu–EMT lesson](docs/tutorials/crystallinity.md)
 or read the [equations and method comparison](docs/crystallinity.md).
-The default uses seven nearest neighbors and degree six. Voronoi and PTM
-require optional Python packages.
+The default uses twelve nearest neighbors and degree six. Periodic Voronoi
+cells use double precision through SciPy. PTM requires the optional mdapy package.
 
 ## Download and install
 
-**[v0.6.7 installation guide](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
+**[v0.6.9 installation guide](https://v-ase.readthedocs.io/en/latest/desktop.html#choose-a-download)**
 
 | Computer | Installer | ZIP |
 | --- | --- | --- |
-| Apple silicon Mac (M-series), macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-arm64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-arm64.zip) |
-| Intel Mac, macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-x64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-x64.zip) |
-| Windows 10/11, Intel or AMD 64-bit | [EXE](https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-win-x64.exe) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-win-x64.zip) |
+| Apple silicon Mac (M-series), macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.9/v_ase-0.6.9-mac-arm64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.9/v_ase-0.6.9-mac-arm64.zip) |
+| Intel Mac, macOS 15+ | [DMG](https://github.com/lgyEthan/v_ase/releases/download/v0.6.9/v_ase-0.6.9-mac-x64.dmg) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.9/v_ase-0.6.9-mac-x64.zip) |
+| Windows 10/11, Intel or AMD 64-bit | [EXE](https://github.com/lgyEthan/v_ase/releases/download/v0.6.9/v_ase-0.6.9-win-x64.exe) | [ZIP](https://github.com/lgyEthan/v_ase/releases/download/v0.6.9/v_ase-0.6.9-win-x64.zip) |
 
 Box-select all but the first ridge of the ribbon. Press **R**, then **Z**,
 type `1.538889` and press **Enter**. Leave one more ridge out of the selection
@@ -195,7 +202,8 @@ around hydroxylated graphene-oxide layers.
 ### Move, rotate and scale selected atoms
 
 Use `G`, `R` and `S` for direct manipulation, or enter exact values. Rotate a
-fragment about its center, the active atom, or a chosen pivot. In a periodic
+fragment about its center, the active atom, or a chosen pivot. **Pivot** also
+appears in the viewport while the inspector is hidden. In a periodic
 cell, **Minimum image (MIC) for R and S** turns a fragment split by the cell
 boundary as one piece. Press Enter to
 apply the preview or Escape to restore the starting positions. Use
@@ -234,7 +242,9 @@ lobes shrink as you raise the threshold. Drag it back to see where they meet.
 
 To compare two grids, use **Combine** to add or subtract them. Expand the
 result in **Scene → Volumetric data** and use the eye icons to switch
-between the inputs and the result.
+between the inputs and the result. To compare areas or volumes, keep the
+original sampling with smoothing and smearing off and
+[check convergence](docs/isosurfaces.md#comparing-meshes).
 
 ![Positive and negative isosurfaces expand and contract as the isovalue changes](docs/assets/github/readme_volumetric.gif)
 
@@ -262,16 +272,18 @@ The **Planar average** tutorial opens the bundled Cu(111) potential directly.
 For a separate document, open the [Cu(111) LOCPOT example](examples/cu111_locpot/Cu111-LOCPOT.zip).
 In **Analyze → Volumetric data → Planar average**, choose **c* · (001)**.
 Hover along the curve to see the corresponding plane in the structure, or
-select a plateau in **Vacuum level** to read its mean potential in eV.
+select **Shared** in **Vacuum level**. The two shaded ends form one periodic
+interval with 229 samples and a mean of 4.526833 eV.
 
 ![Hovering over the planar potential moves the highlighted plane through the Cu slab and vacuum](docs/assets/github/readme_cu111_locpot.gif)
 
-[Vacuum level workflow](https://v-ase.readthedocs.io/en/latest/charge-density-difference.html#locate-the-vacuum-level-in-a-slab-calculation)
+[Vacuum level workflow](docs/work-function.md)
 
 ### Slice through selected atoms
 
 Select three atoms to define a plane, or more to fit a plane through their
-positions. Set the contour spacing and compare one cell with a periodic slice.
+positions. To keep a chosen (h k l), select the plane and then any atoms, and use
+**Fit offset to selected atoms**. Set the contour spacing and compare one cell with a periodic slice.
 
 ![A colored scalar-field plane sweeps through an atomic structure](docs/assets/github/readme_volumetric_plane.gif)
 
@@ -353,6 +365,10 @@ volume and sharing by site as CSV.
 [Coordination polyhedra](https://v-ase.readthedocs.io/en/latest/polyhedra.html)
 
 ## Trajectories and analysis
+
+Before you measure a path, check that atom IDs match across frames. Wrapped
+LAMMPS trajectories need `ix`, `iy` and `iz` together.
+[How v_ase reconstructs a path](docs/diffusion.md#coordinate-provenance)
 
 ### Follow motion and map per-atom properties
 
@@ -463,6 +479,10 @@ Remove close contacts with built-in repulsion, or optimize using a configured
 ASE calculator. Play the relaxation trajectory, keep a chosen frame, or restore
 the starting structure. The example shows repulsive overlap removal.
 
+A file with stored energies and forces still needs a live calculator for a
+physical optimization. Without one, v_ase warns you and only removes overlaps.
+Discard the trial to return to the stored results.
+
 ![A crowded atomic cluster separates during repulsive relaxation](docs/assets/github/readme_relaxation.gif)
 
 [Relaxation and calculators](https://v-ase.readthedocs.io/en/latest/relaxation.html)
@@ -473,6 +493,13 @@ Connect an MCP-capable agent to the open v_ase document to edit a structure or
 prepare a figure. You can inspect the changes and continue by hand. Install the
 Skill matching your v_ase version, then connect the MCP server.
 [Skill and MCP setup](https://v-ase.readthedocs.io/en/latest/agent-setup.html)
+
+In the desktop app, choose **Help → Choose AI files folder…** to pick the folder
+an agent may read. **Stop sharing AI folder** takes the access back.
+
+You can go on with other work meanwhile. The agent needs neither your keyboard and
+mouse nor the front of your screen, and it works while the window is minimized.
+[Keep working in another app](docs/ai-tools.md#keep-working-in-another-app)
 
 ![Graphene in the editor during successive agent and manual edits](docs/assets/github/readme_ai_collaboration.gif)
 
@@ -574,6 +601,6 @@ window.
 [Report a problem](https://github.com/lgyEthan/v_ase/issues)
 
 [Scientific methods](https://v-ase.readthedocs.io/en/latest/scientific-validation.html) ·
-[Contributing](https://v-ase.readthedocs.io/en/latest/development.html) ·
+[Contributing](CONTRIBUTING.md) ·
 [Cite v_ase](CITATION.cff) · [AGPL-3.0-or-later](LICENSE) ·
 [Third-party license](v_ase/static/vendor/THREE_LICENSE)

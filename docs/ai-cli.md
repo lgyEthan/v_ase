@@ -23,6 +23,13 @@ advertise it.
 
 ## Collaboration model
 
+Keep launch URLs and session identifiers private. The local GUI grants
+access to the holder of a document or workspace address. Local HTTP and
+WebSocket requests must use the loopback host and a matching browser
+origin. Avoid exposing the listener through a proxy. A connector configured
+with `no_auth` and `--discovery all` can expose editing and saving tools
+to its client. Use it only in a trusted local environment.
+
 The integration has three bidirectional links:
 
 ```text
@@ -143,6 +150,9 @@ A workspace handshake contains fields such as:
   "skill_url": "http://127.0.0.1:PORT/api/ai/skill",
   "command_url": "http://127.0.0.1:PORT/api/ai/command/workspace/WORKSPACE_ID",
   "command_transport": "http-json-bridge",
+  "typed_tools": {
+    "mcp": {"command": "/path/to/python", "args": ["-B", "-X", "utf8", "-m", "v_ase.cli", "mcp", "--connect", "COMMAND_URL"]}
+  },
   "browser_api": "window.v_aseAI",
   "accepts_natural_language": false,
   "stdin_commands": false
@@ -627,7 +637,8 @@ v_ase api "$COMMAND_URL" export \
 Prefer a new filename. `--save` refuses replacement; use `--force` only after
 the researcher explicitly approves the exact destination. For image, video,
 HTML, and project distinctions, see
-[Projects, rendering, and export](projects-export.md).
+[images](render-images.md), [video](export-video.md), and
+[projects and HTML](save-projects.md).
 
 ## Failure and recovery
 

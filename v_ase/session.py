@@ -15,7 +15,8 @@ from ase import Atoms
 from ase.calculators.singlepoint import SinglePointCalculator
 import numpy as np
 
-from .io import atom_labels
+from .constraint_projection import editor_copy
+from .io import atom_labels, same_label_storage
 from .repulsion import (copy_calculator, ensure_default_calculator,
                         is_vase_repulsion_calculator, portable_repulsion_config)
 from .results import cached_calculator_results, record_stored_result_state
@@ -81,6 +82,7 @@ class SessionHistoryState:
     original_atoms: Optional[Atoms] = None
     original_frames: Optional[List[Atoms]] = None
     volumetric_datasets: Optional[List[Any]] = None
+    original_volumetric_datasets: Optional[List[Any]] = None
     includes_atom_addition: bool = False
     atom_addition: Any = None
     appearance_only: bool = False
@@ -184,6 +186,10 @@ class EditorSession:
         return copy_atoms_with_calc(atoms, attach_default=self._attach_default_calculator())
 
     def __post_init__(self):
+        if type(self.working_atoms) is Atoms and len(self.working_atoms.constraints) > 1:
+            model = editor_copy(self.working_atoms)
+            model.calc = self.working_atoms.calc
+            self.working_atoms = model
         for frame in (self.original_atoms, self.working_atoms, *self.original_frames, *self.trajectory_frames):
             record_stored_result_state(frame)
         self._ensure_session_calculator(self.original_atoms)
@@ -227,6 +233,8 @@ class EditorSession:
         stale clean identity; viewport-only frame navigation does not dirty it.
         """
         source = self.trajectory_source
+        if hasattr(source, "check_source"):
+            source.check_source()
         source_path = getattr(source, "path", None)
         source_digest = None
         if source is not None and source_path and Path(source_path).is_file():
@@ -407,6 +415,7 @@ class EditorSession:
                 if include_original
                 else None
             ),
+            original_volumetric_datasets=list(self.original_volumetric_datasets) if include_volumetric else None,
             volumetric_datasets=(
                 list(self.volumetric_datasets)
                 if include_volumetric
@@ -456,6 +465,8 @@ class EditorSession:
                 self._copy_atoms(frame)
                 for frame in state.original_frames
             ]
+        if state.original_volumetric_datasets is not None:
+            self.original_volumetric_datasets = list(state.original_volumetric_datasets)
         if state.volumetric_datasets is not None:
             self.volumetric_datasets = list(state.volumetric_datasets)
         frame_count = max(1, self.frame_count)
@@ -584,12 +595,24 @@ class EditorSession:
         labels: List[str] = []
         elements: Dict[str, List[str]] = {}
         counts: Dict[str, int] = {}
+        # Reuse the composition of adjacent MD frames inside this refresh
+        # only. A later edit or relabeling always starts from the live arrays.
+        previous = None
+        frame_counts = {}
         for frame in frames:
             if not isinstance(frame, Atoms):
                 continue
+            if (previous is not None and np.array_equal(previous.numbers, frame.numbers)
+                    and same_label_storage(previous, frame)):
+                for label, count in frame_counts.items():
+                    counts[label] += count
+                continue
+            previous = frame
+            frame_counts = {}
             frame_labels = atom_labels(frame)
             frame_elements = frame.get_chemical_symbols()
             for label, element in zip(frame_labels, frame_elements):
+                frame_counts[label] = frame_counts.get(label, 0) + 1
                 counts[label] = counts.get(label, 0) + 1
                 if label not in elements:
                     labels.append(label)
@@ -997,7 +1020,7 @@ def finalize_workspace(workspace_id: str, *, notify_host: bool = True) -> None:
         workspaces.pop(workspace_id, None)
 
 def copy_atoms_with_calc(atoms: Atoms, attach_default: bool = True) -> Atoms:
-    copied = atoms.copy()
+    copied = editor_copy(atoms)
     record_stored_result_state(copied)
     if isinstance(atoms.calc, SinglePointCalculator):
         # Copy the original calculator snapshot, even when it is stale for this

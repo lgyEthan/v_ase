@@ -39,7 +39,9 @@ The site uses:
 - MyST-Parser for Markdown sources;
 - the Read the Docs Sphinx theme;
 - the local `vase-demo` extension for live WebGL examples with print-safe
-  fallbacks; and
+  fallbacks;
+- the local `bilingual` extension for the language switch, the feature index,
+  Korean search and redirects from renamed pages; and
 - `.readthedocs.yaml` for the hosted Python and build configuration.
 
 The pinned documentation dependencies live in `docs/requirements.txt`.
@@ -57,7 +59,8 @@ python -m pip install -r docs/requirements.txt
 make -C docs html
 ```
 
-The generated site is under `docs/_build/html`. The Makefile enables warnings
+This builds the English manual into `docs/_build/html` and the Korean one into
+`docs/_build/html/ko`. The Makefile enables warnings
 as errors and continues far enough to report all warnings in one run. A
 successful build must therefore finish with no missing documents, orphaned
 pages, unresolved references, duplicate targets, invalid MyST, or missing
@@ -81,12 +84,28 @@ make -C docs clean
 
 `docs/_build/` is generated and must not be committed.
 
+## Keep the two languages in step
+
+English pages live in `docs/` and Korean pages in `docs/ko/`, with the same file
+name. `docs/conf.py` serves both builds, and `-t ko` selects Korean. The switch at
+the top of the sidebar opens the same page in the other language, so a page
+without its counterpart fails the strict build.
+
+- Keep one language per page. Control names follow the interface in that
+  language. The Korean names come from `v_ase/static/i18n/ko.json`.
+- Change both pages in the same commit, including numbers, tables and anchors.
+- Put a new feature in `docs/features.json` with both descriptions. The **Find a
+  feature** page, its filter and the links to the guides come from that file.
+- When you rename or merge a page, add the old name to `MOVED` in
+  `docs/_ext/bilingual.py`. Links in older releases and in the app keep working.
+
 ## Add or reorganize a page
 
 1. Put user guides under `docs/` and maintenance procedures in `maintainer/`. Use a descriptive,
    lower-case filename.
 2. Give the page exactly one level-one heading.
-3. Add it directly to the appropriate captioned feature toctree in `index.md`.
+3. Add it directly to the appropriate captioned feature toctree in `index.md`
+   and in `ko/index.md`, with a short sidebar title.
    Independent features must not be nested beneath a sequential workflow hub.
    Start with purpose and controls, then a downloadable example with numbered
    steps, figures, exact inputs and expected results. A page omitted from every toctree
@@ -266,6 +285,7 @@ remains mandatory. See [Release checklist](release-checklist.md).
 ## Documentation pull-request checklist
 
 - [ ] The page is in the correct toctree and has one clear audience.
+- [ ] The Korean and English pages say the same thing, and the switch works on both.
 - [ ] Commands were checked against the documented v_ase version.
 - [ ] Local links, anchors and image paths resolve.
 - [ ] HTML builds with warnings as errors.

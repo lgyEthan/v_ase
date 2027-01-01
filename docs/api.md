@@ -33,7 +33,6 @@ from v_ase.visualize import view
 
 viewer_result = view(
     atoms_or_frames,
-    *,
     notebook=None,
     block=True,
     port=None,
@@ -54,6 +53,7 @@ viewer_result = view(
     stream_trajectory=False,
     volumetric_datasets=None,
     volumetric_precision="fp32",
+    lammps_units=None,
 )
 ```
 
@@ -422,7 +422,7 @@ For `r < r_cut`, both modes use
 `E_pair = 0.5 * k_repulsion * (r_cut - r)**2`; at and beyond `r_cut`, pair
 energy and force are exactly zero. `r_cut` is therefore an onset distance, not
 a hard minimum-separation constraint. All settings are editable under
-**Build > Relaxation** and persist with supported calculator state.
+**Build → Relaxation** and persist with supported calculator state.
 
 Compatibility imports remain available from `v_ase`, `v_ase.calculator`, and
 `v_ase.repulsion`. `Conditioner` is an alias for the same class.
@@ -462,7 +462,7 @@ display replication, visual translation, render quality, and image-export
 choices. It excludes atom coordinates, trajectory frames, cell contents,
 absolute camera placement, and per-atom overrides.
 
-Use **Render > Visual defaults > Set Current as Default** to save it. Restore
+Use **Style → Visual presets → Personal default → Set Current as Default** to save it. Restore
 the built-in values with **Restore App Defaults**; the confirmation dialog
 deletes the saved preference only after **Proceed**. Portable Visual Settings
 JSON remains a separate file-based interchange format.
@@ -589,12 +589,13 @@ dispatch. Browser file/path endpoints accept `volumetric_precision` as
 `precision` as FP32/FP64 aliases. Dataset descriptors report precision and
 backend memory bytes. The newest nonconstant grid is selected and displayed at
 an in-range default isovalue immediately. Surface color and opacity changes
-restyle the current browser mesh without requesting marching cubes again. The
-current document then exposes:
+restyle the current browser mesh without requesting marching cubes again.
 
 `view("CHGCAR", volumetric_precision="fp64")` applies the same selection to
 Python path-based loading and records it as the next-import precision in the
 live GUI.
+
+The current document then exposes:
 
 ```text
 POST /api/volumetric/difference/{session_id}

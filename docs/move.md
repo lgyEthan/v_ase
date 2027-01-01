@@ -4,6 +4,7 @@ To shift a molecule across a surface, select the entire molecule and press `G`. 
 can move it by eye or specify a distance in Å along an axis.
 
 **Where:** switch to **Edit**, select atoms, then return focus to the viewport.
+If you last used the panel, press `Esc` once to do this. Another `Esc` hides the panel.
 Press `G` and move the pointer to preview the translation. Click to keep it.
 Press `Esc` to cancel and show **Build → Transform** if the panel was hidden.
 
@@ -22,17 +23,17 @@ Type a number **after choosing an axis** for an unambiguous distance. The axes
 are Cartesian x/y/z, not the a/b/c vectors of a skewed cell. Outside a transform,
 `X`, `Y`, and `Z` align the **camera** instead.
 
-For pointer movement in fixed steps, set **Build > Transform selection >
+For pointer movement in fixed steps, set **Build → Transform selection →
 Move increment / Å**. `0` means continuous movement; `0.1` snaps pointer movement
 to 0.1 Å steps. Typed distances bypass this increment.
 
 ## Translate coordinates without relaxation
 
 In **Edit**, open **Build → Rigid translation → Translate coordinates**.
-**Build → Transform cell → Translate coordinates…** opens the same controls.
+**Build → Cell matrix → Translate coordinates…** opens the same controls.
 Choose **All atoms** or **Selected atoms**, **Cartesian / Å** or **Fractional / a,b,c**,
-and **Current frame** or **All frames**, enter three offsets, then click
-**Translate coordinates**. Fractional offsets are multiplied by each frame's
+and **Current frame** or **All trajectory frames**, enter three offsets, then click
+**Translate**. Fractional offsets are multiplied by each frame's
 own full cell matrix; no unit cell is required for Cartesian offsets.
 
 This is a physical rigid shift. It retains the cell, arrays, labels and stored
@@ -55,7 +56,7 @@ v_ase gui fixedline.traj --interactive
 ### 1. Select the mobile ion
 
 Click Li in the center of the tube. Check **Li #128** in the selection readout.
-Leave **Apply constraints** on. Orbit with the middle mouse button until the
+Leave **Respect constraints** on. Orbit with the middle mouse button until the
 channel is visible from the side. The example camera makes global z run
 horizontally on screen; screen-horizontal does not imply global x.
 
@@ -105,7 +106,7 @@ the selected GIF frames lie near those endpoints.
 | --- | --- | --- |
 | `FixAtoms` | Distinct fixed surface; an X marker in flat 2D | The atom stays fixed |
 | `FixedLine` | Short cyan axis; a longer line during `G` | Only displacement along the allowed line |
-| `FixedPlane` | Ring, crosshair and normal; translucent plane during `G` | Only displacement within the allowed plane |
+| `FixedPlane` | Ring on each atom; dashed normal when hovered or selected | Only displacement within the allowed plane |
 | `FixScaled` | Cell-aware line or plane for allowed fractional directions | Motion consistent with the original cell-based mask |
 
 For the nanotube example, `G → X → 1 → Enter` has no allowed component and Li
@@ -116,7 +117,7 @@ Check the **committed** coordinates, not only the mouse preview. See
 
 ## Move the picture or move the structure?
 
-Use camera pan to move the view, or **Visual Translation** to offset displayed
+Use camera pan to move the view, or **Style → Cell → Translate atoms** to offset displayed
 atoms without changing ASE positions. `G` in Edit changes coordinates. Physical
 trajectory-wide translations are a separate [cell operation](cell-tools.md).
 If a light, plane or insertion region is selected, `G` controls that object;

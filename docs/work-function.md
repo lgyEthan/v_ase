@@ -8,7 +8,7 @@ Fermi energy from the same calculation.
 **Φ = E<sub>vac</sub> − E<sub>F</sub>** (eV)
 
 {download}`Download Cu(111) LOCPOT and input files (ZIP, 3.5 MB) <../examples/cu111_locpot/Cu111-LOCPOT.zip>`
-· [Open LOCPOT](#open-locpot) · [한국어](work-function-ko.md)
+· [Open LOCPOT](#open-locpot)
 
 ```{vase-profile}
 ```
@@ -109,60 +109,46 @@ slab. To release the marker, hover over the line and click the red minus.
 The probe marks a single plane. The vacuum average still has no selected interval.
 ```
 
-## 4. Choose the side facing the surface of interest
+## 4. Follow the vacuum through the periodic boundary
 
-Expand **Vacuum level** in the graph settings. Set **Min. width** to **1 Å**
-and **ΔE** to **0.002 eV** per grid step. Select **Region → Lower**.
+Expand **Vacuum level**. Use **Min. width** 1 Å and **Max |ΔV/Δz|**
+0.002 eV/Å. Choose the **Shared** region in this Cu(111) example.
 
 ```{figure} assets/surface-analysis/cu-lower.png
-:alt: Lower vacuum interval highlighted on the left
+:alt: Vacuum settings and the mean over 229 samples
 
-The amber band covers 0.000–8.814 Å below the slab. The pinned line stays at its original height.
+Check the width and sample count alongside the mean.
 ```
-
-Switch to **Region → Upper** to analyze the top face. The amber band with
-dotted edges spans the samples used for the mean. Choose **Select region…**
-to hide the band without removing your reference plane.
 
 ```{figure} assets/surface-analysis/cu-band.png
-:alt: Upper vacuum interval highlighted on the right
+:alt: The same plateau highlighted at both ends of the periodic plot
 
-Above the slab, the interval spans 25.622–34.367 Å. The black line marks one sample height.
+The amber bands meet across the cell boundary. The black line marks one height.
 ```
-
-Rotate the structure to check that the plane lies in vacuum above the desired
-surface. Moving the probe leaves the selected interval in place.
 
 ```{figure} assets/surface-analysis/cu-vacuum.png
-:alt: Oblique view of the surface, plane and vacuum region
+:alt: A probe plane in the vacuum above Cu
 
-For inequivalent surfaces, keep the lower and upper results separate.
+Rotate the slab to check the position of the probe plane.
 ```
 
-Inspect the slope and vary the window to check stability. A five-point moving
-average helps locate this interval. The reported mean uses the original
-samples. If the graph keeps sloping, check the slab, vacuum and dipole
-correction before accepting a value.
+Follow the signed normal through the unique largest gap in the projected
+atomic positions. Adjacent raw samples must pass the slope test, including
+the step across the boundary. A jump there breaks the interval. For a polar
+slab check the dipole correction and keep separate plateaus distinct.
 
-![Cu(111) planar potential from the packaged LOCPOT. The enlarged upper vacuum region shows the mean and the small slope near its inner edge.](assets/surface-analysis/cu111-potential.png)
-
-| Side | Sampled heights (Å) | Mean potential (eV) | Peak-to-peak variation (eV) |
-| --- | ---: | ---: | ---: |
-| Lower | 0.000–8.814 | 4.526314 | 0.01151 |
-| Upper | 25.622–34.367 | 4.526339 | 0.01147 |
-
-These numbers reproduce the default search on the supplied grid. The
-two mean values agree to about 0.03 meV. This agreement checks symmetry.
-The spread within each interval is larger, so avoid reporting all of the
-displayed digits as physical accuracy. Download the
-{download}`504-point profile (CSV) <assets/surface-analysis/cu111-potential.csv>`
-or choose **CSV** in the right panel to inspect the samples.
+The flat region starts at 26.647 Å, crosses the periodic origin and ends at
+7.789 Å. Its width is 15.578 Å. In the
+{download}`504-point profile (CSV) <assets/surface-analysis/cu111-potential.csv>`,
+take rows 390–503 and 0–114 (zero-based, inclusive) exactly once.
+The 229 samples have a mean of 4.526833 eV and a range of 0.000872 eV.
+Vary the window and check convergence before deciding how many digits to report.
 
 ## 5. Subtract and compare
 
-The upper plateau gives **4.526339 eV**. To practice the subtraction,
+The shared plateau gives **4.526833 eV**. To practice the subtraction,
 enter **−0.40 eV** for the Fermi energy. You should get
-**4.526339 − (−0.40) ≈ 4.93 eV**. The assumed Fermi energy makes this a
+**4.526833 − (−0.40) ≈ 4.93 eV**. The assumed Fermi energy makes this a
 worked example. Use the Fermi energy from your own slab run to report Φ.
 
 ```{raw} html
@@ -170,16 +156,7 @@ worked example. Use the Fermi energy from your own slab run to report Φ.
 <div class="vase-practice" lang="en"></div>
 ```
 
-An experimental reference for clean Cu(111) is **4.94 ± 0.03 eV**
-[*Phys. Rev. Lett.* **28**, 738 (1972)](https://doi.org/10.1103/PhysRevLett.28.738).
-Compare your converged calculation with the experimental surface preparation
-and crystal face in mind. Adsorbates can change the work function.
+Compare with experiment only after independently establishing the surface preparation, convergence and the Fermi energy of the same calculation.
 
 For a complementary real-space view of adsorption, see
 [Charge density difference](charge-density-difference.md).
-
-```{toctree}
-:hidden:
-
-work-function-ko
-```

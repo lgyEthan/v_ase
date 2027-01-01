@@ -418,6 +418,16 @@ html[data-tutorial-window="true"] .workspace-shell .document-tab.dirty .document
     background: var(--vg-card); color: var(--vg-card-ink); border-radius: 16px; box-shadow: var(--vg-shadow); border: 1px solid var(--vg-card-line);
     font-family: var(--vg-font); overflow: hidden; animation: vg-launch-in .35s cubic-bezier(.2, .9, .3, 1.1);
 }
+@media (max-height: 600px) {
+    .vg-launch {
+        right: auto;
+        left: 50%;
+        translate: -50% 0;
+        max-height: calc(100dvh - 80px);
+        overflow-y: auto;
+    }
+    .vg-launch .vg-launch-art { display: none; }
+}
 @keyframes vg-launch-in { from { opacity: 0; transform: translateY(16px); } }
 .vg-launch-art { height: 92px; background: radial-gradient(120% 140% at 0% 0%, #3d7bff 0%, #2753c4 45%, #172a5c 100%); position: relative; overflow: hidden; }
 .vg-launch-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }

@@ -1,5 +1,5 @@
-import { editorIcon } from './editor_interactions.js?v=0.6.7&ui=20261211.1';
-import { floatingPanelRect, installFloatingPanelHandle } from './trajectory_energy.js?v=0.6.7';
+import { editorIcon } from './editor_interactions.js?v=0.6.9&ui=20261211.1';
+import { floatingPanelRect, installFloatingPanelHandle } from './trajectory_energy.js?v=0.6.9';
 
 // Temporary renderer layer. Never write scores into the host Atoms or a project.
 const markup = `
@@ -20,7 +20,7 @@ const markup = `
 </select>
 <div class="lc-pair">
 <label>Degree ℓ<input type="number" min="1" max="12" step="1" id="lc-degree" value="6"></label>
-<label id="lc-k-field">Neighbors k<input type="number" min="1" max="64" step="1" id="lc-k" value="7"></label>
+<label id="lc-k-field">Neighbors k<input type="number" min="1" max="64" step="1" id="lc-k" value="12"></label>
 <label id="lc-cut-field" hidden>Cutoff / Å<input type="number" min="0.001" max="50" step="any" id="lc-cutoff" value="3.5"></label>
 </div></div>
 <p id="lc-help"></p>
@@ -59,7 +59,8 @@ const markup = `
 <button type="button" id="lc-rdf">Open distributions</button></details>`;
 
 const palette = [[177,77,27],[232,153,84],[232,227,208],[104,171,199],[24,77,137]];
-function tint(t) {
+function tint(t, reverse=false) {
+    if (reverse) t=1-t;
     const a = Math.min(1,Math.max(0,t))*4;
     const i = Math.min(3,Math.floor(a));
     return '#' + palette[i].map((v,j) => Math.round(v+(a-i)*(palette[i+1][j]-v))
@@ -70,7 +71,7 @@ const methods = {
     averaged: 'Blue marks higher local order. Compare the same scale across frames.',
     steinhardt: 'Order around one atom. A liquid can have high local order.',
     coherence: 'Compare the orientations of nearby environments. Values near 1 indicate alignment.',
-    ptm: 'Fit FCC, HCP and BCC. Lower RMSD means a closer fit. Unmatched sites appear gray.'
+    ptm: 'Fit FCC, HCP and BCC. Blue marks lower RMSD and a closer fit. Unmatched sites appear gray.'
 };
 const left=39, right=15;
 const seriesX = (i,n,w) => left + (w-left-right)*i/Math.max(1,n-1);
@@ -134,7 +135,7 @@ function histogram(canvas,bins,lo,hi) {
     c.fillStyle='#8d9cad55'; c.fillRect(left,9,w-left-right,1);
     bins.forEach((n,i)=>{
         const height=(bottom-9)*n/Math.max(1,peak);
-        c.fillStyle=tint((i+.5)/bins.length);
+        c.fillStyle=tint((i+.5)/bins.length,canvas.dataset.metric==='RMSD');
         c.fillRect(left+width*i,bottom-height,Math.max(1,width-1),height);
     });
     c.fillStyle=text;
@@ -280,9 +281,9 @@ export function mountCrystallinity(app) {
             const [lo,hi]=({ptm:[0,.3],coherence:[-.1,1],steinhardt:[0,.7]})[method] || [.14,.53];
             $('low').value=lo; $('high').value=hi;
         }
-        const absent=ptm ? caps?.mdapy===false : ['voronoi','area'].includes(nb) && caps?.freud===false;
+        const absent=ptm && caps?.mdapy===false;
         $('frame').disabled=absent||busy; $('run').disabled=absent;
-        if (absent) status((ptm?'PTM requires mdapy 2.2.1.':'Voronoi requires freud-analysis.')+
+        if (absent) status('PTM requires mdapy 2.2.1.'+
             ' Use a Python installation with the crystallinity extra.',true);
     }
     function render() {
@@ -293,12 +294,16 @@ export function mountCrystallinity(app) {
         $('mean').textContent=fmt(row.mean);
         $('quartiles').textContent='Q₁ '+fmt(row.q25)+' · Q₃ '+fmt(row.q75);
         $('note').textContent=[row.ties ? 'Equal distances at '+row.ties+' sites. Tied neighbors share weight.' : '',
+            options.neighbors==='nearest' && options.method!=='ptm'
+                ? 'A partial neighbor shell can cause abrupt jumps. Check k against the shell gaps (12 for close-packed FCC/HCP).' : '',
             row.n-row.valid ? (row.n-row.valid)+' unavailable sites excluded.' : ''].filter(Boolean).join(' ');
         $('index').textContent='Frame '+(idx()+1)+' / '+length();
         $('population').textContent=row.valid+' atoms';
         $('hist').dataset.metric=options.method==='ptm'?'RMSD':'Score';
         $('title').textContent='Local crystallinity · '+$('hist').dataset.metric+' '+fmt(row.mean);
         $('charts').classList.toggle('lc-single',series.length<2);
+        $('ramp').style.transform=options.method==='ptm'?'scaleX(-1)':'';
+        $('atoms').disabled=busy;
         $('save').disabled=busy;
         $('series').hidden=series.length<2;
 
@@ -312,12 +317,17 @@ export function mountCrystallinity(app) {
         }
         if (!busy) status();
         bins=new Uint32Array(32);
+        let clippedLow=0, clippedHigh=0;
         const codes=row.values.map(v=>{
             if (v===null) return '#93989e';
+            if (v<lo) clippedLow++;
+            if (v>hi) clippedHigh++;
             const u=Math.min(1,Math.max(0,(v-lo)/(hi-lo)));
             bins[Math.min(bins.length-1,Math.floor(u*bins.length))]++;
-            return tint(u);
+            return tint(u,options.method==='ptm');
         });
+        if (clippedLow || clippedHigh)
+            $('note').textContent += ' Outside color range: '+clippedLow+' below, '+clippedHigh+' above.';
         paint();
         colors($('color').checked ? codes : null);
     }
@@ -333,14 +343,22 @@ export function mountCrystallinity(app) {
         const f=idx(), token=job;
         if (row?.frame===f) return;
         if (pending?.frame===f) return pending.task;
-        // Keep the previous committed plots and colors until the renderer
-        // can show the corresponding map. Never unmount the captured slider.
         const work={frame:f};
         pending=work;
         work.task=(async()=>{
             try {
                 let local=cache.get(f);
                 if (!local) {
+                    // Keep the captured timeline mounted, but never show an old
+                    // frame's scores, histogram or colors on the new geometry.
+                    row=null;bins=null;colors(null);
+                    for (const id of ['mean','count','quartiles','population','note'])
+                        $(id).textContent='';
+                    $('index').textContent='Frame '+(f+1)+' / '+length();
+                    $('title').textContent='Local crystallinity · Loading frame '+(f+1)+'…';
+                    $('atoms').disabled=$('save').disabled=$('frames').disabled=true;
+                    draw($('hist'));$('hist').title='';
+                    if (series.length>1) timeline($('plot'),series,f);
                     const result=await request({options,frames:[f],revision});
                     if (job!==token || pending!==work || idx()!==f) return;
                     revision=result.revision;

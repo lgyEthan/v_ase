@@ -26,6 +26,35 @@ downloaded file.
 | Cu(111) insertion host | {download}`cu111_oxygen_add_atoms.extxyz <assets/examples/cu111_oxygen_add_atoms.extxyz>` | [Insertion regions](insertion-regions.md) |
 | Graphene-oxide solvent host | {download}`layered_water_channel.extxyz <assets/examples/layered_water_channel.extxyz>` | [Molecules](molecules.md) |
 
+## Provenance and limits
+
+* [Molten NaCl](diffusion.md) is one periodic 512-ion run. The input specifies
+  LAMMPS 22 Jul 2025 Update 4, one rank, a velocity seed of 20271215,
+  1.50 g/cm³ and a 1 fs step. The 20 ps NVE record averaged about 1205 K
+  and 2308 atm. For chloride, changing the fit window from 1–10 to 5–15 ps
+  changes $D$ from 7.70986 to 7.64394 in units of $10^{-5}$ cm²/s.
+  These are correlated estimates. They cannot establish a confidence
+  interval or agreement with an ambient-pressure experiment.
+* [Cu–EMT controls](crystallinity.md) use three paired preparations.
+  The 41-frame tutorial interface trajectory is a separate example.
+  Across seeds 109, 127 and 143 the averaged
+  12-neighbor score has a solid mean of 0.45666–0.45764 and a liquid
+  mean of 0.15531–0.15610. These ranges are the extrema of the three
+  seed means in the [control table](crystallinity.md). Each mean pools
+  91 frames of 1,024 atoms. The 93,184 atom-frame scores are correlated.
+  Only three paired preparations inform the between-run spread.
+* The [CO/Cu teaching grids](charge-density-difference.md) were reconstructed
+  from the frozen geometry and three stored grids in `CO-on-Cu.vase`.
+  The accompanying ZIP has no PAW augmentation records or POTCAR.
+  Use it to check subtraction and units. A DFT restart or independent
+  replication needs the original electronic-structure inputs and logs.
+  The v_ase license covers the software. Ask the authors before you
+  redistribute the calculation inputs.
+* The [Cu(111) slab](work-function.md) supplies LOCPOT, POSCAR, INCAR,
+  KPOINTS and OSZICAR. Its potential profile permits a numerical check
+  of planar averaging. Obtain the Fermi energy from the same run before
+  reporting a work function.
+
 ## Open a downloaded file
 
 From the folder containing the download:

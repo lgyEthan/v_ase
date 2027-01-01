@@ -29,6 +29,10 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
       - name: Install this source candidate (never published as a desktop artifact)
         run: python -m pip install ".[mcp,rhino]"
+      - name: Check MCP guides, Windows launch paths and relaxation results
+        run: |
+          python -m pip install pytest
+          python -X utf8=0 -m pytest -q tests/test_mcp_portability.py
       - run: npm ci
         working-directory: desktop
       - run: npm test

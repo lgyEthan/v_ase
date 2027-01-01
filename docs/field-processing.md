@@ -227,8 +227,9 @@ For a figure, place the plot in the viewport, position it inside the Render
 Area and export a PNG or lossless WebP with graphs enabled. For the plot
 alone, use its **PNG** or **CSV** button. A project HTML includes the
 volumetric view in its poster and restores the grids when opened in v_ase.
-The interactive browser view shows the atomic structure after the poster
-disappears.
+Once the poster disappears, the interactive browser view shows the atomic
+structure, without isosurfaces or section planes. **Include graph** keeps field
+plots placed in the viewport.
 
 ## Limits and failure behavior
 

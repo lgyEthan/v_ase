@@ -1,0 +1,18 @@
+{% extends "!layout.html" %}
+{% macro languages() %}
+<nav class="vase-language" aria-label="Language · 언어">
+  {% if korean %}
+  <a href="{{ other_language }}" lang="en" hreflang="en">English</a><span lang="ko" aria-current="true">한국어</span>
+  {% else %}
+  <span lang="en" aria-current="true">English</span><a href="{{ other_language }}" lang="ko" hreflang="ko">한국어</a>
+  {% endif %}
+</nav>
+{% endmacro %}
+{% block sidebartitle %}
+{{ super() }}
+{{ languages() }}
+{% endblock %}
+{% block mobile_nav %}
+{{ super() }}
+{{ languages() }}
+{% endblock %}

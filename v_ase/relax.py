@@ -4,7 +4,8 @@ import traceback
 import numpy as np
 from ase.optimize import QuasiNewton
 
-from .repulsion import ensure_default_calculator, is_vase_repulsion_calculator
+from .constraint_projection import _intersect_constraints, set_projected_positions
+from .repulsion import is_vase_repulsion_calculator, prepare_relaxation_calculator
 from .session import copy_atoms_with_calc
 from .websocket_manager import ws_manager
 
@@ -15,8 +16,8 @@ _STOP_SIGNAL = "OPTIMIZATION_STOPPED"
 def _set_payload_positions(session, payload):
     if "positions" not in payload:
         return
-    session.working_atoms.set_positions(
-        np.array(payload["positions"]),
+    set_projected_positions(
+        session.working_atoms, np.array(payload["positions"]),
         apply_constraint=bool(payload.get("apply_constraint", True)),
     )
     session.sync_current_frame()
@@ -77,7 +78,7 @@ async def start_relaxation(session, payload, background_tasks=None):
         session.relaxation_mode_active = True
 
     try:
-        ensure_default_calculator(session.working_atoms)
+        warning = prepare_relaxation_calculator(session.working_atoms)
         _set_payload_positions(session, payload)
         _configure_default_calculator(session, payload)
     except Exception:
@@ -95,6 +96,9 @@ async def start_relaxation(session, payload, background_tasks=None):
         return {"status": "error", "message": "No calculator attached"}
 
     session.relax_params = {
+        "warning": warning or session.relax_params.get("warning"),
+        "status": "running",
+        "message": None,
         "fmax": fmax,
         "steps": steps,
         "apply_constraint": bool(payload.get("apply_constraint", True)),
@@ -109,7 +113,8 @@ async def start_relaxation(session, payload, background_tasks=None):
     session.relax_restart_requested = False
     session.relax_run_id += 1
     _launch_relax_thread(session, fmax, steps, session.relax_run_id)
-    return {"status": "started", "run_id": session.relax_run_id}
+    return {"status": "started", "run_id": session.relax_run_id,
+            "warning": session.relax_params.get("warning")}
 
 
 def request_relax_restart(session):
@@ -120,14 +125,23 @@ def request_relax_restart(session):
     return True
 
 
-def _publish_current_step(session, atoms, dyn, run_id):
+def _publish_optimizer_geometry(session, atoms, constraints):
+    # Preserve the definitions for editing. The editor projects on demand.
+    from copy import copy
+    source = copy(atoms)
+    source.set_constraint(constraints)
+    published = copy_atoms_with_calc(source)
+    session.working_atoms = published
+    session.sync_current_frame()
+
+
+def _publish_current_step(session, atoms, dyn, run_id, constraints):
     if run_id != session.relax_run_id:
         return
     forces = atoms.get_forces()
     energy = atoms.get_potential_energy()
     current_fmax = float(np.sqrt((forces**2).sum(axis=1).max())) if len(forces) else 0.0
-    session.working_atoms = copy_atoms_with_calc(atoms)
-    session.sync_current_frame()
+    _publish_optimizer_geometry(session, atoms, constraints)
     ws_manager.broadcast_sync(
         {
             "type": "relax_step",
@@ -157,52 +171,48 @@ def _restart_if_requested(session):
 
 
 def run_opt_thread(session, fmax, steps, run_id):
+    def finish(status, message=None, **details):
+        if run_id != session.relax_run_id:
+            return
+        session.relax_params.update(status=status, message=message)
+        ws_manager.broadcast_sync({
+            "type": "relax_finished", "run_id": run_id,
+            "status": status, "message": message,
+            "warning": session.relax_params.get("warning"), **details,
+        }, session.session_id)
+
     stopped_for_restart = False
     try:
         atoms = copy_atoms_with_calc(session.working_atoms)
-        ensure_default_calculator(atoms)
+        prepare_relaxation_calculator(atoms)
+        constraints = atoms.constraints
+        _intersect_constraints(atoms)
         dyn = QuasiNewton(atoms, logfile=None)
 
         def callback():
             if session.stop_relax or run_id != session.relax_run_id:
                 raise RuntimeError(_STOP_SIGNAL)
-            _publish_current_step(session, atoms, dyn, run_id)
+            _publish_current_step(session, atoms, dyn, run_id, constraints)
 
         dyn.attach(callback, interval=1)
         converged = dyn.run(fmax=fmax, steps=steps)
+        if session.stop_relax or run_id != session.relax_run_id:
+            raise RuntimeError(_STOP_SIGNAL)
         if run_id == session.relax_run_id:
-            session.working_atoms = copy_atoms_with_calc(atoms)
-            session.sync_current_frame()
+            _publish_optimizer_geometry(session, atoms, constraints)
             forces = atoms.get_forces()
             energy = atoms.get_potential_energy()
             current_fmax = float(np.sqrt((forces**2).sum(axis=1).max())) if len(forces) else 0.0
-            ws_manager.broadcast_sync(
-                {
-                    "type": "relax_finished",
-                    "run_id": run_id,
-                    "status": "converged" if converged else "steps",
-                    "step": dyn.nsteps,
-                    "energy": float(energy),
-                    "fmax": current_fmax,
-                    "positions": atoms.get_positions().tolist(),
-                },
-                session.session_id,
-            )
+            finish("converged" if converged else "steps", step=dyn.nsteps,
+                   energy=float(energy), fmax=current_fmax, positions=atoms.get_positions().tolist())
 
     except Exception as exc:
         stopped_for_restart = str(exc) == _STOP_SIGNAL and session.relax_restart_requested
         if str(exc) == _STOP_SIGNAL:
-            if not stopped_for_restart and run_id == session.relax_run_id:
-                ws_manager.broadcast_sync(
-                    {"type": "relax_finished", "status": "stopped", "run_id": run_id},
-                    session.session_id,
-                )
+            if not stopped_for_restart:
+                finish("stopped")
         elif run_id == session.relax_run_id:
-            error_msg = f"Calculator Failure: {exc}"
-            ws_manager.broadcast_sync(
-                {"type": "relax_finished", "status": "error", "message": error_msg, "run_id": run_id},
-                session.session_id,
-            )
+            finish("error", f"Calculator Failure: {exc}")
             print(traceback.format_exc())
     finally:
         if stopped_for_restart and _restart_if_requested(session):
@@ -240,6 +250,25 @@ def clear_relaxation_trajectory(session, payload):
         if addition is None:
             raise ValueError("There is no active Add Atoms mode.")
         with addition.lock:
+            if addition.molecule_groups and not addition.rigid_molecules:
+                images = payload.get("molecule_images")
+                if "molecule_images" not in payload and retain != "initial":
+                    if not np.allclose(positions, session.working_atoms.positions, rtol=0, atol=1e-10):
+                        raise ValueError("Supply molecule images for the retained placement frame.")
+                    images = addition.molecule_images
+                if images is not None:
+                    members = {i for group in addition.molecule_groups for i in group}
+                    seen = set()
+                    if not isinstance(images, list):
+                        raise ValueError("Invalid molecule image list.")
+                    for row in images:
+                        if (not isinstance(row, list) or len(row) != 4
+                                or any(type(x) is not int or abs(x) >= 2**53 for x in row)
+                                or row[0] not in members or row[0] in seen
+                                or any(n and not p for n, p in zip(row[1:], session.working_atoms.pbc))):
+                            raise ValueError("Invalid molecule image or nonperiodic shift.")
+                        seen.add(row[0])
+                addition.molecule_images = images
             addition.stop_requested = True
             addition.run_id += 1
             addition.is_relaxing = False
@@ -256,6 +285,7 @@ def clear_relaxation_trajectory(session, payload):
             registry.stop_requested = True
             registry.run_id += 1
             registry.is_relaxing = False
+            registry.status, registry.message = "preview", None
             session.working_atoms.set_positions(positions, apply_constraint=False)
             session.sync_current_frame()
             registry.stop_requested = False
@@ -264,6 +294,7 @@ def clear_relaxation_trajectory(session, payload):
         session.stop_relax = True
         session.relax_run_id += 1
         session.is_relaxing = False
+        session.relax_params.update(status="cleared", message=None)
         session.working_atoms.set_positions(positions, apply_constraint=False)
         session.sync_current_frame()
         session.stop_relax = False

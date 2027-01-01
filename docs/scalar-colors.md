@@ -1,7 +1,7 @@
 # Color atoms by a scalar property
 
 Map height, force magnitude or another stored per-atom array to color.
-Use **Style > Atoms > Atom Colorscale**. Fix a common range when comparing frames
+Use **Style → Atoms → Color mapping**. Fix a common range when comparing frames
 so a given color keeps the same numerical meaning.
 
 
@@ -9,7 +9,7 @@ Choose **Atom index** to map the active frame’s zero-based ASE order to color.
 
 ## Example: compare stored Cu forces across frames
 
-Download {download}`stored-forces.extxyz <assets/examples/stored-forces.extxyz>`. Open it with **File > Open**, or run this in the folder containing the download:
+Download {download}`stored-forces.extxyz <assets/examples/stored-forces.extxyz>`. Open it with **File → Open**, or run this in the folder containing the download:
 
 ```bash
 v_ase gui stored-forces.extxyz
@@ -32,7 +32,7 @@ Cu force colors use a locked range across the analytic probe trajectory.
 
 ## Map numeric per-atom data
 
-Open **Style > Atoms > Color scale**. Enable it, then select a field,
+Open **Style → Atoms → Color mapping**. Enable it, then select a field,
 map, scope, range, and contrast.
 
 The field catalog is preloaded; scalar arrays and optional colormaps load only when needed. Built-ins include:
@@ -50,7 +50,8 @@ invariant. Check custom field units against the producing code. The `momenta`
 field converts native ASE momenta to u·Å/fs using `ase.units.fs`.
 [ASE units](https://docs.ase-lib.org/ase/units.html).
 Do not guess model-specific names: use the field list generated for the live
-trajectory.
+trajectory. Coloring reads stored values and never runs the calculator. Store
+a property in the file first if it is missing from the list.
 
 Force magnitude uses the stored Cartesian force vector. ASE can apply
 constraints when a frame is serialized for the viewer. For a fixed site this
@@ -72,7 +73,6 @@ Specify which quantity you report for constrained systems.
   They do not dynamically switch targets when labels or elements change.
   Changing the target or using **Use current selection** preserves manually
   locked bounds and the chosen range mode; use a Fit button to refit explicitly.
-  The separate **Use current selection** button replaces that captured subset.
 
 A partially colored all-atom frame is not a successful application. Missing
 or nonfinite values must remain explicitly unavailable.

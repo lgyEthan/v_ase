@@ -1,8 +1,8 @@
 # Local crystallinity
 
-[한국어](crystallinity-ko.md) · [Follow melting in copper](tutorials/crystallinity.md)
+[Follow melting in copper](tutorials/crystallinity.md)
 
-Choose **Analyze → Local crystallinity**. Start with **Averaged bond order**, degree 6 and 7 nearest neighbors. Click **Current frame** to color the host atoms. Use **Run trajectory** to compare frames on a common scale.
+Choose **Analyze → Local crystallinity**. Start with **Averaged bond order**, degree 6 and 12 nearest neighbors. Click **Current frame** to color the host atoms. Use **Run trajectory** to compare frames on a common scale.
 The viewport window pairs the mean and middle 50% with the current frame’s histogram. Drag horizontally across the mean curve to move through the trajectory. The marker, distribution and atom colors follow the selected frame. With the curve focused, use the arrow keys to step or Home and End to jump to the first and last frames.
 
 Drag the title to move the window or its lower-right handle to resize it. **Dock in panel** returns both graphs to the inspector. Use **Show in viewport** to bring them back. **Clear** removes the temporary layer and restores the underlying atom colors.
@@ -18,7 +18,7 @@ A blue band that retreats over time suggests a loss of orientational order. A si
 | Orientational coherence | Near +1 for aligned environments, near 0 for weak average alignment, negative for anticorrelation | Do adjacent sites share an orientation? |
 | PTM · RMSD | **Smaller** for a closer fit | How closely does this site fit an FCC, HCP or BCC template? |
 
-The default takes a short list of directions and averages over adjacent environments. In a thermally distorted crystal, shifting the boundary of that list can change the answer. For an FCC reference include **k = 12** as a sensitivity check. For a crystal with an unknown first shell, open **Inspect neighbor distances** and look for a jump after a rank. Compare with **Open distributions** and the first minimum of the RDF. Hold the chosen parameters fixed across the run.
+The default takes twelve nearest directions and averages over adjacent environments. In a thermally distorted crystal, shifting the boundary of that list can change the answer. For FCC and HCP compare with a cutoff enclosing the full first shell. A partial shell such as k = 7 can change abruptly under small perturbations. For a crystal with an unknown first shell, open **Inspect neighbor distances** and look for a jump after a rank. Compare with **Open distributions** and the first minimum of the RDF. Hold the chosen parameters fixed across the run.
 
 ## Periodic neighbors
 
@@ -39,7 +39,14 @@ A_i=\sum_j a_{ij},\qquad w_{ij}=a_{ij}/A_i.
 
 * **Nearest neighbors** accepts integer k from 1 to 64. Use unit weight for each strictly interior direction. If b directions lie inside the boundary and h directions share the kth distance, each of those h directions receives weight (k−b)/h. The sum is k. The equality tolerance is 10⁻⁷ Å plus 2 × 10⁻⁶ times the kth distance. This tie policy is specific to v_ase. For ideal FCC at k = 7, twelve equivalent directions each receive 7/12. The CSV records 12 directions and a shell tie. Thermal fluctuations can split the shell again.
 * **Distance cutoff** gives weight 1 to every image strictly closer than the cutoff. The allowed range is greater than 0 and at most 50 Å. The initial 3.5 Å is an editable example. Choose the cutoff from a reference RDF in the same state and repeat the analysis on either side of that minimum. An isolated site has an undefined score.
-* **Voronoi** gives one vote to each face-sharing image. **Voronoi · face area** sets a equal to the shared area in Å². Small faces then contribute less. Large faces around cavities can dominate the weighted sum. See [*J. Chem. Phys.* **138**, 044501 (2013)](https://doi.org/10.1063/1.4774084) and [freud Voronoi](https://freud.readthedocs.io/en/latest/modules/locality.html#freud.locality.Voronoi).
+* **Voronoi** gives one vote to each face-sharing image. **Voronoi · face area** sets a equal to the shared area in Å². Small faces then contribute less. Large faces around cavities can dominate the weighted sum. See [*J. Chem. Phys.* **138**, 044501 (2013)](https://doi.org/10.1063/1.4774084) and [SciPy Voronoi ridge data](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.Voronoi.html).
+
+Both Voronoi modes construct periodic cells with double-precision SciPy
+Qhull. The search expands the periodic image region until each vertex and
+its empty sphere fit inside it, then checks the sum of cell volumes. Each
+positive-area face counts, including images of the same site. Near a change
+of topology a tiny face may appear or vanish. Compare area weighting and
+record neighbor counts before interpreting a jump in the unweighted score.
 
 **Inspect neighbor distances** shows the median kth distance and the median of the within-site differences for ranks 1–16. A mixture of environments can hide a gap. Compute this diagnostic in a reference frame if one is available.
 
@@ -114,7 +121,7 @@ For the finite scores in frame t, the line is the unweighted mean. The shaded in
 I(t)=\left[Q_{0.25}(t),Q_{0.75}(t)\right].
 ```
 
-**Low** and **High** fix the color range. Values outside it go into the end colors and end bins of the 32-bin histogram. The exported values retain full precision. Each frame uses its own atom count. Atom indices can change across frames after sorting, insertion or deletion.
+Blue marks low RMSD for PTM and high scores for the other methods. **Low** and **High** fix the color range. Values outside it go into the end colors and end bins of the 32-bin histogram. The exported values retain full precision. Each frame uses its own atom count. Atom indices can change across frames after sorting, insertion or deletion.
 
 * **Atoms CSV** exports this frame, host indices, raw score, number of directions, tie flag and template when applicable. Atom and frame indices in CSV start at zero. The GUI numbers frames from one.
 * **Frames CSV** exports the computed series or just the current frame after **Current frame**. It includes n, valid count, tie count, mean and quartiles. If no scores are valid, the statistics are blank. Each export records the method and active parameters.
@@ -122,26 +129,28 @@ I(t)=\left[Q_{0.25}(t),Q_{0.75}(t)\right].
 
 ## Cu controls and reporting
 
-In three pairs of 1,024-atom Cu controls at a target of 1,300 K, we prepared a crystal and a liquid separately. Seeds were 109, 127 and 143. Each run contributed 91 snapshots from 8 to 26 ps at 0.2 ps intervals. For each pair, AUC is the probability that a random observed crystal score exceeds a liquid score, with half credit for ties. The table averages the three pair results. The comparison uses preparation labels. Adjacent frames and nearby atoms are correlated.
+In three pairs of 1,024-atom Cu controls at a target of 1,300 K, we prepared a crystal and a liquid separately. Seeds were 109, 127 and 143. Each run contributed 91 snapshots from 8 to 26 ps at 0.2 ps intervals. For each pair, AUC is the probability that a random observed crystal score exceeds a liquid score, with half credit for ties. The sample size for the mean AUC and sample standard deviation (SD) is three seed pairs. Each phase contributes 93,184 correlated atom observations per seed. The comparison uses preparation labels. Adjacent frames and nearby atoms are correlated.
 
-| Score | Crystal mean | Liquid mean | Mean AUC |
-| --- | ---: | ---: | ---: |
-| Single-site q₆, k = 7 | 0.5320 | 0.4609 | 0.806687 |
-| Averaged q̄₆, k = 7 | 0.4727 | 0.2290 | 0.999926 |
-| Averaged q̄₆, k = 12 | 0.4572 | 0.1557 | 0.999999 |
-| Face-weighted C₆ | 0.8839 | 0.2318 | 0.999679 |
+| Score | Crystal mean | Liquid mean | Mean AUC | 109 | 127 | 143 | SD |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Single-site q₆, k = 7 | 0.5320 | 0.4609 | 0.806687 | 0.80750379 | 0.80570224 | 0.80685568 | 0.00091 |
+| Averaged q̄₆, k = 7 | 0.4727 | 0.2290 | 0.999926 | 0.99994288 | 0.99991550 | 0.99992102 | 1.4e-05 |
+| Averaged q̄₆, k = 12 | 0.4572 | 0.1557 | 0.999999 | 0.99999996 | 0.99999809 | 0.99999985 | 1e-06 |
+| Face-weighted C₆ | 0.8839 | 0.2318 | 0.999679 | 0.99972492 | 0.99965599 | 0.99965554 | 4e-05 |
 
 At fixed k = 7 the largest gain came from averaging. The full FCC shell at k = 12 separated these particular controls slightly better. Report the degree, neighborhood definition, tie convention, periodicity, valid counts, output stride and the comparison with an independent measure such as atomic mobility. {download}`Per-seed results <assets/local-order/controls.csv>` · {download}`41 tutorial frames <assets/local-order/interface.csv>`.
 
+These controls do not establish a phase boundary or a general classifier.
+
 ## Python
 
-The default uses NumPy, SciPy and ASE. The optional Voronoi and PTM backends require `freud-analysis` and `mdapy` respectively. In a compatible Python environment install `v_ase-gui[crystallinity]`. Desktop builds without the optional packages display an availability message.
+The default uses NumPy, SciPy and ASE. Voronoi also uses SciPy. PTM requires the optional `mdapy` backend. In a compatible Python environment install `v_ase-gui[crystallinity]`. Desktop builds without the optional packages display an availability message.
 
 ```python
 from ase.io import iread
 from v_ase.crystallinity import describe_frame
 
-settings = dict(method="averaged", neighbors="nearest", degree=6, k=7)
+settings = dict(method="averaged", neighbors="nearest", degree=6, k=12)
 for index, atoms in enumerate(iread("Cu_EMT_interface.traj", index=":")):
     row = describe_frame(atoms, index, settings)
     print(index, row["valid"], row["mean"], row["q25"], row["q75"])

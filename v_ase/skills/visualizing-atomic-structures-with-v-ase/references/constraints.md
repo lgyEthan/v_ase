@@ -53,3 +53,8 @@ There are no scene-sized sheets or shared group planes. Objects > Constraints hi
 all marks without removing physical enforcement. For a screenshot of yellow
 selection, use `selection_appearance="interactive"`; publication output
 suppresses yellow outlines while retaining scientific guides.
+
+Check individual constraint types and indices after relaxation. Constrained edits,
+restarts, optimization and projected forces use the intersection of
+overlapping linear constraints. Check raw forces separately. Alignment moves each Hookean
+point anchor with the wrapped image of its atom.

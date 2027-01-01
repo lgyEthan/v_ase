@@ -1146,7 +1146,8 @@ def test_trajectory_controls_update_live_and_space_toggles_playback():
     assert "playbackTask = this.stepFrame(step, timeline);" in main_js
     assert "this.state.trajectoryPlaybackSource || source" in main_js
     assert "this.state.trajectoryPlaybackTask = playbackTask" in main_js
-    assert "setTimeout(tick, 1000 / this.currentPlaybackFps())" in main_js
+    assert "Math.max(0, 1000 / this.currentPlaybackFps() - elapsed)" in main_js
+    assert "setTimeout(tick, delay)" in main_js
     assert "e.code === 'Space'" in main_js
     assert "viewportNavigationForEvent(e)" in main_js
     assert "this.rotateCameraView(navigation.direction" in main_js

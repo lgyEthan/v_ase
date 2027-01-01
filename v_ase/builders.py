@@ -452,7 +452,14 @@ def build_bulk_atoms(payload: Mapping[str, Any]) -> tuple[Atoms, Dict[str, Any]]
 def bulk_preview_payload(payload: Mapping[str, Any]) -> Dict[str, Any]:
     atoms, normalized = build_bulk_atoms(payload)
     lengths_angles = np.asarray(atoms.cell.cellpar(), dtype=float)
+    ratio_source = None
+    if normalized["effective_crystalstructure"] in ("hcp", "wurtzite"):
+        if normalized.get("c") is None and normalized.get("covera") is None:
+            ratio = lengths_angles[2] / lengths_angles[0]
+            ratio_source = (f"ASE default c/a = {ratio:.6f}" +
+                            (" (ideal √(8/3))" if np.isclose(ratio, np.sqrt(8/3), rtol=1e-10, atol=0) else ""))
     return {
+        "axial_ratio_source": ratio_source,
         "valid": True,
         "schema": BULK_CATALOG_SCHEMA,
         "generator": "ase.build.bulk",

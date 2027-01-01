@@ -59,6 +59,20 @@ After field smearing, one requested sign may lie outside the displayed range.
 v_ase retains the valid sign, marks the result as a partial signed surface, and
 does not invent the missing mesh. Verify rendered levels and surface count.
 
+### Comparing meshes
+
+For quantitative work start with step 1, zero smearing and zero smoothing.
+Record the level, sign, scalar units, origin, lattice and endpoint convention.
+The mesh uses the x-fastest voxel ordering of VTK, with axes and winding
+restored in Cartesian output. A nonplanar quadrilateral can have the same
+four vertices and two different triangulated areas. The Lewiner algorithm
+still resolves ambiguous cases topologically, so check connectivity as well
+as vertices before comparing against classic marching cubes. Triangle winding
+points toward increasing field, also in a left-handed cell, so a closed mesh
+around a density peak has a negative signed volume. Surfaces cut by the cell
+boundary must be closed before you measure a volume. Test grid convergence
+independently.
+
 ### Mesh detail
 
 The semantic mesh step is `1`, `2`, or `4`:
@@ -74,7 +88,7 @@ existing browser mesh without rerunning marching cubes.
 
 ### Field smearing
 
-**Field smearing σ (voxels)** accepts `0` through `8`. It applies a Gaussian
+**Grid smearing σ (voxels)** accepts `0` through `8`. It applies a Gaussian
 filter to a display copy before surface extraction. Periodic axes wrap and
 nonperiodic axes reflect at their boundaries.
 
@@ -93,7 +107,7 @@ does not smooth the source field. Use `0` to disable it.
 
 ### Renderer surface finish
 
-**Render → Renderer → Quality → Surface finish → Isosurfaces** separately
+**Render → Renderer → Quality → Surface finish → Isosurface** separately
 controls subdivision (0–8) and display smoothing (0–100 passes). These finish an
 existing extracted mesh without changing its isovalue or regenerating the field.
 Both are disabled when no isosurface is visible; section planes alone do not

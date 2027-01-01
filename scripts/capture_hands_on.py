@@ -77,13 +77,16 @@ def densities(page):
     shot(page,'co-plane-add')
     editor.locator('#btn-volume-plane-add').click()
     editor.locator('[data-density-plane-axis="0"]').click()
-    offset = editor.locator('#volume-plane-offset')
-    offset.fill('3.19524')
-    offset.press('Enter')
+    page.evaluate('''() => {
+        const {ctx} = guide, symbols = ctx.app.state.atoms.chemical_symbols;
+        return ctx.select(['C', 'O'].map(s => symbols.indexOf(s)));
+    }''')
+    offset = editor.locator('#volume-plane-fit-offset')
+    offset.click()
     page.wait_for_function('''() => {
         const app = guide.ctx.app, plane = app.densityGraph.selectedPlane();
         const cut = app.state.volumetricPlanePayloads.get(plane.id)?.header;
-        return cut?.hkl.join(',') === '1,0,0' && Math.abs(cut.offset_angstrom - 3.19524) < 1e-6;
+        return cut?.hkl.join(',') === '1,0,0' && Math.abs(cut.offset_angstrom - 3.19524) < 1e-4;
     }''')
     offset.scroll_into_view_if_needed()
     shot(page,'co-plane')
@@ -132,12 +135,12 @@ def vacuum(browser):
             p.mouse.move(8,8)
             p.wait_for_function("window.__V_ASE_APP__.densityGraph.current?.pinMeshes.length===1")
             shot(p,'cu-edge')
-            for i,side in [(0,'lower'),(1,'band')]:
-                p.locator('#vac-region').select_option(str(i))
-                p.wait_for_function("document.querySelector('#vac-result').textContent.includes('Mean')")
-                p.locator('#vac-result').scroll_into_view_if_needed()
-                print(side,p.locator('#vac-result').inner_text(),flush=True)
-                shot(p,'cu-'+side)
+            p.locator('#vac-region').select_option('0')
+            p.wait_for_function("document.querySelector('#vac-result').textContent.includes('n=229')")
+            p.locator('#vac-result').scroll_into_view_if_needed()
+            print(p.locator('#vac-result').inner_text(),flush=True)
+            shot(p,'cu-band')
+            p.locator('#density-vacuum').screenshot(path=str(folder/'cu-lower.png'))
             p.locator('[data-camera-preset="3d"]').first.click(timeout=4500)
             shot(p,'cu-vacuum')
         finally:

@@ -36,6 +36,7 @@ def test_registry_uses_hookean_energy_gradient_and_respects_fixed_host(monkeypat
 
     mode = session.registry_relaxation
     assert mode.trials[0]["projected_force"] == pytest.approx(2.0)
+    assert mode.trials[0]["calculator"] == mode.summary()["calculator"] == "RigidTranslationWell"
     assert mode.status == "converged"
     assert mode.energy == pytest.approx(0.0)
     np.testing.assert_array_equal(session.working_atoms.positions[0], [0, 0, 0])

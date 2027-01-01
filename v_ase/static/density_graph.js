@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import {editorIcon} from './editor_interactions.js?v=0.6.7&ui=20261211.1';
-import {floatingPanelRect, installFloatingPanelHandle} from './trajectory_energy.js?v=0.6.7';
-import {displayFieldUnit, populateUnits} from './field_units.js?v=0.6.7';
+import {editorIcon} from './editor_interactions.js?v=0.6.9&ui=20261211.1';
+import {floatingPanelRect, installFloatingPanelHandle} from './trajectory_energy.js?v=0.6.9';
+import {displayFieldUnit, populateUnits} from './field_units.js?v=0.6.9';
 
 const node = id => document.getElementById(id);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -251,7 +251,6 @@ export class DensityGraph {
         const profileShown = profile?.plot.open && profile.datasetId === this.viewer.selectedVolumetricDataset()?.id;
         node('volume-open-average').textContent = profileShown ? 'Close planar average' : 'Open planar average';
         node('volume-open-average').setAttribute('aria-pressed', String(Boolean(profileShown)));
-        node('density-plane-pick-atom').disabled = !selected;
 
         const planes = this.openPlanes();
         const active = this.activePlane();
@@ -294,43 +293,8 @@ export class DensityGraph {
         }
     }
 
-    setPick(plane) {
-        this.pickPlaneId = plane?.id || null;
-        node('density-plane-pick-atom').setAttribute('aria-pressed', String(Boolean(plane)));
-        node('app-viewport').classList.toggle('density-pick-atom', Boolean(plane));
-
-    }
-
-    pickAtom(reference) {
-        if (!this.pickPlaneId) return false;
-        if (reference === null) {
-            this.viewer.toast('Click an atom to place the plane, or press Esc.', 'info');
-            return true;
-        }
-        const plane = this.viewer.volumetricPlanes().find(candidate => candidate.id === this.pickPlaneId);
-        const position = this.viewer.selectionReferencePosition(reference);
-        const dataset = this.viewer.volumetricPlaneDataset(plane);
-        const metrics = plane && this.viewer.volumetricPlaneMetrics(plane);
-        this.setPick(null);
-        if (position && dataset && metrics) {
-            this.updateOffset(plane, metrics.normal.dot(position.clone().sub(new THREE.Vector3(...dataset.origin))));
-            this.settle(plane);
-        }
-        return true;
-    }
-
     installControls() {
         const viewer = this.viewer;
-        node('density-plane-pick-atom').onclick = () => {
-            const plane = this.selectedPlane();
-            if (!plane || this.pickPlaneId) {
-                this.setPick(null);
-                return;
-            }
-            viewer.activateViewportTool('select');
-            this.setPick(plane);
-            viewer.toast('Click an atom to place the plane through its center.', 'info');
-        };
         document.querySelectorAll('[data-density-plane-axis]').forEach(button => {
             button.onclick = () => {
                 const plane = this.selectedPlane();
@@ -442,7 +406,6 @@ class DensityWindow {
         this.extendedSections = new Map();
         this.periodicView = null;
         this.installPlacement();
-        this.pickPlaneId = null;
         this.generation = 0;
         this.plotObserver = new ResizeObserver(entries => {
             const {width, height} = entries[0].contentRect;
@@ -823,7 +786,7 @@ class DensityWindow {
                     textposition: 'top center', marker: {size: 7, color: '#c79c58', line: {width: 1, color}},
                     hovertemplate: '%{text} · %{customdata:.3f} Å from plane<extra></extra>'});
             }
-            exported = {grid, units, lengthId};
+            exported = {grid, units, lengthId, sigma: Number(payload.header.metadata.smearing_sigma || 0)};
             if (extended) nextPeriodicAxes = {
                 key: axisKey, lengthScale, view,
                 raster: [grid.x[0], grid.x.at(-1), grid.y[0], grid.y.at(-1)]
@@ -1283,19 +1246,27 @@ class DensityWindow {
         const menu = node('vac-region');
         const regions = profile.regions || [];
         menu.replaceChildren(new Option('Select region…', '-1'));
-        regions.forEach(({side, start, end}, i) => menu.add(new Option(
-            (side === 'lower' ? 'Lower' : 'Upper') + ' · ' + x[start].toFixed(3) + ' – ' + x[end].toFixed(3)
-            + (options.lengthUnit === 'bohr' ? ' bohr' : ' Å'), i)));
+        regions.forEach(({side, start, end, wraps, mean_eV}, i) => menu.add(new Option(
+            ({lower:'Lower', upper:'Upper', shared:'Shared'}[side]) + ' · ' + x[start].toFixed(3) + (wraps ? ' ↻ ' : ' – ') + x[end].toFixed(3)
+            + (options.lengthUnit === 'bohr' ? ' bohr' : ' Å') + ' · ' + mean_eV.toFixed(4) + ' eV', i)));
         const chosen = regions[options.region];
         menu.value = chosen ? String(options.region) : '-1';
-        node('vac-result').textContent = regions.length ? 'Choose a plateau outside the slab.' : 'No flat interval outside the slab.';
+        node('vac-result').textContent = regions.length ? 'Choose a plateau outside the slab.' : 'No unique flat vacuum interval. Check the slab, slope and minimum width.';
         node('vac-legend').hidden = !chosen;
         if (!chosen) return;
         node('vac-result').textContent = 'Mean ' + (chosen.mean_eV * unit.factor).toPrecision(7) + ' ' + unit.label
             + ' · span ' + (chosen.span_eV * unit.factor).toPrecision(3) + ' ' + unit.label;
-        (layout.shapes ||= []).push({type: 'rect', x0: x[chosen.start], x1: x[chosen.end], y0: 0, y1: 1,
-            xref: 'x', yref: 'paper', fillcolor: 'rgba(239,163,36,.24)',
-            line: {color:'rgba(184,113,10,.82)',width:1,dash:'dot'}, layer: 'below'});
+        const scale = this.profileView.lengthScale;
+        node('vac-result').textContent += ' · ' + (chosen.width_angstrom * scale).toFixed(3)
+            + (options.lengthUnit === 'bohr' ? ' bohr' : ' Å') + ' · n=' + chosen.sample_count;
+        const bands = chosen.wraps
+            ? [[x[chosen.start], profile.height_angstrom * scale], [x[0], x[chosen.end]]]
+            : [[x[chosen.start], x[chosen.end]]];
+        for (const [x0, x1] of bands) {
+            (layout.shapes ||= []).push({type: 'rect', x0, x1, y0: 0, y1: 1,
+                xref: 'x', yref: 'paper', fillcolor: 'rgba(239,163,36,.24)',
+                line: {color:'rgba(184,113,10,.82)',width:1,dash:'dot'}, layer: 'below'});
+        }
     }
 
     async exportCsv() {
@@ -1318,9 +1289,9 @@ class DensityWindow {
                 } else {
                     const {x, y, z} = result.grid;
                     rows.push('u_' + result.lengthId + ',v_' + result.lengthId
-                        + ',"value [' + result.units.replace(/"/g, '""') + ']"');
+                        + ',"value [' + result.units.replace(/"/g, '""') + ']",gaussian_sigma_voxels');
                     y.forEach((v, row) => x.forEach((u, column) => {
-                        if (z[row][column] !== null) rows.push([u, v, z[row][column]].join(','));
+                        if (z[row][column] !== null) rows.push([u, v, z[row][column], result.sigma].join(','));
                     }));
                 }
                 return new Blob([rows.join('\n') + '\n'], {type: 'text/csv'});

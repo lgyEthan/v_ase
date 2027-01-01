@@ -55,10 +55,10 @@ For different host/guest lattices, the two bases and primitive areas may
 differ. This follows the CellMatch principle of searching combinations of
 unit-cell vectors and ranking common cells by the strain needed to fit one
 boundary to the other. v_ase removes the best rigid rotation first by solving
-the 2D orthogonal Procrustes problem:
+the polar rotation of the row map between boundaries.
 
 ```text
-Q* = argmin(Q in SO(2)) ||G Q - H||_F
+Q* = argmin(Q in SO(2)) ||Q - G^-1 H||_F
 ```
 
 For an entered rotation `Q(theta)`, the guest and host boundaries are
@@ -139,7 +139,7 @@ contains, among others:
 ```
 
 The last value is a common commensurate approximant near the first twisted
-bilayer graphene magic-angle regime. v_ase marks it as `TBG ref` only for an
+bilayer graphene magic-angle regime. v_ase marks it as `TBG` only for an
 all-carbon hexagonal structure. It is a geometric reference, not a prediction
 of an electronic-energy minimum: the electronic magic angle depends on
 interlayer tunneling, relaxation, Fermi velocity, and the chosen Hamiltonian.
@@ -157,7 +157,7 @@ global Z; normal free rotation remains available when the workspace is off.
   vectors; the suggested common-cell boundary is teal.
 - The Plotly graph places rotation angle, area ratio, and residual strain on
   separate axes; a live angle plane and nearest-candidate marker track motion.
-- The graph selector switches to **Paper strain projection**, which plots mean
+- The graph selector switches to **Strain × atom count**, which plots mean
   absolute strain against the actual host-plus-guest atom count and colors
   points by rotation angle.
 - The current magnetic match is amber and its ray is prefixed with `SNAP`.
@@ -169,9 +169,9 @@ global Z; normal free rotation remains available when the workspace is off.
 - Magnetic snapping is disabled by default, so the guide never changes a
   rotation unless the user explicitly enables snapping.
 - `Snap range / deg` controls the angular capture distance.
-- `Max lattice index` controls the analytic search depth; the default `32`
+- **Maximum lattice index** controls the analytic search depth; the default `32`
   includes the `1.050121 deg` hexagonal candidate.
-- `Max area ratio` bounds both host and guest integer cells. Its default is
+- **Maximum area ratio** bounds both host and guest integer cells. Its default is
   `16` and its explicit interactive maximum is `128`; no candidate above the
   requested limit is proposed or expanded.
 - Use **Original lattices** to inspect the two unstrained grids. At a match,

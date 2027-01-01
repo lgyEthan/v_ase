@@ -46,3 +46,8 @@ after a limit error; never quietly change the requested domain.
 Batch insertion does not create mismatched trajectory topologies. Use a standalone
 frame when needed. Discover dedicated scatter/relax/stop/finish tools; a figure
 scene patch never inserts atoms or starts optimization.
+
+Flexible placement tracks continuous coordinates. Confinement can wrap
+individual atoms in the display. Clearing the placement trajectory keeps
+the image shifts of the retained frame. A nearby periodic replica can
+still repel atoms of the same molecule. Inspect the resolved pair cutoffs.

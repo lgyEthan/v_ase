@@ -409,3 +409,17 @@ def test_semantic_csv_export_keeps_utf8_bytes_and_returns_bare_media_type(tmp_pa
         result = page.evaluate("async () => await window.v_aseAI.export({format:'rdf-csv'})")
         assert result['mimeType'] == 'text/csv'
         assert base64.b64decode(result['dataUrl'].split(',', 1)[1]).decode('utf-8') == payload
+
+
+def test_stored_force_relaxation_exposes_model_and_result(tmp_path):
+    with live_scene(tmp_path, stored_forces=True, edit=True) as (client, frame, apply):
+        assert frame.evaluate("typeof window.v_aseAI.capabilities") == "function"
+        apply("vase_start_relaxation", fmax=0.05, steps=20,
+              calculator={"cutoff_mode": "absolute", "cutoff_distance": 2.5})
+        frame.wait_for_function("window.__V_ASE_APP__.state.relaxTrajectory.finished")
+        summary = client.call("vase_describe", {"profile": "summary"})["relaxation"]
+        full = client.call("vase_describe", {"profile": "full"})["relaxation"]
+        for result in (summary, full):
+            assert result["status"] == "converged"
+            assert result["message"] is None
+            assert "repulsion" in result["warning"]

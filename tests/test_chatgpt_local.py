@@ -166,6 +166,9 @@ def test_local_launcher_is_real_mcp_and_sigterm_stops_its_owned_servers(tmp_path
     env_dir = tmp_path.parent / (tmp_path.name + "-python")
     venv.EnvBuilder(system_site_packages=True, with_pip=False).create(env_dir)
     site_packages = env_dir / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
+    if sys.prefix != sys.base_prefix:
+        import sysconfig
+        (site_packages / "parent-env.pth").write_text(sysconfig.get_path("purelib") + "\n", encoding="utf-8")
     shutil.copytree(Path(chatgpt.__file__).parent, site_packages / "v_ase", ignore=shutil.ignore_patterns("__pycache__"))
     python = env_dir / "bin/python"
     port = find_free_port()

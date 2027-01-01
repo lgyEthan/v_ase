@@ -5,16 +5,14 @@ description: Inspect, edit, analyze and render atomic structures, trajectories a
 
 # Atomic structures with v_ase
 
-Preserve LAMMPS IDs and types. Verify units. MSD uses raw displacements. Fit diffusivity only on request.
+Preserve LAMMPS IDs and types. Check all shared ID mappings and supply wrapped image flags as a complete ix, iy, iz triple. See references/trajectories.md for tilted cells and references/volumetric.md for mesh orientation. Verify units. MSD uses laboratory-frame displacements including drift. Prefer explicit unwrapped paths, then complete image flags, then MIC if requested. Exclude geometrically matched or interpolated paths from transport analysis. Record the saved interval, fit range, time origins and limitations. Fit diffusivity only on request. Verify CIF occupancy before analysis and preserve constraints in the project if Direct-coordinate masks cannot encode them. Report the surface normal and vacuum threshold in eV/Å and use the same calculation for both the Fermi energy and vacuum potential.
 For guest repeats and cell matching, see `references/structures.md`. Scene offsets only affect display. Check the matched coordinates, signed strain, layer gap and nearest periodic contact before applying.
+Check `relaxation.status`, `message` and `warning` after ordinary or rigid relaxation. Only `converged` means convergence. Stored single points use overlap removal only. See `references/native-tools.md` for UTF-8, desktop folders and export paths.
 Use the live document's structured state. MCP, the CLI and native adapters share one backend.
-This Skill describes v_ase 0.6.7. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
-See `references/agent-setup.md` for the optional `npx skills` installer. Keep personal client
-configuration outside shared projects and release artifacts.
-To attach to a desktop document, use Help → Copy agent connection URL and the normal CLI/HTTP
-contract. Keep the app open and preserve the user's Python environment.
-On either Mac DMG, double-click **Install v_ase** for offline Cycles and a checked launch option. See `references/cli-and-environments.md` for
-/Applications/v_ase.app, removal, file associations and signing status.
+This Skill describes v_ase 0.6.9. Use the Skill bundled with the installed runtime or the matching release tag. Register MCP separately.
+See `references/agent-setup.md` for the optional `npx skills` installer. Keep personal client configuration outside shared projects and release artifacts.
+To attach to a desktop document, use Help → Copy agent connection URL and the normal CLI/HTTP contract. Keep the app open and preserve the user's Python environment.
+On either Mac DMG, double-click **Install v_ase** for offline Cycles and a checked launch option. See `references/cli-and-environments.md` for /Applications/v_ase.app, removal, file associations and signing status.
 Users choose the default app for `.vase` and `.vasp`. Check Windows signing separately from Apple notarization.
 Teach pointer previews first. The selection centroid is the default pivot. Exact inputs are optional.
 Section plots keep equal physical scales on both axes during zoom and resize.
@@ -22,8 +20,10 @@ For side-by-side structures use the GUI's Overlays → Add as Overlay.
 See `references/structures.md` for frame scope and host/guest matching.
 
 Angles are in degrees. Atom and frame indices are zero-based in the API.
-Check structure length units before interpreting coordinates and displacements,
-particularly for LAMMPS data in file-native or reduced units.
+Report independent trajectory counts separately from frame counts. Treat WebGL context loss or an undersized drawing buffer as a failed capture.
+Check zero-sample RDF counts and identify the CN center after a label change. An empty CSV export request retains total-only mode. Two one-based ranges mirror the GUI. RDF uses inclusive saved-frame numbers and an MSD fit uses inclusive lag points with lag zero at point 1. See `references/rdf.md`, `references/trajectories.md` and `references/crystallinity.md`.
+Pause playback before analysis. Use float64 trajectory coordinates for quantitative work. Use `vase_calculate_msd` and `vase_calculate_crystallinity` for reads. The `interpolate-frames` operation changes the source timeline and requires Edit mode and current guards.
+Check structure length units before interpreting coordinates and displacements, particularly for LAMMPS data in file-native or reduced units.
 Colorscale `scope:"selected"` captures saved index targets, even when `indices` is
 omitted; it never follows later GUI selection changes. Targets survive shorter
 frames and element changes by index, resuming when absent indices return. The GUI
@@ -115,7 +115,10 @@ editable frame and can reflect a left-handed cell. Use the structure guide
 for precision and geometry details.
 For rotation/scaling, choose **Selection centroid** for the coordinate average or
 **Center of mass** for the mass-weighted pivot. The semantic names are
-`centroid` and `com`.
+`centroid` (default in both interfaces) and `com`. Pass `com` explicitly
+when replaying an older mass-weighted script. Check committed coordinates after Enter.
+Periodic Voronoi uses SciPy in double precision. For a quantitative surface
+use mesh step 1 and disable both smoothing and smearing.
 Atom rotation in the left toolbar requires **Edit structure** and selected
 atoms. Its disabled hint explains the next step. To change the viewpoint, use
 **Orbit camera** in either mode or the semantic `compose-view` operation.
@@ -199,7 +202,8 @@ The transaction returns `applied`, changed paths, readiness and the new revision
 Use those values directly. Read another focused snapshot only if a receipt is
 truncated, a relevant result is absent, or a human event changed the document.
 A failed transaction reports `rolled_back` or `unknown`; do not claim completion
-from a successful transport response alone.
+from a successful transport response alone. The person may work in another app: all
+tools work with v_ase minimized, so never ask for their keyboard, mouse or front window.
 
 ## Render the scene you inspected
 
@@ -226,7 +230,7 @@ Pause playback before an exact figure. Rendering does not start a calculator.
 Multi-atom geometry is shown automatically only for an intentionally ordered
 selection. A marquee, label, Select all, paste or default semantic selection is
 bulk and reports a count without distance/angle/torsion. To request geometry
-through the raw selection contract, provide 2–4 explicit ordered indices or
+through the raw selection contract, provide 2–32 explicit ordered indices or
 periodic references with `selection.intent="measure"`. For the native adapter,
 pass the intent inside its `selection` argument, for example
 `vase_set_selection(selection={indices:[0,1],intent:"measure"}, expected_document_id=..., expected_revision=...)`.
@@ -250,10 +254,10 @@ ellipsis menu; browser/notebook hosts have one bounded opaque command menu.
 Desktop File → Export POSCAR… / Export ASE Pickle… export real elements, never
 display labels. Tutorial (browser ⋯ ▸ Tutorial) uses a separate `?tutorial=`
 workspace with disposable samples. **×** collapses a step. Exit tutorial is on the progress bar. **Show me** demonstrates
-a step. **Next** also skips it. Lesson 4 copies a C₆₀ frame to a tab. Lesson 13
-compares two references. Lesson 15 opens a blank tab for the Cu NEB endpoints. Leave
-practice documents under their control. Agents must not attach
-to or edit that window. The interface language
+a step. **Next** also skips it. Lesson 4 copies a C₆₀ frame to a tab. Use `vase_start_tutorial` and screen `tutorial`.
+For practice use `vase_describe(practice=true)` and keep `practice=true` on document tools.
+Use its own document and revision guards. Check actual artifacts after export.
+See `references/native-tools.md`. The interface language
 (Settings ▸ General: English by default, 한국어, or Follow system; the tutorial
 has its own language choice) changes only visible text; semantic tools, ids,
 schemas and saved files are unchanged, so never match UI labels to drive the
@@ -354,7 +358,8 @@ and exit controls. The Orbit
 tool uses primary-button drag to rotate and Shift-drag to pan, without requiring
 an atom selection. Transform
 buttons require an editable selection, then drag to apply; switching tools or
-Cancel/Escape cancels a provisional transform. Keyboard G/R/S is still modal. For semantic commensurate rotation, `axis` is the
+Cancel/Escape cancels a provisional transform. Keyboard G/R/S is still modal. During R/S, use **Pivot** in the viewport
+controls if the inspector is collapsed. For semantic commensurate rotation, `axis` is the
 string `"Z"` (the default), not a three-number vector; explicit indices also
 select the guest layer so subsequent styling preserves its preview.
 Search and the document-menu launcher above the canvas expose File/Edit/View/Preferences/Help/Reset.
@@ -389,6 +394,7 @@ Cancel in their export dialogs leaves the saved project profile unchanged. The
 Style → Volumetric data route imports, names, combines and styles datasets.
 Scene → Volumetric data opens individual layers. Analyze → Volumetric data
 provides 2D slices, a planar average and LOCPOT vacuum levels. Amber marks the selected averaging interval. The black line and turquoise plane mark one height.
+To cut through atoms at a fixed `hkl`, pass `through_indices` to the add or update plane tool, not a computed `offset_angstrom`.
 Each plane has its own plot layout, extent and annotation controls. Use the
 graph header to reset zoom or reveal that graph’s settings in the inspector.
 Style → Vector layers provides force visibility, style,
@@ -464,7 +470,7 @@ Parameter definitions belong in tools, not copied JSON manuals.
 | structures | Load, build, edit, measure lattice parameters, wrap, transform and replicate | [Structures](references/structures.md) |
 | trajectories | Frames, atom-index matching (permutation), saved energy, ASE NEB fits and tangents, graph PNG/CSV, scalar colors, vectors | [Trajectories](references/trajectories.md) |
 | volumetric | DFT grids, charge density differences, signed surfaces, sections and density profiles | [Volumetric data](references/volumetric.md) |
-| crystallinity | GUI and Python only, periodic order maps, linked trajectory curve and histogram | [Local crystallinity](references/crystallinity.md) |
+| crystallinity | Periodic order maps, linked trajectory curve and histogram | [Local crystallinity](references/crystallinity.md) |
 | rdf | Bulk, partial-PBC and finite distributions, floating plots and CSV | [RDF](references/rdf.md) |
 | interfaces | Commensurate cells, registry maps and rigid translations | [Interfaces](references/interfaces.md) |
 | insertion | Cell fractions or Cartesian Å, atoms, molecules and repulsion | [Insertion](references/insertion.md) |
@@ -474,19 +480,13 @@ Parameter definitions belong in tools, not copied JSON manuals.
 | setup | MCP/native integration or transport recovery | [Native tools](references/native-tools.md) |
 | errors | Typed failures and targeted recovery | [Safety and errors](references/safety-and-errors.md) |
 
-The long `semantic-api.md` and `workflows-and-examples.md` references remain for
-legacy users; do not load them for an ordinary MCP figure task. Release/evaluation
-procedures are separate from a user's visualization task.
-
+Reserve `semantic-api.md` and `workflows-and-examples.md` for legacy workflows. Keep release and evaluation procedures separate from visualization.
 
 ## Water surface
 
-Use `display.waterSurface` through the typed display control to visualize detected
-H₂O as a smooth liquid envelope. Read [water surface](references/water-surface.md)
-for stored molecule IDs, captured source selection, cached surface rendering,
-trajectory topology, bounds, numeric atom/bond quality, cancellable surface
-interpolation, live/export parity and limitations. This is a
-visualization and never generates dynamics or changes atom coordinates.
+Use `display.waterSurface` to visualize detected H₂O as a smooth envelope.
+Read [water surface](references/water-surface.md) for molecule IDs, captured selections, trajectory topology, cached surfaces, interpolation, quality and export limits.
+The surface preserves atom coordinates and does not generate dynamics.
 
 Clear optimization movies with `retain:"initial"` to restore their first frame,
 `"displayed"` to keep the viewed frame, or `"final"` (default). Initial restoration

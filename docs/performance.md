@@ -1,7 +1,3 @@
----
-orphan: true
----
-
 # Working with large structures and grids
 
 Choose **View only** to inspect a large trajectory. Some formats load frames
@@ -28,3 +24,14 @@ arithmetic still use the stored grid.
 [Field processing and precision](field-processing.md) ·
 [Isosurface controls](isosurfaces.md) ·
 [Image output](render-images.md)
+
+## Trajectory precision and playback
+
+The browser requests double-precision positions for both the initial trajectory
+cache and individual streamed frames. Binary API clients should set
+`precision=float64` for quantitative work. The default binary preview uses
+float32, which can merge nearby coordinates far from the origin.
+
+Playback subtracts frame loading time from the requested frame interval.
+Slow rendering can still reduce the achieved rate. **Skip** controls which
+frames are displayed. Use the saved time interval for transport analysis.

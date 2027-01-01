@@ -6,10 +6,16 @@ to interpret, attach an ASE calculator suited to the system.
 
 ## Relaxation prerequisites
 
-Open **Build > Relaxation** in Edit. Ordinary structure relaxation requires
+Open **Build → Relaxation** in Edit. Ordinary structure relaxation requires
 an attached ASE calculator. When a structure enters Edit without a calculator,
 v_ase attaches its built-in soft-repulsion fallback; View mode does not attach
-one. User-supplied ASE calculators are preserved.
+one. Live ASE calculators are preserved.
+
+Opening an extxyz file keeps its stored energy and forces. When ordinary or
+rigid translation relaxation starts with an ASE single-point calculator,
+v_ase uses built-in repulsion on the working structure and reports a warning.
+Convergence then means overlap removal only. Discard the trial to restore the
+original results. Attach a suitable live calculator for physical optimization.
 
 :::{warning}
 The built-in calculator is a geometry conditioner for obvious short contacts.
@@ -65,7 +71,7 @@ call `atoms.calc.reset()` after changing only labels or tags that affect the mod
 ## Run an ordinary relaxation
 
 1. Confirm the active structure/frame and attached calculator.
-2. Inspect stored ASE constraints. **Apply constraints** controls a submitted coordinate edit. The ordinary optimizer itself uses the stored ASE constraints.
+2. Inspect stored ASE constraints. **Respect constraints** controls a submitted coordinate edit. The ordinary optimizer itself uses the stored ASE constraints.
 3. Configure calculator/contact settings where the built-in calculator is
    active.
 4. Enter a positive force tolerance in eV/Å and an integer step limit. Ordinary relaxation uses ASE `QuasiNewton` (`BFGSLineSearch`) at fixed cell. Its criterion is the largest norm of an atom’s constrained force. [ASE optimizer reference](https://docs.ase-lib.org/ase/optimize.html).
@@ -77,6 +83,18 @@ Every optimizer step is retained in an operation-specific mode timeline. A
 loaded source trajectory remains separate; use the timeline selector below the
 viewport to distinguish them. Starting relaxation is one user-level history
 entry rather than one Undo entry per optimizer frame.
+
+With constraint enforcement enabled, proposed coordinates, restarts,
+optimizer steps and projected forces use the intersection of overlapping
+linear constraints at each site. A vanishing projected force can coexist
+with a nonzero raw force along a blocked direction. The document and saved project retain the individual constraints,
+including their order and directions. Check them on the final frame or after
+stopping before resuming work.
+
+A run ends as **converged** when the force criterion is met. If it reaches the
+step limit first, a warning says so and the forces are still above the tolerance.
+For a reported relaxation, give the calculator, force tolerance, step limit and
+constraints.
 
 ### Stop and restart
 
@@ -91,8 +109,8 @@ their initial, optimizer, and final states remain in the timeline.
 the mode active. Choose **Restore Starting Structure**, **Keep Displayed Frame**,
 or **Use Final Frame**. Starting structure means frame 1 of this optimization,
 including atoms/molecules already placed before the run. It is distinct from
-**Cancel placement**, which removes the entire staged addition, and **Exit →
-Restore before relax**, which leaves ordinary relaxation mode. Clearing is one
+**Cancel** in the placement panel, which removes the entire staged addition, and **Exit
+Relaxation Mode → Restore Before Relaxation**, which leaves ordinary relaxation mode. Clearing is one
 Undo action; physical constraints and source-frame identity remain intact.
 Updates already queued by the discarded optimizer run are ignored after this
 choice, so they cannot recreate the movie or replace the retained geometry.
@@ -114,7 +132,7 @@ The source trajectory is not deleted.
 
 ## Example: inspect crowded C60 contact removal
 
-Download {download}`crowded_c60_relaxation.traj <assets/examples/crowded_c60_relaxation.traj>`. Open it with **File > Open**, or run this in the folder containing the download:
+Download {download}`crowded_c60_relaxation.traj <assets/examples/crowded_c60_relaxation.traj>`. Open it with **File → Open**, or run this in the folder containing the download:
 
 ```bash
 v_ase gui crowded_c60_relaxation.traj
@@ -158,7 +176,7 @@ allowed only after the optimizer is inactive. It commits inserted atoms while
 restoring host coordinates, constraints, arrays, and calculator state exactly.
 **Cancel** restores the complete state from before the first placement.
 
-See [Editing structures](insertion-regions.md#batch-insertion-workspace) for placement
+See [Insertion regions](insertion-regions.md#batch-insertion-workspace) for placement
 and region semantics.
 
 ## Rigid-translation relaxation
@@ -168,7 +186,6 @@ selected component without changing its internal geometry. It can use two
 coordinates in a periodic `(hkl)` plane or three bounded Cartesian
 coordinates. Host atoms and cell vectors remain fixed. Its registry timeline,
 finish, and cancel semantics are distinct from ordinary structure relaxation.
-See [Trajectories and analysis](trajectories-analysis.md#rigid-translation-timeline)
-and [Periodic interfaces](cell-tools.md).
+See [Registry maps and rigid translation](registry.md#rigid-registry-relaxation).
 
-[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)
+[Equations and parameter choices](methods.md)

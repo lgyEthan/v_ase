@@ -12,7 +12,11 @@ from .ai import ai_skill_path
 from .ai_tools import FunctionTools, ToolError
 from .ai_discovery import CORE_TOOL_NAMES
 
-INSTRUCTIONS = """Control the same live document as the human. For figure work start
+INSTRUCTIONS = """For tutorial practice start a lesson with vase_start_tutorial,
+then use vase_ui_snapshot and vase_ui_act on screen tutorial to start a step.
+Use vase_describe(practice=true) and keep practice=true on document tools.
+Verify saved output by artifact or savedTo, not by step completion alone.
+Control the same live document as the human. For figure work start
 with vase_scene_snapshot: its default summary includes the actual render camera,
 display mode, bond visibility, selections and readiness. Request filtered geometry
 only to identify atoms/edges. Use vase_search_tools for a feature or exact name;
@@ -27,7 +31,9 @@ mutation replies and structuredContent should be consumed once, without dumping
 unchanged state. Publication rendering suppresses transient selection appearance
 without changing the GUI selection; interactive mode preserves it. Inspect the
 final image. Artifacts are resource links, never Base64 text. Review human events
-and conflicts before further edits. Lengths are Angstrom, angles degrees, indices
+and conflicts before further edits. The person often works in another app meanwhile:
+these tools never need their keyboard, mouse or front window, also while v_ase is
+minimized. Use full screen and the tutorial only when the person wants them. Lengths are Angstrom, angles degrees, indices
 zero-based; visual bonds and repulsive placement do not establish equilibrium."""
 CORE_TOOLS = CORE_TOOL_NAMES
 
@@ -58,8 +64,7 @@ def create_mcp_server(client: FunctionTools, *, discovery="all"):
     def response(value, *, error=False):
         structured = value if isinstance(value, dict) else {"result": value}
         content = [types.TextContent(type="text", text=json.dumps(structured, separators=(",", ":"), allow_nan=False))]
-        artifact = structured.get("artifact")
-        if artifact:
+        for artifact in filter(None, [structured.get("artifact"), *(structured.get("artifacts") or [])]):
             content.append(types.ResourceLink(type="resource_link", uri=artifact["uri"], name=artifact["name"], mime_type=artifact["mimeType"], size=artifact["size"]))
         return types.CallToolResult(content=content, structured_content=structured, is_error=error)
 
@@ -103,7 +108,7 @@ def create_mcp_server(client: FunctionTools, *, discovery="all"):
     async def read_resource(ctx, params):
         uri = str(params.uri)
         if uri in skill_files:
-            return types.ReadResourceResult(contents=[types.TextResourceContents(uri=uri, mime_type="text/markdown", text=skill_files[uri].read_text())])
+            return types.ReadResourceResult(contents=[types.TextResourceContents(uri=uri, mime_type="text/markdown", text=skill_files[uri].read_text(encoding="utf-8"))])
         if uri == "vase://connection":
             return types.ReadResourceResult(contents=[types.TextResourceContents(uri=uri, mime_type="application/json", text=json.dumps({"human_url": client.human_url, "scope": client.scope, "command_url": client.command_url, "artifact_directory": str(client.artifact_dir), "discovery": discovery}))])
         metadata, data = client.read_artifact(uri)
@@ -132,7 +137,7 @@ def run_mcp_command(args):
     from collections import deque
     import subprocess
     import threading
-    import webbrowser
+    from .viewer import open_browser_behind
 
     process = None
     command_url = args.connect
@@ -140,19 +145,18 @@ def run_mcp_command(args):
         # Fail before opening a GUI if the optional SDK is missing.
         import mcp.server.stdio
         if not command_url:
-            command = [sys.executable, *(["-I"] if sys.flags.isolated else []), "-m", "v_ase.cli", "gui", "--cli"]
+            command = [sys.executable, *(["-I"] if sys.flags.isolated else []), "-B", "-X", "utf8", "-m", "v_ase.cli", "gui", "--cli"]
             if args.file:
                 command.append(args.file)
             if args.interactive:
                 command.append("--interactive")
-            process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=sys.stderr, text=True)
+            process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=sys.stderr, text=True, encoding="utf-8")
             handshake = json.loads(process.stdout.readline())
             command_url = handshake["command_url"]
             print(f"v_ase human GUI: {handshake['human_url']}", file=sys.stderr, flush=True)
             threading.Thread(target=lambda: deque(process.stdout, maxlen=0), daemon=True).start()
-            if not args.no_browser:
-                webbrowser.open(handshake["human_url"])
-        with FunctionTools(command_url, artifact_dir=args.artifact_dir, timeout=args.timeout) as client:
+        with FunctionTools(command_url, artifact_dir=args.artifact_dir, timeout=args.timeout,
+                           show=None if process is None or args.no_browser else open_browser_behind) as client:
             server = create_mcp_server(client, discovery=args.discovery)
             if args.transport == "stdio":
                 async def serve():

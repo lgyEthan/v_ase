@@ -68,7 +68,7 @@ def copper_potential(browser):
             if not page.locator('#vac-region').is_visible():
                 page.locator('#density-vacuum > summary').click()
             region = page.locator('#vac-region')
-            region.select_option('1')
+            region.select_option('0')
             page.wait_for_function("document.getElementById('vac-result').textContent.includes('Mean')")
             page.locator('#vac-result').scroll_into_view_if_needed()
             still = screenshot_frame(page)

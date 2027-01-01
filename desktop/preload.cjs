@@ -8,6 +8,8 @@ if (process.isMainFrame) contextBridge.exposeInMainWorld('vaseDesktop', Object.f
     platform: process.platform,
     newWindow: payload => ipcRenderer.invoke('vase:new-window', payload),
     closeWindow: () => ipcRenderer.invoke('vase:close-window'),
+    // Whether a command of an AI runs in this window now.
+    aiWork: busy => ipcRenderer.send('vase:ai-work', busy === true),
     // Focuses the tutorial window if one is open; resolves false otherwise.
     focusTutorial: target => ipcRenderer.invoke('vase:focus-tutorial', target),
     tutorialMenu: menu => ipcRenderer.invoke('vase:tutorial-menu', menu),
@@ -15,6 +17,8 @@ if (process.isMainFrame) contextBridge.exposeInMainWorld('vaseDesktop', Object.f
     setLanguage: language => ipcRenderer.invoke('vase:set-language', language),
     cyclesOffer: () => ipcRenderer.invoke('vase:cycles-offer'),
     installCycles: () => ipcRenderer.invoke('vase:install-cycles'),
+    // Full screen on or off. Without a value it only tells the state.
+    fullScreen: on => ipcRenderer.invoke('vase:full-screen', on),
     chooseOpen: () => ipcRenderer.invoke('vase:open-dialog'),
     // webUtils accepts a real OS-backed File, not a renderer-supplied path.
     openDropped: file => {

@@ -2832,7 +2832,7 @@ body.inspector-wide #inspector .supercell-row {
 
 .volume-plane-list-item {
     display: grid;
-    grid-template-columns: 22px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto 28px;
     align-items: center;
     min-height: 34px;
     padding: 3px 8px;
@@ -2851,10 +2851,6 @@ body.inspector-wide #inspector .supercell-row {
 .volume-plane-list-item[aria-selected="true"] {
     background: var(--teal-selected);
     color: var(--text);
-}
-
-.volume-plane-list-item input[type="checkbox"] {
-    margin: 0;
 }
 
 .volume-plane-list-name {

@@ -5,7 +5,7 @@ from ase.data import chemical_symbols as ase_chemical_symbols, covalent_radii, v
 from ase.data.colors import jmol_colors
 from ase.constraints import FixAtoms, FixCartesian, FixedLine, FixedPlane, FixScaled, Hookean
 from v_ase.atom_scalars import atom_force_unit, atom_force_vectors
-from v_ase.io import atom_labels
+from v_ase.io import ATOM_LABEL_ARRAY, atom_labels
 from v_ase.results import cached_calculator_results, stored_result_info
 
 try:
@@ -128,10 +128,10 @@ def atoms_to_json(atoms):
     """
     atomic_numbers = atoms.get_atomic_numbers()
     chemical_symbols = atoms.get_chemical_symbols()
-    display_symbols = atom_labels(atoms)
+    display_symbols = atom_labels(atoms) if ATOM_LABEL_ARRAY in atoms.arrays else chemical_symbols.copy()
     # Per-element values are looked up once per element, not once per atom:
     # on 200k atoms the per-atom calls were most of the serialization time.
-    numbers = [int(number) for number in atomic_numbers.tolist()]
+    numbers = atomic_numbers.tolist()
     elements = set(numbers)
     color_of = {number: _ase_gui_jmol_hex(number) for number in elements}
     radius_of = {number: _ase_gui_radius(number) for number in elements}
@@ -141,6 +141,7 @@ def atoms_to_json(atoms):
         for number in elements
     }
     base_colors = [color_of[number] for number in numbers]
+    radii = [radius_of[number] for number in numbers]
     cached_element_colors, cached_element_radii = _element_visual_defaults()
     element_colors = dict(cached_element_colors)
     element_radii = dict(cached_element_radii)
@@ -150,9 +151,9 @@ def atoms_to_json(atoms):
         "symbols": display_symbols,
         "atom_types": display_symbols,
         "chemical_symbols": chemical_symbols,
-        "atomic_numbers": atomic_numbers.tolist(),
-        "masses": atoms.get_masses().astype(float).tolist(),
-        "positions": atoms.get_positions().tolist(),
+        "atomic_numbers": numbers,
+        "masses": atoms.get_masses().astype(float, copy=False).tolist(),
+        "positions": atoms.positions.tolist(),
         "cell": atoms.get_cell().tolist(),
         "cell_origin": np.asarray(atoms.get_celldisp(), dtype=float).reshape(3).tolist(),
         "pbc": atoms.get_pbc().tolist(),
@@ -167,8 +168,8 @@ def atoms_to_json(atoms):
             "base_colors": base_colors,
             "element_colors": element_colors,
             "element_radii": element_radii,
-            "radii": [radius_of[number] for number in numbers],
-            "covalent_radii": [radius_of[number] for number in numbers],
+            "radii": radii,
+            "covalent_radii": radii.copy(),
             "bond_radii": [bond_radius_of[number] for number in numbers],
             "vdw_radii": [vdw_of[number] for number in numbers],
             "radius_scale": ASE_GUI_RADIUS_SCALE,
@@ -255,10 +256,11 @@ def atoms_to_json(atoms):
     if np.isscalar(energy) and isinstance(energy, (int, float, np.number)) and np.isrealobj(energy):
         if np.isfinite(energy):
             data["metadata"]["energy"] = float(energy)
-    forces = atom_force_vectors(atoms)
+    forces = atom_force_vectors(atoms, calculator_results=results)
     if forces is not None:
         data["metadata"]["force_units"] = atom_force_unit(atoms)
         data["metadata"]["force_convention"] = "raw"
-        data["forces"] = np.where(np.isfinite(forces), forces, None).tolist()
+        finite = np.isfinite(forces)
+        data["forces"] = forces.tolist() if finite.all() else np.where(finite, forces, None).tolist()
 
     return data

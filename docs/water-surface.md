@@ -8,7 +8,7 @@ run a fluid simulation or measure a physical liquid boundary.
 
 1. Open a structure or trajectory containing water.
 2. Open **Style → Water** and enable **Show water surface**.
-3. Adjust **Color**, **Opacity** and **Lighting & reflections**.
+3. Adjust **Water color**, **Opacity** and **Lighting & reflections**.
 4. Leave **Replace molecular spheres** on for a continuous water view, or turn
    it off to inspect the molecules beneath the surface.
 
@@ -131,4 +131,4 @@ The example contains 24 synthetic frames with 150 water molecules, a perforated
 sheet and ions. It illustrates the display controls; it is not an MD trajectory
 or a membrane-permeability result.
 
-[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)
+[Equations and parameter choices](methods.md)

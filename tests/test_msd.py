@@ -20,6 +20,33 @@ def line(x):
     return [Atoms("Li", positions=[[a, 0.0, 0.0]]) for a in x]
 
 
+@pytest.mark.parametrize("edit", [False, True])
+def test_lammps_counter_precision_and_missing_elapsed(tmp_path, edit):
+    from v_ase.trajectory_analysis import LammpsFrames
+
+    def load(steps, times=(None,) * 4):
+        path = tmp_path / f"clock-{steps[-1]}.dump"
+        records = []
+        for i, (step, time) in enumerate(zip(steps, times)):
+            stamp = "" if time is None else f"ITEM: TIME\n{time}\n"
+            records.append(f"{stamp}ITEM: TIMESTEP\n{step}\nITEM: NUMBER OF ATOMS\n1\n"
+                           "ITEM: BOX BOUNDS pp pp pp\n0 10\n0 10\n0 10\n"
+                           f"ITEM: ATOMS id type xu yu zu\n1 1 {i} 0 0\n")
+        path.write_text("".join(records))
+        return LammpsFrames(path, units="real", edit=edit)
+
+    frames = load([2**53 + i for i in range(4)])
+    result = compute_msd(frames, frame_interval_fs=5)
+    np.testing.assert_allclose(result["components"][:, 0], [0, 1, 4, 9])
+    for offsets in ([0, 2, 5, 6], [0, 10**7, 2*10**7+1, 3*10**7]):
+        with pytest.raises(ValueError, match="uniformly"):
+            compute_msd(load([2**53 + i for i in offsets]), frame_interval_fs=5)
+    frames = load([0, 5, 10, 15], [10, 15, None, 25])
+    assert "time_fs" not in frames[2].info and "lammps_time" not in frames[2].info
+    with pytest.raises(ValueError, match="Incomplete"):
+        compute_msd(frames, frame_interval_fs=5)
+
+
 def test_origin_averaging_is_not_binning():
     frames = line([0, 1, 3, 6])
     all_lags = fit_msd(compute_msd(frames))

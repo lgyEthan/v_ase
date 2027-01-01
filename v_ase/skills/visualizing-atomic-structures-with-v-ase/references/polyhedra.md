@@ -112,7 +112,9 @@ required. A zero offset selects the base atom.
 Verify a complete cage's ligand count and styles semantically, then inspect the
 final image in the requested 2D/3D style. Flat 2D is a shading style, not a planar
 hull or a request to modify coordinates. Transparent polyhedron faces are split
-and depth ordered across rules for the active projection/camera. Independent
+and depth ordered across rules for the active projection/camera. Faces that
+are flat only within the hull tolerance count as flat. Beyond 120,000 pieces whole faces
+are ordered by distance instead; the picture never refuses an edit. Independent
 translucent objects such as an annotation plane intersecting these faces still
 use object ordering; do not promise universal order-independent transparency.
 For exact face/atom depth, keep atom and connector opacity at 1. Render only after pending geometry
@@ -130,3 +132,10 @@ No atom or cell is changed, and no energy/bond inference follows from the hull.
 A convex hull cannot represent a concave cavity. The numeric rank tolerance and
 bounded resource limits are part of the response/error contract. Reduce centers,
 cutoff or display repetitions after a resource error; never silently omit sites.
+
+Check near-planar faces against the 0.5 degree normal and 0.005 relative
+plane residual tolerances. The reference scale is the maximum distance from
+the ligand centroid. Retain warnings and undefined reference metrics.
+
+Sharing uses closed polygon boundaries. Interior sites of merged faces
+contribute to coordination only. Check the ratio of noise to cell size.

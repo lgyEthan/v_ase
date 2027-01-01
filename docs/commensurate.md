@@ -38,6 +38,12 @@ for your calculation.
 Applying the common cell combines only the chosen guest and the host. Other
 overlays stay in the scene. Undo restores the two separate structures.
 
+For a reproducible rotation use `angle_deg` from the JSON or CSV together
+with the integer matrices, original lattice and signed axis. The displayed
+angle is rounded. Candidate grouping and ranking use tolerances to keep
+equivalent matches stable. Neither the number of digits nor a small
+reconstruction residual establishes physical accuracy.
+
 ## Choose the matching problem
 
 | Input | Use |
@@ -48,7 +54,7 @@ overlays stay in the scene. Undo restores the two separate structures.
 ## Graphene on two tungsten dichalcogenides
 
 In both examples, graphene sits above a six-atom 2H slab. The orange lines
-follow graphene. Compare them with the gray host grid. The first pair runs
+follow graphene. Compare them with the dark host grid. The first pair runs
 parallel. In the second, the lines meet at 30°.
 
 Download {download}`graphene-guest.extxyz <assets/examples/graphene-guest.extxyz>`
@@ -190,7 +196,7 @@ semantic equivalent is `camera: {fit: "commensurate"}`. The surrounding halo
 adapts to the preview window and is not always one primitive cell. For a
 same-lattice twist, select only the guest layer and leave host atoms unselected.
 
-CSV exports include the full plotted reference series, which can exceed the
+**Save graph data as CSV** above the plot writes the full plotted reference series, which can exceed the
 current area ceiling. The `within_area_limit` column is 1 for candidates inside
 that ceiling and 0 for larger reference cells. A plotted reference is not
 automatically an admissible materialization candidate.
@@ -212,4 +218,4 @@ Numerical fixtures and search bounds are documented in
 
 ![Host and guest commensurate-cell workflow](assets/readme_commensurate_host_guest.png)
 
-[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)
+[Equations and parameter choices](methods.md)

@@ -1,6 +1,6 @@
 # Equations and parameter choices
 
-[한국어](methods-ko.md) · [Validation and reproducibility](scientific-validation.md)
+[Units and conventions](calculation-conventions.md) · [Validation and reproducibility](scientific-validation.md)
 
 A distance of 2.8 can mean 2.8 Å or 2.8 reduced lengths. Before fitting a curve, identify the file units, the periodic directions and the atoms that persist between frames. The sections below use row vectors. Positions are in Å, energies in eV and forces in eV/Å unless a quantity is explicitly reduced.
 
@@ -47,15 +47,16 @@ D_h=H^{-1}C,\qquad D_g=(GQ)^{-1}C,\qquad
 \epsilon_{\max}=\max_{D\in\{D_h,D_g\},i}|\sigma_i(D)-1|.
 $$
 
-The singular values $\sigma_i$ are stretches. A stretch of 0.99 gives a signed strain of −1%. **Guest** holds $C=H$, **Host** holds $C=GQ$, and **Shared** takes their arithmetic midpoint. Sharing boundaries ignores differences in stiffness. The strain limit checks both layers. Increase the area budget before relaxing a physically important strain limit. Compare the final atom count and inspect all low-strain orientations. A bounded search can miss a larger coincidence cell.
+The singular values $\sigma_i$ are stretches. A stretch of 0.99 gives a signed strain of −1%. **Guest** holds $C=H$, **Host** holds $C=GQ$, and **Both · midpoint** takes their arithmetic midpoint. Sharing boundaries ignores differences in stiffness. The strain limit checks both layers. Increase the area budget before relaxing a physically important strain limit. Compare the final atom count and inspect all low-strain orientations. A bounded search can miss a larger coincidence cell.
 
 Two useful diagnostics are the component mean $(|e_{xx}|+|e_{yy}|+|e_{xy}|)/3$, with $e=(D+D^\mathsf T)/2-I$, and the CellMatch comparison $\|(DD^\mathsf T-I)/2\|_F/3$. The first depends on the axes. The second is a reconstruction checked against reported cases. See [the matrices and original validation papers](commensurate_validation.md), [*Comput. Phys. Commun.* **197**, 324 (2015)](https://doi.org/10.1016/j.cpc.2015.08.038) and [*J. Phys. Condens. Matter* **29**, 185901 (2017)](https://doi.org/10.1088/1361-648X/aa66f3).
 
-A [registry map](registry.md) moves a selected group rigidly. Let $d$ be the shortest distance across the interface and let $r_0$ be the sum of covalent radii with a 0.2 Å floor. The two geometric scores use different sets of pairs.
+A [registry map](registry.md) moves a selected group rigidly. Let $d_{ij\mathbf n}$ be the pair distance for periodic translation $\mathbf n$, $d_{ij}$ its minimum over translations and $r_0$ be the sum of covalent radii with a 0.2 Å floor. The two geometric scores use different sets of pairs.
 
 $$
 S_{\rm contact}=\frac{1}{N_{\rm sel}}\sum_{i\in{\rm sel},j\in{\rm host}}
-e^{-(d_{ij}/r_{0,ij})^6},\qquad
+\sum_{\mathbf n:\,d_{ij\mathbf n}<2r_{0,ij}}
+e^{-(d_{ij\mathbf n}/r_{0,ij})^6},\qquad
 S_{\rm bond}=\sqrt{\left\langle(d_{ij}/r_{0,ij}-1)^2\right\rangle_{\rm initial\ bonds}} .
 $$
 
@@ -86,7 +87,7 @@ The descriptor vector is divided by $\max(\|\mathbf p\|,10^{-15})$. Squared desc
 
 For $m$ inserted images, the unconstrained linear guess at index $k$ is $\mathbf R_k=\mathbf R_0+k\Delta\mathbf R/(m+1)$. Apply MIC when the intended path crosses the boundary by the shorter route. More images sample the same straight line. Check close contacts and relax the band separately.
 
-For a band with saved forces, the path coordinate accumulates $s_{k+1}-s_k=\|\mathbf R_{k+1}-\mathbf R_k\|_2$ in $3N$ dimensions. [Energy graph](data-input.md#neb-fits-and-force-tangents) calls ASE `fit_raw`. Its local slope is $-\mathbf F_k\cdot\hat{\mathbf t}_k$ with a unit tangent along the path. Each cubic segment matches endpoint energies and slopes. Check the highest sampled image as well as the fitted maximum. A sparse band can overshoot. [ASE NEB](https://docs.ase-lib.org/ase/neb.html) · [*J. Chem. Phys.* **113**, 9901 (2000)](https://doi.org/10.1063/1.1329672).
+For a band with saved forces, the path coordinate accumulates $s_{k+1}-s_k=\|\mathbf R_{k+1}-\mathbf R_k\|_2$ in $3N$ dimensions. [Energy graph](data-input.md#neb-fits-and-force-tangents) calls ASE `fit_raw`. Its local slope is $-\mathbf F_k\cdot\hat{\mathbf t}_k$ with a unit tangent along the path. Interior tangents use the normalized secant between the adjacent images. Endpoints use a one-sided secant. The fit samples 20 points per segment and the final endpoint. Each cubic segment matches endpoint energies and slopes. Check the highest sampled image as well as the fitted maximum. A sparse band can overshoot. [ASE NEB](https://docs.ase-lib.org/ase/neb.html).
 
 ## Placement and relaxation
 

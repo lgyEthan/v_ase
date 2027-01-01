@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import mmap
 import re
 from collections import Counter
@@ -16,7 +17,7 @@ from ase.calculators.lammps.unitconvert import UNITSETS, convert
 from ase.data import atomic_masses, atomic_numbers, chemical_symbols
 from ase.io import read
 from ase.io.extxyz import key_val_str_to_dict
-from ase.io.formats import string2index
+from ase.io.formats import filetype, open_with_compression, string2index
 from ase.io.lammpsdata import read_lammps_data
 from ase.io.trajectory import Trajectory
 
@@ -100,6 +101,10 @@ def infer_input_format(
     must inspect the user-visible filename before reading the temporary file.
     """
     if explicit_format and explicit_format.strip().lower() != "auto":
+        # The quantity alias "vasp-density" loses the CHG vs CHGCAR
+        # structure layout, especially after an upload has been renamed.
+        if explicit_format.strip().lower() in {"chg", "chgcar", "vasp-chg"}:
+            return explicit_format.strip().lower()
         if lammps_units_from_format(explicit_format) is not None:
             return explicit_format.strip()
         return resolve_input_format(explicit_format)
@@ -107,6 +112,8 @@ def infer_input_format(
         return None
 
     basename = Path(filename).name.casefold()
+    if basename.endswith((".lammpstrj.gz", ".dump.gz")):
+        return "lammps-dump-text"
     if basename.endswith('.cif'):
         return 'cif'
 
@@ -187,10 +194,13 @@ def _lammps_chemistry(raw_types, elements, masses, units):
     symbols = []
     provenance = []
     mass_symbols = {}
+    display_labels = {}
     mass_factor = units.factor("mass")
     for raw_type, element, mass in zip(raw_types, elements, masses):
         type_label = str(raw_type) if raw_type is not None else element or "X"
-        labels.append(display_label_for_atom_type(type_label))
+        if type_label not in display_labels:
+            display_labels[type_label] = display_label_for_atom_type(type_label)
+        labels.append(display_labels[type_label])
         if element is not None:
             symbol = element if element in atomic_numbers else "X"
             source = "element" if symbol == element else "unrecognized_element"
@@ -218,8 +228,26 @@ class _LammpsNumericFrame:
     elements: np.ndarray | None = None
 
 
+class _IndexedSource:
+    """Reject obsolete offsets before a replacement file can enter a document."""
+
+    def _version(self):
+        try:
+            st = Path(self.path).stat()
+        except OSError as exc:
+            raise ValueError("Trajectory source unavailable. Reopen the file.") from exc
+        return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+
+    def __post_init__(self):
+        self._indexed_version = self._version()
+
+    def check_source(self):
+        if self._version() != self._indexed_version:
+            raise ValueError("Trajectory source changed on disk. Reopen it before continuing.")
+
+
 @dataclass
-class FastLammpsDumpTrajectory:
+class FastLammpsDumpTrajectory(_IndexedSource):
     """Offset-indexed LAMMPS dump reader for large viz-only trajectories."""
 
     path: str
@@ -256,9 +284,11 @@ class FastLammpsDumpTrajectory:
     def __len__(self) -> int:
         return self.frame_count
 
-    def _read_numeric_table(self, frame_index: int, *, dtype=np.float32) -> _LammpsNumericFrame:
+    def _read_raw_table(self, frame_index: int, *, dtype, check_rows=False):
+        """Decode one frame without touching the on-demand identity map."""
         if frame_index < 0 or frame_index >= self.frame_count:
             raise IndexError(f"Frame index {frame_index} is out of range")
+        self.check_source()
         with open(self.path, "rb", buffering=1024 * 1024) as handle:
             start = self.atom_offsets[frame_index]
             handle.seek(start)
@@ -266,8 +296,15 @@ class FastLammpsDumpTrajectory:
                 block = handle.read(self.atom_end_offsets[frame_index] - start)
             else:
                 block = b"".join(handle.readline() for _ in range(self.natoms))
+        self.check_source()
         elements = None
         if self.element_column is None:
+            # A short row followed by a long row can pass the total-size
+            # test and silently move coordinates across particle records.
+            if check_rows or self.template_atoms is None:
+                width = len(self.columns)
+                if any(len(row.split()) != width for row in block.strip().splitlines()):
+                    raise ValueError("LAMMPS dump row does not match its ATOMS columns.")
             values = np.fromstring(block, sep=" ", dtype=dtype)
         else:
             rows = [line.split() for line in block.splitlines() if line.strip()]
@@ -283,7 +320,10 @@ class FastLammpsDumpTrajectory:
                 f"Fast LAMMPS parser expected {expected} numeric values in frame {frame_index}, "
                 f"got {values.size}."
             )
-        table = values.reshape(self.natoms, len(self.columns))
+        return values.reshape(self.natoms, len(self.columns)), elements, block
+
+    def _read_numeric_table(self, frame_index: int, *, dtype=np.float32) -> _LammpsNumericFrame:
+        table, elements, block = self._read_raw_table(frame_index, dtype=dtype)
         # Float32 remains the display fast path. Identity must never pass through
         # a floating representation that can merge distinct integer tags.
         integer_columns = [column for column in (self.id_column, self.type_column, self.mol_column)
@@ -350,7 +390,7 @@ class FastLammpsDumpTrajectory:
         return _LammpsNumericFrame(table, integers, elements)
 
     def _positions_from_table(self, table: np.ndarray, frame_index: int, *, dtype=np.float32) -> np.ndarray:
-        raw = table[:, self.position_columns].astype(dtype, copy=True)
+        raw = table[:, self.position_columns].astype(dtype, copy=False)
         if self.scaled_positions:
             raw = raw @ self.cells[frame_index].astype(dtype, copy=False)
             if self.origins is not None:
@@ -361,8 +401,11 @@ class FastLammpsDumpTrajectory:
             raise ValueError("LAMMPS atom positions must be finite.")
         return raw
 
-    def read_positions(self, frame_index: int) -> np.ndarray:
-        return self._positions_from_table(self._read_numeric_table(frame_index).values, frame_index)
+    def read_positions(self, frame_index: int, *, dtype=np.float32) -> np.ndarray:
+        # Parse at the requested precision, including scaled coordinates and
+        # box offsets. Widening a display buffer later cannot recover low bits.
+        table = self._read_numeric_table(frame_index, dtype=dtype).values
+        return self._positions_from_table(table, frame_index, dtype=dtype)
 
     def read_scalar_values(self, frame_index: int, field_id: str) -> np.ndarray | None:
         """Read one colorable scalar without constructing an ``Atoms`` object."""
@@ -396,7 +439,8 @@ class FastLammpsDumpTrajectory:
         elif name == "masses" and self.mass_column is not None:
             values = table[:, self.mass_column] * self.units.factor("mass")
         elif name in self.scalar_columns:
-            values = table[:, self.scalar_columns[name]]
+            from .lammps_metadata import scalar_factor
+            values = table[:, self.scalar_columns[name]] * scalar_factor(name, self.units)
         else:
             return None
 
@@ -531,7 +575,7 @@ def _labels_for_species_blocks(species: list[str], counts: list[int]) -> list[st
 
 
 @dataclass
-class IndexedXdatcarTrajectory:
+class IndexedXdatcarTrajectory(_IndexedSource):
     """Byte-offset XDATCAR reader that parses only the requested frame."""
 
     path: str
@@ -556,9 +600,11 @@ class IndexedXdatcarTrajectory:
             raise IndexError(f"Frame index {frame_index} is out of range")
         start = self.coordinate_offsets[frame_index]
         end = self.coordinate_end_offsets[frame_index]
+        self.check_source()
         with open(self.path, "rb", buffering=1024 * 1024) as handle:
             handle.seek(start)
             block = handle.read(end - start)
+        self.check_source()
         scaled = np.fromstring(block, sep=" ", dtype=np.float64)
         expected = self.natoms * 3
         if scaled.size != expected:
@@ -581,7 +627,7 @@ class IndexedXdatcarTrajectory:
 
 
 @dataclass
-class IndexedAseTrajectory:
+class IndexedAseTrajectory(_IndexedSource):
     """Random-access wrapper around ASE's native ``.traj`` container."""
 
     path: str
@@ -602,11 +648,14 @@ class IndexedAseTrajectory:
     def read_atoms(self, frame_index: int) -> Atoms:
         if frame_index < 0 or frame_index >= self.frame_count:
             raise IndexError(f"Frame index {frame_index} is out of range")
+        self.check_source()
         with Trajectory(self.path, mode="r") as trajectory:
-            return trajectory[self.source_indices[frame_index]]
+            frame = trajectory[self.source_indices[frame_index]]
+        self.check_source()
+        return frame
 
-    def read_positions(self, frame_index: int) -> np.ndarray:
-        return np.asarray(self.read_atoms(frame_index).positions, dtype=np.float32)
+    def read_positions(self, frame_index: int, *, dtype=np.float32) -> np.ndarray:
+        return np.asarray(self.read_atoms(frame_index).positions, dtype=dtype)
 
 
 def index_vasp_xdatcar(
@@ -675,8 +724,8 @@ def index_vasp_xdatcar(
 
             start = handle.tell()
             for _ in range(int(natoms or 0)):
-                if not handle.readline():
-                    raise ValueError("XDATCAR coordinate block ended before all atoms were read.")
+                if len(handle.readline().split()) != 3:
+                    raise ValueError("XDATCAR requires three coordinates per atom row.")
             coordinate_offsets.append(start)
             coordinate_end_offsets.append(handle.tell())
             cells.append(np.asarray(current_cell, dtype=float).copy())
@@ -711,6 +760,9 @@ def read_indexed_trajectory(
     resolved = infer_input_format(source, fmt)
     if resolved == "vasp-xdatcar":
         trajectory = index_vasp_xdatcar(source, index)
+        # Preflight in bounded memory. Playback still uses the byte offsets.
+        for i in range(trajectory.frame_count):
+            validate_geometry(trajectory.read_atoms(i), i)
         return IndexedTrajectoryResult(
             atoms=trajectory.template_atoms.copy(),
             trajectory=trajectory,
@@ -721,6 +773,9 @@ def read_indexed_trajectory(
             if not selected:
                 raise ValueError("The requested ASE trajectory frame selection is empty.")
             template = reader[selected[0]]
+            validate_geometry(template, selected[0])
+            for i in selected[1:]:
+                validate_geometry(reader[i], i)
         trajectory = IndexedAseTrajectory(
             path=str(source),
             source_indices=selected,
@@ -803,17 +858,43 @@ def base_symbol_for_lammps_type(label: object, mass: object | None = None) -> st
     return _guess_symbol_from_mass(mass, reject_ambiguous=True) or "X"
 
 
+def same_label_storage(first: Atoms, second: Atoms) -> bool:
+    """Fast sufficient check for the same labels when elements already match."""
+    left = first.arrays.get(ATOM_LABEL_ARRAY)
+    right = second.arrays.get(ATOM_LABEL_ARRAY)
+    if left is None or right is None:
+        return left is right
+    return left.dtype.kind == right.dtype.kind == "U" and np.array_equal(left, right)
+
+
+def _normalize_labels(labels: Iterable[object]) -> list[str]:
+    # Cache only text. Numeric 1.0 and the literal "1.0" have different label
+    # semantics, and callers may supply a generator with heterogeneous values.
+    known = {}
+    result = []
+    for label in labels:
+        if isinstance(label, str):
+            if label not in known:
+                known[label] = normalize_atom_type_label(label)
+            result.append(known[label])
+        else:
+            result.append(normalize_atom_type_label(label))
+    return result
+
+
 def atom_labels(atoms: Atoms) -> list[str]:
     """Return user-facing labels, distinct from ASE chemical symbols."""
     labels = atoms.arrays.get(ATOM_LABEL_ARRAY)
     if labels is None or len(labels) != len(atoms):
         return atoms.get_chemical_symbols()
-    return [normalize_atom_type_label(label) for label in labels]
+    if labels.ndim == 1 and labels.dtype.kind == "U":
+        return _normalize_labels(labels.tolist())
+    return _normalize_labels(labels)
 
 
 def set_atom_labels(atoms: Atoms, labels: Iterable[object]) -> None:
     """Store user-facing labels without changing ASE chemical symbols."""
-    normalized = [normalize_atom_type_label(label) for label in labels]
+    normalized = _normalize_labels(labels)
     # ASE updates an existing array in place and therefore preserves its old
     # fixed-width Unicode dtype. Recreate the array so longer renamed labels
     # are never silently truncated.
@@ -892,7 +973,7 @@ def _apply_vasp_species_block_labels(
     requested_format: str | None,
 ) -> None:
     name = path.name.upper()
-    is_vasp_structure = resolved_format == "vasp" or (
+    is_vasp_structure = resolved_format in {"vasp", "vasp-xdatcar"} or (
         requested_format is None
         and (
             path.suffix.lower() == ".vasp"
@@ -948,16 +1029,10 @@ def _select_frames(frames: list[Atoms], index: str | int | slice | None) -> list
 
 
 def _lammps_position(row: dict[str, str], cell: np.ndarray, origin: np.ndarray) -> list[float]:
-    if all(key in row for key in ("x", "y", "z")):
-        return [float(row["x"]), float(row["y"]), float(row["z"])]
-    if all(key in row for key in ("xu", "yu", "zu")):
-        return [float(row["xu"]), float(row["yu"]), float(row["zu"])]
-    if all(key in row for key in ("xs", "ys", "zs")):
-        scaled = np.asarray([float(row["xs"]), float(row["ys"]), float(row["zs"])], dtype=float)
-        return (scaled @ cell + origin).tolist()
-    if all(key in row for key in ("xsu", "ysu", "zsu")):
-        scaled = np.asarray([float(row["xsu"]), float(row["ysu"]), float(row["zsu"])], dtype=float)
-        return (scaled @ cell + origin).tolist()
+    for suffix in ("u", "su", "", "s"):
+        if all(k + suffix in row for k in "xyz"):
+            vector = np.array([float(row[k + suffix]) for k in "xyz"])
+            return (vector @ cell + origin if "s" in suffix else vector).tolist()
     raise ValueError("LAMMPS dump must contain x/y/z, xu/yu/zu, xs/ys/zs, or xsu/ysu/zsu columns.")
 
 
@@ -1008,33 +1083,22 @@ def _parse_lammps_box_bytes(bounds_header: bytes, lines: list[bytes]) -> tuple[n
 def _fast_lammps_position_columns(columns: list[str]) -> tuple[tuple[int, int, int], bool]:
     column_map = {name: idx for idx, name in enumerate(columns)}
     for names, scaled in (
-        (("x", "y", "z"), False),
         (("xu", "yu", "zu"), False),
-        (("xs", "ys", "zs"), True),
         (("xsu", "ysu", "zsu"), True),
+        (("x", "y", "z"), False),
+        (("xs", "ys", "zs"), True),
     ):
         if all(name in column_map for name in names):
             return (column_map[names[0]], column_map[names[1]], column_map[names[2]]), scaled
     raise ValueError("LAMMPS dump must contain x/y/z, xu/yu/zu, xs/ys/zs, or xsu/ysu/zsu columns.")
 
 
-def _fast_lammps_selected_initial_frame(index: str | int | slice | None, frame_count: int) -> int:
-    parsed = string2index(":") if index is None else string2index(index) if isinstance(index, str) else index
-    if isinstance(parsed, int):
-        frame = parsed if parsed >= 0 else frame_count + parsed
-        if frame < 0 or frame >= frame_count:
-            raise IndexError(f"Frame index {parsed} is out of range")
-        return frame
-    if isinstance(parsed, slice):
-        start = 0 if parsed.start is None else parsed.start
-        frame = start if start >= 0 else frame_count + start
-        return max(0, min(frame_count - 1, frame))
-    return 0
-
-
 def index_lammps_dump(path: str | Path, *, units: str | None = None) -> FastLammpsDumpTrajectory:
     """Build a compact frame-offset index for numeric LAMMPS text dumps."""
     path = Path(path)
+    with path.open("rb") as probe:
+        if probe.read(2) == b"\x1f\x8b":
+            raise ValueError("Compressed LAMMPS dumps require the sequential reader.")
     if path.stat().st_size == 0:
         raise ValueError("No frames found in LAMMPS dump.")
     atom_offsets: list[int] = []
@@ -1167,8 +1231,26 @@ def index_lammps_dump(path: str | Path, *, units: str | None = None) -> FastLamm
 def read_fast_lammps_dump(path: str | Path, index: str | int | slice | None = ":", *, units: str | None = None) -> FastLammpsDumpResult:
     """Read a large numeric LAMMPS dump as a first-frame Atoms plus virtual trajectory."""
     trajectory = index_lammps_dump(path, units=units)
-    initial_frame = _fast_lammps_selected_initial_frame(index, trajectory.frame_count)
+    selected = _selected_trajectory_indices(index, trajectory.frame_count)
+    if not selected:
+        raise ValueError("Empty LAMMPS frame selection.")
+    if selected != list(range(trajectory.frame_count)):
+        for name in ("atom_offsets", "atom_end_offsets", "timesteps", "times", "cells", "pbc", "origins"):
+            values = getattr(trajectory, name)
+            if values is not None and len(values):
+                setattr(trajectory, name, values[selected] if isinstance(values, np.ndarray)
+                        else [values[i] for i in selected])
+    trajectory.source_indices = selected
+    initial_frame = 0
     template = trajectory.build_template(0)
+    validate_geometry(template, 0)
+    for i in range(1, trajectory.frame_count):
+        # Validate geometry independently of ID/type checks during frame access.
+        table, _, _ = trajectory._read_raw_table(i, dtype=np.float64, check_rows=True)
+        trajectory._positions_from_table(table, i, dtype=np.float64)
+        if not np.isfinite(trajectory.cells[i]).all() or (
+                trajectory.origins is not None and not np.isfinite(trajectory.origins[i]).all()):
+            raise ValueError(f"Frame {i + 1}: cell and origin must be finite.")
     atoms = template.copy() if initial_frame == 0 else trajectory.read_atoms(initial_frame)
     return FastLammpsDumpResult(atoms=atoms, trajectory=trajectory, initial_frame=initial_frame)
 
@@ -1176,12 +1258,17 @@ def read_fast_lammps_dump(path: str | Path, index: str | int | slice | None = ":
 def read_custom_lammps_dump(path: str | Path, index: str | int | slice | None = ":", *, units: str | None = None) -> list[Atoms]:
     """Read LAMMPS text dumps while preserving integer atom types as v_ase labels."""
     frames: list[Atoms] = []
-    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    with Path(path).open("rb") as probe:
+        compressed = probe.read(2) == b"\x1f\x8b"
+    with (gzip.open if compressed else open)(path, "rt", encoding="utf-8") as handle:
+        lines = handle.read().splitlines()
     unit_style = _lammps_dump_units(units)
     elapsed = declared_units = None
     cursor = 0
     while cursor < len(lines):
         if lines[cursor].strip() == "ITEM: TIME":
+            if cursor + 1 >= len(lines):
+                raise ValueError("LAMMPS dump is missing its TIME value.")
             elapsed = float(lines[cursor + 1])
             cursor += 2
             continue
@@ -1197,6 +1284,8 @@ def read_custom_lammps_dump(path: str | Path, index: str | int | slice | None = 
             cursor += 1
             continue
         cursor += 1
+        if cursor + 2 >= len(lines):
+            raise ValueError("Truncated LAMMPS frame header.")
         timestep = int(lines[cursor].strip())
         cursor += 1
         if cursor >= len(lines) or not lines[cursor].startswith("ITEM: NUMBER OF ATOMS"):
@@ -1215,6 +1304,8 @@ def read_custom_lammps_dump(path: str | Path, index: str | int | slice | None = 
         columns = lines[cursor].split()[2:]
         cursor += 1
 
+        if cursor + natoms > len(lines):
+            raise ValueError("LAMMPS dump ended before all atom rows were read.")
         rows = []
         for _ in range(natoms):
             values = lines[cursor].split()
@@ -1234,6 +1325,8 @@ def read_custom_lammps_dump(path: str | Path, index: str | int | slice | None = 
         labels, symbols, provenance = _lammps_chemistry(raw_types, elements, masses, unit_style)
         distance = unit_style.factor("distance")
         positions = np.asarray([_lammps_position(row, cell, origin) for row in rows], dtype=float)
+        if not np.isfinite(positions * distance).all():
+            raise ValueError("LAMMPS atom positions must be finite.")
         atoms = Atoms(symbols=symbols, positions=positions.reshape(-1, 3) * distance,
                       cell=cell * distance, pbc=pbc, celldisp=origin * distance)
         atoms.info["timestep"] = timestep
@@ -1468,6 +1561,36 @@ def read_custom_lammps_data(
     return _select_frames([atoms], index)
 
 
+def _xyz_frame_sizes(path: Path) -> list[int]:
+    """Check record boundaries independently of ASE's stop-at-blank behavior."""
+    sizes = []
+    with open_with_compression(str(path), "rt") as handle:
+        line = handle.readline()
+        while line:
+            if not line.strip():
+                if any(rest.strip() for rest in handle):
+                    raise ValueError("Unexpected content after a blank XYZ frame boundary.")
+                break
+            if not line.strip().isdecimal():
+                raise ValueError("Expected an XYZ atom count.")
+            count = int(line)
+            if not handle.readline():
+                raise ValueError("Truncated XYZ frame header.")
+            for _ in range(count):
+                if not handle.readline().strip():
+                    raise ValueError("Missing XYZ atom record.")
+            sizes.append(count)
+            line = handle.readline()
+            # ASE's optional per-frame periodic vectors follow the atom rows.
+            for n in range(1, 4):
+                if not line.strip() or line.split()[0] != f"VEC{n}":
+                    break
+                if len(line.split()) != 4:
+                    raise ValueError("Invalid XYZ lattice vector.")
+                line = handle.readline()
+    return sizes
+
+
 def read_custom_extxyz(path: str | Path, index: str | int | slice | None = ":") -> list[Atoms]:
     """Read extended XYZ files with non-ASE atom type labels such as H_type5."""
     frames: list[Atoms] = []
@@ -1482,10 +1605,13 @@ def read_custom_extxyz(path: str | Path, index: str | int | slice | None = ":") 
             natoms = int(first.strip())
             comment = handle.readline()
             if not comment:
-                break
+                raise ValueError("Truncated XYZ frame header.")
             info = key_val_str_to_dict(comment.strip())
             properties = _parse_properties(info.get("Properties", "species:S:1:pos:R:3"))
             rows = [handle.readline().split() for _ in range(natoms)]
+            width = sum(cols for _, _, cols in properties)
+            if any(len(row) < width for row in rows):
+                raise ValueError("Truncated XYZ atom record.")
 
             columns: dict[str, list[object]] = {name: [] for name, _, _ in properties}
             for row in rows:
@@ -1560,6 +1686,12 @@ def read_cif_frames(path, index=":"):
     for block in parse_cif(str(path)):
         if not block.has_structure():
             continue
+        from ase.neighborlist import neighbor_list
+        # Check the asymmetric unit too. ASE can merge adjacent sites during
+        # symmetry expansion, even if both had unit occupancy.
+        raw_sites = block.get_unsymmetrized_structure()
+        if len(raw_sites) > 1 and len(neighbor_list("i", raw_sites, 0.01)):
+            raise ValueError("CIF asymmetric sites closer than 0.01 Å. Check duplicate sites and occupancy.")
         symbol = block._get_spacegroup_name()
         operations = block._get_sitesym()
         try:
@@ -1584,6 +1716,13 @@ def read_cif_frames(path, index=":"):
             atoms.info['cif_symmetry_operations'] = list(operations)
             if symbol:
                 atoms.info['cif_spacegroup_symbol'] = symbol
+        occupancies = atoms.info.get("occupancy", {})
+        if any(len(site) != 1 or not np.isclose(next(iter(site.values())), 1, atol=1e-8, rtol=0)
+               for site in occupancies.values()):
+            raise ValueError("CIF contains partial or mixed occupancy. Supply an explicit ordered "
+                             "model before analysis. A representative element would change the composition.")
+        if len(atoms) > 1 and len(neighbor_list("i", atoms, 0.01)):
+            raise ValueError("CIF sites closer than 0.01 Å. Check symmetry, coordinate rounding and occupancy.")
         labels = block.get('_atom_site_label')
         kinds = atoms.arrays.get('spacegroup_kinds')
         if labels is not None and kinds is not None:
@@ -1594,7 +1733,38 @@ def read_cif_frames(path, index=":"):
     return _select_frames(frames, index)
 
 
+def validate_geometry(atoms: Atoms, frame: int) -> None:
+    """Check geometry before publishing any frame, including nonperiodic molecules."""
+    for name, values in (("positions", atoms.positions), ("cell", atoms.cell.array),
+                         ("cell origin", atoms.get_celldisp())):
+        if not np.isfinite(values).all():
+            raise ValueError(f"Frame {frame + 1}: {name} must be finite.")
+
+
 def read_structure_frames(
+    path: str | Path,
+    index: str | int | slice | None = ":",
+    fmt: str | None = None,
+    *,
+    lammps_units: str | None = None,
+) -> list[Atoms]:
+    """Validate after format fallback, so a failed check cannot trigger another reader."""
+    source = Path(path)
+    hint = infer_input_format(source, fmt)
+    sizes = None
+    if source.is_file() and (hint or filetype(str(source))) in {"xyz", "extxyz"}:
+        sizes = _xyz_frame_sizes(source)
+    frames = _read_structure_frames(path, index, fmt, lammps_units=lammps_units)
+    if not frames:
+        raise ValueError("The requested frame selection is empty.")
+    if sizes is not None and [len(frame) for frame in frames] != _select_frames(sizes, index):
+        raise ValueError("XYZ reader did not return all requested records.")
+    for i, atoms in enumerate(frames):
+        validate_geometry(atoms, i)
+    return frames
+
+
+def _read_structure_frames(
     path: str | Path,
     index: str | int | slice | None = ":",
     fmt: str | None = None,
@@ -1617,7 +1787,7 @@ def read_structure_frames(
     if resolved_format == "lammps-data" or (fmt is None and suffix == ".data"):
         return read_custom_lammps_data(source, index, units=lammps_units)
 
-    read_kwargs = {"index": index}
+    read_kwargs = {"index": ":" if index is None else index}
     if resolved_format:
         read_kwargs["format"] = resolved_format
 
@@ -1637,6 +1807,17 @@ def read_structure_frames(
 
     try:
         loaded = read(source, **read_kwargs)
+    except UnicodeDecodeError:
+        # ASE opens text paths in the process locale. Retry UTF-8 titles when
+        # a non-UTF-8 Python host calls this reader directly.
+        if custom_extxyz_allowed:
+            return read_custom_extxyz(source, index)
+        if resolved_format != "vasp" and not (resolved_format is None and suffix == ".vasp"):
+            raise
+        if suffix in {".gz", ".bz2", ".xz"}:
+            raise
+        with source.open("r", encoding="utf-8-sig") as stream:
+            loaded = read(stream, format="vasp", index=read_kwargs["index"])
     except (KeyError, TypeError, ValueError):
         if not custom_extxyz_allowed:
             raise

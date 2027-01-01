@@ -6,7 +6,7 @@ import {
     gpuPathTraceSupportIssue, installRenderQuality, normalizeSegments, visitPathTraceMeshes
 } from './render_quality.js';
 import { bondPairValue, pairKey } from './label_pairs.js';
-import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.6.7';
+import { periodicCellBasis, periodicImageSearch } from './trajectory.js?v=0.6.9';
 
 function isPathTracedMode(mode) {
     return mode === 'gpu-path-tracing' || mode === 'cycles';
@@ -3474,8 +3474,20 @@ export class ASERenderer {
         }
     }
 
+    checkExportBuffer(view = null) {
+        // A lost context can still encode a syntactically valid, empty PNG.
+        const gl = this.renderer.getContext();
+        if (!gl || gl.isContextLost()) {
+            throw new Error('WebGL context lost. Wait for the viewport to recover before exporting again.');
+        }
+        if (view && (gl.drawingBufferWidth !== view.outputWidth || gl.drawingBufferHeight !== view.outputHeight)) {
+            throw new Error('The WebGL drawing buffer cannot match the export dimensions. Try a smaller image.');
+        }
+    }
+
     beginExportCapture(width, height, options = {}, fields = null) {
         if (this.exportCaptureActive) throw new Error('Another export capture is already active.');
+        this.checkExportBuffer();
         if (this.renderRequestId !== null) {
             cancelAnimationFrame(this.renderRequestId);
             this.renderRequestId = null;
@@ -3527,6 +3539,7 @@ export class ASERenderer {
 
     renderExportCaptureFrame(capture) {
         if (!capture || capture.ended) throw new Error('Export capture is not active.');
+        this.checkExportBuffer();
         const { exportView, sceneState } = capture;
         // A frame can rebuild atoms (and request a viewport-quality change).
         // Encoding always uses output pixels, independently of screen DPI.
@@ -3554,7 +3567,10 @@ export class ASERenderer {
         // Loading a different topology can replace meshes and re-enable editor
         // guides. Reapply the export contract to every freshly built frame.
         const frameState = this.beginExportScene(capture.options);
-        try { this.renderExportView(exportView, frameState); }
+        try {
+            this.renderExportView(exportView, frameState);
+            this.checkExportBuffer(exportView);
+        }
         finally { frameState.restore(); }
     }
 
@@ -4764,6 +4780,34 @@ export class ASERenderer {
         this.requestRender();
     }
 
+    // For d + nH inside radius R, each n_i lies within R |b_i| of
+    // -d·b_i, where b_i is the corresponding dual vector.
+    appendBondImages(pairs, i, j, minSquared, maxSquared, cache) {
+        const {cell, reciprocal, pbc} = this.periodicGeometry(cache).grid;
+        const delta = this.directAtomDelta(i, j);
+        const bounds = reciprocal.map(([x, y, z], axis) => {
+            if (!pbc[axis]) return [0, 0];
+            const center = -(x*delta.x + y*delta.y + z*delta.z);
+            const span = Math.sqrt(maxSquared) * Math.hypot(x, y, z) + 1e-10;
+            return [Math.ceil(center - span), Math.floor(center + span)];
+        });
+        if (bounds.reduce((n,[lo,hi]) => n * (hi-lo+1), 1) > 1e6) {
+            throw Error('Too many periodic bond images. Check the cell and cutoff.');
+        }
+        const [[a,b],[c,d],[e,f]] = bounds;
+        for (let u=a; u<=b; ++u) for (let v=c; v<=d; ++v) for (let w=e; w<=f; ++w) {
+            // (i,i,n) and (i,i,-n) describe the same undirected bond.
+            if (i===j && (u || v || w) <= 0) continue;
+            const x = delta.x + u*cell[0][0] + v*cell[1][0] + w*cell[2][0];
+            const y = delta.y + u*cell[0][1] + v*cell[1][1] + w*cell[2][1];
+            const z = delta.z + u*cell[0][2] + v*cell[1][2] + w*cell[2][2];
+            const r2 = x*x + y*y + z*z;
+            if (r2 > .0225 && r2 >= minSquared && r2 <= maxSquared) {
+                pairs.push([i, j, [u || 0, v || 0, w || 0]]);
+            }
+        }
+    }
+
     inferBondPairs(usePeriodicImages = this.displayOptions.showPeriodicBonds) {
         const unit = this.atomsData?.metadata?.units || 'angstrom';
         if (!['A', 'angstrom', 'Å'].includes(unit)) return [];
@@ -4775,13 +4819,19 @@ export class ASERenderer {
         const hookeanExcluded = this.hookeanBondExclusions();
         const count = this.atomsData.positions.length;
         const cellCache = usePeriodicImages ? this.ensureCellCache() : null;
+        const safe = cellCache ? this.minimumImageSafeRadiusSquared(cellCache) : Infinity;
         for (let i = 0; i < count; i++) {
             if (!this.atomLabelVisible(i)) continue;
-            for (let j = i + 1; j < count; j++) {
+            for (let j = Number.isFinite(safe) ? i : i+1; j < count; j++) {
                 if (!this.atomLabelVisible(j)) continue;
                 if (hookeanExcluded.has(this.hookeanPairKey(i, j))) continue;
                 const range = this.bondRangeForPair(i, j);
                 if (!range) continue;
+                if (range.max**2 >= safe) {
+                    this.appendBondImages(pairs, i, j, range.min**2, range.max**2, cellCache);
+                    continue;
+                }
+                if (i === j) continue;
                 const distanceSquared = this.bondDistanceSquared(
                     i, j, null, usePeriodicImages, cellCache
                 );
@@ -5091,12 +5141,25 @@ export class ASERenderer {
     filterBondNeighborCandidates(candidatePairs, search, usePeriodicImages) {
         const pairs = [];
         const cellCache = usePeriodicImages ? this.ensureCellCache() : null;
+        const safe = cellCache ? this.minimumImageSafeRadiusSquared(cellCache) : Infinity;
+        if (search.maxCutoff**2 >= safe) {
+            for (let i=0; i<search.count; ++i) {
+                if (!search.visible[i]) continue;
+                const max = this.bondCutoffSquaredFromSearch(search, i, i);
+                if (max >= safe) this.appendBondImages(pairs, i, i,
+                    this.bondMinimumSquaredFromSearch(search, i, i), max, cellCache);
+            }
+        }
         for (let offset = 0; offset < candidatePairs.length; offset += 2) {
             const i = candidatePairs[offset];
             const j = candidatePairs[offset + 1];
             const minimumSquared = this.bondMinimumSquaredFromSearch(search, i, j);
             const cutoffSquared = this.bondCutoffSquaredFromSearch(search, i, j);
             if (!Number.isFinite(cutoffSquared) || cutoffSquared <= 0) continue;
+            if (cutoffSquared >= safe) {
+                this.appendBondImages(pairs, i, j, minimumSquared, cutoffSquared, cellCache);
+                continue;
+            }
             const distanceSquared = this.bondDistanceSquared(
                 i,
                 j,
@@ -5317,7 +5380,7 @@ export class ASERenderer {
                         usePeriodicImages ? this.cellCache : null
                     );
                     if (
-                        distanceSquared > 0.0225
+                        (candidateRadiusSquared !== null || distanceSquared > 0.0225)
                         && distanceSquared >= minimumSquared
                         && distanceSquared <= cutoffSquared
                     ) {
@@ -5332,7 +5395,8 @@ export class ASERenderer {
     bondPairsEqual(a = [], b = []) {
         if (a.length !== b.length) return false;
         for (let index = 0; index < a.length; index++) {
-            if (a[index][0] !== b[index][0] || a[index][1] !== b[index][1]) return false;
+            if (a[index][0] !== b[index][0] || a[index][1] !== b[index][1]
+                || a[index][2]?.join() !== b[index][2]?.join()) return false;
         }
         return true;
     }
@@ -5353,7 +5417,8 @@ export class ASERenderer {
         }
 
         const periodicPairs = this.inferBondPairs(true);
-        const directPairs = periodicPairs.filter(([i, j]) => {
+        const directPairs = periodicPairs.filter(([i, j, image]) => {
+            if (image) return !image.some(Boolean);
             const range = this.bondRangeForPair(i, j);
             if (!range) return false;
             const distanceSquared = this.bondDistanceSquared(i, j);
@@ -6193,8 +6258,9 @@ export class ASERenderer {
         this.domElement.dataset.bondCount = String(this.bondPairs.length);
         const segmentsByAppearance = new Map();
         this.withBondAppearanceMemo(() => {
-            for (const [i, j] of this.bondPairs) {
+            for (const [i, j, imageOffset] of this.bondPairs) {
                 for (const segment of this.bondSegmentsForPair(i, j)) {
+                    segment.imageOffset = imageOffset;
                     const key = this.bondAppearanceKey(segment);
                     const group = segmentsByAppearance.get(key);
                     if (group) group.push(segment);
@@ -6233,7 +6299,7 @@ export class ASERenderer {
                     segment.t0,
                     segment.t1,
                     null,
-                    null,
+                    segment.imageOffset ?? null,
                     segment.appearance?.thickness ?? this.bondThickness(),
                     null,
                     appearance.style
@@ -6261,7 +6327,7 @@ export class ASERenderer {
                             segment.t0,
                             segment.t1,
                             null,
-                            null,
+                            segment.imageOffset ?? null,
                             segment.appearance?.thickness ?? this.bondThickness(),
                             null,
                             segment.appearance?.style
@@ -8166,10 +8232,10 @@ export class ASERenderer {
             : (candidatePairs || this.inferBondPairs(true));
         const records = [];
         const seen = new Set();
-        pairs.forEach(([first, second]) => {
+        pairs.forEach(([first, second, shift]) => {
             const i = Math.min(first, second);
             const j = Math.max(first, second);
-            const { imageOffset } = this.minimumImageBondData(i, j);
+            const imageOffset = shift ?? this.minimumImageBondData(i, j).imageOffset;
             if (!imageOffset.some(Boolean)) return;
             if (!this.supercellBridgeStartOffsets(imageOffset, repeats).length) return;
             const key = `${i}:${j}:${imageOffset.join(',')}`;
@@ -8256,13 +8322,13 @@ export class ASERenderer {
         };
 
         // One appearance key per segment, shared by all its translated copies.
-        this.withBondAppearanceMemo(() => this.bondPairs.forEach(([i, j]) => {
+        this.withBondAppearanceMemo(() => this.bondPairs.forEach(([i, j, imageOffset]) => {
             this.bondSegmentsForPair(i, j).forEach(segment => {
                 const key = this.bondAppearanceKey(segment);
                 translations.forEach(translation => addInstance(
                     segment,
                     translation.vector,
-                    null,
+                    imageOffset ?? null,
                     false,
                     translation.cellOffset,
                     key
@@ -9469,7 +9535,10 @@ export class ASERenderer {
         const capture = this.beginExportCapture(width, height, options);
         try {
             this.renderExportCaptureFrame(capture);
-            return this.renderer.domElement.toDataURL('image/png');
+            const data = this.renderer.domElement.toDataURL('image/png');
+            this.checkExportBuffer(capture.exportView);
+            if (!data.startsWith('data:image/png;')) throw new Error('Canvas PNG encoding failed.');
+            return data;
         } finally {
             this.endExportCapture(capture);
         }
@@ -9492,11 +9561,12 @@ export class ASERenderer {
             // Restore and repaint the viewport before the browser can show the export view.
             return new Promise((resolve, reject) => {
                 this.renderer.domElement.toBlob(
-                    result => result
+                    result => result?.size
                         ? resolve(result)
                         : reject(new Error('Canvas PNG encoding failed.')),
                     'image/png'
                 );
+                this.checkExportBuffer(capture.exportView);
             });
         } finally {
             this.endExportCapture(capture);
@@ -9614,6 +9684,9 @@ export class ASERenderer {
             }
             this.renderer.clear();
             this.renderer.render(this.scene, view.camera);
+            // Live camera previews resample the current viewport into a smaller
+            // guide canvas. Only an export owns an output-sized drawing buffer.
+            this.checkExportBuffer(this.exportCaptureActive ? view : null);
             canvas.getContext('2d').drawImage(this.renderer.domElement, 0, 0, canvas.width, canvas.height);
             return canvas;
         } finally {
@@ -10374,7 +10447,12 @@ ASERenderer.prototype.validatePolyhedraDisplay = function (data, d=this.displayO
     ASERenderer.prototype.rebuildAtoms = function (atoms,...args) {
         this.clearPolyhedra();
         const result=rebuild.call(this,atoms,...args);
-        if (atoms.metadata?.polyhedra) this.setPolyhedraData(atoms.metadata.polyhedra);
+        // An edit of the atoms stands even where their hulls are too many to draw.
+        try {
+            if (atoms.metadata?.polyhedra) this.setPolyhedraData(atoms.metadata.polyhedra);
+        } catch {
+            this.clearPolyhedra();
+        }
         this.onPolyhedraChange?.('geometry');
         return result;
     };

@@ -1,5 +1,10 @@
 # Volumetric data
 
+The CO/Cu slab project is a reconstruction check. The separate Cu₂–CO
+validation uses isolated valence densities, manual electrons per bohr³
+and nonperiodic Cube grids. Keep arithmetic error separate from quadrature
+error and avoid inferring charge transfer from the absolute integral.
+
 Section plots keep equal physical scales on both axes after cropping, zooming or resizing.
 
 ## Contents
@@ -19,6 +24,14 @@ an isosurface. Signed fields may need positive and negative surfaces; density is
 not automatically a signed wavefunction. Preserve units and provenance.
 
 ## Isosurfaces and sections
+
+Triangle winding points toward increasing values before mesh smoothing.
+For a density peak this points inward, even in a left-handed cell. Use a
+closed mesh and state the orientation when reporting a signed volume.
+
+Use x-fastest grid ordering when comparing with VTK. For quantitative checks
+set step 1, smoothing 0 and smearing 0. Check triangle connectivity and grid
+convergence. Never infer enclosed volume from an open mesh.
 
 Style → Volumetric data provides import, units, individual signed surfaces
 and combinations. Analyze → Volumetric data provides slices and averages.
@@ -123,3 +136,10 @@ subdivision; the renderer allows at most 8,000,000 resulting triangles per surfa
 and 12,000,000 combined. GUI controls are disabled without a visible isosurface.
 Use Style → Volumetric data to create/show one. See [water-surface.md](water-surface.md)
 for progress, cancellation, recovery and scientific limitations.
+
+For a CHG trajectory use the standard name or `vasp-chg`. Check the
+zero-based frame and all 1, 2 or 4 components per structure. Do not
+infer the spin basis from the channel names. For slab potentials a
+single interval can cross the origin. When `wraps` is true combine
+the high and low ends once. Report width, sample count and mean.
+Keep distinct plateaus separate across a slope discontinuity.

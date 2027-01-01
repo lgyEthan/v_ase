@@ -1,6 +1,6 @@
 # RDF graph
 
-[Equations and example files](../rdf.md) · [계산식과 예제 파일](../rdf-ko.md)
+[Equations and example files](../rdf.md)
 
 ```{vase-lesson} 9
 ```

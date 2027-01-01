@@ -1,4 +1,4 @@
-import * as THREE from './vendor/three.module.js?v=0.6.7';
+import * as THREE from './vendor/three.module.js?v=0.6.9';
 import { FullScreenQuad, PathTracingRenderer, PathTracingSceneGenerator, PhysicalPathTracingMaterial } from './vendor/path_tracer.mjs';
 import { gpuPathTraceSupportIssue, pathTraceTriangleLimitMessage, visitPathTraceMeshes } from './render_quality.js';
 
@@ -441,7 +441,7 @@ export async function traceCyclesImage(snapshot, view, guides, options, {
     async function render(width, height, count) {
         signal?.throwIfAborted();
         const response = await fetch(onProgress ? '/api/render/cycles?progress=true' : '/api/render/cycles', {
-            method: 'POST', headers: {'Content-Type': 'application/json'},
+            method: 'POST', headers: {'Content-Type': 'application/json', 'X-Vase-Capability': new URLSearchParams(location.search).get('workspace_id') || new URLSearchParams(location.search).get('session_id')},
             body: JSON.stringify(cyclesScene(snapshot, width, height, options, count)), signal
         });
         if (!response.ok) {

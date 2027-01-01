@@ -12,9 +12,9 @@ folder you own. You can also browse the [desktop releases on GitHub](https://git
 
 | Your computer | Version | Installer | ZIP |
 | --- | --- | --- | --- |
-| Apple silicon Mac (M-series), macOS 15+ | v0.6.7 | [DMG][mac-arm64.dmg] | [ZIP][mac-arm64.zip] |
-| Intel Mac, macOS 15+ | v0.6.7 | [DMG][mac-x64.dmg] | [ZIP][mac-x64.zip] |
-| Windows 10/11, Intel or AMD 64-bit | v0.6.7 | [EXE][win-x64.exe] | [ZIP][win-x64.zip] |
+| Apple silicon Mac (M-series), macOS 15+ | v0.6.9 | [DMG][mac-arm64.dmg] | [ZIP][mac-arm64.zip] |
+| Intel Mac, macOS 15+ | v0.6.9 | [DMG][mac-x64.dmg] | [ZIP][mac-x64.zip] |
+| Windows 10/11, Intel or AMD 64-bit | v0.6.9 | [EXE][win-x64.exe] | [ZIP][win-x64.zip] |
 
 On a Mac, **Apple menu → About This Mac** shows your chip or processor.
 Windows users can check **Settings → System → About → System type**.
@@ -262,7 +262,7 @@ window on the same display. Keep dragging to release the alignment.
 `Command+W` on Mac or `Ctrl+W` on Windows closes the active document. Closing
 the last document leaves an empty tab. Press the shortcut again to close the
 window. Closing the last window quits the app. Unsaved changes offer **Save**,
-**Discard** or **Cancel**. [Workspace](workspace.md) · [All shortcuts](shortcuts.md).
+**Discard changes** or **Cancel**. [Workspace](workspace.md) · [All shortcuts](shortcuts.md).
 
 ## Update or uninstall
 
@@ -335,9 +335,9 @@ If a log is requested, `backend.log` is in:
 
 Check logs for private paths before sharing them.
 
-[mac-arm64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-arm64.dmg
-[mac-arm64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-arm64.zip
-[win-x64.exe]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-win-x64.exe
-[win-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-win-x64.zip
-[mac-x64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-x64.dmg
-[mac-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.7/v_ase-0.6.7-mac-x64.zip
+[mac-arm64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.9/v_ase-0.6.9-mac-arm64.dmg
+[mac-arm64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.9/v_ase-0.6.9-mac-arm64.zip
+[win-x64.exe]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.9/v_ase-0.6.9-win-x64.exe
+[win-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.9/v_ase-0.6.9-win-x64.zip
+[mac-x64.dmg]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.9/v_ase-0.6.9-mac-x64.dmg
+[mac-x64.zip]: https://github.com/lgyEthan/v_ase/releases/download/v0.6.9/v_ase-0.6.9-mac-x64.zip

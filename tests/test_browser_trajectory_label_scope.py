@@ -146,6 +146,24 @@ def test_frame_removal_rechecks_scope_and_current_only_labels_round_trip(project
     assert page.evaluate('window.__ASE_APP__.currentTrajectoryFrame()') == 0
 
 
+def expect_singleton_distribution(page, label):
+    # Each finite group contains only one atom. Its like-pair density has
+    # denominator zero, even when all three cross distributions are ready.
+    page.wait_for_function("""label => {
+        const app = window.__ASE_APP__, status = document.getElementById('rdf-status');
+        return !document.body.dataset.busy && app.currentRdfPlot()
+            && status.dataset.state === 'warning'
+            && status.textContent.includes(label + '|' + label + ': undefined finite pair distribution');
+    }""", arg=label)
+    result = page.evaluate('window.__ASE_APP__.state.rdfResult')
+    assert result['partial_counts'] == {
+        'Cu|Cu': 0, f'{label}|{label}': 0, 'O|O': 0,
+        f'Cu|{label}': 1, 'Cu|O': 1, f'{label}|O': 1,
+    }
+    assert set(result['partial']) == {f'Cu|{label}', 'Cu|O', f'{label}|O'}
+    assert len(result['warnings']) == 3
+
+
 def test_label_row_rename_merge_and_delete_follow_names_across_different_indices(project_page, tmp_path):
     page = project_page
     frames = [frame('CuCuO', ['Cu', 'Cu_2', 'O'], 1.0),
@@ -162,6 +180,7 @@ def test_label_row_rename_merge_and_delete_follow_names_across_different_indices
     open_editor_route(page, 'rdf')
     page.locator('#rdf-pair-mode').select_option('all')
     page.locator('#btn-rdf-calculate').click()
+    expect_singleton_distribution(page, 'Cu_2')
     page.locator('#btn-analysis-float').click()
     page.locator('#btn-analysis-appearance').click()
     page.locator('#graph-series').select_option('Cu_2|O')
@@ -184,6 +203,9 @@ def test_label_row_rename_merge_and_delete_follow_names_across_different_indices
     assert page.evaluate("window.__ASE_APP__.state.display.pairwiseBondRanges['Cu_sub-O'].max") == pytest.approx(2.1)
     assert page.evaluate("window.__ASE_APP__.state.display.polyhedraRules[0].centers.labels") == ['Cu_sub']
     graph.get_by_text('Cu_sub - O', exact=True).wait_for()
+    expect_singleton_distribution(page, 'Cu_sub')
+    assert page.evaluate("""Array.from(window.__ASE_APP__.state.rdfFrameCache.values())
+        .every(result => !JSON.stringify(result).includes('Cu_2'))""")
     assert graph.evaluate("plot => plot.data.find(trace => trace.name === 'Cu_sub - O').y") == current_curve
     assert graph.evaluate("plot => plot.data.find(trace => trace.name === 'Cu_sub - O').line.color") == '#8b205a'
     assert graph.evaluate('plot => plot._fullLayout.xaxis.range[0]') == 1.5
@@ -192,7 +214,7 @@ def test_label_row_rename_merge_and_delete_follow_names_across_different_indices
     page.locator('#btn-analysis-appearance').click()
     assert page.locator('#graph-series').input_value() == 'Cu_sub|O'
     page.locator('#btn-rdf-calculate').click()
-    page.wait_for_function("!document.body.dataset.busy && document.getElementById('rdf-status').dataset.state === 'ready'")
+    expect_singleton_distribution(page, 'Cu_sub')
     assert fetches
     assert graph.evaluate('plot => plot._fullLayout.xaxis.range[0]') == 1.5
     open_editor_route(page, 'appearance')
@@ -213,3 +235,49 @@ def test_label_row_rename_merge_and_delete_follow_names_across_different_indices
     page.evaluate('window.__ASE_APP__.loadFrame(1)')
     assert page.evaluate('window.__ASE_APP__.state.atoms.symbols') == ['Cu', 'O']
     assert page.evaluate('window.__ASE_APP__.state.display.labelColors.Cu') == '#ab3422'
+
+
+@pytest.mark.parametrize('group', ['label', 'element'])
+def test_rename_keeps_coordination_centers_and_frame_counts(project_page, tmp_path, group):
+    page = project_page
+    frames = [frame('CuCuO', ['Cu', 'Cu', 'O'], 1.), frame('CuCu', ['Cu', 'Cu'], 2.)]
+    for atoms in frames:
+        atoms.set_cell([10] * 3)
+        atoms.pbc = True
+    source = tmp_path / 'coordination.vase'
+    seed = EditorSession('centers', frames[0], frames[0], trajectory_frames=frames)
+    write_project_archive(source, seed, {})
+    load_project(page, source)
+    open_editor_route(page, 'rdf')
+    page.select_option('#rdf-group', group)
+    page.select_option('#rdf-pair-mode', 'all')
+    page.select_option('#rdf-scope', 'all')
+    page.check('#rdf-cn')
+
+    def calculate():
+        with page.expect_response(lambda response: '/api/analysis/rdf/' in response.url):
+            page.click('#btn-rdf-calculate')
+        page.wait_for_function("""!document.body.dataset.busy && window.__ASE_APP__.currentRdfPlot()
+            && window.__ASE_APP__.state.rdfResult?.frame_count === 2""")
+        return page.evaluate('window.__ASE_APP__.state.rdfResult')
+
+    before = calculate()
+    assert before['coordination']['Cu|O'][-1] == 1
+    assert before['coordination']['reverse Cu|O'][-1] == 2
+    open_editor_route(page, 'appearance')
+    row = page.locator('input[data-atom-label="Cu"][data-appearance-field="label"]')
+    row.fill('Z_Cu')
+    row.press('Enter')
+    page.wait_for_function("""window.__ASE_APP__.state.atoms.symbols[0] === 'Z_Cu'
+        && window.__ASE_APP__.currentRdfPlot()""")
+    cached = page.evaluate('window.__ASE_APP__.state.rdfResult')
+    key = 'O|Z_Cu' if group == 'label' else 'Cu|O'
+    assert cached['coordination'][key][-1] == (2 if group == 'label' else 1)
+    assert cached['coordination']['reverse ' + key][-1] == (1 if group == 'label' else 2)
+    assert cached['partial_counts'][key] == cached['coordination_counts'][key] == 1
+    assert f'CN reverse {key}: 1/2 valid frames.' in cached['warnings']
+    open_editor_route(page, 'rdf')
+    fresh = calculate()
+    for name in ('partial', 'partial_counts', 'coordination', 'coordination_counts'):
+        assert cached[name] == fresh[name]
+    assert sorted(cached['warnings']) == sorted(fresh['warnings'])

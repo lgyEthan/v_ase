@@ -28,6 +28,7 @@ def _bundled_ptm():
 
 def capabilities():
     return {
+        "voronoi": True,
         "freud": importlib.util.find_spec("freud") is not None,
         "mdapy": _bundled_ptm() or importlib.util.find_spec("mdapy") is not None,
     }
@@ -174,30 +175,98 @@ def _canonical(atoms):
 
 
 def _voronoi(atoms, weighted):
-    try:
-        import freud
-    except ImportError as exc:
-        raise ValueError("Voronoi neighbors require freud-analysis.") from exc
-    if len(atoms) > MAX_EDGES // 24:
+    """Image-resolved FP64 Voronoi faces with a certified periodic halo.
+
+    A small face can disappear when coordinates are rounded to float32.
+    Retain every positive-area ridge, even for unweighted order parameters.
+    """
+    from itertools import product
+
+    from ase.geometry import minkowski_reduce
+    from scipy.spatial import QhullError, Voronoi
+
+    p, h = _geometry(atoms)
+    n = len(p)
+    if n > MAX_EDGES // 24:
         raise ValueError("Use a smaller structure for Voronoi analysis.")
-    p, h = _canonical(atoms)
-    box = freud.box.Box.from_matrix(h.T)
-    vor = freud.locality.Voronoi().compute((box, p))
-    nl = vor.nlist
-    area = np.asarray(nl.weights, dtype=float)
-    if (
-        not np.isclose(sum(vor.volumes), box.volume, rtol=2e-5)
-        or not np.isfinite(area).all()
-        or np.any(area <= 0)
-    ):
-        raise ValueError("Invalid periodic tessellation. Check the cell and positions.")
-    return (
-        nl.query_point_indices.astype(int),
-        nl.point_indices.astype(int),
-        np.array(nl.vectors, dtype=float),
-        area if weighted else np.ones(len(area)),
-        np.zeros(len(p), bool),
-    )
+    cell, _ = minkowski_reduce(h)
+    cell = np.asarray(cell, dtype=float)
+    inv = np.linalg.inv(cell)
+    heights = 1.0 / np.linalg.norm(inv, axis=0)
+    volume = abs(np.linalg.det(cell))
+    scale = (volume / n) ** (1 / 3)
+    frac = (p @ inv) % 1.0
+    # Centering and scaling keep Qhull's predicates near unit site spacing.
+    xyz = (frac - 0.5) @ cell / scale
+    halo = 2.25 * scale
+    for _ in range(10):
+        pad = halo / heights
+        if not np.isfinite(pad).all() or np.prod(2 * np.ceil(pad) + 1) > 4096:
+            raise ValueError("Cell too anisotropic for a bounded periodic Voronoi search.")
+        points, owners = [xyz], [np.arange(n)]
+        count = n
+        axes = [range(-int(k), int(k) + 1) for k in np.ceil(pad)]
+        for shift in product(*axes):
+            if not any(shift):
+                continue
+            mask = np.all(np.abs(frac + shift - 0.5) <= 0.5 + pad, axis=1)
+            if not mask.any():
+                continue
+            count += int(mask.sum())
+            if count > MAX_EDGES // 10:
+                raise ValueError("Too many periodic sites for Voronoi analysis.")
+            points.append(xyz[mask] + np.asarray(shift) @ cell / scale)
+            owners.append(np.flatnonzero(mask))
+        sites = np.vstack(points)
+        owner = np.concatenate(owners)
+        _unique(cKDTree(sites * scale), sites)
+        try:
+            diagram = Voronoi(sites)
+        except QhullError as exc:
+            raise ValueError("Cannot resolve periodic Voronoi cells at this precision.") from exc
+
+        # If each vertex's empty sphere is strictly inside the padded cell,
+        # no omitted image can clip it. The bisector constraints are linear,
+        # so this also certifies the entire convex region between vertices.
+        regions = [diagram.regions[r] for r in diagram.point_region[:n]]
+        if all(region and -1 not in region for region in regions):
+            idx = np.repeat(np.arange(n), [len(r) for r in regions])
+            verts = diagram.vertices[np.concatenate(regions)]
+            dist = np.linalg.norm(verts - xyz[idx], axis=1) * scale
+            clearance = (0.5 - np.abs(verts @ (scale * inv))) * heights + halo
+            if np.all(clearance.min(axis=1) > dist + 1e-10 * scale):
+                break
+        del diagram
+        halo *= 1.6
+    else:
+        raise ValueError("Could not bound every periodic Voronoi region.")
+
+    pairs = diagram.ridge_points
+    keep = np.flatnonzero((pairs < n).any(axis=1))
+    if len(keep) > MAX_EDGES:
+        raise ValueError("Too many Voronoi faces.")
+    faces = [diagram.ridge_vertices[k] for k in keep]
+    sizes = np.array([len(face) for face in faces])
+    starts = np.cumsum(sizes) - sizes
+    vertices = diagram.vertices[np.concatenate(faces)]
+    # Subtract one vertex per polygon before crossing to avoid cancellation
+    # of small faces far from the origin. Qhull gives cyclic ridge vertices.
+    vertices -= np.repeat(vertices[starts], sizes, axis=0)
+    cross = np.cross(vertices, np.roll(vertices, -1, axis=0))
+    areas = 0.5 * scale**2 * np.linalg.norm(np.add.reduceat(cross, starts, axis=0), axis=1)
+    a, b = pairs[keep].T
+    i, j = np.r_[a, b], np.r_[b, a]
+    areas = np.tile(areas, 2)
+    take = (i < n) & (areas > 0)
+    i, j, areas = i[take], j[take], areas[take]
+    if len(i) > MAX_EDGES or np.any(np.bincount(i, minlength=n) < 4):
+        raise ValueError("Invalid periodic Voronoi face count.")
+    vectors = (sites[j] - sites[i]) * scale
+    # Each face bounds a pyramid of height |r_ij| / 2.
+    enclosed = np.dot(areas, np.linalg.norm(vectors, axis=1)) / 6
+    if not np.isclose(enclosed, volume, rtol=1e-8, atol=0):
+        raise ValueError("Periodic Voronoi cells do not recover the cell volume.")
+    return i, owner[j], vectors, areas if weighted else np.ones_like(areas), np.zeros(n, bool)
 
 
 def _ptm(atoms):
@@ -255,7 +324,7 @@ def _moments(n, degree, i, vec, w):
 
 
 def local_crystallinity(
-    atoms, *, method="averaged", neighbors="nearest", degree=6, k=7, cutoff=3.5
+    atoms, *, method="averaged", neighbors="nearest", degree=6, k=12, cutoff=3.5
 ):
     """Return per-site order for one periodic host frame in ASE order.
 

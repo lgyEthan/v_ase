@@ -67,6 +67,19 @@ boundary counts as inside. Volume and area use the observed coordinates.
   must be a full face on both. Other overlaps are listed separately. The
   six corner-sharing Ti neighbors in primitive SrTiO₃ are translated images.
 
+For a solid, let $R$ be the largest distance of a ligand from the ligand
+centroid. Adjacent hull triangles belong to the same face only if their
+outward normals differ from the seed normal by at most 0.5° and every
+candidate vertex is within $0.005R$ of the seed plane. The volume still
+uses the original convex hull. Each polygon follows the outer edges of
+its triangle patch. Sites inside a merged face remain in the coordination
+count and are excluded from the polygon vertices and sharing test.
+A patch without a single closed boundary falls back to the triangulated
+hull. Rescaling a structure preserves relative tolerance only if the
+coordinate noise scales with it. These geometric tolerances affect face
+sharing and which reference measurements are available. Check distorted
+sites near either limit before assigning coordination geometry.
+
 **Export site analysis CSV** writes one row per center and enabled rule in
 the current frame, including omitted sites and their status. The ligand and
 sharing columns contain JSON lists with zero-based indices and image offsets.
@@ -101,7 +114,7 @@ flatten atom coordinates or replace an octahedron with a planar polygon.
 | Surrounding atoms by Element / Label / Index | Which atoms may become its vertices |
 | Minimum / maximum distance | Distances in Å from each center; independent of visible bonds |
 | Use bonded neighbors only | Additional bond-definition filter; off by default; independent of Show bonds |
-| Coordination range | Show only neighborhoods within the chosen count range |
+| Minimum and maximum coordination | Show only neighborhoods within the chosen count range |
 | Include periodic images | Honor the input PBC flags and include all qualifying images |
 | Face color / Use center atom color | A custom rule color or the resolved center's color |
 | Face opacity | 0 hides faces; 1 makes them opaque; intermediate values are transparent |
@@ -136,7 +149,7 @@ v_ase gui NbO6_fragment.extxyz
    ligand **O**, maximum distance **2.3 Å** and coordination range **6–6**.
 2. Choose face color **#6aafe0**, opacity **0.45**, edge color **#444444** and
    edge radius **0.012 Å**. Apply the rule.
-3. Set **Atoms with polyhedra > Centers and ligands** and enable
+3. Set **Atoms with polyhedra → Centers and ligands** and enable
    **Center–ligand connectors**. The six oxygen spheres, central Nb sphere,
    twelve edges and six spokes should all remain visible through the faces.
 4. Under [atom appearance](appearance.md), use Nb **#284f9e**, radius **0.55 Å**;
@@ -219,7 +232,7 @@ v_ase gui IrO2_polyhedra.extxyz
 ### 1. Define the first center group
 
 1. Search **Polyhedra** in the header and click **Add rule**.
-2. Set **Centers by > Visual label** and enter `Ir_A`.
+2. Set **Centers by → Visual label** and enter `Ir_A`.
 3. Leave surrounding atoms set to **Element**, `O`.
 4. Set maximum distance to **2.4 Å**, and minimum/maximum coordination to **6 / 6**.
 5. Keep periodic images enabled. Choose face color **#329eb5**, opacity **0.38**,
@@ -237,7 +250,7 @@ Click **Add rule** again. Use these settings and apply:
 | Center selector | Visual label `Ir_B` |
 | Ligands | Element `O` |
 | Maximum distance | 2.4 Å |
-| Coordination range | 6–6 |
+| Minimum and maximum coordination | 6 and 6 |
 | Face color / opacity | **#e29c45 / 0.25** |
 | Edge color / radius | **#78552c / 0.022 Å** |
 
@@ -397,9 +410,10 @@ Structure-only formats such as CIF or POSCAR contain atoms, not these display ru
 
 The implementation bounds center count (5,000), output vertices (100,000),
 candidate neighbors per center (512) and periodic query work. Display repetition
-also has an edge/triangle budget; transparent face splitting is bounded at
-120,000 polygons and a tree depth of 128. A limit produces a clear error rather than a
-silently truncated polyhedron. Reduce centers, cutoff or repetitions when needed;
+also has an edge/triangle budget; a limit there produces a clear error rather than a
+silently truncated polyhedron. Transparent faces that cut each other are split up to
+120,000 polygons. Beyond that whole faces are drawn from the farthest to the nearest,
+so a crossing can look wrong, but no edit is refused because of its picture. Reduce centers, cutoff or repetitions when needed;
 large changing neighborhoods can reduce trajectory playback speed.
 
-[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)
+[Equations and parameter choices](methods.md)

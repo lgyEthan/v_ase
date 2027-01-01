@@ -1,4 +1,4 @@
-import { projectProvenanceFromApp, projectProvenanceFromLoad } from './project_provenance.js?v=0.6.7';
+import { projectProvenanceFromApp, projectProvenanceFromLoad } from './project_provenance.js?v=0.6.9';
 
 export async function captureWindowDocument(app) {
     if (app.transform.mode !== 'IDLE' || app.addAtomsSessionActive() || app.state.isRelaxing

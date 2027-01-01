@@ -14,8 +14,9 @@ v_ase gui dump.lammpstrj --stream-frames
 ```
 
 `--index :` selects all frames, `-1` selects the last frame, and an integer
-selects one zero-based frame. A loaded file starts in View unless
-`--interactive` is supplied.
+selects one zero-based frame. The app counts frames from 1, so `--index 0` is
+frame 1 on the timeline. A loaded file starts in View unless `--interactive`
+is supplied.
 
 ### Lazy and streamed sources
 
@@ -44,6 +45,7 @@ Use the bottom timeline or keyboard:
 | Previous/Next buttons | Step one frame |
 | **FPS** | Playback rate |
 | **Skip** | Advance by more than one source frame |
+| **Repeat** | Off: playback stops on the last frame, and Play starts again from the first. On: playback loops |
 
 v_ase can show several timeline kinds without merging them:
 
@@ -139,10 +141,16 @@ pair the result has 5 + 4 × 3 = 17 frames, counting shared endpoints once.
 
 Before interpolating, [match atom indices](#match-atom-indices-across-source-frames)
 if necessary. Use the same element order, coordinate units, unit cell and
-periodic directions. **Minimum image (MIC)** is off by default. Enable it to
+periodic directions. **Minimum image (MIC) on periodic axes** is off by default. Enable it to
 take the shortest periodic displacement separately in each interval. A saved
 endpoint can be in another periodic image. With constraints, the default checks
 for conflicts. Choose **Apply** or **Ignore** explicitly if the positions differ.
+
+The interior images inherit the left endpoint's constraints. Check both
+endpoints for matching constraints and inspect the final jump when **Apply**
+keeps an atom fixed. Interior images have no measured velocities, original
+time stamps or calculated forces. Their coordinates alone cannot establish
+a reaction barrier. Frame-bound fields stay with the original structures.
 
 The [ASE linear interpolation](https://docs.ase-lib.org/ase/neb.html)
 creates editable geometries. It does not run a force calculation or optimize
@@ -153,6 +161,11 @@ discarding existing appearance. A variable atom count or changed element order
 is allowed for inspection but limits identity propagation and some analysis.
 
 ### Match atom indices across source frames
+
+Geometric assignment can exchange identical particles. MSD rejects frames
+marked as geometrically matched or interpolated. Plain XDATCAR cannot
+preserve these provenance flags. Keep the original MD file and particle
+IDs for diffusion measurements.
 
 Load at least two source frames with the same element counts and switch to
 **Edit structure**. Click **Match atoms…** beside the frame counter, right-click
@@ -188,9 +201,11 @@ see now. [How v_ase matches atoms between frames](vectors.md#displacement-analys
 In **Selected atoms**, **Apply to → All frames** follows the selected indices.
 It is the default when each frame has the same atom count and element
 composition, and each selected index has the same element and effective
-label. The scope check compares stored ID arrays named `id`, `atom_id` or
-`atom_ids` when present. Other ID names and equal labels on exchanged atoms
-can leave a reordered trajectory eligible. Before applying to all frames,
+label. The scope check compares `lammps_id`, `atom_id`, `atom_ids`,
+`particle_id`, `ids` and `id` where present. Shared ID arrays can use
+different numbering but must imply the same particle correspondence for
+displacements, matching and interpolation. Inserted frames retain these
+identifiers. Equal labels alone cannot prove identity. Before applying to all frames,
 verify that the same particle occupies each selected row. Label differences
 at unselected indices are allowed. v_ase shows the first incompatible frame and updates eligibility
 after frame deletion, Undo, Redo and selection changes. A deliberately
@@ -216,13 +231,13 @@ before a coordinate-dependent operation.
 
 ## Example: inspect a recorded contact-removal run
 
-Download {download}`crowded_c60_relaxation.traj <assets/examples/crowded_c60_relaxation.traj>`. Open it with **File > Open**, or run this in the folder containing the download:
+Download {download}`crowded_c60_relaxation.traj <assets/examples/crowded_c60_relaxation.traj>`. Open it with **File → Open**, or run this in the folder containing the download:
 
 ```bash
 v_ase gui crowded_c60_relaxation.traj
 ```
 
-1. Drag the timeline to frame 0 and inspect the crowded input.
+1. Drag the timeline to frame 1 and inspect the crowded input.
 2. Play, pause and step one frame at a time to compare intermediate geometry.
 3. Choose original frames for scientific inspection. Interpolation creates a
    visual path between stored frames and adds no calculated dynamics.

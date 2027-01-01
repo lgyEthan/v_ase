@@ -1,6 +1,6 @@
 # Size atoms from a numeric property
 
-Open **Style → Atoms → Property radius mapping**. This controls the
+Open **Style → Atoms → Property mapping → Radius mapping**. This controls the
 drawn sphere size; it does not change coordinates, chemistry, bonds, or the
 cell. It can be used alongside the independent property colorscale.
 
@@ -21,7 +21,7 @@ cell. It can be used alongside the independent property colorscale.
    mapping. Invalid or incomplete entries stay as visible drafts without
    changing the last valid rendering.
 
-For a transformed value :math:`x`, limits :math:`x_{\min},x_{\max}`, and exponent :math:`p`, the
+For a transformed value $x$, limits $x_{\min},x_{\max}$, and exponent $p$, the
 normalized fraction is
 
 ```{math}
@@ -31,12 +31,12 @@ f=f_{\min}+(f_{\max}-f_{\min})t^p.
 ```
 
 The effective sphere radius is the existing label/per-atom radius times the
-global-size multiplier times :math:`f`. Missing or non-finite values and atoms
-outside the frozen scope use :math:`f=1`. A zero factor hides the sphere glyph but
+global-size multiplier times $f$. Missing or non-finite values and atoms
+outside the frozen scope use $f=1$. A zero factor hides the sphere glyph but
 does not delete the atom or its bonds. A positive final-radius request for
 such an atom is rejected until its mapping is changed or disabled.
 
-The occupancy preset uses a manual :math:`[0,1]` domain. Custom and charge presets
+The occupancy preset uses a manual $[0,1]$ domain. Custom and charge presets
 fit the finite values of the selected field and scope, including signed values
 when the identity transform is used. Absolute-value fitting applies the
 transform to the actual values before finding extrema.
@@ -54,4 +54,4 @@ animation rather than relying on an export-success message alone.
 [Atom appearance](appearance.md) · [Scalar colors](scalar-colors.md) ·
 [Save projects](save-projects.md) · [Render images](render-images.md)
 
-[Equations and parameter choices](methods.md) · [계산식과 매개변수](methods-ko.md)
+[Equations and parameter choices](methods.md)

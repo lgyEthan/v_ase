@@ -1,5 +1,10 @@
 # Structures
 
+
+During a human rotation or scaling preview, change **Pivot** in the
+inspector or in the viewport controls while the inspector is collapsed.
+The active axis and typed value carry over to the new pivot.
+
 ## Contents
 
 - [Compare structures](#compare-structures)
@@ -116,7 +121,7 @@ committed backend state before verifying coordinates or starting another edit.
 
 The GUI's **Selection centroid** (`selection` display setting) is the arithmetic
 coordinate centroid, and **Center of mass** weights by ASE masses. For either
-`rotate-selection` or `scale-selection`, pass `pivot: "centroid"` for equal weights
+`rotate-selection` or `scale-selection`, use the default `pivot: "centroid"` for equal weights
 or `pivot: "com"` for mass weighting. `active` uses the last
 selected atom, `origin` uses [0,0,0], and `cell` uses the cell center.
 The ferrocene fixture uses top-ring indices 1–10 and Fe #0 selected last. Rotation
@@ -125,3 +130,18 @@ about Fe leaves Fe unchanged but does not create an ASE fixed-atom constraint.
 The user manual has independent Move, Rotate and Constraints pages, with exact
 input downloads and sampled GIF stills. A sampled frame is not evidence of an
 exact numerical endpoint; inspect the semantic coordinates for that check.
+
+
+For cell matching report both integer matrices and the polar rotation of the row
+map from guest to host. Strain tolerances use fractions. The component mean
+uses a fixed Cartesian plane. Registry contact sums include periodic images
+within twice the covalent-radius sum and have no energy units.
+
+Check coordinates, origin and cell for nonfinite values if opening a file
+fails. Check for extra XYZ records after blank lines. Use `chg` or
+`vasp-chg` for renamed multi-frame CHG input. Preserve the current
+document until the input is repaired. Flexible placement retains image
+shifts through confinement and restart. Check close replica contacts.
+For lattice matching use the exported `angle_deg` and integer matrices.
+Cell scaling rejects general strain with vector magnetic moments. For
+orthogonal maps treat them as axial vectors.

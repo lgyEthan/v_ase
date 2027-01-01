@@ -42,6 +42,20 @@ def verified_particle_ids(current, reference):
         key in atoms.arrays for atoms in (current, reference) for key in PARTICLE_ID_ARRAY_NAMES
     ):
         raise ValueError("Frames declare particle IDs but have no common unique ID array.")
+    # Different ID namespaces can have different values, but every shared
+    # namespace must imply the same partial one-to-one correspondence.
+    def correspondence(left, right):
+        index = {value: i for i, value in enumerate(right)}
+        return [index.get(value) for value in left]
+
+    for key in PARTICLE_ID_ARRAY_NAMES:
+        if key == name or key not in current.arrays or key not in reference.arrays:
+            continue
+        left, right = _unique_ids(current, key), _unique_ids(reference, key)
+        if left is None or right is None:
+            raise ValueError(f"Invalid particle IDs in {key}.")
+        if correspondence(left, right) != correspondence(current_ids, reference_ids):
+            raise ValueError(f"Conflicting particle IDs in {name} and {key}.")
     return name, current_ids, reference_ids
 
 

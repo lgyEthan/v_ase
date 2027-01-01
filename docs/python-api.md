@@ -260,6 +260,7 @@ result = view(
     stream_trajectory=False,
     volumetric_datasets=None,
     volumetric_precision="fp32",
+    lammps_units=None,
 )
 ```
 

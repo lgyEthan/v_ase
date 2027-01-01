@@ -7,7 +7,9 @@ atomic positions in all three calculations. Positive Δn marks a gain in
 electron density and negative Δn marks a loss.
 
 {download}`Download the three POSCAR and CHGCAR pairs (ZIP, 31 MB) <assets/surface-analysis/CO-Cu-inputs.zip>`
-· [Start with the files](#open-combined) · [한국어](charge-density-difference-ko.md)
+· [Start with the files](#open-combined)
+
+The three grids are reconstructed from `CO-on-Cu.vase`. They contain no PAW augmentation records. Use them for visualization and numerical checks. See [example provenance](example-inputs.md) before reuse.
 
 ::::{container} surface-systems
 
@@ -245,7 +247,7 @@ Open **Isosurface → Positive + negative**. Set the positive level to
 ```{figure} assets/surface-analysis/co-iso.png
 :alt: Signed isosurfaces at ±0.006 e/Å³
 
-At ±0.006 e/Å³, blue shows accumulation and red shows depletion in this scene. Check the color settings when you open a different project.
+At ±0.006 e/Å³, the saved CO-on-Cu project uses orange (#d45b34) for accumulation and blue (#3269be) for depletion. Colors can differ in illustrations. Check the color settings when you open a different project.
 ```
 
 Double the level to **0.012 e/Å³**. Compare the lobes at the same Cu–C bond.
@@ -270,8 +272,9 @@ Check that the active dataset is the difference before adding the plane.
 
 Choose **(100)**. The center of this cell lies at x = 2.55619 Å. Both C and
 O lie at fractional x = 0.625, so the cut needs to move to
-**0.625 × 5.112382 Å ≈ 3.19524 Å**. Enter **3.19524** in **Offset / Å** and
-press Enter. Alternatively, choose **Through atom…** and click carbon.
+**0.625 × 5.112382 Å ≈ 3.19524 Å**. Click carbon in the structure, Shift-click
+oxygen and choose **Fit offset to selected atoms**. The plane keeps its (100)
+direction and **Offset / Å** changes to 3.195239.
 
 ```{figure} assets/surface-analysis/co-plane.png
 :alt: Vertical section at x = 3.19524 Å
@@ -443,14 +446,8 @@ iH/N for i = 0, …, N − 1.
 Expand **Vacuum level** and inspect the candidates above and below the atoms.
 Choosing a **Region** adds an amber band to the graph. Its width represents
 the averaging interval. The black line and turquoise plane mark one height.
-The default search requires at least 1 Å of consecutive steps with changes
-below 0.002 eV per step after a circular five-point moving average. The
-reported mean and energy span use the original samples. Check the shaded
-interval against the structure and the slope of the potential. For a slab
-that crosses the cell boundary, center it before looking for both plateaus.
-
-```{toctree}
-:hidden:
-
-charge-density-difference-ko
-```
+The default search requires at least 1 Å of adjacent raw samples with
+absolute slope below 0.002 eV/Å. Check the largest periodic gap against the
+structure. A shared plateau does not independently resolve both surfaces.
+Section CSV includes the applied Gaussian width in voxels. Planar averages
+and charge integrals always use the original grid.

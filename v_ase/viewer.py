@@ -95,6 +95,20 @@ def open_browser_url(url: str) -> bool:
         return False
 
 
+def open_browser_behind(url: str) -> bool:
+    """Open the page for an AI without taking the screen from the person."""
+    try:
+        if sys.platform == "darwin":
+            return subprocess.run(["/usr/bin/open", "-g", url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL, timeout=20).returncode == 0 or open_browser_url(url)
+        if sys.platform == "win32":
+            os.startfile(url, show_cmd=7)  # SW_SHOWMINNOACTIVE
+            return True
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return open_browser_url(url)
+
+
 def announce_viewer_url(url: str) -> None:
     """Print one terminal-clickable fallback before a blocking GUI launch."""
     print(

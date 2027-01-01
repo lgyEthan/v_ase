@@ -1,5 +1,8 @@
 # Trajectories
 
+For the NaCl validation, each velocity seed supplies one trajectory
+estimate. Overlapping lag windows and multiple time origins remain correlated.
+
 ## Contents
 
 - Frames and properties
@@ -48,6 +51,11 @@ atom correspondence first. MIC defaults off and applies to periodic axes
 only. New images have no measured forces or energies. This timeline edit is
 separate from video interpolation and from a relaxed NEB path.
 One Undo restores the prior trajectory and stored results.
+For `interpolate-frames`, call `vase_interpolate_frames` with the current
+`expected_document_id` and `expected_revision`, zero-based inclusive
+`start_frame` and `end_frame`, and `images` including both ends.
+Leave `apply_constraints` unset to check conflicts, and specify `mic` explicitly.
+Stop playback, verify frame count and re-describe before another edit.
 
 The **Selected atoms → Apply to** control defaults to **All frames** when
 frame counts and element compositions match and the selected indices have
@@ -177,7 +185,9 @@ preserve the previous frame and return an actionable error.
 ## Coordinate fidelity
 
 Browser frame transport requests float64 coordinates for both cached and streamed
-trajectories. Scientific edits and project/structure exports preserve those
+trajectories. For direct binary coordinate requests set `precision=float64`.
+The default float32 preview can round small changes at large offsets.
+Scientific edits and project/structure exports preserve the original
 double-precision values. Scalar/vector visualization buffers may use float32;
 this does not replace original per-atom arrays in scientific exports.
 
@@ -215,6 +225,11 @@ the whole chosen scope, including labels, arrays and constraints.
 
 ## LAMMPS and diffusivity
 
+All shared particle ID arrays must be unique and imply the same row mapping.
+For wrapped dumps, incomplete image triples are an error. Never fill missing
+flags with zero. Select the physical periodic axes for minimum-image
+interpolation. A finite vacuum vector cannot wrap a displacement.
+
 For a dump, keep the unit style unknown unless the header or the operator
 provides it. A type ID is an arbitrary identifier. The GUI accepts a
 companion data file at open time or later via the LAMMPS button. Review
@@ -225,8 +240,14 @@ Do not execute user input scripts.
 Use Python v_ase.trajectory_analysis.LammpsFrames for indexed read-only
 analysis, or edit=True for variable layout. Use compute_msd and fit_msd
 from v_ase.msd. The GUI under Displacements and the offline command
-python -m v_ase.trajectory_analysis expose the workflow. No dedicated
-MSD or attach command exists in the semantic tool schema.
+python -m v_ase.trajectory_analysis expose the workflow.
+The read-only `vase_calculate_msd` query uses stored data and a zero-based
+`frame` for the cohort (current by default). Choose `label`, `element` or
+`indices`, `mic`, `axes` and `origins`. Supply `frame_interval_fs` only
+for a verified saved interval. Partial or irregular timestamps must be fixed
+at the source. Omit both fit bounds for the curve alone. For 1–10 ps in
+the Cl example set `fit_start=3`, `fit_end=21` (one-based lag points).
+The LAMMPS data attachment still uses the GUI or offline CLI.
 Check identities, coordinate units, saved interval, PBC, axes and fit interval.
 MSD keeps the original movement of the selected atoms. Do not remove a mean
 translation. Open MSD plot shows the curve alone. Enable Fit diffusivity to
@@ -244,3 +265,6 @@ In the LAMMPS tutorial, edit the two Label fields in the same settings
 dialog. Type 2 and Type 3 both map to oxygen from Masses comments. Keep
 the example's 500 u for Type 3 and apply once to all 11 frames. The labels
 are grouping names. Original type IDs stay intact.
+
+Integer step counters require exactly uniform positive strides. A missing
+TIME record cannot inherit the timestamp of another frame.

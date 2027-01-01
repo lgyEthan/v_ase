@@ -21,6 +21,22 @@ MAX_REGISTRY_GRID = 160
 ProgressCallback = Callable[[float, str], None]
 
 
+def _contact_shifts(cell, pbc, longest):
+    """Enumerate lattice differences for a per-image e^-64 cutoff."""
+    from itertools import product
+    from ase.geometry import minkowski_reduce
+    if not np.any(pbc):
+        return np.zeros((1, 3))
+    reduced, _ = minkowski_reduce(cell, pbc=pbc)
+    basis = np.asarray(reduced)[pbc]
+    radius = 4 * longest
+    bounds = np.floor(radius * np.linalg.norm(np.linalg.pinv(basis), axis=0) + 1e-10)
+    if not np.isfinite(bounds).all() or math.prod(2 * int(b) + 1 for b in bounds) > 1000000:
+        raise ValueError("Cell too small to enumerate periodic contact images.")
+    shifts = np.array(list(product(*(range(-int(b), int(b) + 1) for b in bounds)))) @ basis
+    return shifts[np.linalg.norm(shifts, axis=1) <= radius + 1e-10]
+
+
 def validated_registry_indices(indices: Sequence[int], natoms: int) -> list[int]:
     """Validate identities before integer conversion can select another atom."""
     raw = np.asarray(indices, dtype=object)
@@ -303,6 +319,8 @@ def calculate_registry_map(
                 "No selected-to-host bond lies inside the enabled pairwise cutoffs at the current registry."
             )
 
+    if mode == "short-contact":
+        contact_shifts = _contact_shifts(cell, atoms.pbc, reference_lengths.max())
     x_values = np.arange(nx, dtype=float) / nx
     y_values = np.arange(ny, dtype=float) / ny
     values = np.empty((ny, nx), dtype=float)
@@ -320,15 +338,20 @@ def calculate_registry_map(
                 x_fraction * plane.translation_basis[0]
                 + y_fraction * plane.translation_basis[1]
             )
-            _, distances = find_mic(flattened + translation, cell, pbc=atoms.pbc)
+            closest, distances = find_mic(flattened + translation, cell, pbc=atoms.pbc)
             distances = np.asarray(distances, dtype=float).reshape(len(selected), len(host))
             if mode == "short-contact":
-                ratio = distances / reference_lengths
-                # A bounded, smooth proxy for short-range overlap. The score
-                # is normalized per selected atom and is not labeled energy.
-                values[y_index, x_index] = float(
-                    np.sum(np.exp(-np.power(ratio, 6.0))) / len(selected)
-                )
+                # An image within 2r implies its nearest image is within
+                # 2r too, and their lattice-vector difference is at most 4r.
+                use = (distances < 2 * reference_lengths).ravel()
+                vectors = closest[use]
+                radii = reference_lengths.ravel()[use]
+                score = 0.
+                for shift in contact_shifts:
+                    delta = vectors + shift
+                    squared = np.einsum("ij,ij->i", delta, delta) / radii**2
+                    score += np.exp(-squared[squared < 4]**3).sum()
+                values[y_index, x_index] = score / len(selected)
             else:
                 relative = distances[baseline_mask] / reference_lengths[baseline_mask] - 1.0
                 values[y_index, x_index] = float(np.sqrt(np.mean(relative * relative)))

@@ -22,7 +22,7 @@ energy calculations.
 
 ## Rotate a ligand around an active atom
 
-Open the idealized ferrocene trajectory in Edit:
+Open the idealized ferrocene structure in **Edit structure**:
 
 ```bash
 v_ase gui examples/readme_scene_assets/ferrocene.traj --interactive
@@ -32,7 +32,7 @@ To keep Fe fixed while rotating a cyclopentadienyl ring:
 
 1. Select the five ring atoms and any other atoms that should move.
 2. Shift-select Fe last, making it the active atom.
-3. Choose **Build > Transform selection > Active atom (last selected)**.
+3. Choose **Build → Transform selection → Active atom (last selected)**.
 4. Press `R`, optionally lock `X`, `Y`, or `Z`, type an exact angle, and press
    `Enter`.
 5. Inspect the Fe coordinate after commit; it must be unchanged.
@@ -85,10 +85,10 @@ v_ase gui docs/assets/examples/cu111_oxygen_add_atoms.extxyz --interactive
 
 The fixture is a five-layer Cu(111) slab. A reproducible staging workflow is:
 
-1. Open **+ Add atoms > Batch > Atoms**.
+1. Open **Add atoms → Batch → Atoms**.
 2. Add 18 atoms with TYPE `O`, LABEL `O_subsurface`, and seed `2021`.
 3. Create an Allow region spanning the three bulk-like interior layers.
-4. Leave host freezing enabled so all pre-existing Cu coordinates, arrays,
+4. Leave **Temporarily fix existing atoms** on so all pre-existing Cu coordinates, arrays,
    labels, constraints, and calculator state remain unchanged.
 5. Place, inspect contacts, open the shared Relaxation controls, and run the
    staged repulsive optimizer.
@@ -113,10 +113,10 @@ This periodic graphene-oxide fixture has an exact accessible solvent volume of
 1926.683 Å³. Two 2 Å-thick Reject regions cover the oxide planes while leaving
 distinct left and right solvent chambers.
 
-1. Open **+ Add atoms > Batch > Molecules** and choose water from the ASE G2
+1. Open **Add atoms → Batch → Molecules** and choose water from the ASE G2
    catalog.
 2. Enable density mode with a target of 1.00 g/cm³.
-3. Keep **Randomize molecular orientation** and **Preserve molecular geometry**
+3. Keep **Randomize molecular orientation** and **Preserve molecular geometry during placement**
    enabled.
 4. Place the nearest realizable complete composition: 64 rigid H2O molecules.
 5. Inspect the reported realized density and both chambers before relaxation.
@@ -161,7 +161,7 @@ For the graphene/Cu(111) check, load the one-site triangular guest cell in
 `cu111_guest.extxyz`. With a 1% strain limit and an area ceiling of 16,
 the common cell contains 26 C and 12 Cu sites at a rotation of 16.1021°.
 
-1. Open **Build > Transform selection**.
+1. Open **Build → Transform selection**.
 2. Load the guest without replacing the host.
 3. Choose the global Z projection and explicit strain target.
 4. Search within bounded area/index limits.
@@ -209,8 +209,8 @@ v_ase gui examples/readme_scene_assets/crowded_c60_initial.cif --interactive
 - The crowded C60 fixture demonstrates FIRE clash removal with the fallback
   repulsion calculator; every accepted optimizer step appears in its timeline.
 
-See [Constraints and relaxation](constraints-relaxation.md) for the enforcement
-and calculator definitions.
+See [Constraints](constraints.md#constraint-enforcement) for enforcement and
+[Relax structures](relaxation.md#built-in-repulsion-calculator) for the calculator.
 
 ## Reproduce an AI-assisted defect edit
 

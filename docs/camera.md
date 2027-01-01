@@ -15,7 +15,8 @@ coordinates, [rotate the atoms](rotate.md).
 | Same axis key again from that exact pose | Flip to the opposite axis view |
 | Camera toolbar arrows | View-relative tilt, orbit and roll |
 
-Orthographic projection gives the same pixels per Å at every depth. In perspective, the displayed physical scale applies at the camera target. Atoms closer to the camera appear larger. Use orthographic projection when comparing lengths directly in a figure.
+New documents use orthographic projection. Change **Projection** in **Style →
+Display & guides**. Orthographic projection gives the same pixels per Å at every depth. In perspective, the displayed physical scale applies at the camera target. Atoms closer to the camera appear larger. Use orthographic projection when comparing lengths directly in a figure.
 
 **Fit view** frames the structure using the effective field of view, including
 optical zoom in perspective.
@@ -29,7 +30,7 @@ Navigating returns to the regular view. Enable
 
 ## Example: show a surface from the side
 
-Download {download}`cu5o4-labeled.extxyz <assets/examples/cu5o4-labeled.extxyz>`. Open it with **File > Open**, or run this in the folder containing the download:
+Download {download}`cu5o4-labeled.extxyz <assets/examples/cu5o4-labeled.extxyz>`. Open it with **File → Open**, or run this in the folder containing the download:
 
 ```bash
 v_ase gui cu5o4-labeled.extxyz

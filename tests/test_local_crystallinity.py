@@ -62,14 +62,14 @@ def test_complex_harmonics(degree, skew):
         )
         a.positions[0] += 3 * a.cell[1]
     for method, expected in reference(a, degree).items():
-        got = order(a, method=method, degree=degree)
+        got = order(a, method=method, degree=degree, k=7)
         assert not np.any(got["tied"])
         np.testing.assert_allclose(got["values"], expected, atol=2e-11)
 
 
 def test_boundaries_and_images():
     for a in (copper(), bulk("Cu", "fcc", a=3.61)):
-        result = order(a)
+        result = order(a, k=7)
         assert np.all(result["tied"]) and np.all(result["counts"] == 12)
         np.testing.assert_allclose(result["values"], np.sqrt(169 / 512), atol=1e-12)
         np.testing.assert_allclose(

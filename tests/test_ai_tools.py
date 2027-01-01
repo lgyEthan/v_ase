@@ -290,7 +290,9 @@ def test_native_scientific_edits_queries_and_quoted_file_paths(tmp_path):
 def test_generated_tool_reference_is_current():
     import runpy
     generator=runpy.run_path(str(Path(__file__).resolve().parents[1]/'scripts/generate_ai_tool_reference.py'))
-    assert (Path(__file__).resolve().parents[1]/'docs/ai-tools-reference.md').read_text()==generator['render']()
+    docs=Path(__file__).resolve().parents[1]/'docs'
+    assert (docs/'ai-tools-reference.md').read_text()==generator['render']()
+    assert (docs/'ko/ai-tools-reference.md').read_text()==generator['render'](korean=True)
 
 
 def test_two_agents_cannot_apply_the_same_revision_twice_or_broadcast_edits(tmp_path):
@@ -425,13 +427,15 @@ def test_poscar_reports_directional_constraint_limit_without_changing_atoms():
     from v_ase.export import export_poscar_response
     import numpy as np
     atoms=Atoms('H',positions=[[1,2,3]],cell=[[10,0,0],[1,9,0],[.5,.8,8]],pbc=True)
-    atoms.set_constraint(FixedPlane([0],[0,0,1]))
+    # Normal z is representable here, as a and b span the xy plane.
+    # Normal x couples all three direct components and cannot use a mask.
+    atoms.set_constraint(FixedPlane([0],[1,0,0]))
     session=EditorSession("poscar-constraint-test",atoms.copy(),atoms.copy())
     before=session.working_atoms.copy()
     with pytest.raises(ValueError,match='No constraints were discarded'):
         export_poscar_response(session,{'positions':atoms.positions.tolist()})
     np.testing.assert_array_equal(session.working_atoms.positions,before.positions)
-    np.testing.assert_array_equal(session.working_atoms.constraints[0].dir,[0,0,1])
+    np.testing.assert_array_equal(session.working_atoms.constraints[0].dir,[1,0,0])
 
 
 def test_tool_annotations_distinguish_visual_changes_artifacts_and_physical_edits():
@@ -451,3 +455,91 @@ def test_typed_graph_option_accepts_snake_case_and_maps_to_browser(name):
     arguments = {"options": {"include_graph": False}}
     assert Draft202012Validator(spec.input_schema).is_valid(arguments)
     assert _backend_arguments(arguments, spec.schema) == {"options": {"includeGraph": False}}
+
+
+def test_rdf_tool_matches_offline_range_and_export(tmp_path):
+    import numpy as np
+    from ase import Atoms
+    from ase.io import write
+    from playwright.sync_api import sync_playwright
+    from v_ase.ai import ai_handshake
+    from v_ase.trajectory_analysis import main
+    from v_ase.viewer import find_free_port, view
+
+    frames = [Atoms("Cu2", positions=[[0, 0, 0], [r, 0, 0]], cell=[8]*3, pbc=True)
+              for r in (1., 2., 3., 2.5)]
+    for frame in frames:
+        frame.new_array("lammps_type", np.array([1, 1]))
+    path = tmp_path / "pairs.traj"
+    write(path, frames)
+    reference = tmp_path / "reference.csv"
+    main(["rdf", str(path), "--norm", "lammps", "--group-by", "element", "--cn",
+          "--start", "2", "--end", "4", "--stride", "2", "--bins", "30", "--cutoff", "3",
+          "-o", str(reference)])
+    editor = view(frames, block=False, open_browser=False, close_on_disconnect=False,
+                  port=find_free_port(), initial_frame=0, viz_only=False)
+    try:
+        url = ai_handshake(editor.url)["command_url"]
+        with sync_playwright() as pw, FunctionTools(url, artifact_dir=tmp_path / "results") as tools:
+            browser = pw.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.goto(editor.url)
+            page.wait_for_function("window.v_aseAI")
+            args = dict(convention="lammps", group_by="element", include_coordination=True,
+                        pair_mode="all", frames="range", start=2, end=4, stride=2, bins=30, cutoff=3)
+            state = tools.call("vase_describe", {})
+            guard = dict(expected_document_id=state["documentId"],
+                         expected_revision=state["collaboration"]["revision"])
+            result = tools.call("vase_calculate_rdf", dict(**args, **guard, response_profile="analysis"))
+            rdf = result["analysis"]["rdf"]
+            assert (rdf["convention"], rdf["groupBy"], rdf["lengthUnit"]) == ("lammps", "element", "Å")
+            assert rdf["frameCount"] == 2 and rdf["partialCounts"]["Cu|Cu"] == 2
+            assert rdf["coordinationAtCutoff"]["Cu|Cu"] == 1.
+            for params in ({}, args):
+                artifact = tools.call("vase_export_rdf_csv", params)["artifact"]
+                assert Path(artifact["path"]).read_bytes() == reference.read_bytes()
+            with pytest.raises(ToolError):
+                tools.call("vase_export_rdf_csv", {**args, "end": 8})
+
+            from v_ase.analysis import rdf_csv, trajectory_rdf
+            for group in ("element", "type"):
+                for mode in ("none", "all"):
+                    request = {**args, "group_by": group, "pair_mode": mode}
+                    state = tools.call("vase_describe", {})
+                    result = tools.call("vase_calculate_rdf", dict(
+                        **request, expected_document_id=state["documentId"],
+                        expected_revision=state["collaboration"]["revision"]))
+                    expected_csv = rdf_csv(trajectory_rdf(
+                        frames, [1, 3], group_by=group, pair_mode=mode, convention="lammps",
+                        coordination=True, bins=30, cutoff=3))
+                    for params in ({}, request):
+                        artifact = tools.call("vase_export_rdf_csv", params)["artifact"]
+                        assert Path(artifact["path"]).read_bytes() == expected_csv
+
+            from v_ase.crystallinity import describe_frame
+            from v_ase.msd import compute_msd, fit_msd
+            msd = tools.call("vase_calculate_msd", dict(
+                axes="x", frame_interval_fs=5., fit_start=1, fit_end=3))["result"]
+            expected = fit_msd(compute_msd(frames, frame_interval_fs=5.), axes="x",
+                               fit_start=1, fit_end=3)
+            assert msd["msd"] == pytest.approx(expected["msd"])
+            assert msd["fit"]["slope"] == pytest.approx(expected["fit"]["slope"])
+            order = tools.call("vase_calculate_crystallinity", dict(frames=[0, 3], k=7))["result"]
+            assert order["frames"] == [describe_frame(frames[i], i, {"k": 7}, detail=False)
+                                       for i in (0, 3)]
+            updated = tools.call("vase_describe", {})
+            assert updated["collaboration"]["revision"] == result["collaboration"]["revision"]
+            params = dict(expected_document_id=state["documentId"], start_frame=0,
+                          end_frame=2, images=3, expected_revision=updated["collaboration"]["revision"])
+            edited = tools.call("vase_interpolate_frames", params)
+            assert edited["frameCount"] == 6
+            with pytest.raises(ToolError):
+                tools.call("vase_interpolate_frames", params)
+            with pytest.raises(ToolError):
+                tools.call("vase_calculate_msd", {})
+            restored = tools.call("vase_undo", dict(expected_document_id=state["documentId"],
+                                  expected_revision=edited["collaboration"]["revision"]))
+            assert restored["frameCount"] == 4
+            browser.close()
+    finally:
+        editor.close()

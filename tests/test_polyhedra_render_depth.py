@@ -48,7 +48,7 @@ def test_crossing_transparent_faces_sort_per_pixel_and_respect_opaque_depth(tmp_
             browser=p.chromium.launch(headless=True)
             page=browser.new_page(viewport={'width':600,'height':600})
             page.goto(f'http://127.0.0.1:{editor.port}/?session_id={editor.session_id}')
-            page.wait_for_function('window.__V_ASE_APP__?.renderer?.atomsData')
+            page.wait_for_function('window.__V_ASE_APP__?.collaborationReady && window.__V_ASE_APP__.renderer?.atomsData')
             images=page.evaluate('''async ({mode,projection})=>{
                 const T=await import('three'),a=window.__V_ASE_APP__,r=a.renderer;
                 a.setInspectorCollapsed(true,false);
@@ -68,7 +68,14 @@ def test_crossing_transparent_faces_sort_per_pixel_and_respect_opaque_depth(tmp_
                 r.controls.camera=r.camera;r.controls.target.set(0,0,0);
                 const polygons=[{key:'red',points:[[-1,-1,-1],[1,-1,1],[1,1,1],[-1,1,-1]],rgba:[1,0,0,.5],reference:{index:0}},
                     {key:'blue',points:[[-1,-1,1],[1,-1,-1],[1,1,-1],[-1,1,1]],rgba:[0,0,1,.5],reference:{index:0}}];
-                const capture=()=>{r.preparePolyhedraView(r.camera);r.updateViewLighting();r.renderer.render(r.scene,r.camera);return r.domElement.toDataURL('image/png');};
+                const capture=()=>{
+                    r.preparePolyhedraView(r.camera);
+                    r.updateViewLighting();
+                    r.renderer.render(r.scene,r.camera);
+                    const data=r.domElement.toDataURL('image/png');
+                    r.checkExportBuffer({outputWidth:600,outputHeight:600});
+                    return data;
+                };
                 let mesh=r.createPolyhedraFaceMesh(polygons,true);r.polyhedraGroup.add(mesh);const first=capture();
                 r.clearGroup(r.polyhedraGroup);mesh=r.createPolyhedraFaceMesh([...polygons].reverse(),true);r.polyhedraGroup.add(mesh);const reversed=capture();
                 const marker=new T.Mesh(new T.SphereGeometry(.12,32,24),new T.MeshBasicMaterial({color:'#808080',toneMapped:false}));
@@ -98,3 +105,49 @@ def test_crossing_transparent_faces_sort_per_pixel_and_respect_opaque_depth(tmp_
             assert not np.array_equal(pixels['first'],pixels['opposite'])
             browser.close()
     finally:editor.close()
+
+
+def test_lost_webgl_context_rejects_capture_instead_of_returning_blank_png():
+    editor = view(Atoms('He', positions=[[0, 0, 0]]), port=find_free_port(), notebook=True,
+                  block=False, viz_only=True, close_on_disconnect=False)
+    try:
+        with sync_playwright() as runtime:
+            browser = runtime.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.goto(editor.url)
+            page.wait_for_function('window.__V_ASE_APP__?.collaborationReady')
+            result = page.evaluate("""async () => {
+                const r = window.__V_ASE_APP__.renderer, gl = r.renderer.getContext();
+                const extension = gl.getExtension('WEBGL_lose_context');
+                const before = r.exportPNG(256, 192);
+                // Simulate a clamped buffer during rendering, after setup succeeded.
+                const draw = r.renderExportView;
+                let sizeError;
+                try {
+                    r.renderExportView = function (...args) {
+                        draw.apply(this, args);
+                        this.renderer.setSize(128, 96, false);
+                    };
+                    await r.exportPNGBlob(256, 192);
+                } catch (e) { sizeError = e.message; }
+                finally { r.renderExportView = draw; }
+                const restored = r.exportPNG(256, 192) === before;
+                const lost = new Promise(resolve => r.domElement.addEventListener(
+                    'webglcontextlost', event => {event.preventDefault(); resolve();}, {once:true}));
+                extension.loseContext();
+                await lost;
+                const messages = [];
+                for (const capture of [() => r.exportPNG(256,192), () => r.exportPNGBlob(256,192)]) {
+                    try { await capture(); messages.push('accepted'); }
+                    catch (e) { messages.push(e.message); }
+                }
+                return {before, messages, active: r.exportCaptureActive, sizeError, restored};
+            }""")
+            before = Image.open(io.BytesIO(base64.b64decode(result["before"].split(",")[1])))
+            assert before.size == (256, 192) and np.ptp(np.asarray(before.convert("RGB"))) > 0
+            assert "dimensions" in result["sizeError"] and result["restored"]
+            assert not result["active"]
+            assert all("WebGL context" in message for message in result["messages"]), result["messages"]
+            browser.close()
+    finally:
+        editor.close()

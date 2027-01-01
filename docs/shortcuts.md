@@ -104,7 +104,7 @@ apply to browser-hosted sessions.
 | **⌘A** | **Ctrl+A** | **Select all** | Select all visible base atoms and eligible periodic images. |
 | **Option+← / Option+→** | **Alt+← / Alt+→** | **Previous / Next Frame** | Move one frame in the selected source or relaxation timeline. |
 
-Use Command (⌘) on macOS and Ctrl on Windows/Linux. The ten editor commands require
+Use Command (⌘) on macOS and Ctrl on Windows/Linux. Editor commands require
 the exact modifier and Shift state when the browser delivers them to the active document
 or workspace tab. A normal browser tab cannot universally override reserved
 shortcuts such as ⌘W/⌘N or Ctrl+W/Ctrl+N. **Fullscreen editing** requests
@@ -216,7 +216,7 @@ state:
 Start with `v_ase gui` to open an empty workspace, then use the top-bar **Open**
 command to launch the operating system file picker and load a structure,
 trajectory, `.vase`, or project-embedded HTML. Choose **Replace this tab**, **Add to
-trajectory**, or **Open in new tab** after selecting the file. Appending
+this trajectory**, or **Open in new tab** after selecting the file. Appending
 `.vase` imports structures only; replacing or opening it in a new tab restores
 the complete saved project.
 
@@ -227,7 +227,7 @@ the complete saved project.
 - `FixedLine` moves only along its direction.
 - `FixedPlane` moves only within its plane.
 - `FixScaled` follows its allowed fractional cell directions.
-- Disable **Apply constraints** for unrestricted editing without removing the
+- Disable **Respect constraints** for unrestricted editing without removing the
   saved constraints.
 
 `FixedLine` and `FixedPlane` guides remain visible without selecting the atom.
@@ -238,14 +238,14 @@ translucent permitted-plane guide at its original position. Both clear when
 the move is confirmed or canceled.
 
 ## Calculator Controls
-- Repulsion controls live under **Build > Relaxation** and appear only in
+- Repulsion controls live under **Build → Relaxation** and appear only in
   Edit mode with the built-in v_ase calculator.
 - `CPU` is the default device. `CUDA` is enabled only when torch and CUDA are
   available in the Python environment.
 - Pair distances in Å are the default cutoff definition; strength defaults to
   `1.0`. Each label pair has an independent on/off switch and repulsion onset,
   initialized from covalent radii without reading the visible-bond table.
-- **Scaled reference radii** is the optional alternative. Its
+- **Reference distances × multiplier** is the optional alternative. Its
   contact-distance multiplier scales covalent or van der Waals reference
   radii together; a disabled pair or `0 Å` distance remains inactive.
 - Torch is optional; NumPy fallback is used when torch is not installed.
@@ -253,7 +253,7 @@ the move is confirmed or canceled.
 On desktop, **⌘W / Ctrl+W** closes the current document. Closing the last
 document leaves an empty tab. Press the shortcut again from that tab to close
 the window. Closing the last window quits the app. Unsaved documents offer
-**Save**, **Discard** or **Cancel**. Browser and notebook workspaces keep their
+**Save**, **Discard changes** or **Cancel**. Browser and notebook workspaces keep their
 empty internal tab. When the output camera is selected, **G/R/S** apply
 to its position, orientation and frame scale; **Enter/Escape** commit/cancel.
 

@@ -10,6 +10,73 @@ from .volumetric import VolumetricData, combine_volumetric_datasets
 DENSITY_UNITS = "1/angstrom^3"
 
 
+def density_provenance(datasets):
+    """Reject a known change of code or electron definition in either UI."""
+    provenance = {}
+    for key, label in (("dft_code", "DFT codes"), ("density_definition", "electron-density definitions")):
+        declared = [
+            field.metadata.get(key) or (
+                "vasp" if key == "dft_code" and field.source_format.startswith("vasp-") else None
+            )
+            for field in datasets
+        ]
+        known = {value for value in declared if value}
+        if len(known) > 1:
+            raise ValueError(f"The selected fields use different {label}. Choose matching reference densities.")
+        if all(declared):
+            provenance[key] = known.pop()
+    return provenance
+
+
+def frozen_geometry(datasets):
+    """Check the disjoint union of fragment sites against the total, modulo PBC."""
+    from .neighbors import find_mic
+    total, a, b = (d.atoms for d in datasets)
+    if any(atoms is None for atoms in (total, a, b)):
+        return "unverified-missing-atoms"
+    reference = datasets[0]
+    numbers = np.r_[a.numbers, b.numbers]
+    positions = np.vstack([a.positions, b.positions])
+    if not np.array_equal(np.sort(total.numbers), np.sort(numbers)):
+        raise ValueError("Frozen fragments must reproduce the total species and counts.")
+    # Spatial search in fractional coordinates, then exact Cartesian MIC.
+    from scipy.spatial import cKDTree
+    inverse = np.linalg.inv(reference.cell)
+    tol = 1e-5
+    pbc = np.asarray(reference.pbc, bool)
+    def fractional(x):
+        f = x @ inverse
+        f[:, pbc] %= 1.
+        f[:, pbc] = np.where(f[:, pbc] >= 1., 0., f[:, pbc])
+        return f
+    tree = cKDTree(fractional(total.positions), boxsize=pbc.astype(float))
+    candidates = tree.query_ball_point(fractional(positions), tol * np.linalg.norm(inverse))
+    # Most sites have exactly one spatial candidate. Check their exact
+    # Cartesian MIC in a batch. Preserve ambiguity checks for crowded sites.
+    matched = np.empty(len(numbers), dtype=np.intp)
+    single = np.fromiter((len(hits) == 1 for hits in candidates), dtype=bool)
+    error = "Frozen fragment sites must match the total uniquely within 1e-5 Å."
+    if single.any():
+        indices = np.fromiter((hits[0] for hits in candidates if len(hits) == 1), dtype=np.intp)
+        if not np.array_equal(total.numbers[indices], numbers[single]):
+            raise ValueError(error)
+        _, distances = find_mic(total.positions[indices] - positions[single], reference.cell, pbc)
+        if not np.all(distances <= tol):
+            raise ValueError(error)
+        matched[single] = indices
+    for i in np.flatnonzero(~single):
+        matching = [j for j in candidates[i] if total.numbers[j] == numbers[i]]
+        if matching:
+            _, distances = find_mic(total.positions[matching] - positions[i], reference.cell, pbc)
+            matching = [j for j, distance in zip(matching, distances) if distance <= tol]
+        if len(matching) != 1:
+            raise ValueError(error)
+        matched[i] = matching[0]
+    if len(np.unique(matched)) != len(matched):
+        raise ValueError(error)
+    return "verified"
+
+
 def charge_density_difference(
     datasets: Sequence[VolumetricData],
     *,
@@ -27,25 +94,14 @@ def charge_density_difference(
         for field in datasets
     ):
         raise ValueError("All three fields must be total electron densities in e/Å³.")
-    provenance = {}
-    for key, label in (("dft_code", "DFT codes"), ("density_definition", "electron-density definitions")):
-        declared = [
-            field.metadata.get(key) or (
-                "vasp" if key == "dft_code" and field.source_format.startswith("vasp-") else None
-            )
-            for field in datasets
-        ]
-        known = {value for value in declared if value}
-        if len(known) > 1:
-            raise ValueError(f"The selected fields use different {label}. Choose matching reference densities.")
-        if all(declared):
-            provenance[key] = known.pop()
+    provenance = density_provenance(datasets)
     result = combine_volumetric_datasets(
         datasets, [1, -1, -1], name=name, precision="float64",
         frame_assignments=frame_assignments,
     )
     result.metadata.update(provenance)
-    result.metadata["dft_output"] = "frozen-fragment-difference"
+    result.metadata["dft_output"] = ("frozen-fragment-difference"
+        if result.metadata.get("geometry_check") == "verified" else "difference-geometry-unverified")
     result.metadata["expression"] = "total - fragment_a - fragment_b"
     return result
 
@@ -62,7 +118,7 @@ def planar_average(dataset: VolumetricData, axis: int) -> dict:
         if dataset.endpoint_inclusive and n > 1:
             if dataset.pbc[transverse]:
                 values = np.mean(
-                    np.take(values, np.arange(n - 1), axis=transverse),
+                    values[(slice(None),) * transverse + (slice(None, -1),)],
                     axis=transverse, dtype=np.float64,
                 )
             else:
@@ -131,30 +187,53 @@ def vacuum_intervals(dataset, profile, width=1.0, threshold=0.002):
     if dataset.source_format != "vasp-potential" or dataset.quantity != "electrostatic_potential":
         raise ValueError("Vacuum levels require a LOCPOT scalar or spin potential.")
     if not (0 < width < np.inf and 0 < threshold < np.inf):
-        raise ValueError("Choose a positive width and energy tolerance.")
+        raise ValueError("Choose a positive width and slope tolerance (eV/Å).")
     x = np.asarray(profile["distance_angstrom"])
     y = np.asarray(profile["mean"])
     if len(y) < 5:
         return []
-    smooth = sum(np.roll(y, shift) for shift in range(-2, 3)) / 5
-    flat = np.abs(np.diff(smooth)) < threshold
-    height = profile["height_angstrom"]
-    if dataset.atoms is not None and len(dataset.atoms):
-        positions = (dataset.atoms.positions - dataset.origin) @ profile["normal"]
-        positions = np.mod(positions, height)
-        low, high = positions.min(), positions.max()
-    else:
-        low = high = height / 2
+    if not np.isfinite(y).all() or not np.all(np.diff(x) > 0):
+        raise ValueError("Vacuum analysis requires a finite profile and increasing distances.")
+    height = float(profile["height_angstrom"])
+    axis = profile.get("axis", 2)
+    if not getattr(dataset, "pbc", (True, True, True))[axis]:
+        return []  # No periodically repeated slab along this normal.
+    if getattr(dataset, "endpoint_inclusive", False):
+        x, y = x[:-1], y[:-1]  # Do not count the periodic closing plane twice.
+    if dataset.atoms is None or not len(dataset.atoms):
+        return []
+    positions = (dataset.atoms.positions - dataset.origin) @ profile["normal"]
+    z = np.unique(np.mod(positions, height))
+    gaps = np.diff(np.r_[z, z[0] + height])
+    j = int(np.argmax(gaps))
+    if np.count_nonzero(np.isclose(gaps, gaps[j], atol=1e-8, rtol=1e-10)) > 1:
+        return []  # No uniquely identifiable vacuum gap.
+    # Travel along +normal from the upper face through the vacuum to the
+    # periodic copy of the lower face. Keep indices in the displayed grid.
+    d = (x - z[j]) % height
+    # Order samples round the circle starting at the slab, not the
+    # arbitrary grid origin. This also tests the slope across the seam.
+    order = np.argsort(d)
+    order = order[(d[order] > 1e-10) & (d[order] < gaps[j] - 1e-10)]
+    distance = d[order]
+    valid = np.abs(np.diff(y[order])) < threshold * np.diff(distance)
     regions = []
-    for side, outside in (("lower", x[1:] < low), ("upper", x[:-1] > high)):
-        edges = np.flatnonzero(np.diff(np.r_[False, flat & outside, False]))
-        for start, end in edges.reshape(-1, 2):
-            if x[end] - x[start] + 1e-12 < width:
-                continue
-            samples = y[start:end + 1]
-            regions.append({"side": side, "start": int(start), "end": int(end),
-                            "mean_eV": float(samples.mean()), "span_eV": float(np.ptp(samples))})
-    return regions
+    edges = np.flatnonzero(np.diff(np.r_[False, valid, False]))
+    for start, end in edges.reshape(-1, 2):
+        length = distance[end] - distance[start]
+        if length + 1e-12 < width:
+            continue
+        samples = y[order[start:end + 1]]
+        centre = (distance[start] + distance[end]) / 2
+        side = "upper" if centre < gaps[j] / 2 else "lower"
+        if (distance[start] < gaps[j] / 2 < distance[end]
+                and abs(2 * centre - gaps[j]) <= 2 * np.diff(x).max()):
+            side = "shared"
+        first, last = int(order[start]), int(order[end])
+        regions.append({"side": side, "start": first, "end": last, "wraps": first > last,
+                        "width_angstrom": float(length), "sample_count": len(samples),
+                        "mean_eV": float(samples.mean()), "span_eV": float(np.ptp(samples))})
+    return sorted(regions, key=lambda r: r["start"])
 
 
 def fit_section(dataset, positions):

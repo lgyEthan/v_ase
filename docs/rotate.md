@@ -13,9 +13,10 @@ is the default pivot. If you are following the ferrocene tutorial, press `Z`
 to look down on the ring. Press `R` to see it turn in that view.
 
 `R` switches the right panel to **Build → Transform**. A hidden panel stays
-hidden. `Esc` cancels the preview and reveals the controls. Choose **Pivot**
-before the next turn. With the panel open, changing the pivot during a preview
-reapplies the current angle to the starting coordinates.
+hidden. During a preview, choose **Pivot** in the panel or in the viewport
+controls while the panel is collapsed. The preview reapplies the current
+angle to the starting coordinates. `Esc` cancels the preview and reveals
+the panel controls.
 
 :::{tip}
 For an exact turn around Y, press `R → Y → 30 → Enter`.
@@ -35,17 +36,19 @@ These are separate choices.
 | Unit-cell center | Geometric center of the defined cell | Turning a fragment around the cell center |
 
 Use the semantic pivot value `centroid` for **Selection centroid** and `com`
-for **Center of mass**. The GUI default is the centroid, and an omitted semantic
-pivot uses the center of mass. Choose the same explicit pivot when comparing
+for **Center of mass**. The GUI and semantic commands both default to the
+selection centroid. Earlier scripts relying on an implicit mass center should
+now set `pivot="com"`. Choose the same MIC setting when comparing
 GUI and automation results.
 An unavailable active atom or undefined cell falls back to the selection centroid
 with a message. Read the displayed pivot before committing.
 
 **Minimum image (MIC) for R and S**, under the pivot and off by default, is for
-periodic cells. Each selected atom then turns or scales by its minimum-image
-offset from the pivot, so a molecule split by the cell boundary moves as one
-piece around, for example, its active atom. Every atom stays in its own
-periodic image: only the change of that offset is applied. Agents pass
+periodic cells. v_ase gathers selected sites along bonds using nearest-image
+steps. Disconnected components are joined by shortest links. The group
+uses one periodic translation relative to the pivot. Only the change of
+each offset is applied. Check the links in a sparse selection. A periodic
+network or an ambiguous image may have no unique molecular unwrapping. Agents pass
 `mic: true` to `rotate-selection` or `scale-selection`.
 
 ## Choose the rotation axis
@@ -86,7 +89,7 @@ v_ase gui ferrocene.traj --interactive
 ### 1. Select the ring, then the pivot
 
 Box-select the upper five C and five H atoms. **Shift-click Fe last**. Confirm
-11 selected atoms and Fe #0 as the last atom. Set **Pivot > Active atom
+11 selected atoms and Fe #0 as the last atom. Set **Pivot → Active atom
 (last selected)**; turn **Commensurate atoms** off. Fe is included in the selection
 but sits exactly at the pivot, so this rotation leaves its coordinate unchanged.
 

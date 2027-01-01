@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { editorShortcutLabel } from './editor_commands.js?v=0.6.7';
+import { editorShortcutLabel } from './editor_commands.js?v=0.6.9';
 
 function atomReference(renderer, index, offset) {
     if (!Number.isInteger(index)) return null;

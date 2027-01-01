@@ -600,14 +600,15 @@ def test_user_guides_present_real_manipulation_and_analysis_workflows():
     documentation = {
         name: (ROOT / "docs" / name).read_text(encoding="utf-8")
         for name in (
-            "editing.md",
+            "build-atoms.md",
             "worked-examples.md",
-            "constraints-relaxation.md",
-            "trajectories-analysis.md",
-            "volumetric-guide.md",
-            "periodic-interfaces.md",
+            "constraints.md",
+            "trajectories.md",
+            "field-processing.md",
+            "isosurfaces.md",
+            "registry.md",
             "ai-agents.md",
-            "projects-export.md",
+            "save-projects.md",
         )
     }
     worked = " ".join(documentation["worked-examples.md"].split())

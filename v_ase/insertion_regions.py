@@ -664,7 +664,7 @@ class InsertionDomain:
                 best, center, best_squared = projected, interior + translation, squared
         return best, center
 
-    def project_points(self, points: Sequence[Sequence[float]]) -> np.ndarray:
+    def project_points(self, points: Sequence[Sequence[float]], *, wrap=True) -> np.ndarray:
         """Project to the nearest feasible domain component in Cartesian space.
 
         Reject faces belong to the closure used by the conservative penalty.
@@ -674,23 +674,26 @@ class InsertionDomain:
         values = np.asarray(points, dtype=float)
         if values.ndim != 2 or values.shape[1] != 3 or not np.all(np.isfinite(values)):
             raise ValueError("Insertion-domain points must be a finite N x 3 array.")
-        output = self.canonicalize_points(values)
-        valid = self.contains(output)
+        canonical_input = self.canonicalize_points(values)
+        output = canonical_input.copy() if wrap else values.copy()
+        valid = self.contains(canonical_input)
         for index in np.flatnonzero(~valid):
-            point = output[index]
+            point = canonical_input[index]
             projected, interior = self._project_closure(point)
             canonical = self.canonicalize_points(projected[None, :])[0]
             if not self.contains(canonical[None, :])[0]:
                 direction = interior - projected
                 fraction = min(0.5, 1e-8 / max(float(np.linalg.norm(direction)), 1e-20))
                 for _ in range(10):
-                    canonical = self.canonicalize_points((projected + fraction * direction)[None, :])[0]
+                    nudged = projected + fraction * direction
+                    canonical = self.canonicalize_points(nudged[None, :])[0]
                     if self.contains(canonical[None, :])[0]:
+                        projected = nudged
                         break
                     fraction = min(0.5, fraction * 10)
                 else:
                     raise ValueError("The insertion domain could not project a confined position.")
-            output[index] = canonical
+            output[index] = canonical if wrap else values[index] + (projected - point)
         return output
 
     def displacements_to_domain(

@@ -162,7 +162,9 @@ def test_graphene_cu111_host_guest_fixture_matches_its_independent_reference():
         result["candidates"],
         key=lambda item: (
             max(item["host_area_ratio"], item["guest_area_ratio"]),
-            abs(item["angle_deg"]),
+            # The fixture specifies the positive member of the symmetry pair.
+            round(abs(item["angle_deg"]), 8),
+            -item["angle_deg"],
         ),
     )
     assert abs(candidate["angle_deg"]) == pytest.approx(reference["absolute_angle_deg"], abs=1e-8)

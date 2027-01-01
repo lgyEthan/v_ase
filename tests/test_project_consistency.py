@@ -91,8 +91,8 @@ def test_release_version_is_synchronized():
 
 
 def test_documentation_release_metadata_is_synchronized():
-    index = (ROOT / "docs/index.md").read_text(encoding="utf-8")
-    assert f"This manual describes **v_ase {__version__}**." in index
+    for page in ("docs/index.md", "docs/ko/index.md"):
+        assert f"**v_ase {__version__}**" in (ROOT / page).read_text(encoding="utf-8")
     citation = ROOT / "CITATION.cff"
     assert _yaml_scalar(citation, "version") == __version__
     if re.search(r"^repository-artifact:", citation.read_text(), re.MULTILINE):
@@ -123,6 +123,8 @@ def test_readthedocs_configuration_and_toctree_targets_exist():
     index_path = ROOT / "docs/index.md"
     entries = _toctree_entries(index_path.read_text(encoding="utf-8"))
     assert entries, "docs/index.md contains no MyST toctree entries"
+    korean = _toctree_entries((ROOT / "docs/ko/index.md").read_text(encoding="utf-8"))
+    assert korean == entries, "Both languages must list the same pages in the same order"
     missing = []
     for entry in entries:
         target = entry.split("#", 1)[0]
@@ -278,7 +280,7 @@ def test_requirements_include_every_runtime_dependency():
 def test_legacy_project_names_do_not_reappear():
     checked = [
         ROOT / "README.md",
-        *sorted((ROOT / "docs").glob("*.md")),
+        *sorted((ROOT / "docs").rglob("*.md")),
         *sorted((ROOT / "v_ase").glob("*.py")),
     ]
     forbidden = ("ase_pro_viewer", "ASE Pro Viewer", "changes.md")

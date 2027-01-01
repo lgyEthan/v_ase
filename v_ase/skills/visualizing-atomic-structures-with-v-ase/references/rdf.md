@@ -27,6 +27,21 @@ returned. Bins are numerical resolution, not uncertainty estimates. A single
 snapshot is not a statistical ensemble; trajectory averaging needs an explicit
 frame range and interpretation. Use the returned scientific diagnostics.
 
+## Sampling and coordination
+
+For pair `A|B`, report B per A center. For `reverse A|B`, report A per B
+center. Read the current key and direction after a trajectory label change.
+Renaming A to Z moves the former A-centered CN to `reverse B|Z` under label
+grouping. Element and atom-type keys are independent of display names.
+
+Both `vase_calculate_rdf` and `vase_export_rdf_csv` accept `convention`
+(`density` or `lammps`), `include_coordination`, `group_by` (label, element or
+type), and `frames` (current, all or range). For range, set one-based inclusive
+`start` and `end` and a positive `stride`. Use `pair_mode="all"` or
+`"none"` for element/type groups. Request `response_profile="analysis"`.
+Inspect `partialCounts` and `coordinationCounts`. For LAMMPS normalization a
+singleton has no like-pair reference population but can contribute to CN.
+
 ## Export
 
 Use `vase_export_rdf_csv` after confirming the result/frame/filter. Preserve total
@@ -65,3 +80,8 @@ coordination=True for cumulative counts, and reduced=True only for
 declared LJ coordinates. The default density convention uses the full
 population. State frame range, stride, group, cutoff, bins and convention
 when reporting a result. Each sampled frame is normalized before averaging.
+
+An empty `vase_export_rdf_csv` request reuses the active settings, including
+`pair_mode="none"` for element and type. For a requested pair with no valid
+samples report zero frames and an undefined curve. Sum partial-PBC curves
+only over the same frame set.

@@ -1,14 +1,20 @@
 # Local crystallinity
 
+Keep the three historical axially adjusted Cu pairs separate from the eight
+fixed-cell pairs. The latter measure preparation dependence at different
+pressures. Use one summary per pair for an interval on the mean difference.
+
 Use the GUI under **Analyze → Local crystallinity**, or import `local_crystallinity`
-and `describe_frame` from `v_ase.crystallinity`. There is no dedicated semantic
-or MCP command for these actions. Read the host frame with ASE, retain its
+and `describe_frame` from `v_ase.crystallinity`. The read-only
+`vase_calculate_crystallinity` query accepts a list of up to 32 zero-based
+`frames` (16 with `detail=true`). Omit it for the current frame.
+Use the returned revision to check consistency across batches. Retain the host's
 physical periodic cell and do not include visual replicas or overlays.
 
-Start with `method="averaged", degree=6, neighbors="nearest", k=7`. For FCC
-repeat with k=12 to check the full first shell. Use `neighbors="area"` with
-`method="coherence"` for an area-weighted correlation. Voronoi needs
-freud-analysis and PTM needs mdapy. In frame summaries retain valid counts,
+Start with `method="averaged", degree=6, neighbors="nearest", k=12`. Check the first shell using the neighbor distance gaps. Partial shells can jump under small perturbations. Use `neighbors="area"` with
+`method="coherence"` for an area-weighted correlation. Periodic Voronoi uses
+double-precision SciPy with a checked image extent. Tiny faces can change
+unweighted counts. PTM needs mdapy. In frame summaries retain valid counts,
 tie counts, mean, quartiles and all settings. CSV uses zero-based indices.
 Do not convert a score into a phase, crystal fraction or melting temperature
 without an independent calibration. RMSD decreases for a closer template fit.

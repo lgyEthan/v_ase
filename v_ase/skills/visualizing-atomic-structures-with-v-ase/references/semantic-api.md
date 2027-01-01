@@ -307,7 +307,7 @@ Pass `operation` as a name string or object:
 | `rotate-to-commensurate` | `angleDeg`, selection/`indices`; optional `axis`, `pivot`, `strainTolerance`, `maxIndex`, `maxAreaRatio`, `maxAngleDifferenceDeg`, `showAtoms` | Rotate to the nearest validated 2D periodic match and show its bounded common-cell proposal; preview atoms remain off unless requested |
 | `load-commensurate-guest` | `path`; optional `format`, `gap`, search controls | Load or replace the guest structure from inside the CLI launch directory; its minimum z is placed 3 Angstrom above host maximum z unless `gap` is supplied |
 | `remove-commensurate-guest` | none | Remove the loaded guest without changing the host; a current atom selection can then act as a same-lattice guest |
-| `calculate-commensurate` | optional `mode`, `axis`, `angleDeg`, `strainTarget`, `strainTolerance`, `maxIndex`, `maxAreaRatio`, `showAtoms` | Search bounded same-lattice or host/guest integer common cells and open the 3D overview plus paper strain projection; omitting `angleDeg` selects the smallest admissible cell, while supplying it selects the nearest admissible angle |
+| `calculate-commensurate` | optional `mode`, `axis`, `angleDeg`, `strainTarget`, `strainTolerance`, `maxIndex`, `maxAreaRatio`, `showAtoms` | Search bounded same-lattice or host/guest integer common cells and open the 3D overview plus the **Strain × atom count** graph; omitting `angleDeg` selects the smallest admissible cell, while supplying it selects the nearest admissible angle |
 | `apply-commensurate-cell` | active proposal | Materialize the validated common cell as the ASE unit cell |
 | `dismiss-commensurate-cell` | none | Close the proposal and restore the pre-preview camera |
 | `calculate-registry-map` | selection/`indices`; optional `metric`, `gridX`, `gridY`, `pairCutoffs`, `hkl` | Sample one primitive periodic `(hkl)` translation cell and open its physical-Angstrom geometry map |
@@ -331,7 +331,8 @@ Pass `operation` as a name string or object:
 | `remove-volumetric-planes` | `planeIds` | Atomically remove one or more scalar-field planes |
 | `combine-volumetric` | `datasetIds`, `coefficients`, optional `resultName`, `precision` | Create a linear grid combination |
 | `remove-volumetric` | `datasetId` | Remove one grid from the document |
-| `calculate-rdf` | optional `cutoff`, `bins`, `pairMode`, `activePairs` | Calculate a bulk RDF for full 3D PBC, or an unordered-pair probability density for a finite no-PBC structure |
+| `calculate-rdf` | `cutoff`, `bins`, `pairMode`, `activePairs`, `usePbc`, `convention`, `includeCoordination`, `groupBy`, `frames`, `start`, `end`, `stride` | Same controls for `rdf-csv`. Use one-based inclusive bounds with range. |
+| `interpolate-frames` | `startFrame`, `endFrame`, `images`, optional `mic` and `applyConstraints` | Edit mode, zero-based inclusive bounds, images include endpoints. |
 | `set-atom-colorscale` | optional `enabled`, `field`, `map`, `customMap`, `reverse`, `scope`, `indices`, `rangeMode`, `minimum`, `maximum`, `gamma` | Lazily color all or selected atoms by a discovered numeric per-atom value with a trajectory-consistent range and preset or custom map; explicit indices freeze a selected subset |
 | `set-atom-radius-mapping` | optional `enabled`, `field`, `valueTransform`, `rangeMode`, `minimum`, `maximum`, `minMultiplier`, `maxMultiplier`, `exponent`, `scope`, `indices`, `fit` | Atomically fit or set a scalar-to-radius mapping; `current`/`trajectory` with `fit:true` scans the requested source, and `indices` freezes base-atom scope. Inspect focused appearance readiness before exact rendering. |
 
@@ -384,6 +385,13 @@ Use
 roles solely for visualization.
 
 ### Repulsion Calculator Contract
+
+Ordinary and rigid translation runs start asynchronously. Poll `relaxation.status`
+or `analysis.registryRelaxation.status`. A start acknowledgement or `finished`
+alone does not prove convergence. Check for `converged`, `steps` (step limit),
+`stopped` or `error`. Report `message` on failure and disclose any `warning`.
+With a stored single point, the optimizer uses built-in repulsion for overlap
+removal. Do not interpret its energies or forces as results from the input model.
 
 The optional `calculator` object on `start-relaxation` and
 `run-registry-relaxation` configures only v_ase's built-in repulsion
@@ -903,7 +911,7 @@ smallest-admissible behavior.
 
 The **3D overview** puts rotation on the explicit horizontal x axis, common-cell
 area ratio on depth layers, and max principal strain on the vertical axis; its
-live plane follows the current guest angle. **Paper strain projection** plots the
+live plane follows the current guest angle. **Strain × atom count** plots the
 Stradi mean absolute strain against actual common-cell atom count and colors
 markers by angle. Candidate acceptance always uses max principal strain, so
 switching views cannot change the proposal. Export semantic data without
@@ -1386,6 +1394,13 @@ samples by periodic trilinear interpolation, and returns only a compact 2D
 raster and polygon. A displayed supercell is sampled periodically without
 materializing a repeated 3D grid.
 
+To put the plane through atoms, pass `throughIndices: [16, 17]` instead of
+`offsetAngstrom`. `hkl` stays fixed and the offset is fitted to those atoms by
+least squares. One atom is enough. `update-volumetric-planes` accepts it too and
+fits each listed plane along its own normal. Do not compute the offset yourself
+or send both fields. Selecting atoms in the GUI keeps the edited plane
+highlighted in the panel, but `interaction.planeIds` is then empty.
+
 Edit multiple planes as one validated operation:
 
 ```javascript
@@ -1729,7 +1744,7 @@ completes, so the first project render includes their rasters.
   a geometry initializer, not a physical interatomic potential.
 - **Commensurate cells:** host and guest periodic normals must align with
   global Z within `1 - abs(dot(normal,Z)) <= 1e-10`. Maximum principal stretch
-  controls acceptance; Paper strain projection is a basis-dependent
+  controls acceptance; Strain × atom count is a basis-dependent
   small-strain display descriptor. The bounded HNF/reduced-basis search is a
   published-method adaptation with a finite orientation set and 0.01° bucket
   ranking, not an exhaustive energetic interface search.

@@ -1,9 +1,9 @@
-import { MsdInspector } from './msd.js?v=0.6.7';
+import { MsdInspector } from './msd.js?v=0.6.9';
 import { energyCaptureScale, energyCsv, energyPalette, energyPanelRect, energyPlot, normalizeEnergyOverlay,
-    paintEnergyPanel, TrajectoryEnergyOverlay } from './trajectory_energy.js?v=0.6.7';
-import { graphCapturePlacement } from './graph_export.js?v=0.6.7';
-import { GraphSettingsInspector, installGraphActivation } from './graph_settings_ui.js?v=0.6.7';
-import { editorIcon } from './editor_interactions.js?v=0.6.7&ui=20261211.1';
+    paintEnergyPanel, TrajectoryEnergyOverlay } from './trajectory_energy.js?v=0.6.9';
+import { graphCapturePlacement } from './graph_export.js?v=0.6.9';
+import { GraphSettingsInspector, installGraphActivation } from './graph_settings_ui.js?v=0.6.9';
+import { editorIcon } from './editor_interactions.js?v=0.6.9&ui=20261211.1';
 
 const energyPath = '/api/trajectory/energy/{session_id}';
 const controlStyleFields = {
@@ -469,6 +469,18 @@ export function installTrajectoryTools(App) {
 
         deleteCurrentTrajectoryFrame() { return this.editTrajectoryRange(false); },
 
+        async commitTrajectoryRange(add, payload) {
+            const retainedLabels = this.uniqueAtomLabels();
+            const route = add ? '/api/trajectory/interpolate/{session_id}' : '/api/trajectory/delete-frame/{session_id}';
+            const data = await this.withBusy(add ? 'Interpolating frames…' : 'Deleting frames…',
+                () => this.api.jsonPost(route, payload));
+            this.state.display.retainedLabels = retainedLabels;
+            this.clearViewIdentityOverrides();
+            this.state.timelineSource = 'loaded';
+            this.state.displayedTimelineSource = 'loaded';
+            this.setAtomsData(data, { preserveDisplay: false });
+        },
+
         async editTrajectoryRange(add) {
             const reason = this.trajectoryFrameDeletionReason();
             if (reason) return this.toast(add ? document.getElementById('btn-interpolate-trajectory-frames').title : reason, 'info');
@@ -510,14 +522,7 @@ export function installTrajectoryTools(App) {
                 };
                 form.oninput();
                 if (!await confirmed || action.disabled) return;
-                const retainedLabels = this.uniqueAtomLabels();
-                const data = await this.withBusy(add ? 'Interpolating frames…' : 'Deleting frames…', () =>
-                    this.api.jsonPost(add ? '/api/trajectory/interpolate/{session_id}' : '/api/trajectory/delete-frame/{session_id}',payload));
-                this.state.display.retainedLabels = retainedLabels;
-                this.clearViewIdentityOverrides();
-                this.state.timelineSource = 'loaded';
-                this.state.displayedTimelineSource = 'loaded';
-                this.setAtomsData(data, { preserveDisplay: false });
+                await this.commitTrajectoryRange(add, payload);
                 this.toast(`${add?'Interpolated':'Deleted'} frames ${payload.start+1}–${payload.end+1}.`, 'success');
             } catch (error) { this.toast(error.message, 'error'); }
         },

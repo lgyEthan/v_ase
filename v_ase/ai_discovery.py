@@ -59,7 +59,7 @@ _SYNONYMS = {
     "slice": {"plane"}, "section": {"plane"},
     "repulsion": {"scatter", "calculator", "insertion"},
     "random": {"scatter"}, "homogeneous": {"scatter"},
-    "rdf": {"rdf"}, "commensurate": {"commensurate", "registry"},
+    "radial": {"rdf"}, "distribution": {"rdf"}, "rdf": {"rdf"}, "commensurate": {"commensurate", "registry"},
     "polyhedra": {"polyhedra", "coordination"}, "octahedron": {"polyhedra"},
     "constraint": {"constraints"}, "save": {"export"},
 }
@@ -90,7 +90,7 @@ def tool_group(spec):
         ("trajectory", ("frame", "playback", "scalar", "force_vector", "displacement", "atom_properties")),
         ("analysis", ("rdf", "measure")),
         ("scene", ("scene", "display", "camera", "render_area", "quality", "bonds", "selection", "compose_view")),
-        ("workspace", ("document", "vase_files", "vase_ready", "vase_activate", "vase_events", "capabilities", "settings")),
+        ("workspace", ("tutorial", "app_state", "vase_ui_", "panel", "document", "vase_files", "vase_ready", "vase_activate", "vase_events", "capabilities", "settings")),
     ):
         if any(marker in name for marker in markers):
             return group
@@ -114,6 +114,8 @@ def search_catalog(catalog, query: str, limit=4):
         description = set(re.findall(r"[a-z0-9]+", spec.description.lower()))
         score = (1000 if exact == name else 0) + 20 * len(words & tokens)
         score += 8 * len(expansions & tokens) + len(words & description)
+        if name == "vase_calculate_rdf" and words & {"radial", "distribution", "rdf"} and "overlay" not in words:
+            score += 4
         if score:
             # Reward matching a whole multiword feature, then prefer a short name.
             score += 12 if words <= tokens else 0

@@ -1,7 +1,8 @@
 /* Tutorial entry points for normal workspace windows: the first-run / update
  * card, the in-app document menu, and opening the separate tutorial window. */
-import { LESSON_MENU, TUTORIAL_STEP_IDS } from './lessons.js?v=0.6.7-11';
-import { nextTutorialStep } from './engine.js?v=0.6.7-11';
+import { LESSON_MENU, TUTORIAL_STEP_IDS } from './lessons.js?v=0.6.9-11';
+import { nextTutorialStep } from './engine.js?v=0.6.9-11';
+import { tutorialLine } from './tutorial_remote.js?v=0.6.9-21';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lang = () => (window.v_aseI18n?.current?.() === 'ko' ? 'ko' : 'en');
@@ -43,13 +44,13 @@ const menuPayload = () => LESSON_MENU.map(({ id, group, title }) => ({ id, group
 export function ensureGuideStyles(doc = document) {
     if (doc.getElementById('vg-style')) return;
     const link = doc.createElement('link');
-    link.id = 'vg-style'; link.rel = 'stylesheet'; link.href = '/static/guide/guide.css?v=0.6.7-11';
+    link.id = 'vg-style'; link.rel = 'stylesheet'; link.href = '/static/guide/guide.css?v=0.6.9-11&ui=20261229.1';
     doc.head.appendChild(link);
 }
 
 export async function fetchTutorialProgress() {
     try {
-        const response = await fetch('/api/tutorial/progress', { cache: 'no-store' });
+        const response = await fetch('/api/tutorial/progress', { cache: 'no-store', headers: { 'X-Vase-Capability': new URLSearchParams(location.search).get('workspace_id') || new URLSearchParams(location.search).get('session_id') } });
         if (response.ok) return await response.json();
     } catch {}
     return { completed: [], skipped: [] };
@@ -73,23 +74,25 @@ export function summarize(progress) {
 export function installTutorialLauncher(ws) {
     ensureGuideStyles();
     const desktop = Boolean(window.vaseDesktop);
-    let popup = null;
+    const line = tutorialLine();
+    let popup = null, redrawCard = null;
 
-    async function open(target = 'continue') {
-        document.querySelector('.vg-launch')?.remove();
+    // quiet: an AI asks. It gets the reason instead of a message on the screen.
+    async function open(target = 'continue', { quiet = false } = {}) {
         if (desktop && window.vaseDesktop.focusTutorial) {
-            try { if (await window.vaseDesktop.focusTutorial(target)) return; } catch {}
+            try { if (await window.vaseDesktop.focusTutorial(target)) { document.querySelector('.vg-launch')?.remove(); return true; } } catch {}
         } else if (popup && !popup.closed) {
             popup.postMessage({ type: 'v_ase:tutorial-goto', target }, location.origin);
             popup.focus();
-            return;
+            return true;
         }
         // Reserve the browser window during the user's click, before any await.
         if (!desktop) {
             popup = window.open('about:blank', 'v_ase_tutorial', 'popup,width=1440,height=920');
-            if (!popup) { alert(t('popup')); return; }
+            if (!popup) { if (!quiet) (ws.showError ? text => ws.showError(text) : alert)(t('popup')); return false; }
             try { popup.document.title = t('label'); popup.document.body.style.cssText = 'margin:0;display:grid;place-items:center;height:100vh;font:14px system-ui;color:#667;background:#f6f7f9'; popup.document.body.textContent = t('opening'); } catch {}
         }
+        document.querySelector('.vg-launch')?.remove();
         let state, moved;
         try {
             state = await ws.request(`/api/workspace/${encodeURIComponent(ws.workspaceId)}/sessions`, {
@@ -100,18 +103,21 @@ export function installTutorialLauncher(ws) {
             } else {
                 popup.location.href = `/workspace?workspace_id=${encodeURIComponent(moved.workspace_id)}&session_id=${encodeURIComponent(state.session_id)}&tutorial=${encodeURIComponent(target)}`;
             }
+            return true;
         } catch (error) {
             popup?.close(); popup = null;
             if (moved) await ws.request(`/api/workspace/${encodeURIComponent(moved.workspace_id)}/close`, { method: 'POST' }).catch(() => {});
             else if (state) await ws.request(`/api/workspace/${encodeURIComponent(ws.workspaceId)}/sessions/${encodeURIComponent(state.session_id)}/close`, { method: 'POST' }).catch(() => {});
+            if (quiet) throw error;
             ws.showError?.(t('openFail', error.message));
+            return false;
         }
     }
 
     async function skipAll() {
         const progress = await fetchTutorialProgress();
         const seen = new Set([...(progress.completed || []), ...(progress.skipped || [])]);
-        await fetch('/api/tutorial/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        await fetch('/api/tutorial/progress', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vase-Capability': new URLSearchParams(location.search).get('workspace_id') || new URLSearchParams(location.search).get('session_id') },
             body: JSON.stringify({ skipped: TUTORIAL_STEP_IDS.filter(id => !seen.has(id)) }) }).catch(() => {});
     }
 
@@ -196,7 +202,7 @@ export function installTutorialLauncher(ws) {
         });
     }
 
-    ws.tutorial = { open, decorateEditorMenu, maybeShowCard, menu: LESSON_MENU };
+    ws.tutorial = { get isOpen() { return line.isOpen; }, line, open, decorateEditorMenu, maybeShowCard, menu: LESSON_MENU };
     // The native menu bar lists the same categories as the in-app menu.
     if (desktop) {
         const sendMenu = () => void window.vaseDesktop.tutorialMenu?.(menuPayload())?.catch?.(() => {});

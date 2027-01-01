@@ -1,7 +1,8 @@
 /* Boots the guided tutorial inside a dedicated workspace window. */
-import { TutorialEngine } from './engine.js?v=0.6.7-11';
-import { LESSONS } from './lessons.js?v=0.6.7-11';
-import { ensureGuideStyles, fetchTutorialProgress } from './launcher.js?v=0.6.7-11';
+import { TutorialEngine } from './engine.js?v=0.6.9-21';
+import { LESSONS } from './lessons.js?v=0.6.9-21';
+import { ensureGuideStyles, fetchTutorialProgress } from './launcher.js?v=0.6.9-21';
+import { answerAI } from './tutorial_remote.js?v=0.6.9-21';
 
 export async function runTutorialWindow(ws, target) {
     ensureGuideStyles();
@@ -34,6 +35,7 @@ export async function runTutorialWindow(ws, target) {
         if (engine.state === 'closed') return;
         void goto(event.data.target);
     });
+    answerAI(engine);
     await goto(target);
     return engine;
 }

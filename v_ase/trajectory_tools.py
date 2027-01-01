@@ -1,11 +1,10 @@
 """Inspect saved energies and match atom indices across a trajectory."""
 
-from collections import Counter, deque
+from collections import deque
 import re
 
 import numpy as np
 from ase.calculators.singlepoint import SinglePointCalculator
-from ase.constraints import Hookean
 from ase.utils.forcecurve import fit_raw
 from scipy.optimize import linear_sum_assignment
 from scipy.spatial.distance import cdist
@@ -14,7 +13,7 @@ from .atom_scalars import atom_force_vectors
 from .cell_transform import _aligned_constraints
 from .neighbors import find_mic
 from .repulsion import is_vase_repulsion_calculator
-from .trajectory_labels import verified_particle_ids
+from .trajectory_labels import PARTICLE_ID_ARRAY_NAMES, verified_particle_ids
 from .results import cached_calculator_results, discard_stored_results, reindex_stored_results, stored_result_array, stored_result_info
 
 MATCH_MODES = ("mic", "cartesian", "soap-translation")
@@ -24,8 +23,16 @@ PER_ATOM_RESULTS = {"forces", "charges", "magmoms", "energies", "stresses", "bor
 def trajectory_match_compatible(frames):
     if len(frames) < 2 or not len(frames[0]):
         return False
-    composition = Counter(frames[0].numbers)
-    return all(Counter(frame.numbers) == composition for frame in frames[1:])
+    first = frames[0].numbers
+    composition = None
+    for frame in frames[1:]:
+        if np.array_equal(frame.numbers, first):
+            continue
+        if composition is None:
+            composition = np.sort(first)
+        if not np.array_equal(np.sort(frame.numbers), composition):
+            return False
+    return True
 
 
 def _position_unit(frame):
@@ -216,6 +223,11 @@ def match_trajectory_indices(frames, mode="mic"):
         reordered = _reorder_atoms(frame, order)
         if np.linalg.norm(best_shift) > 1e-10:
             reordered = _translate_matched_frame(reordered, best_shift)
+        if identity_order is None or np.linalg.norm(best_shift) > 1e-10:
+            if reordered is frame:
+                reordered = frame.copy()
+                reordered.calc = frame.calc
+            reordered.info["v_ase_geometric_match"] = True
         output.append(reordered)
     return output
 
@@ -228,9 +240,6 @@ def _translate_matched_frame(atoms, shift):
     constraints = _aligned_constraints(
         atoms, np.eye(3), np.broadcast_to(shift, atoms.positions.shape)
     )
-    for constraint in constraints:
-        if isinstance(constraint, Hookean) and constraint._type == "point":
-            constraint.origin += shift
     translated.set_constraint(constraints)
     # Imported observables can depend on an external field or absolute geometry.
     discard_stored_results(translated)
@@ -466,10 +475,21 @@ def energy_neb_options(overlay):
     }
 
 
-def interpolated_segments(frames, start, end, images, *, mic=False, constraints=None):
-    """Generate only the interior images of successive fixed-cell ASE bands."""
+def interpolate_positions(band, *, mic, constraints):
+    """Use the physical periodic subspace even for tilted slabs and wires."""
     from ase.mep.neb import interpolate
 
+    a, b = band[0], band[-1]
+    if mic and a.pbc.any():
+        # Keep the supplied endpoints and apply constraints only to interiors.
+        target = b.copy()
+        target.positions[:] = a.positions + find_mic(b.positions - a.positions, a.cell, a.pbc)[0]
+        band = [*band[:-1], target]
+    interpolate(band, mic=False, apply_constraint=constraints)
+
+
+def interpolated_segments(frames, start, end, images, *, mic=False, constraints=None):
+    """Generate only the interior images of successive fixed-cell ASE bands."""
     if type(images) is not int or images < 3:
         raise ValueError("Use at least three images per interval, including both endpoints.")
     if not (type(start) is type(end) is int and 0 <= start < end < len(frames)):
@@ -487,7 +507,7 @@ def interpolated_segments(frames, start, end, images, *, mic=False, constraints=
         if not len(a) or not np.array_equal(a.numbers, b.numbers):
             raise ValueError(f"{tag} require the same ordered elements. Match atom indices first.")
         key, left, right = verified_particle_ids(a, b)
-        if key and not np.array_equal(left, right):
+        if key and left != right:
             raise ValueError(f"{tag} have different particle IDs or order. Match indices first.")
         if not np.array_equal(a.pbc, b.pbc) or not np.allclose(a.cell, b.cell, rtol=0, atol=1e-8):
             raise ValueError(f"{tag} need identical cells and periodic axes for fixed-cell interpolation.")
@@ -498,7 +518,7 @@ def interpolated_segments(frames, start, end, images, *, mic=False, constraints=
         # Use the constraints of this pair's left endpoint, as in ASE NEB.
         band = [a] + [a.copy() for _ in range(extra)] + [b]
         try:
-            interpolate(band, mic=mic, apply_constraint=constraints)
+            interpolate_positions(band, mic=mic, constraints=constraints)
         except RuntimeError as exc:
             raise ValueError(f"{tag}: {exc}") from exc
         interior = band[1:-1]
@@ -506,10 +526,22 @@ def interpolated_segments(frames, start, end, images, *, mic=False, constraints=
             if not np.isfinite(frame.positions).all():
                 raise ValueError(f"{tag} produced a non-finite position.")
             discard_stored_results(frame)
-            for name in ("momenta", "velocities", "charges", "magmoms"):
-                frame.arrays.pop(name, None)
-            for name in ("time", "Time", "step", "timestep", "temperature"):
+            # Interpolation defines positions only. Retain chemical identity
+            # and static labels, never frame-specific simulation observables.
+            from .io import ATOM_LABEL_ARRAY
+            identity = {"positions", "numbers", "masses", "tags", ATOM_LABEL_ARRAY,
+                        *PARTICLE_ID_ARRAY_NAMES, "lammps_type", "lammps_element",
+                        "lammps_element_source", "mol", "cif_site_label", "spacegroup_kinds"}
+            for name in set(frame.arrays) - identity:
+                frame.arrays.pop(name)
+            for name in ("time", "Time", "step", "timestep", "temperature", "time_fs",
+                         "time_ps", "time_ns", "lammps_time", "lammps_dump", "lammps_columns",
+                         "lammps_unwrapped", "lammps_native_cell", "lammps_native_origin"):
                 frame.info.pop(name, None)
+            if "v_ase_array_units" in frame.info:
+                frame.info["v_ase_array_units"] = {
+                    k: v for k, v in frame.info["v_ase_array_units"].items() if k in identity
+                }
             frame.info["v_ase_interpolated"] = True
         segments.append(interior)
     return segments

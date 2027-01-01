@@ -14,7 +14,7 @@ also open a file from a terminal:
 v_ase gui POSCAR
 ```
 
-Structure files normally open in **View** mode. A saved `.vase` project reopens
+Structure files normally open in **View only** mode. A saved `.vase` project reopens
 in its saved mode and appearance. [Opening files](data-input.md).
 
 ## 2. Move around the structure
@@ -78,5 +78,5 @@ Export **HTML View** when someone only needs to explore your result in a browser
 [Saving and sharing](save-projects.md).
 
 Close a document using its tab's **×** or **Command/Ctrl+W**. Unsaved work offers
-**Save**, **Discard** or **Cancel**. In the desktop app, closing its last window
+**Save**, **Discard changes** or **Cancel**. In the desktop app, closing its last window
 exits the app. A browser workspace keeps an empty tab ready for another structure.

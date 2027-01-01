@@ -1383,7 +1383,7 @@ the full candidate table. Export `commensurate-csv` (native tool:
 integer matrices, area ratios, residual strains and atom counts. Inspect
 `analysis.commensurateProposal` for the currently selected common-cell proposal.
 Do not repeatedly request a fuller state expecting the complete CSV table. **3D overview** uses angle, area ratio, and max
-principal strain. **Paper strain projection** uses mean absolute strain on x,
+principal strain. **Strain × atom count** uses mean absolute strain on x,
 actual host-plus-guest atom count on y, and angle as marker color. Both views
 must use the same accepted candidate set. The moving angle plane and current
 marker must follow rotation without repeating the bounded search.

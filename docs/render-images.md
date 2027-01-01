@@ -6,6 +6,10 @@ than the viewport, check the edges of the crop. You can also set the scale in px
 For lighting, camera and quality settings, expand **Advanced render settings** or
 open **Render → Renderer**.
 
+If the WebGL context is lost during capture, let the viewport recover and
+check the scene before retrying. If the drawing buffer cannot supply the
+requested dimensions, reduce the output size. A failed capture stops export.
+
 ## Example: export the styled Cu surface
 
 Download {download}`cu5o4-labeled.extxyz <assets/examples/cu5o4-labeled.extxyz>` and follow the

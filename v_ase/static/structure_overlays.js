@@ -1,6 +1,6 @@
-import { editorIcon } from './editor_interactions.js?v=0.6.7&ui=20261211.1';
-import { floatingPanelRect, installFloatingPanelHandle } from './trajectory_energy.js?v=0.6.7';
-import { rdfPlotlyTrace } from './distribution_plot.js?v=0.6.7';
+import { editorIcon } from './editor_interactions.js?v=0.6.9&ui=20261211.1';
+import { floatingPanelRect, installFloatingPanelHandle } from './trajectory_energy.js?v=0.6.9';
+import { rdfPlotlyTrace } from './distribution_plot.js?v=0.6.9';
 
 const empty = [];
 const byId = id => document.getElementById(id);

@@ -11,7 +11,7 @@ if (location.protocol === 'file:') {
     figure.querySelector('iframe').replaceWith(poster);
     const link = document.createElement('a');
     link.href = poster.src;
-    link.textContent = 'Open full-size image';
+    link.textContent = document.documentElement.lang === 'ko' ? '큰 그림으로 보기' : 'Open full-size image';
     figure.querySelector('figcaption').replaceChildren('v_ase castle', link);
   });
 }

@@ -178,13 +178,16 @@ def _plane_frame(
 
     _, normal = _axis_vector(axis)
     projected = project_periodic_lattice(cell, pbc, axis)
-    matrix = np.asarray(cell, dtype=float)
-    first = matrix[projected.periodic_axes[0]]
+    # A Cartesian reference frame independent of the chosen lattice basis.
+    first = np.eye(3)[int(np.argmin(np.abs(normal)))]
     first = first - normal * float(np.dot(first, normal))
     e1 = first / np.linalg.norm(first)
     e2 = np.cross(normal, e1)
-    e2 /= np.linalg.norm(e2)
     frame = np.vstack([e1, e2, normal])
+    projected = ProjectedLattice(
+        basis=np.asarray(cell, dtype=float)[list(projected.periodic_axes)] @ frame[:2].T,
+        periodic_axes=projected.periodic_axes, axis_alignment=projected.axis_alignment,
+    )
     return frame, normal, projected
 
 
@@ -260,18 +263,8 @@ def project_periodic_lattice_in_frame(
 def _optimal_rotation_and_strain(source: np.ndarray, target: np.ndarray) -> tuple[float, float]:
     """Return signed row-vector rotation angle and maximum principal stretch."""
 
-    covariance = source.T @ target
-    left, _, right_t = np.linalg.svd(covariance)
-    rotation = left @ right_t
-    if np.linalg.det(rotation) < 0:
-        left[:, -1] *= -1.0
-        rotation = left @ right_t
-    rotated = source @ rotation
-    deformation = np.linalg.solve(rotated, target)
-    principal_stretches = np.linalg.svd(deformation, compute_uv=False)
-    strain = float(np.max(np.abs(principal_stretches - 1.0)))
-    angle = float(np.degrees(np.arctan2(rotation[0, 1], rotation[0, 0])))
-    return _normalize_angle(angle), strain
+    angle, strain, _, _ = _optimal_rotation_deformation(source, target)
+    return angle, strain
 
 
 def _optimal_rotation_deformation(
@@ -280,8 +273,9 @@ def _optimal_rotation_deformation(
 ) -> tuple[float, float, np.ndarray, np.ndarray]:
     """Return the proper rotation, principal strain, and row deformation."""
 
-    covariance = source.T @ target
-    left, _, right_t = np.linalg.svd(covariance)
+    # F=(US)^-1(UT)=S^-1 T is unchanged by a common change of
+    # boundary basis. Extract its proper polar rotation, not a fit to edges.
+    left, _, right_t = np.linalg.svd(np.linalg.solve(source, target))
     rotation = left @ right_t
     if np.linalg.det(rotation) < 0:
         left[:, -1] *= -1.0
@@ -295,15 +289,11 @@ def _optimal_rotation_deformation(
 
 
 def _deformation_strain_metrics(deformation: np.ndarray) -> dict:
-    """Return conservative and paper-compatible in-plane strain measures.
+    """Principal stretches and a frame-dependent symmetric component mean.
 
-    ``max_principal_strain`` is the largest absolute change in a principal
-    stretch and remains the conservative acceptance criterion.  Stradi et al.
-    plot the mean absolute small-strain components
-    ``(|eps_xx| + |eps_yy| + |eps_xy|) / 3``; that value is retained separately
-    so the paper-style projection never changes the cutoff semantics.
+    This component diagnostic is evaluated in a fixed Cartesian plane, without
+    the extra first-edge alignment of the Stradi convention.
     """
-
     matrix = np.asarray(deformation, dtype=float)
     if matrix.shape != (2, 2) or not np.all(np.isfinite(matrix)):
         raise ValueError("In-plane deformation must be a finite 2 x 2 matrix.")
@@ -1279,35 +1269,34 @@ def _hexagonal_candidates(basis: np.ndarray, max_index: int, carbon_only: bool) 
             restored = tuple(positive_orientation @ matrix for matrix in restored)
         return restored
 
-    # The r=1 commensurate family.  m=31, n=32 gives 1.0501 degrees
-    # and a 2977-fold primitive-cell area, the standard first-TBG-magic-angle
-    # commensurate approximant.
-    for m in range(1, max_index):
-        n = m + 1
-        source = np.array([[m, n], [-n, m + n]], dtype=int)
-        target = np.array([[n, m], [-m, m + n]], dtype=int)
-        area = m * m + m * n + n * n
-        source, target = restore_original_basis(source, target)
-        item = _candidate(
-            basis,
-            source,
-            target,
-            family="hexagonal-r1",
-            area=area,
-            magic_reference=carbon_only and m == 31,
-        )
-        yield item
-        yield _candidate(
-            basis,
-            target,
-            source,
-            family="hexagonal-r1",
-            area=area,
-            magic_reference=item["magic_reference"],
-        )
+    # Primitive hexagonal coincidences. When n-m is divisible by 3 both
+    # boundaries share a factor of norm 3 in the triangular lattice.
+    from math import gcd
+    sixty = np.array([[0, 1], [-1, 1]], dtype=int)
+    for n in range(2, max_index + 1):
+        for m in range(1, n):
+            if gcd(m, n) != 1:
+                continue
+            source = np.array([[m, n], [-n, m + n]], dtype=int)
+            target = np.array([[n, m], [-m, m + n]], dtype=int)
+            area = m*m + m*n + n*n
+            if (n - m) % 3 == 0:
+                reduce_three = np.array([[2, -1], [1, 1]], dtype=int)
+                source = (reduce_three @ source) // 3
+                target = (reduce_three @ target) // 3
+                area //= 3
+            # A 60° change of orientation can exchange inequivalent sublattices.
+            for companion, other in enumerate((target, sixty @ target)):
+                left, right = restore_original_basis(source, other)
+                for a, b in ((left, right), (right, left)):
+                    yield _candidate(
+                        basis, a, b,
+                        family="hexagonal-r1" if n == m + 1 and not companion else "hexagonal",
+                        area=area,
+                        magic_reference=bool(carbon_only and not companion and (m, n) == (31, 32)),
+                    )
 
     identity = np.eye(2, dtype=int)
-    sixty = np.array([[0, 1], [-1, 1]], dtype=int)
     for source, target in ((identity, sixty), (sixty, identity)):
         source, target = restore_original_basis(source, target)
         yield _candidate(
@@ -1388,7 +1377,7 @@ def _supercell_records(basis: np.ndarray, max_area_ratio: int) -> list[dict]:
                 continue
             # The same oriented 2D sublattice can be represented by acute or
             # obtuse reduced bases.  Shape screening must therefore use the
-            # unsigned inter-vector cosine; the subsequent Procrustes solve
+            # unsigned inter-vector cosine; the subsequent polar decomposition
             # recovers the actual proper rotation from the full vectors.
             cosine = abs(float(np.dot(reduced[0], reduced[1]) / (lengths[0] * lengths[1])))
             sorted_lengths = np.sort(lengths)
@@ -1515,7 +1504,7 @@ def _lattice_match_candidate(
     host_notation = _supercell_notation(host_projected.basis, host_matrix_2d)
     guest_notation = _supercell_notation(guest_projected.basis, guest_matrix_2d)
     return {
-        "angle_deg": round(float(angle), 8),
+        "angle_deg": float(angle),
         "strain": round(float(active_strain), 12),
         "max_principal_strain": round(float(active_strain), 12),
         "mean_absolute_strain": round(
@@ -1624,7 +1613,9 @@ def _deduplicate_lattice_matches(candidates, *, metric="principal", ranking="str
         cost, row = item
         first = {"strain":cost[0], "atoms":cost[1], "area":cost[2],
                  "pareto":not row["pareto_optimal"]}[ranking]
-        return first, cost, abs(row["angle_deg"]), -row["angle_deg"]
+        # Opposite rotations can differ by roundoff from input cell precision.
+        # Preserve the established sign tie-break without quantizing geometry.
+        return first, cost, round(abs(row["angle_deg"]), 8), -row["angle_deg"]
     return [row for _, row in sorted(retained, key=key)]
 
 
@@ -1729,12 +1720,9 @@ def _batch_lattice_match_kinematics(
             continue
         evaluated_transforms[tuple(transform.flat)] = len(angle_variants)
         oriented_guest = transform @ guest
-        covariance = np.swapaxes(oriented_guest, 1, 2) @ host
-        cosine_numerator = covariance[:, 0, 0] + covariance[:, 1, 1]
-        sine_numerator = covariance[:, 0, 1] - covariance[:, 1, 0]
-        # (G Q)^-1 H = Q^T G^-1 H.  Left multiplication by a proper
-        # orthogonal Q preserves singular values; avoid forming rotated G.
         guest_deformation = solve_2x2(oriented_guest, host)
+        cosine_numerator = guest_deformation[:, 0, 0] + guest_deformation[:, 1, 1]
+        sine_numerator = guest_deformation[:, 0, 1] - guest_deformation[:, 1, 0]
         largest, smallest = principal_stretches(guest_deformation)
         guest_strain_variants.append(np.maximum(
             np.abs(largest - 1.0),
@@ -1958,6 +1946,8 @@ def commensurate_csv(search: dict) -> bytes:
         if key in search:
             writer.writerow(["# " + key, search[key]])
     writer.writerow(["# axis", str(search.get("axis") or "Z")])
+    writer.writerow(["# strain_unit", "fraction (0.01 = 1%)"])
+    writer.writerow(["# angle_convention", "signed degrees, guest to host about the plane normal"])
     writer.writerow(["# strain_tolerance", f"{float(search.get('strain_tolerance', 0.0)):.12g}"])
     writer.writerow(["# max_area_ratio", int(search.get("max_area_ratio", 0) or 0)])
     writer.writerow(["# candidate_scope", "plotted reference series; use within_area_limit to filter materialization bounds"])
@@ -1992,7 +1982,7 @@ def commensurate_csv(search: dict) -> bytes:
     ])
     for candidate in search.get("candidates") or []:
         writer.writerow([
-            f"{float(candidate.get('angle_deg', 0.0)):.12g}",
+            repr(float(candidate.get("angle_deg", 0.0))),
             f"{float(candidate.get('strain', 0.0)):.12g}",
             f"{float(candidate.get('max_principal_strain', candidate.get('strain', 0.0))):.12g}",
             f"{float(candidate.get('mean_absolute_strain', candidate.get('strain', 0.0))):.12g}",
@@ -2028,44 +2018,25 @@ def _generic_candidates(basis: np.ndarray, max_index: int, strain_tolerance: flo
     # matrices.  Symmetric lattices use the analytic paths above so this
     # generic branch can remain small and interactive.
     max_area = min(72, max(8, max_index * 2))
-    screening_tolerance = max(strain_tolerance * 1.5, 0.0025)
     for area in range(1, max_area + 1):
-        reduced_cells = []
-        for matrix in _hnf_matrices(area):
-            reduced, reduced_matrix = _gauss_reduce(matrix @ basis, matrix)
-            lengths = np.linalg.norm(reduced, axis=1)
-            cosine = abs(float(
-                np.dot(reduced[0], reduced[1])
-                / max(lengths[0] * lengths[1], 1e-14)
-            ))
-            descriptor = np.array([np.log(lengths[0]), np.log(lengths[1]), cosine])
-            reduced_cells.append((reduced, reduced_matrix, descriptor))
-        for first_index, (first_cell, first_matrix, first_descriptor) in enumerate(reduced_cells):
-            for second_cell, second_matrix, second_descriptor in reduced_cells[first_index + 1 :]:
-                if np.max(np.abs(first_descriptor[:2] - second_descriptor[:2])) > screening_tolerance * 2.5:
-                    continue
-                if abs(first_descriptor[2] - second_descriptor[2]) > screening_tolerance * 3.0:
-                    continue
-                item = _candidate(
-                    basis,
-                    first_matrix,
-                    second_matrix,
-                    family="integer-boundary",
-                    area=area,
-                )
-                if item["strain"] <= strain_tolerance + 1e-12:
-                    yield item
-                    yield _candidate(
-                        basis,
-                        second_matrix,
-                        first_matrix,
-                        family="integer-boundary",
-                        area=area,
-                    )
+        reduced_cells = [_gauss_reduce(m @ basis, m) for m in _hnf_matrices(area)]
+        # Compare all ordered pairs, including reorientations of a single
+        # sublattice. Batch-screen every determinant-one variant by stretch.
+        cells = np.stack([row[0] for row in reduced_cells])
+        matrices = np.stack([row[1] for row in reduced_cells])
+        ii, jj = np.triu_indices(len(cells))
+        angles, strain, _ = _batch_lattice_match_kinematics(cells[ii], cells[jj])
+        for variant, pair in zip(*np.nonzero((strain <= strain_tolerance + 1e-12)
+                                               & (np.abs(angles) >= .025))):
+            source = _ORIENTED_BASIS_TRANSFORMS[variant] @ matrices[jj[pair]]
+            target = matrices[ii[pair]]
+            yield _candidate(basis, source, target, family="integer-boundary", area=area)
+            if ii[pair] != jj[pair]:
+                yield _candidate(basis, target, source, family="integer-boundary", area=area)
 
 
 def _deduplicate_candidates(candidates: Iterable[dict], strain_tolerance: float) -> list[dict]:
-    best: dict[int, dict] = {}
+    best: dict[object, dict] = {}
     for item in candidates:
         angle = _normalize_angle(item["angle_deg"])
         strain = float(item["strain"])
@@ -2073,8 +2044,10 @@ def _deduplicate_candidates(candidates: Iterable[dict], strain_tolerance: float)
             continue
         if abs(angle) < 0.025 or strain > strain_tolerance + 1e-9:
             continue
-        item = {**item, "angle_deg": round(angle, 8), "strain": round(strain, 12)}
-        key = int(round(angle * 200.0))  # 0.005 degree buckets
+        item = {**item, "angle_deg": angle, "strain": round(strain, 12)}
+        # Exact hexagonal coincidences must not be merged into nearby bins.
+        key = (("hex", round(angle, 8)) if item.get("family", "").startswith("hexagonal")
+               else int(round(angle * 200.0)))
         previous = best.get(key)
         # Every retained candidate already satisfies the requested strain
         # tolerance.  Prefer the smallest physical cell within that admissible

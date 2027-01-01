@@ -46,12 +46,17 @@ class RdfResult:
     frame_count: int = 1
     coordination: dict[str, np.ndarray] = field(default_factory=dict)
 
+    partial_counts: dict[str, int] = field(default_factory=dict)
+    coordination_counts: dict[str, int] = field(default_factory=dict)
+
     def payload(self) -> dict[str, Any]:
         return {
             "schema": "v_ase.rdf.v1",
             "radius": self.radius.tolist(),
             "group_by": self.group_by, "convention": self.convention,
             "length_unit": self.length_unit, "frame_count": self.frame_count,
+            "partial_counts": self.partial_counts,
+            "coordination_counts": self.coordination_counts,
             "coordination": {k:v.tolist() for k,v in self.coordination.items()},
             "total": self.total.tolist(),
             "partial": {
@@ -132,17 +137,81 @@ def _selected_label_pairs(
     # and iterating their quadratic pair combinations when no partial is wanted.
     if mode != "all" and not selected_pairs:
         return mode, [], {}, set()
-    ordered_labels = list(dict.fromkeys(labels.tolist()))
-    counts = {
-        label: int(np.count_nonzero(labels == label))
-        for label in ordered_labels
-    }
+    counts = dict(Counter(labels.tolist()))
+    ordered_labels = list(counts)
     if mode == "all":
         selected_pairs = {
             _canonical_pair(left, right)
             for left, right in combinations_with_replacement(ordered_labels, 2)
         }
     return mode, ordered_labels, counts, selected_pairs
+
+
+def _missing_pairs(selected, counts, warnings, cn_counts=None):
+    """Keep explicit requests visible even when their labels never coexist."""
+    missing = {}
+    for left, right in sorted(selected):
+        if left in counts and right in counts:
+            continue
+        key = pair_key(left, right)
+        missing[key] = 0
+        warnings.append(f"{key}: missing label in frame, no partial sample.")
+        if cn_counts is not None:
+            cn_counts[key] = 0
+            if left != right:
+                cn_counts["reverse " + key] = 0
+    return missing
+
+
+def _pair_histograms(labels, ordered, selected, i, j, distances, edges):
+    """Bin ordered neighbours or finite unordered pairs exactly once.
+
+    Only requested pairs get rows. Integer codes keep even very long label
+    strings out of the neighbour arrays. Preserve first-seen label order.
+    """
+    bins = len(edges) - 1
+    order = {label: index for index, label in enumerate(ordered)}
+    pairs = sorted(
+        (min(order[a], order[b]), max(order[a], order[b]))
+        for a, b in selected if a in order and b in order
+    )
+    if not pairs or len(ordered) == 1:
+        total = np.histogram(distances, bins=edges)[0].astype(float)
+        partial = {(ordered[0], ordered[0]): total} if pairs else {}
+        return total, partial
+
+    codes = np.fromiter(map(order.__getitem__, labels.tolist()), dtype=np.intp, count=len(labels))
+    stride = len(ordered)
+    keys = np.array([a * stride + b for a, b in pairs], dtype=np.intp)
+    # A compact lookup suits ordinary element sets. Sparse selections of
+    # many unique labels must not require a square table.
+    lookup = None
+    if stride <= 256:
+        lookup = np.zeros((stride, stride), dtype=np.intp)
+        rows, cols = np.divmod(keys, stride)
+        lookup[rows, cols] = lookup[cols, rows] = np.arange(1, len(keys) + 1)
+    counts = np.zeros((len(keys) + 1, bins), dtype=np.int64)
+    block = 131072
+    for start in range(0, len(distances), block):
+        sl = slice(start, start + block)
+        left, right = codes[i[sl]], codes[j[sl]]
+        if lookup is not None:
+            groups = lookup[left, right]
+        else:
+            encoded = np.minimum(left, right) * stride + np.maximum(left, right)
+            slot = np.searchsorted(keys, encoded, side="right")
+            groups = np.where(keys[slot - 1] == encoded, slot, 0)
+        # Distances have already been clipped at the inclusive cutoff.
+        # Internal edges belong to the bin on their right, as in np.histogram.
+        radial = np.searchsorted(edges[1:-1], distances[sl], side="right")
+        if counts.size <= block * 4:
+            counts += np.bincount(groups * bins + radial, minlength=counts.size).reshape(counts.shape)
+        else:
+            np.add.at(counts, (groups, radial), 1)
+    # Row zero is the unrequested population. It contributes to the total.
+    total = counts.sum(axis=0).astype(float)
+    partial = {(ordered[a], ordered[b]): row for (a, b), row in zip(pairs, counts[1:])}
+    return total, partial
 
 
 def _finite_pair_distribution(
@@ -188,25 +257,9 @@ def _finite_pair_distribution(
         np.asarray(distances[unordered], dtype=float),
         requested,
     )
-    total_histogram = np.histogram(distances, bins=edges)[0].astype(float)
-
-    partial_histograms: dict[str, np.ndarray] = {}
-    labels_i = labels[indices_i]
-    labels_j = labels[indices_j]
-    for left, right in combinations_with_replacement(ordered_labels, 2):
-        if _canonical_pair(left, right) not in selected_pairs:
-            continue
-        if left == right:
-            mask = (labels_i == left) & (labels_j == right)
-        else:
-            mask = (
-                ((labels_i == left) & (labels_j == right))
-                | ((labels_i == right) & (labels_j == left))
-            )
-        partial_histograms[pair_key(left, right)] = np.histogram(
-            distances[mask],
-            bins=edges,
-        )[0].astype(float)
+    total_histogram, partial_histograms = _pair_histograms(
+        labels, ordered_labels, selected_pairs, indices_i, indices_j, distances, edges
+    )
 
     total_population = float(natoms * (natoms - 1) // 2)
     total = np.divide(
@@ -216,21 +269,24 @@ def _finite_pair_distribution(
         where=widths > 0,
     )
     partial: dict[str, np.ndarray] = {}
-    for left, right in combinations_with_replacement(ordered_labels, 2):
+    warnings = []
+    partial_counts = _missing_pairs(selected_pairs, counts, warnings)
+    for (left, right), histogram in partial_histograms.items():
         key = pair_key(left, right)
-        histogram = partial_histograms.get(key)
-        if histogram is None:
-            continue
         population = (
             counts[left] * (counts[left] - 1) / 2
             if left == right
             else counts[left] * counts[right]
         )
+        partial_counts[key] = int(population > 0)
+        if not population:
+            warnings.append(f"{key}: undefined finite pair distribution (zero pair population).")
+            continue
         normalization = float(population) * widths
         partial[key] = np.divide(
             histogram,
             normalization,
-            out=np.zeros_like(histogram),
+            out=np.zeros_like(histogram, dtype=float),
             where=normalization > 0,
         )
 
@@ -238,12 +294,13 @@ def _finite_pair_distribution(
         radius=radius,
         total=total,
         partial=partial,
+        partial_counts=partial_counts,
         requested_cutoff=requested,
         cutoff=requested,
         safe_cutoff=safe_cutoff,
         bins=bins,
         pair_mode=mode,
-        warnings=(),
+        warnings=tuple(warnings),
         periodic_image_extent=(0, 0, 0),
         periodic_image_span=(1, 1, 1),
         analysis_kind="pair-distribution",
@@ -344,15 +401,25 @@ def calculate_rdf(
     # With self_interaction=False it removes only the zero-shift i == j pair,
     # while retaining physically distinct copies of the same basis atom.
     cutoff_tolerance = 64.0 * np.spacing(effective)
-    indices_i, indices_j, shifts, distances = neighbour_list(
-        "ijSd",
+    # Total-only RDF needs distances and image shifts, never atom indices.
+    # Resolve explicit pair requests once (active_pairs may be an iterator).
+    labels = (np.empty(0, dtype=str) if str(pair_mode).lower() == "none"
+              else np.asarray(atom_labels(atoms), dtype=str))
+    mode, ordered_labels, counts, selected_pairs = _selected_label_pairs(
+        labels, pair_mode, active_pairs
+    )
+    *indices, shifts, distances = neighbour_list(
+        "ijSd" if selected_pairs else "Sd",
         atoms,
         effective + cutoff_tolerance,
         self_interaction=False,
     )
     inside = distances <= effective + cutoff_tolerance
-    indices_i, indices_j, shifts = indices_i[inside], indices_j[inside], shifts[inside]
-    distances = np.minimum(distances[inside], effective)
+    if not inside.all():
+        indices = [index[inside] for index in indices]
+        shifts, distances = shifts[inside], distances[inside]
+    if np.any(distances > effective):
+        distances = np.minimum(distances, effective)
     if len(shifts):
         periodic_image_extent_array = np.max(np.abs(shifts), axis=0).astype(int)
     else:
@@ -368,9 +435,20 @@ def calculate_rdf(
     natoms = len(atoms)
     bulk = bool(np.all(pbc))
     correction = int(convention=="lammps")
+    if correction and natoms < 2:
+        raise ValueError("LAMMPS total RDF needs at least two atoms per frame.")
     if (correction or reduced) and not bulk:
         raise ValueError("LAMMPS and reduced RDF need three periodic axes.")
     if bulk:
+        # Largest circular gap on each reciprocal normal. A large gap is
+        # a warning about the reference density, never an inferred slab volume.
+        frac = atoms.get_scaled_positions(wrap=True)
+        heights = 1 / np.linalg.norm(np.linalg.inv(atoms.cell.array), axis=0)
+        planes = np.sort(frac, axis=0)
+        gaps = np.diff(np.vstack((planes, planes[0] + 1)), axis=0).max(axis=0)
+        if np.any((gaps > .3) & (gaps * heights > 5.)):
+            warnings.append("Large periodic gap. Bulk g(r) uses the entire cell volume including "
+                            "vacuum. Compare coordination numbers or choose physical periodic axes.")
         shell_volume = (4.0 * np.pi / 3.0) * (edges[1:] ** 3 - edges[:-1] ** 3)
         cell_volume = abs(float(np.linalg.det(atoms.cell.array)))
         shell_factor = shell_volume / cell_volume
@@ -380,7 +458,10 @@ def calculate_rdf(
         # Use the same denominator for each partial so their sum is the total.
         total_normalization = natoms * np.diff(edges)
 
-    total_histogram = np.histogram(distances, bins=edges)[0].astype(float)
+    indices_i, indices_j = indices if selected_pairs else (None, None)
+    total_histogram, partial_histograms = _pair_histograms(
+        labels, ordered_labels, selected_pairs, indices_i, indices_j, distances, edges
+    )
     total = np.divide(
         total_histogram,
         total_normalization,
@@ -388,45 +469,33 @@ def calculate_rdf(
         where=total_normalization > 0,
     )
 
-    # Let NumPy size the Unicode dtype from the actual labels. A fixed-width
-    # dtype can silently merge distinct user labels that share a long prefix.
-    labels = np.asarray(atom_labels(atoms), dtype=str)
-    mode, ordered_labels, counts, selected_pairs = _selected_label_pairs(
-        labels,
-        pair_mode,
-        active_pairs,
-    )
-
     partial: dict[str, np.ndarray] = {}
+    missing_cn = {}
+    partial_counts = _missing_pairs(selected_pairs, counts, warnings, missing_cn if coordination else None)
     cn = {"total":np.cumsum(total_histogram)/natoms} if coordination else {}
-    empty_labels = np.asarray([], dtype=labels.dtype)
-    labels_i = labels[indices_i] if len(indices_i) else empty_labels
-    labels_j = labels[indices_j] if len(indices_j) else empty_labels
-    for left, right in combinations_with_replacement(ordered_labels, 2):
-        canonical = _canonical_pair(left, right)
-        if canonical not in selected_pairs:
-            continue
+    for (left, right), histogram in partial_histograms.items():
         if left == right:
-            mask = (labels_i == left) & (labels_j == right)
-            pair_population = float(counts[left]*(counts[left]-correction))
+            pair_population = float(counts[left] * (counts[left] - correction))
         else:
-            mask = (
-                ((labels_i == left) & (labels_j == right))
-                | ((labels_i == right) & (labels_j == left))
-            )
             pair_population = float(2 * counts[left] * counts[right])
-        histogram = np.histogram(distances[mask], bins=edges)[0].astype(float)
         if coordination:
             cumul = np.cumsum(histogram)
             first,second=sorted((left,right))
             cn[pair_key(left,right)] = cumul / (counts[first]*(1 if first==second else 2))
             if left!=right:
                 cn["reverse "+pair_key(left,right)] = cumul / (2*counts[second])
+        # CN has its own denominator (number of centers). A singleton
+        # has defined coordination even though g_AA has no reference pairs.
+        key = pair_key(left, right)
+        partial_counts[key] = int(pair_population > 0)
+        if not partial_counts[key]:
+            warnings.append(f"{key}: undefined LAMMPS partial RDF (zero pair population).")
+            continue
         normalization = pair_population * shell_factor if bulk else total_normalization
         partial[pair_key(left, right)] = np.divide(
             histogram,
             normalization,
-            out=np.zeros_like(histogram),
+            out=np.zeros_like(histogram, dtype=float),
             where=normalization > 0,
         )
 
@@ -434,6 +503,7 @@ def calculate_rdf(
         radius=radius,
         total=total,
         partial=partial,
+        partial_counts=partial_counts, coordination_counts={**dict.fromkeys(cn, 1), **missing_cn},
         requested_cutoff=requested,
         cutoff=effective,
         safe_cutoff=safe_cutoff,
@@ -460,30 +530,38 @@ def trajectory_rdf(frames, indices, **kwargs):
         raise ValueError("Choose at least one frame.")
     if kwargs.get("cutoff") is None:
         kwargs["cutoff"]=min(safe_rdf_cutoff(frames[i]) for i in indices)
-    partial_counts=Counter()
-    warnings=set()
-    out=None
+    partial_counts, cn_counts = Counter(), Counter()
+    if kwargs.get("active_pairs") is not None:
+        kwargs["active_pairs"] = tuple(kwargs["active_pairs"])
+    warnings = set()
+    out = None
     for i in indices:
-        r=calculate_rdf(frames[i],frame_index=i,**kwargs)
+        r = calculate_rdf(frames[i], frame_index=i, **kwargs)
         warnings.update(r.warnings)
         if out is None:
-            out=replace(r,total=np.zeros_like(r.total),partial={},coordination={},frame_count=len(indices))
-        if r.analysis_kind!=out.analysis_kind or r.length_unit!=out.length_unit or not np.array_equal(r.radius,out.radius):
+            out = replace(r, total=np.zeros_like(r.total), partial={}, coordination={},
+                          frame_count=len(indices))
+        if (r.analysis_kind != out.analysis_kind or r.length_unit != out.length_unit
+                or not np.array_equal(r.radius, out.radius)):
             raise ValueError("Average only frames with the same boundary model and radial grid.")
         out.total[:] += r.total
-        for key,curve in r.partial.items():
-            out.partial.setdefault(key,np.zeros_like(curve))[:] += curve
-            partial_counts[key]+=1
-        for key,curve in r.coordination.items():
-            out.coordination.setdefault(key,np.zeros_like(curve))[:] += curve
-    out.total[:] /=len(indices)
-    for key,curve in out.partial.items():
-        curve /=partial_counts[key]
-        if partial_counts[key]!=len(indices):
-            warnings.add(f"{key}: averaged over {partial_counts[key]} frames containing both groups.")
-    for key,curve in out.coordination.items():
-        curve /= len(indices) if key=="total" else partial_counts[key.removeprefix("reverse ")]
-    return replace(out,warnings=tuple(sorted(warnings)))
+        partial_counts.update(r.partial_counts)
+        cn_counts.update(r.coordination_counts)
+        for curves, sums in ((r.partial, out.partial), (r.coordination, out.coordination)):
+            for key, curve in curves.items():
+                if key not in sums:
+                    sums[key] = np.zeros_like(curve)
+                sums[key] += curve
+    out.total[:] /= len(indices)
+    for name, curves, counts in (("RDF", out.partial, partial_counts),
+                                 ("CN", out.coordination, cn_counts)):
+        for key, count in counts.items():
+            if count:
+                curves[key] /= count
+            if count != len(indices):
+                warnings.add(f"{name} {key}: {count}/{len(indices)} valid frames.")
+    return replace(out, warnings=tuple(sorted(warnings)), partial_counts=dict(partial_counts),
+                   coordination_counts=dict(cn_counts))
 
 
 def rdf_csv(result: RdfResult) -> bytes:
@@ -499,6 +577,15 @@ def rdf_csv(result: RdfResult) -> bytes:
     fields=["r_over_sigma" if result.length_unit=="σ" else "r_angstrom", total_column,*partial_names]
     if result.coordination:
         fields.extend(["r_outer", *("CN "+key for key in result.coordination)])
+    # Preserve the established CSV for fixed populations. When the sample
+    # differs, include even zero counts for curves omitted as undefined.
+    counts = {}
+    if any(n != result.frame_count for n in (*result.partial_counts.values(),
+                                              *result.coordination_counts.values())):
+        counts = {"frames total": result.frame_count}
+        counts.update({f"frames {k}": n for k, n in result.partial_counts.items()})
+        counts.update({f"frames CN {k}": n for k, n in result.coordination_counts.items()})
+        fields.extend(counts)
     writer.writerow(fields)
     for row_index, radius in enumerate(result.radius):
         writer.writerow(
@@ -510,6 +597,7 @@ def rdf_csv(result: RdfResult) -> bytes:
                     for name in partial_names
                 ],
                 *([f"{(row_index+1)*result.cutoff/result.bins:.12g}",*[f"{v[row_index]:.12g}" for v in result.coordination.values()]] if result.coordination else []),
+                *counts.values(),
             ]
         )
     return stream.getvalue().encode("utf-8")

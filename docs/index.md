@@ -1,17 +1,51 @@
 # v_ase user guide
 
 Open a structure, measure a bond or follow an atom through a trajectory.
-To try v_ase for the first time, [measure the C–C bond in ethane](quickstart.md).
-For a surface calculation, start with [CO on Cu](charge-density-difference.md)
-or the [work function of Cu(111)](work-function.md).
+This manual describes **v_ase 0.6.9**.
 
-This manual describes **v_ase 0.6.7**. Follow the [18 illustrated lessons](tutorial.md) in English or Korean.
+```{raw} html
+<form class="feature-search" action="features.html" role="search">
+  <input type="search" name="q" aria-label="What do you want to do?" placeholder="What do you want to do? Try “supercell”, “RDF” or “CHGCAR”">
+  <button>Find</button>
+</form>
+```
 
-[Desktop downloads](desktop.md#choose-a-download) · [Install with Python](installation.md#python-installation) ·
-[Equations and parameters](methods.md) · [계산식과 매개변수](methods-ko.md) · [LAMMPS](lammps.md) · [MSD](diffusion.md)
+::::{container} start-paths
 
-[First steps](quickstart.md) · [Illustrated tutorials](tutorial.md) · [Worked examples](worked-examples.md) ·
-[Example files](example-inputs.md)
+:::{container}
+
+```{rubric} New to v_ase
+```
+
+1. [Install the app](desktop.md#choose-a-download) or the [Python package](installation.md#python-installation)
+2. [Measure a bond in ethane](quickstart.md)
+3. [Follow the illustrated lessons](tutorial.md)
+
+:::
+
+:::{container}
+
+```{rubric} Know what you need
+```
+
+- [All features, with menus and shortcuts](features.md)
+- [Supported file formats](formats.md)
+- [Keyboard shortcuts](shortcuts.md)
+
+:::
+
+:::{container}
+
+```{rubric} Publishing or scripting
+```
+
+- [Equations and parameters](methods.md)
+- [Units and conventions](calculation-conventions.md)
+- [Python](python-api.md) · [CLI](cli-reference.md) · [AI agents](ai-agents.md)
+
+:::
+
+::::
 
 ```{vase-demo} logo
 :alt: Interactive v_ase castle
@@ -26,21 +60,18 @@ This manual describes **v_ase 0.6.7**. Follow the [18 illustrated lessons](tutor
 
 | I want to… | Guide |
 | --- | --- |
-| Open a structure or trajectory | [Open files](data-input.md) · [Supported formats](formats.md) |
-| Find a control or understand View/Edit | [Workspace](workspace.md) |
-| Change atom colors, size or materials | [Atom appearance](appearance.md) · [Property colors](scalar-colors.md) · [Property radii](property-radius.md) |
-| Set bonds, show polyhedra or display water | [Bonds](bonds.md) · [Polyhedra](polyhedra.md) · [Water](water-surface.md) |
-| Move, rotate or add atoms | [Move](move.md) · [Rotate](rotate.md) · [Build](build-atoms.md) |
-| Hold atoms fixed and relax a structure | [Constraints](constraints.md) · [Relaxation](relaxation.md) |
-| Work with periodic cells and interfaces | [Cell tools](cell-tools.md) · [Commensurate cells](commensurate.md) · [Registry maps](registry.md) |
-| Inspect simulation results | [Trajectories](trajectories.md) · [Energy and NEB](data-input.md#neb-fits-and-force-tangents) · [RDF](rdf.md) · [Local crystallinity](crystallinity.md) · [Force vectors](vectors.md) |
-| Explore volumetric data | [Charge density difference](charge-density-difference.md) · [Work function](work-function.md) · [Combine volumetric data](field-processing.md) · [Isosurfaces](isosurfaces.md) · [Cross-sections](field-planes.md) |
-| Save a project or share a figure | [Projects and HTML](save-projects.md) · [Visual presets](appearance.md#reusing-a-style) · [Images](render-images.md) · [Movies and GIFs](export-video.md) |
-| Continue a scene in Blender | [3D export](export-structures.md#blender) |
-| Connect an AI agent | [Install the Skill](agent-setup.md) · [MCP setup](ai-tools.md) · [ChatGPT](chatgpt-local.md) |
+| Open a structure or trajectory | [Open files](data-input.md) · [LAMMPS](lammps.md) · [Play a trajectory](trajectories.md) |
+| Select atoms and measure | [Selection and measurement](selection.md) |
+| Change colors, sizes or bonds | [Atom appearance](appearance.md) · [Property colors](scalar-colors.md) · [Bonds](bonds.md) · [Polyhedra](polyhedra.md) |
+| Build or edit a structure | [Build](build-atoms.md) · [Move](move.md) · [Rotate](rotate.md) · [Fill a cell](atomic-distributions.md) |
+| Hold atoms fixed and relax | [Constraints](constraints.md) · [Relaxation](relaxation.md) |
+| Work with cells and interfaces | [Cells and supercells](cell-tools.md) · [Match two lattices](commensurate.md) |
+| Analyze a simulation | [RDF](rdf.md) · [MSD and diffusivity](diffusion.md) · [Local crystallinity](crystallinity.md) · [NEB](data-input.md#neb-fits-and-force-tangents) |
+| Explore VASP or Cube grids | [Charge density difference](charge-density-difference.md) · [Work function](work-function.md) · [Isosurfaces](isosurfaces.md) · [2D slices](field-planes.md) |
+| Make a figure or movie | [Images](render-images.md) · [Movies and GIFs](export-video.md) · [Blender](export-structures.md#blender) |
+| Save or share | [Projects and HTML](save-projects.md) |
 
-See [Scientific methods and limits](scientific-validation.md) for reporting units, settings and assumptions.
-[Keyboard shortcuts](shortcuts.md) · [Troubleshooting](troubleshooting.md).
+Something not working? See [Troubleshooting](troubleshooting.md).
 
 ```{toctree}
 :caption: Get started
@@ -49,12 +80,33 @@ See [Scientific methods and limits](scientific-validation.md) for reporting unit
 
 installation
 desktop
-tutorial
 quickstart
 workspace
-data-input
-example-inputs
+tutorial
 worked-examples
+example-inputs
+```
+
+```{toctree}
+:caption: Find a feature
+:maxdepth: 1
+:hidden:
+
+All features <features>
+Keyboard and mouse <shortcuts>
+troubleshooting
+```
+
+```{toctree}
+:caption: Open and inspect
+:maxdepth: 1
+:hidden:
+
+data-input
+formats
+LAMMPS files <lammps>
+Select and measure <selection>
+trajectories
 ```
 
 ```{toctree}
@@ -62,32 +114,29 @@ worked-examples
 :maxdepth: 1
 :hidden:
 
-appearance
-property-radius
-scalar-colors
-vectors
+Atom appearance <appearance>
+Color by property <scalar-colors>
+Size by property <property-radius>
 bonds
 polyhedra
 water-surface
-isosurfaces
-field-planes
+vectors
 camera
 ```
 
 ```{toctree}
-:caption: Edit structures
+:caption: Build and edit
 :maxdepth: 1
 :hidden:
 
-selection
+Add, copy and delete atoms <build-atoms>
+Fill a cell with atoms <atomic-distributions>
+insertion-regions
+Insert molecules <molecules>
 move
 rotate
 scale
-build-atoms
-atomic-distributions
-insertion-regions
-molecules
-constraints
+Constraints <constraints>
 relaxation
 ```
 
@@ -96,32 +145,33 @@ relaxation
 :maxdepth: 1
 :hidden:
 
-cell-tools
-commensurate
-commensurate_validation
-unit_cell_aware_rotate
+Cells and supercells <cell-tools>
+Match two lattices <commensurate>
 registry
+Twist angles and common cells <unit_cell_aware_rotate>
+How lattice matching works <commensurate_validation>
 ```
 
 ```{toctree}
-:caption: Analysis and volumetric data
+:caption: Analysis
 :maxdepth: 1
 :hidden:
 
-trajectories
-methods
-methods-ko
-lammps
-lammps-ko
-rdf
-rdf-ko
-diffusion
-diffusion-ko
+RDF and coordination <rdf>
+MSD and diffusivity <diffusion>
 crystallinity
-crystallinity-ko
-field-processing
+```
+
+```{toctree}
+:caption: Volumetric data
+:maxdepth: 1
+:hidden:
+
+Import and combine grids <field-processing>
+Isosurfaces <isosurfaces>
+2D slices <field-planes>
 charge-density-difference
-work-function
+Work function <work-function>
 ```
 
 ```{toctree}
@@ -129,12 +179,12 @@ work-function
 :maxdepth: 1
 :hidden:
 
-render-images
-server-rendering
 save-projects
-model-output-figures
-export-video
-export-structures
+render-images
+Movies and GIFs <export-video>
+Structures and 3D scenes <export-structures>
+server-rendering
+Figures of model output <model-output-figures>
 ```
 
 ```{toctree}
@@ -142,23 +192,23 @@ export-structures
 :maxdepth: 1
 :hidden:
 
-chatgpt-local
-agent-setup
-ai-agents
-ai-scene
-python-api
-cli-reference
-notebooks-remote
+Connect an AI agent <agent-setup>
+Work with an AI agent <ai-agents>
+AI scene tools <ai-scene>
+ChatGPT <chatgpt-local>
+Python <python-api>
+Command line <cli-reference>
+Jupyter and remote files <notebooks-remote>
+API reference <api>
 ```
 
 ```{toctree}
-:caption: Reference
+:caption: Methods and limits
 :maxdepth: 1
 :hidden:
 
-shortcuts
-formats
-troubleshooting
-scientific-validation
-api
+methods
+calculation-conventions
+What to report <scientific-validation>
+Large structures and grids <performance>
 ```

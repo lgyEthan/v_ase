@@ -15,6 +15,10 @@ colors, radii and scientific data unless the user requests their change.
 For flat atoms with hidden bonds use the initially loaded `vase_style_scene`:
 `atom_display_mode="2d", show_bonds=false`.
 
+On WebGL context loss, check that the scene has recovered before repeating
+the capture. If the buffer cannot match the requested dimensions, report
+the limitation. Preserve the requested output size unless a change is authorized.
+
 `vase_style_scene(show_atoms=false)` hides atom glyphs while retaining enabled
 bonds, constraints and cell guides. Set `flat_outline_width` in Å for the
 shared width around flat atoms and along bond ribbons. Bond thickness sets

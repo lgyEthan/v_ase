@@ -42,6 +42,12 @@ At interpolation multiplier `1x`, every source frame appears exactly once. For
 `(N - 1) * m + 1` frames. Optional MIC interpolation uses adjacent cells and
 shared periodic axes; it never mutates the source trajectory.
 
+Interpolation needs the same atom count, order, elements and labels in both
+source frames. With **Minimum image convention** on, each atom takes the shortest
+periodic displacement in the cell midway between the two frames and keeps it for
+the whole interval. If either frame has no invertible cell, that interval is
+interpolated directly in Cartesian coordinates and v_ase shows a warning.
+
 The video background is opaque white. Visible analysis overlays are refreshed
 for each output frame rather than copied from one source frame.
 

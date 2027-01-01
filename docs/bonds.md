@@ -7,7 +7,7 @@ your distance rule. A calculator uses its own interaction model.
 
 ## Example: show an oxide network above a Cu support
 
-Download {download}`cu2o111_on_cu111_pairwise_bonds.extxyz <assets/examples/cu2o111_on_cu111_pairwise_bonds.extxyz>`. Open it with **File > Open**, or run this in the folder containing the download:
+Download {download}`cu2o111_on_cu111_pairwise_bonds.extxyz <assets/examples/cu2o111_on_cu111_pairwise_bonds.extxyz>`. Open it with **File → Open**, or run this in the folder containing the download:
 
 ```bash
 v_ase gui cu2o111_on_cu111_pairwise_bonds.extxyz
@@ -40,7 +40,7 @@ visible atom surfaces along the bond. Changing either atom’s displayed radius
 moves the boundary. For overlapping spheres, the radius-adjusted boundary is
 clamped to the bond segment.
 
-### Topology modes
+## Topology modes
 
 - **Pair specifications** is the default. Each label pair has an enabled
   checkbox and an explicit cutoff in Å. **Reset to suggested cutoffs** fills
@@ -51,12 +51,14 @@ Use Ctrl+A to select an entire cutoff value, including on Mac. Use Tab or
 Shift+Tab to move between cutoffs. A hyphen can be part of a label name.
 
 **Periodic image bonds** can connect atoms across cell boundaries. The
-viewport finds the closest periodic image even in a skew cell. The rendered
+distance search includes multiple periodic images within a cutoff,
+including a site's own translated images. Reversing both endpoints and
+the translation describes the same bond. The rendered
 bond graph also depends on your label rules, manual pairs and visibility
 settings. For quantitative neighbor counts, use the distance search in
 [Polyhedra](polyhedra.md) or the [pair distribution](rdf.md).
 
-### Appearance
+## Appearance
 
 Global or label-pair settings can control:
 

@@ -82,7 +82,7 @@ for measurement.
 
 ## Example: follow a probe above a Cu surface
 
-Download {download}`stored-forces.extxyz <assets/examples/stored-forces.extxyz>`. Open it with **File > Open**, or run this in the folder containing the download:
+Download {download}`stored-forces.extxyz <assets/examples/stored-forces.extxyz>`. Open it with **File → Open**, or run this in the folder containing the download:
 
 ```bash
 v_ase gui stored-forces.extxyz
@@ -93,7 +93,7 @@ v_ase gui stored-forces.extxyz
    color `#db4b32`. The global atom-radius multiplier is **0.46**, bonds are hidden.
 3. Play the 14 frames. The O probe moves; Cu atoms stay at fixed coordinates
    while their supplied force vectors change.
-4. Switch to displacement relative to frame 0. Stationary Cu should have zero
+4. Switch to displacement relative to frame 1. Stationary Cu should have zero
    displacement even though it has nonzero stored forces.
 5. Use a [scalar colorscale](scalar-colors.md) to compare force magnitude by color.
 

@@ -9,6 +9,7 @@ from typing import Any, Sequence
 import numpy as np
 from ase import Atoms
 from ase.cell import Cell
+from ase.calculators.singlepoint import SinglePointCalculator
 from ase.calculators.calculator import Calculator, all_changes
 from ase.data import atomic_numbers, covalent_radii, vdw_radii
 
@@ -726,6 +727,16 @@ def ensure_default_calculator(atoms: Atoms) -> Atoms:
     if atoms.calc is None:
         atoms.calc = VAseRepulsionCalculator()
     return atoms
+
+
+def prepare_relaxation_calculator(atoms: Atoms) -> str | None:
+    """Only an optimization copy may replace immutable imported results."""
+    if isinstance(atoms.calc, SinglePointCalculator):
+        atoms.calc = VAseRepulsionCalculator()
+        return ("Stored results cannot be recomputed. Using built-in repulsion "
+                "for overlap removal only, not physical equilibrium.")
+    ensure_default_calculator(atoms)
+    return None
 
 
 def repulsion_metadata(calc) -> dict[str, Any]:

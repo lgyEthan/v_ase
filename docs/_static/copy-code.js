@@ -1,6 +1,6 @@
 /* Local, dependency-free copy controls for Sphinx code examples. */
 document.addEventListener('DOMContentLoaded', () => {
-  const ko = /-ko(\.html)?\/?$/.test(location.pathname);
+  const ko = document.documentElement.lang === 'ko';
   document.querySelectorAll('div.highlight > pre').forEach((pre) => {
     const container = pre.parentElement;
     const button = document.createElement('button');

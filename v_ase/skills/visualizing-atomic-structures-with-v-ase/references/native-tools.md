@@ -3,12 +3,25 @@
 ## Contents
 
 - [Current source and connection](#current-source-and-connection)
+- [The person keeps their keyboard, mouse and screen](#the-person-keeps-their-keyboard-mouse-and-screen)
+- [Outcomes and time limits](#outcomes-and-time-limits)
 - [Personal ChatGPT tunnel](#personal-chatgpt-tunnel)
 - [Bounded discovery and guides](#bounded-discovery-and-guides)
 - [Native function integration](#native-function-integration)
 - [Scientific and collaboration guarantees](#scientific-and-collaboration-guarantees)
 
 ## Current source and connection
+
+Choose **Help → Choose AI files folder…** in the desktop app before opening files with `--connect`. The choice persists across restarts. **Stop sharing AI folder** revokes it.
+Use paths relative to the shared folder. Use the exact `typed_tools.mcp`
+command and arguments from the handshake, including the Python executable.
+On Windows, MCP reads guides as UTF-8 and launches its GUI in UTF-8 mode.
+Direct reads of uncompressed POSCAR files retry UTF-8 if locale decoding fails.
+Search for `radial distribution` or `RDF` to find `vase_calculate_rdf`.
+Default exports retry in `~/v_ase-artifacts` if the first write fails.
+Read the returned artifact path. An explicit `--artifact-dir` never redirects.
+Windows supports the local foreground check with `v_ase chatgpt start --local-only`.
+Connecting remotely requires a compatible official tunnel client.
 
 Choose matching runtime and Skill refs using
 [installation](cli-and-environments.md#installation). A local installation uses
@@ -29,6 +42,24 @@ after notifications during an active turn. An observed code-host integration
 did not do this; keep the default `all` mode unless late registration is verified. Initialization or
 a successful search alone does not establish late-tool usability. Schemas and
 GUI must share the same contract; restart both after changing source.
+
+## The person keeps their keyboard, mouse and screen
+
+The person usually works in another app meanwhile. Every tool works while v_ase is
+minimized or covered. Never ask them to click, restore or focus the window, and never
+use operating-system automation to do it. `vase_ui_act` acts inside the v_ase page and
+moves no real pointer. New windows stay behind the app in use. `vase_set_full_screen`
+and `vase_start_tutorial` are for a request of the person. Full screen answers
+`waiting: true` while they are elsewhere and follows when they return.
+
+## Outcomes and time limits
+
+`error.outcome` is `not_applied` when nothing changed. After `unknown` describe the
+document first: it changed before the error, or the command is still at work after its
+time limit. Describing waits for it. Stopping or leaving a relaxation needs no matching
+revision while it runs, because every step raises it. A command that waited in line until its time limit
+(`code: "timeout"`, `not_applied`) was given up and never runs later. Repeat it or
+raise `--timeout`.
 
 ## Personal ChatGPT tunnel
 
@@ -148,3 +179,31 @@ with a matching checkout or wheel only when intentionally overriding PyPI.
 Never include personal IDs, keys or actual local directory paths in public
 instructions. Ordinary Chat, Work usage and model API billing are distinct;
 the local launcher calls no model API, and no tunnel-pricing guarantee follows.
+
+## MCP tutorial practice
+
+Use `vase_app_state` to find lesson IDs. Start a lesson with `vase_start_tutorial`
+using the main document ID and revision. Read `vase_ui_snapshot(screen="tutorial")`
+and click Start with `vase_ui_act`. For the exercise, call `vase_describe(practice=true)`.
+Pass `practice=true` to each document tool and use the practice ID and revision
+for edits. Refresh them after Next, a tab change or a conflict. Omitting the flag
+targets the main document. For controls use `screen="tutorial-editor"` with the
+main document guards. For a dialog save, give `save_path` relative to the shared
+folder. Existing files require explicit overwrite permission. Check `savedTo` or
+the returned artifact. For image, project and RDF saving, check `step.output`. A dialog review alone leaves the MCP task open.
+Use `vase_render` and `vase_export_project` for actual files.
+For a planar average, wait for the plot and hover over `#density-graph-plot`
+on the editor screen. Check the tutorial step after the graph has loaded.
+
+`vase_measure(atoms=[1,2,3,4,5])` returns four distances, three angles and two
+torsions. Use `vase_set_selection` with `intent="measure"` inside `selection` to
+show an ordered path of 2–32 visible points. For a LAMMPS dump, preview the known
+unit style and relative `data_path` with `vase_lammps_settings`, then apply the
+same choices with `vase_configure_lammps` before computing partial RDFs.
+
+Use `start-tutorial`, `open-panel`, `set-language` and `set-full-screen` for the
+interface. `save-document` binds a file. `duplicate-frame` and `delete-frames`
+edit a trajectory in Edit mode. `seek-relaxation-frame` selects a stored step.
+Use `add-structure-overlay`, `change-structure-overlay`, `calculate-overlay-rdf`
+and `remove-structure-overlay` with IDs from `vase_structure_overlays`.
+`configure-lammps` applies settings across the trajectory.
