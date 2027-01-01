@@ -88,9 +88,9 @@ and rendered examples in sync.
    that Git tag. Publish the matching source tag with its media before
    uploading the package to PyPI.
 10. Push the release commit to GitHub and upload the same version to PyPI.
-11. Pushing `main` rebuilds only `latest`. Sign in to Read the Docs as the
-    project owner, open **Versions**, and activate the new tag. The release
-    links to `/en/vX.Y.Z/` return 404 until then.
+11. Pushing a new `v*` tag activates its manual through the Read the Docs
+    rule **Activate release tags**. Confirm that `/en/vX.Y.Z/` opens. If it
+    returns 404, sign in as the project owner and activate it under **Versions**.
     Wait for Read the Docs to finish the tag build. Verify the release version
     and `latest` resolve to the intended commits, the search index is current,
     and downloadable PDF/ePub artifacts build when enabled. Keep `stable`
