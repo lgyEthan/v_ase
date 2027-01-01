@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from io import BytesIO
 from pathlib import Path
 from typing import Sequence
@@ -2840,6 +2841,7 @@ def capture_ai_collaboration_figure(browser) -> None:
     try:
         page.goto(editor.url)
         page.wait_for_function("window.v_aseAI")
+        page.locator('.vg-launch [data-l="later"]').click()
         command_url = external_ai_command_url(editor, workspace=True)
         run_external_ai_command(command_url, "ready")
         initial = run_external_ai_command(
@@ -5035,7 +5037,9 @@ def main() -> int:
     original_open = webbrowser.open
     webbrowser.open = lambda *args, **kwargs: True
 
-    with sync_playwright() as playwright:
+    # Personal settings and tutorial progress stay out of the pictures.
+    with tempfile.TemporaryDirectory() as config, sync_playwright() as playwright:
+        os.environ["V_ASE_CONFIG_DIR"] = config
         browser = playwright.chromium.launch(headless=True)
         try:
             if not args.only and not args.logo_only:
