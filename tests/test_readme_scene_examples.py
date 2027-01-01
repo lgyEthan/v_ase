@@ -591,6 +591,8 @@ def test_readme_shows_the_feature_walkthroughs():
         with Image.open(github_asset) as image:
             if asset.endswith(".gif"):
                 assert image.is_animated, asset
+                # The PyPI page shows an error picture for files over about 10 MB.
+                assert github_asset.stat().st_size < 10_000_000, asset
                 assert cmp(github_asset, ROOT / "docs/assets" / asset, shallow=False), asset
             else:
                 image.verify()

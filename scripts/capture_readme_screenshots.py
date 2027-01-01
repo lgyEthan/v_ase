@@ -31,6 +31,7 @@ if str(ROOT) not in sys.path:
 
 from tests.ui_navigation import click_view_control
 from tests.manual_showcase import make_frames
+from scripts.compact_gif import save_compact_gif
 from v_ase import __version__, view
 from v_ase.ai import ai_handshake
 from examples.readme_scenes import (
@@ -947,15 +948,7 @@ def apply_exact_key_rotation(page, angle_degrees, output_frames, *, detailed):
 
 
 def save_gif(frames: list[Image.Image], path: Path, duration=85):
-    frames[0].save(
-        path,
-        save_all=True,
-        append_images=frames[1:],
-        duration=duration,
-        loop=0,
-        optimize=False,
-        disposal=2,
-    )
+    save_compact_gif(frames, path, duration)
 
 
 def capture_animation(
